@@ -1,6 +1,30 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
+import katex from 'katex';
+
+function headingId(value: string): string {
+	return value
+		.replace(/<[^>]*>|[*_`]/g, '')
+		.replace(/^\s*\d+(?:\.\d+)*\.??\s*/, '')
+		.trim()
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, '-')
+		.replace(/^-+|-+$/g, '') || 'section';
+}
+
+function renderMath(md: string): string {
+	const safe = (latex: string, displayMode: boolean) => {
+		try {
+			return katex.renderToString(latex.trim(), { displayMode, throwOnError: false, output: 'html' });
+		} catch {
+			return displayMode ? `$$\n${latex}\n$$` : `$${latex}$`;
+		}
+	};
+	return md
+		.replace(/\$\$\s*\n?([\s\S]*?)\n?\s*\$\$/g, (_m, latex: string) => safe(latex, true))
+		.replace(/(?<!\$)\$([^$\n]+)\$(?!\$)/g, (_m, latex: string) => safe(latex, false));
+}
 
 export function preprocessMarkdown(md: string): string {
   if (!md) return '';
@@ -8,10 +32,15 @@ export function preprocessMarkdown(md: string): string {
   out = out.replace(/(?<!=)==(.+?)==(?!=)/g, '<mark>$1</mark>');
   out = out.replace(/\^(.+?)\^/g, '<sup>$1</sup>');
   out = out.replace(/(?<!~)~(?!~)(.+?)~(?!~)/g, '<sub>$1</sub>');
-  out = out.replace(/::: (center|left|right)\s*([\s\S]*?):::/g, (_m, align, inner) => {
-    return `<div style="text-align:${align}">${inner.trim()}</div>`;
-  });
-  return out;
+	out = out.replace(/::: (center|left|right)\s*([\s\S]*?):::/g, (_m, align, inner) => {
+		return `<div style="text-align:${align}">${inner.trim()}</div>`;
+	});
+	// Stable heading ids make ordinary Markdown table-of-contents links work.
+	out = out.replace(/^(#{1,6})\s+(.+?)(?:\s+\{#([A-Za-z][\w-]*)\})?\s*$/gm, (_m, hashes, text, id) => {
+		const anchor = id || headingId(text);
+		return `<h${hashes.length} id="${anchor}">${text}</h${hashes.length}>`;
+	});
+	return out;
 }
 
 function highlightCodeBlocks(raw: string): string {
@@ -40,7 +69,7 @@ export function renderEssay(md: string): string {
     return ssrEscape(md);
   }
   const pre = preprocessMarkdown(md);
-  const raw = marked.parse(pre, { breaks: true, gfm: true }) as string;
+	const raw = marked.parse(renderMath(pre), { breaks: true, gfm: true }) as string;
   const highlighted = highlightCodeBlocks(raw);
   return DOMPurify.sanitize(highlighted, {
     ALLOWED_TAGS: [
@@ -51,7 +80,7 @@ export function renderEssay(md: string): string {
       'table', 'thead', 'tbody', 'tr', 'th', 'td',
       'img', 'button',
     ],
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt', 'data-lang', 'aria-label'],
+		ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt', 'id', 'data-lang', 'aria-label'],
   });
 }
 
@@ -67,7 +96,7 @@ export function renderExcerpt(md: string, maxLines = 3): string {
     return lines.slice(0, maxLines).join('<br>') + (lines.length > maxLines ? '…' : '');
   }
   const pre = preprocessMarkdown(md);
-  const raw = marked.parse(pre, { breaks: true, gfm: true }) as string;
+	const raw = marked.parse(renderMath(pre), { breaks: true, gfm: true }) as string;
   const highlighted = highlightCodeBlocks(raw);
   const sanitized = DOMPurify.sanitize(highlighted, {
     ALLOWED_TAGS: [
@@ -78,7 +107,7 @@ export function renderExcerpt(md: string, maxLines = 3): string {
       'table', 'thead', 'tbody', 'tr', 'th', 'td',
       'img',
     ],
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt'],
+		ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt', 'id'],
   });
 
   // Split on block-level tags to count lines

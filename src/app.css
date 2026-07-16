@@ -13,6 +13,7 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/600.css';
 @import 'highlight.js/styles/atom-one-dark.css';
+@import 'katex/dist/katex.min.css';
 
 /* Smooth theme transitions — activate only during toggle via .theme-transitioning class */
 html.theme-transitioning,
@@ -189,11 +190,11 @@ html.theme-transitioning * {
   color: #fca5a5;
   border-color: #7f1d1d;
 }
-.dark .editor-rich-content .ProseMirror pre {
+.dark .re-content .ProseMirror pre {
   background: #1d1d1d;
   border-color: var(--border);
 }
-.dark .editor-rich-content .ProseMirror pre code {
+.dark .re-content .ProseMirror pre code {
   color: var(--text);
 }
 .dark .settings-panel-header {
@@ -376,20 +377,8 @@ html.theme-transitioning * {
   background: var(--hint);
 }
 
-.editor-toolbar {
+.re-content .ProseMirror pre {
   background: #f1ede3;
-  border-bottom-color: var(--border);
-}
-
-.editor-textarea {
-  background: var(--card);
-  color: var(--text);
-}
-
-.editor-meta-bar {
-  background: #f1ede3;
-  border-top-color: var(--border);
-  color: var(--text-muted);
 }
 
 .font-header-clock {
@@ -2216,16 +2205,17 @@ span.boot-panel-placeholder::after,
   flex-direction: column;
 }
 
-.editor-title-input {
+/* ── RichEditor: title ───────────────────────────────────────────────────── */
+.re-title {
   width: 100%;
   background: var(--card);
   border: none;
-  border-bottom: 1px solid var(--border);
-  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  padding: clamp(0.5rem, 1vw, 0.75rem) max(0.875rem, calc((100% - 44rem) / 2)) 0.5rem;
   font-family: var(--dm);
-  font-size: 1.875rem;
+  font-size: clamp(1.4rem, 3.25vw, 2.15rem);
   font-weight: 400;
-  line-height: 1.3;
+  line-height: 1.12;
   color: var(--text);
   outline: none;
   flex-shrink: 0;
@@ -2233,169 +2223,364 @@ span.boot-panel-placeholder::after,
   overflow: hidden;
   field-sizing: content;
 }
-.editor-title-input::placeholder {
+.re-title::placeholder {
   color: var(--hint);
+  opacity: 0.65;
 }
 
 
 
-.editor-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+/* ── RichEditor: toolbar ─────────────────────────────────────────────────── */
+
+.re-toolbar {
   padding: 0.25rem 0.5rem;
-  background: var(--surf);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
-.editor-toolbar-scroll {
+.re-toolbar__inner {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.editor-toolbar-scroll::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
+  column-gap: 0.2rem;
+  row-gap: 0.25rem;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
-.editor-toolbar-group {
+.re-group {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
+  gap: 0.0625rem;
   flex-shrink: 0;
 }
 
-.editor-toolbar-sep {
+.re-sep {
   width: 1px;
-  height: 1.25rem;
+  height: 1.125rem;
   background: var(--border);
   flex-shrink: 0;
-  margin: 0 0.125rem;
+  margin: 0 0.175rem;
+  opacity: 0.7;
 }
 
-/* Editor - clean paper-like writing surface */
-.editor-tool-btn {
+/* Base button */
+.re-btn {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.875rem;
+  height: 1.875rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
   cursor: pointer;
   padding: 0;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   border-radius: 0.25rem;
   transition:
-    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    color 130ms ease,
+    background-color 130ms ease,
+    border-color 130ms ease,
+    transform 100ms ease;
   -webkit-tap-highlight-color: transparent;
 }
-.editor-tool-btn:hover:not(:disabled) {
+.re-btn:hover:not(:disabled) {
   color: var(--ink);
-  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
-.editor-tool-btn:active:not(:disabled) {
-  color: var(--text);
-  transform: scale(0.92);
-}
-.editor-tool-btn:focus-visible {
-  outline: 1.5px solid var(--ink);
-  outline-offset: 1px;
-}
-.editor-tool-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.editor-tool-btn--active {
+.re-btn:active:not(:disabled) { transform: scale(0.91); }
+.re-btn:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+.re-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+/* Active = filled box with border, no shadow */
+.re-btn--active {
   color: var(--ink) !important;
+  background: color-mix(in srgb, var(--ink) 12%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent) !important;
 }
 
-.editor-toolbar-group--history {
+/* Ghost (history) buttons */
+.re-btn--ghost { opacity: 0.5; }
+.re-btn--ghost:hover:not(:disabled) { opacity: 1; }
+
+/* Text-label buttons ($$ [^]) */
+.re-btn--label {
+  font-family: var(--font-mono);
+  font-size: 0.575rem;
+  letter-spacing: -0.02em;
+  width: auto;
+  min-width: 1.875rem;
+  padding: 0 0.3rem;
+}
+
+/* ── Style dropdown ───────────────────────────────────────────────────────── */
+
+.re-dropdown {
   position: relative;
-}
-.editor-toolbar-group--history::after {
-  content: '';
-  position: absolute;
-  right: -0.25rem;
-  top: 12%;
-  bottom: 12%;
-  width: 1px;
-  background: var(--border);
-  pointer-events: none;
-}
-.editor-tool-btn--history {
-  opacity: 0.65;
-}
-.editor-tool-btn--history:hover:not(:disabled) {
-  opacity: 1;
+  flex-shrink: 0;
 }
 
-.editor-tool-select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: none;
-  background: var(--card);
+.re-dropdown__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  height: 1.875rem;
+  padding: 0 0.3rem;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 0.25rem;
+  cursor: pointer;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color 130ms ease, background 130ms ease, border-color 130ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.re-dropdown__trigger:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.re-dropdown__trigger--open,
+.re-dropdown__trigger--open:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.re-dropdown__label { line-height: 1; }
+.re-dropdown__chevron {
+  opacity: 0.5;
+  flex-shrink: 0;
+  transition: transform 130ms ease;
+}
+.re-dropdown__trigger--open .re-dropdown__chevron { transform: rotate(180deg); }
+
+.re-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 200;
+  min-width: 9rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.re-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 0.25rem;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  color: var(--text-muted);
   font-family: var(--ui);
   font-size: 11px;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 0.125rem 1rem 0.125rem 0.375rem;
-  outline: none;
-  min-width: 5.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%238a7f72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.125rem center;
-  background-size: 0.625rem;
+  transition: background 90ms, color 90ms;
+  white-space: nowrap;
 }
-.editor-tool-select:hover {
-  color: var(--ink);
-}
-.editor-tool-select option {
-  color: var(--text);
-  background: var(--card);
+.re-dropdown__item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.re-dropdown__item--active { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-weight: 500; }
+/* Heading preview sizes */
+.re-dropdown__item[data-style="1"] { font-size: 14px; font-weight: 700; }
+.re-dropdown__item[data-style="2"] { font-size: 13px; font-weight: 700; }
+.re-dropdown__item[data-style="3"] { font-size: 12px; font-weight: 600; }
+.re-dropdown__item[data-style="4"] { font-size: 11.5px; font-weight: 600; }
+.re-dropdown__item[data-style="5"] { font-size: 11px; font-weight: 500; }
+.re-dropdown__item[data-style="6"] { font-size: 10.5px; font-weight: 500; }
+
+/* ── Icon slider (position + alignment) ──────────────────────────────────── */
+
+.re-slider {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.125rem;
+  gap: 0;
 }
 
-.editor-rich-content {
+.re-slider__btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 0.2rem;
+  transition:
+    color 130ms ease,
+    background 130ms ease,
+    border-color 130ms ease,
+    transform 100ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.re-slider__btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.re-slider__btn:active:not(:disabled) { transform: scale(0.9); }
+.re-slider__btn--active {
+  color: var(--ink) !important;
+  background: color-mix(in srgb, var(--ink) 12%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent) !important;
+}
+.dark .re-slider__btn--active {
+  background: color-mix(in srgb, var(--ink) 15%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent) !important;
+}
+
+/* Dropdown item icon + label layout */
+.re-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.re-dropdown__item-icon {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* ── RichEditor: content area ────────────────────────────────────────────── */
+
+.re-content {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  background: var(--card);
-  padding: 1rem 0.875rem 1.25rem;
+  background: var(--bg);
+  padding: 0.75rem max(0.875rem, calc((100% - 44rem) / 2)) 5rem;
   font-size: 1.05rem;
   line-height: 1.75;
   font-family: var(--font-serif);
   -webkit-text-size-adjust: 100%;
 }
 
-.editor-rich-content .ProseMirror {
+.re-content .ProseMirror {
   outline: none;
   min-height: 100%;
+  caret-color: var(--accent, var(--text));
 }
 
-/* Editor-specific overrides on top of shared prose styles */
-.editor-rich-content .ProseMirror pre {
+.re-content .ProseMirror pre {
   background: #f1ede3;
 }
-.editor-rich-content .ProseMirror pre code {
+.re-content .ProseMirror pre code {
   color: var(--text);
   font-size: inherit;
 }
 
-.editor-rich-content .ProseMirror p.is-editor-empty:first-child::before {
+.re-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
   color: var(--text-muted);
   opacity: 0.6;
   pointer-events: none;
   height: 0;
+}
+
+/* ── Live preview: active line shows raw markdown source (Obsidian-style) ── */
+
+/* Strip rendered formatting on the active line */
+.re-content .is-editor-active-line strong,
+.re-content .is-editor-active-line b {
+  font-weight: inherit;
+}
+.re-content .is-editor-active-line em,
+.re-content .is-editor-active-line i {
+  font-style: inherit;
+}
+.re-content .is-editor-active-line s,
+.re-content .is-editor-active-line del {
+  text-decoration: none;
+}
+.re-content .is-editor-active-line mark {
+  background: none;
+  color: inherit;
+}
+.re-content .is-editor-active-line u {
+  text-decoration: none;
+}
+.re-content .is-editor-active-line code:not(pre code) {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+/* Headings: flatten size/weight so prefix reads at body scale */
+.re-content .is-editor-active-line h1,
+.re-content .is-editor-active-line h2,
+.re-content .is-editor-active-line h3,
+.re-content .is-editor-active-line h4,
+.re-content .is-editor-active-line h5,
+.re-content .is-editor-active-line h6 {
+  font-size: 1rem;
+  font-weight: 400;
+  margin: 0;
+}
+
+/* Show raw markdown punctuation via pseudo-elements */
+.re-content .is-editor-active-line strong::before,
+.re-content .is-editor-active-line strong::after { content: '**'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line em::before,
+.re-content .is-editor-active-line em::after { content: '*'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line s::before,
+.re-content .is-editor-active-line s::after { content: '~~'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line mark::before,
+.re-content .is-editor-active-line mark::after { content: '=='; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line u::before,
+.re-content .is-editor-active-line u::after { content: '__'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line code:not(pre code)::before,
+.re-content .is-editor-active-line code:not(pre code)::after { content: '`'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line a { text-decoration: none; color: inherit; }
+.re-content .is-editor-active-line a::before { content: '['; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line a::after { content: '](' attr(href) ')'; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; word-break: break-all; }
+.re-content .is-editor-active-line h1::before { content: '# '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line h2::before { content: '## '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line h3::before { content: '### '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line h4::before { content: '#### '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line h5::before { content: '##### '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content .is-editor-active-line h6::before { content: '###### '; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+.re-content blockquote:has(.is-editor-active-line) { position: relative; }
+.re-content blockquote:has(.is-editor-active-line)::before { content: '> '; position: absolute; left: -1.05rem; color: var(--hint); font-family: var(--font-mono); font-size: 0.875em; }
+
+@media (max-width: 640px) {
+  .re-title {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  .re-content {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .re-toolbar__inner {
+    column-gap: 0.08rem;
+    row-gap: 0.15rem;
+  }
+  .re-btn, .re-slider__btn {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+  .re-sep { margin: 0 0.05rem; }
 }
 
 .editor-action-bar {
@@ -2497,19 +2682,28 @@ span.boot-panel-placeholder::after,
    Shared prose styles — used by both reader and editor
    ======================================== */
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) {
+:where(.reader-prose, .re-content .ProseMirror) {
   font-family: var(--font-serif);
   font-size: 1.05rem;
   line-height: 1.75;
   color: var(--text);
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) h1,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h2,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h3,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h4,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h5,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h6 {
+/* The app shell disables accidental selection; published essays are the
+   exception so readers can quote, copy, and research the text naturally. */
+.reader-prose,
+.essay-prose {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text;
+}
+
+:where(.reader-prose, .re-content .ProseMirror) h1,
+:where(.reader-prose, .re-content .ProseMirror) h2,
+:where(.reader-prose, .re-content .ProseMirror) h3,
+:where(.reader-prose, .re-content .ProseMirror) h4,
+:where(.reader-prose, .re-content .ProseMirror) h5,
+:where(.reader-prose, .re-content .ProseMirror) h6 {
   font-family: var(--font-logo, var(--font-serif));
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -2517,14 +2711,14 @@ span.boot-panel-placeholder::after,
   margin-bottom: 0.35em;
   color: var(--text);
 }
-:where(.reader-prose, .editor-rich-content .ProseMirror) h1 { font-size: 1.85rem; }
-:where(.reader-prose, .editor-rich-content .ProseMirror) h2 { font-size: 1.45rem; }
-:where(.reader-prose, .editor-rich-content .ProseMirror) h3 { font-size: 1.2rem; }
-:where(.reader-prose, .editor-rich-content .ProseMirror) h4,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h5,
-:where(.reader-prose, .editor-rich-content .ProseMirror) h6 { font-size: 1.05rem; }
+:where(.reader-prose, .re-content .ProseMirror) h1 { font-size: 1.85rem; }
+:where(.reader-prose, .re-content .ProseMirror) h2 { font-size: 1.45rem; }
+:where(.reader-prose, .re-content .ProseMirror) h3 { font-size: 1.2rem; }
+:where(.reader-prose, .re-content .ProseMirror) h4,
+:where(.reader-prose, .re-content .ProseMirror) h5,
+:where(.reader-prose, .re-content .ProseMirror) h6 { font-size: 1.05rem; }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) blockquote {
+:where(.reader-prose, .re-content .ProseMirror) blockquote {
   border-left: 3px solid var(--border);
   padding-left: 0.875rem;
   margin: 1em 0;
@@ -2532,7 +2726,7 @@ span.boot-panel-placeholder::after,
   font-style: italic;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) pre {
+:where(.reader-prose, .re-content .ProseMirror) pre {
   border: 1px solid var(--border);
   padding: 0.75rem;
   border-radius: 0.5rem;
@@ -2541,32 +2735,32 @@ span.boot-panel-placeholder::after,
   line-height: 1.45;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) pre code {
+:where(.reader-prose, .re-content .ProseMirror) pre code {
   background: none;
   padding: 0;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) code {
+:where(.reader-prose, .re-content .ProseMirror) code {
   font-family: var(--font-mono);
   background: var(--accent-light);
   padding: 0.1em 0.3em;
   border-radius: 0.2rem;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) mark {
+:where(.reader-prose, .re-content .ProseMirror) mark {
   background: #b4c6d8;
   color: var(--text);
   padding: 0 0.1em;
   border-radius: 1px;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) a {
+:where(.reader-prose, .re-content .ProseMirror) a {
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) img {
+:where(.reader-prose, .re-content .ProseMirror) img {
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
@@ -2574,28 +2768,72 @@ span.boot-panel-placeholder::after,
   display: block;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) ul,
-:where(.reader-prose, .editor-rich-content .ProseMirror) ol {
+:where(.reader-prose, .re-content .ProseMirror) ul,
+:where(.reader-prose, .re-content .ProseMirror) ol {
   margin: 0.25em 0;
   padding-left: 1.3em;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) li {
+:where(.reader-prose, .re-content .ProseMirror) li {
   margin: 0.15em 0;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) hr {
+:where(.reader-prose, .re-content .ProseMirror) hr {
   border: none;
   border-top: 1px solid var(--border);
   margin: 1em 0;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) sub {
+:where(.reader-prose, .re-content .ProseMirror) table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.35em 0;
+  font-family: var(--ui);
+  font-size: 0.84em;
+  line-height: 1.45;
+}
+
+:where(.reader-prose, .re-content .ProseMirror) th,
+:where(.reader-prose, .re-content .ProseMirror) td {
+  border: 1px solid var(--border);
+  padding: 0.55em 0.65em;
+  vertical-align: top;
+  text-align: left;
+}
+
+:where(.reader-prose, .re-content .ProseMirror) th {
+  background: var(--surf);
+  font-weight: 600;
+}
+
+.editor-rich-content .tableWrapper {
+  overflow-x: auto;
+  margin: 1.35em 0;
+}
+
+.re-content .ProseMirror .selectedCell::after {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.editor-rich-content [data-type='inline-math'] {
+  display: inline-block;
+  cursor: pointer;
+  padding: 0 0.12em;
+}
+
+.editor-rich-content [data-type='block-math'] {
+  cursor: pointer;
+  margin: 1.25em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+:where(.reader-prose, .re-content .ProseMirror) sub {
   font-size: 0.75em;
   vertical-align: sub;
 }
 
-:where(.reader-prose, .editor-rich-content .ProseMirror) sup {
+:where(.reader-prose, .re-content .ProseMirror) sup {
   font-size: 0.75em;
   vertical-align: super;
 }
@@ -2658,10 +2896,10 @@ span.boot-panel-placeholder::after,
 }
 
 /* Dark: shared prose overrides */
-.dark :where(.reader-prose, .editor-rich-content .ProseMirror) pre {
+.dark :where(.reader-prose, .re-content .ProseMirror) pre {
   border-color: var(--border);
 }
-.dark :where(.reader-prose, .editor-rich-content .ProseMirror) mark {
+.dark :where(.reader-prose, .re-content .ProseMirror) mark {
   background: var(--mark-bg);
 }
 

@@ -2512,7 +2512,7 @@
         <RichEditor
           markdown={editorContent}
           onContentChange={(md) => { editorContent = md; saveError = null; scheduleAutoSave(); }}
-          placeholder="Start writing…"
+          placeholder="Begin with a line that makes someone want to keep reading…"
           title={editorTitle}
           onTitleInput={(e: Event) => {
             const raw = (e.currentTarget as HTMLInputElement).value;
