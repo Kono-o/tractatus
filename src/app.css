@@ -2364,7 +2364,7 @@ span.boot-panel-placeholder::after,
   left: 0;
   z-index: 200;
   min-width: 9rem;
-  background: var(--card);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 0.4rem;
   padding: 0.25rem;

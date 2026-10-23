@@ -11,7 +11,6 @@
   import Placeholder from '@tiptap/extension-placeholder';
   import Underline from '@tiptap/extension-underline';
   import Heading from '@tiptap/extension-heading';
-  import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
   import { Mathematics } from '@tiptap/extension-mathematics';
   import { marked } from 'marked';
   import TurndownService from 'turndown';
@@ -22,7 +21,7 @@
     Link, Image, Quote, Minus, Sigma,
     AlignLeft, AlignCenter, AlignRight,
     Undo2, Redo2,
-    List, ListOrdered, Table2,
+    List, ListOrdered,
     Superscript as SuperscriptIcon,
     Subscript as SubscriptIcon,
     Type, ChevronDown,
@@ -153,18 +152,6 @@
       return `\n\n${'#'.repeat(lvl)} ${c.trim()}${id?` {#${id}}`:''}\n\n`;
     },
   });
-  turndownService.addRule('table', {
-    filter:'table',
-    replacement:(_,n)=>{
-      const rows=Array.from((n as HTMLTableElement).rows);
-      if(!rows.length) return '';
-      const cell=(c: HTMLTableCellElement)=>
-        turndownService.turndown(c.innerHTML).trim().replace(/\|/g,'\\|').replace(/\n+/g,'<br>');
-      const line=(r: HTMLTableRowElement)=>`| ${Array.from(r.cells).map(cell).join(' | ')} |`;
-      const h=rows[0], div=`| ${Array.from(h.cells).map(()=>'---').join(' | ')} |`;
-      return `\n\n${line(h)}\n${div}\n${rows.slice(1).map(line).join('\n')}\n\n`;
-    },
-  });
   turndownService.addRule('textAlign', {
     filter:(n)=>{
       if(!['P','H1','H2','H3','H4','H5','H6'].includes(n.nodeName)) return false;
@@ -234,8 +221,6 @@
         StarterKit.configure({ heading: false, codeBlock: false }),
         AnchoredHeading.configure({ levels: [1,2,3,4,5,6] }),
         CodeBlockLowlight.configure({ lowlight }),
-        Table.configure({ resizable: true, lastColumnResizable: false }),
-        TableRow, TableHeader, TableCell,
         Mathematics.configure({ katexOptions: { throwOnError: false } }),
         Highlight.configure({ multicolor: false }),
         Subscript, Superscript, Underline,
@@ -391,10 +376,6 @@
     if (!editor) return;
     const n = (editor.getText().match(/\[\^\d+\]/g) || []).length + 1;
     editor.chain().focus().insertContent(`[^${n}]`).run();
-  }
-
-  function insertTable() {
-    editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
   }
 </script>
 
