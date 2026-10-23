@@ -157,6 +157,13 @@ when rolled back. This found four real defects before deploy: a repetition-count
 HTML-strip regex, an unchanged-return-type `create or replace`, `slugify('')` silently
 overwriting a slug with `"untitled"`, and the stopword search hole above.
 
+**Deploy state.** 0001–0004 are applied to production and recorded in
+`supabase_migrations.schema_migrations`; the nine June versions are recorded `reverted`.
+Verified live after deploy: 11 RPCs present, `reading_logs.start_date` is `date`, policies down
+from 21 to 13, `reading_logs` in the realtime publication, `essays.search_vector` populated, and
+both an old-client direct table select and `rpc/get_feed` return 200 — so the deployed build is
+unaffected. **0005 stays unapplied until the new client ships.**
+
 ### 2. Repository boundary
 
 `db.ts` (1,192 lines) becomes `lib/api/`: `schema.ts` types, `queries/*` one definition per
