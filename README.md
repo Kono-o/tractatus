@@ -118,7 +118,15 @@ cp .env.example .env
 #   PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-3. In the Supabase SQL Editor, run the entire `supabase/setup.sql` file. This creates the `usernames` table, sets up Row-Level Security, creates helper functions, and enables realtime.
+3. Apply the schema. `supabase/migrations` is the single source of truth — there is no separate setup script.
+
+```bash
+supabase link --project-ref <your-project-ref>
+supabase db push          # applies 0001..0005
+```
+
+To build the schema locally instead, `supabase start && supabase db reset` produces the same
+database from the migration chain.
 
 ---
 
@@ -148,8 +156,7 @@ tractatus/
 │   └── app.css               # Global styles, theme variables, dark mode
 ├── static/                   # Static assets (icons, manifest, robots.txt)
 ├── supabase/
-│   ├── setup.sql             # Full DB schema & RLS setup
-│   └── migrations/           # Timestamped SQL migrations
+│   └── migrations/           # SQL migrations: the single source of truth for the schema
 ├── capacitor.config.ts       # Capacitor configuration
 ├── svelte.config.js          # SvelteKit adapter config (Vercel / static)
 └── vite.config.ts            # Vite + Tailwind + SvelteKit

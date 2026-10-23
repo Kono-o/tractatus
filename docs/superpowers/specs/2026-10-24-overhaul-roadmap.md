@@ -97,30 +97,65 @@ and thumbnails used inside the app's own feed cards.
 
 ## P1 design
 
-### 1. Schema
+### 1. Schema — five migrations, split by deploy risk
 
 `0001_baseline` reproduces live DDL: `usernames`, `essays`, `reading_logs`, `reading_list`,
-their functions, triggers, policies, FKs and indexes as they exist today, so `db reset`
-matches production. Then:
+their functions, triggers, policies, FKs and indexes exactly as they stood on 2026-10-24, so
+`db reset` matches production. It is idempotent — a no-op on the live project, a full
+definition on a fresh one.
 
-- drop `essays.is_published` (written once, read nowhere) and rebuild the two partial
-  indexes that reference it on `is_public`;
-- convert `read_date`, `start_date`, `end_date` from `text` to `date`, with a validation pass
-  first and a constraint so a malformed write fails loudly instead of silently mis-ordering
-  the diary;
-- add trigger-maintained `excerpt` and `word_count` to `essays` so a feed query never ships a
-  body;
-- add `search_vector` (`tsvector`, trigger-maintained over title and content) with a GIN index,
-  queried with `websearch_to_tsquery`, replacing interpolated `.or()` filters;
-- add the missing `reading_logs (user_id, end_date desc)` and `essays (is_public, published_at desc)`
-  indexes;
-- add a reserved-username check so `search`, `shelf`, `diary`, `write`, `settings`, `api`, `book`
-  cannot be registered and shadow a route;
-- RPCs: `feed_essays`, `feed_logs`, `search_essays`, `profile_stats`, `public_profile`, each
-  joining author and returning a page, replacing `attachAuthors` N+1 and the four sequential
-  count queries per profile;
-- `consume_bucket` token-bucket RPC for server-side rate limiting;
-- `delete_own_account` implemented, or the UI affordance removed — not left dangling.
+The rest is split by whether the deployed client can survive it, because production runs the
+old build until the new one ships. Each point below was tested against a staging clone before
+being placed on one side of the line or the other:
+
+- **0002–0004 are additive** and deployable while the old client keeps running: derived
+  columns, functions, RPCs, policies, indexes, and the realtime publication fix.
+- **0005 is the cutover** and is applied only after the new client is live: dropping
+  `essays.is_published` breaks the deployed autosave, and canonicalising `book_id` breaks the
+  deployed shelf/log joins, so both are deferred.
+- Converting `read_date`, `start_date`, `end_date` from `text` to `date` does *not* break the
+  old client, so it happens in **0004**, before the RPCs that write real `date` values. INSERT
+  does not coerce text→date into a target column, so the conversion must land in the same
+  migration as the functions that depend on it.
+- Add trigger-maintained `excerpt`, `word_count` and a stored `search_vector`
+  (`setweight` title A / body B, GIN-indexed) so a feed query never ships a body and search is
+  `websearch_to_tsquery` instead of interpolated `.or()` filters.
+- Add the missing `reading_logs (user_id, end_date desc)` and `essays (is_public, published_at
+  desc)` indexes.
+- Reserve usernames that shadow a route (`search`, `shelf`, `diary`, `write`, `settings`,
+  `api`, `book`, …) with a CHECK, and rewrite `rename_username` to update in place so the
+  avatar seed/url pair survives a rename.
+- Collapse the 21 accumulated policies to one per command per table.
+- **Read RPCs (0003)** are `SECURITY INVOKER`, under RLS, all returning `jsonb` — a
+  `returns table(...)` RPC is pinned into the PostgREST schema cache and any later column
+  change requires a manual `reload`. Search falls back to escaped `ilike` when
+  `numnode(websearch_to_tsquery(...)) = 0`, because the English stemmer drops a stopword-only
+  query to an empty tsquery and `search_logs('the')` otherwise returns nothing.
+- **Mutation RPCs (0004)** are `SECURITY DEFINER`, re-assert `user_id = auth.uid()`, and return
+  `{ok, error, …}` envelopes rather than raising, so a client can distinguish `conflict` from
+  `rate_limited` from `not_found`. `save_essay` carries an `expectedRev` optimistic-lock field
+  and returns the server's current copy on conflict — that is the input to the save triage in
+  §5. `consume_bucket` is deliberately *not* granted to `anon`/`authenticated`: a callable
+  limiter is a button that lets a user lock themselves out of their own writes.
+- **0005** also converts `book_id` to the canonical `OL…W` form (after `normalize_book_id`
+  matched writes dedupe both shapes), adds `reading_logs (user_id, book_id)` unique, and
+  revokes `insert/update/delete` on all four data tables from `anon`/`authenticated`, leaving
+  `select` so the invoker read RPCs keep working. Every read and write path in 0003/0004
+  normalises book ids, so one client build is correct on both sides of the cutover.
+
+`supabase/migrations/2026*.sql` — the nine exploratory June files — are deleted. 0001
+supersedes them, they carry no DDL the baseline lacks, and `20260625000001_add_log_dates` and
+`20260626000001_add_reread` use bare `ADD COLUMN`, so they abort a fresh `db reset` chain.
+Their versions are removed from the remote history with `supabase migration repair --status
+reverted`; leaving them recorded while absent locally makes `db push` refuse to run.
+
+Validation without Docker (no `supabase start` is possible here): apply all five migrations
+and run ~40 functional assertions against production inside a single `begin … rollback`, as
+the real owner via `set local role authenticated` + `request.jwt.claims`, through the
+Management API SQL runner. Destructive paths (`delete_own_account`) are never executed even
+when rolled back. This found four real defects before deploy: a repetition-count bound in the
+HTML-strip regex, an unchanged-return-type `create or replace`, `slugify('')` silently
+overwriting a slug with `"untitled"`, and the stopword search hole above.
 
 ### 2. Repository boundary
 

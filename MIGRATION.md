@@ -19,8 +19,8 @@ This document captures the setup and migration process from the original `lift-t
 
 ### Supabase
 - Project URL: https://wreoyekpjmuioemsepal.supabase.co
-- Publishable / Anon Key: sb_publishable_ccPBOYh_vnC62FzO3_Op6Q_GWh9Q2YO (stored in .env)
-- Setup: `supabase/setup.sql` executed via Supabase CLI (`supabase db query --file supabase/setup.sql --linked`)
+- Publishable / Anon Key: in `.env` (never committed)
+- Schema: `supabase/migrations/` applied with `supabase db push` — the only definition of the schema
   - Includes usernames table, register/rename functions, avatar_seed support, RLS, trigger for OAuth.
 - Auth behavior: Exact same as lift-tracker (first launch on device prefers "Sign up", subsequent prefer "Sign in", persisted via Capacitor Preferences, resets on uninstall).
 
@@ -76,7 +76,7 @@ Site URL: https://tractatus-opal.vercel.app
 
 ## Commands Used During Setup
 - Project init: `npx sv create . --template minimal --types ts --add tailwindcss ...`
-- Supabase CLI: `supabase link --project-ref wreoyekpjmuioemsepal`, then `supabase db query --file supabase/setup.sql --linked`
+- Supabase CLI: `supabase link --project-ref wreoyekpjmuioemsepal`, then `supabase db push`
 - Capacitor: `npx cap add android`, `CAPACITOR=1 npm run build`, `npx cap sync`
 - Signing: `./scripts/setup-android-signing.fish` (generates new key)
 - Git: Cleaned .gitignore, `git add .`, descriptive root commit, `git push`
