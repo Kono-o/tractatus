@@ -1,0 +1,174 @@
+# Tractatus overhaul — roadmap and P1 foundation spec
+
+Date: 2026-10-24
+Status: approved by owner ("do whatever you want to get to where I asked, don't ask me, don't stop until it's done and committed")
+
+## Goal
+
+Tractatus is a letterboxd + Medium hybrid oriented around reading and writing. It works,
+but has no layer boundaries: the browser talks to Postgres directly with the anon key, the
+server never knows who the user is, the front page is one 3,386-line component holding ~80
+`$state` values, and styling is 4,256 lines of CSS with 93 hardcoded hex colours and ten
+separate button systems.
+
+The target is the same feature set, polished: correct URLs and states, no data loss, a real
+design system, an editor that is pleasant on desktop and Android, and per-essay procedural
+thumbnails that actually appear in link previews. No new social features — no likes,
+reposts or comments inside essays or reviews.
+
+## Diagnosis (verified, not inferred)
+
+| Finding | Evidence |
+| --- | --- |
+| Essay bodies destroyed by the editor round trip | 4 production essays have empty content, incl. "Temporary Rich Text Engine Tester" updated `2026-07-16 17:29`, the day `eecfe07 "new rich text editor"` landed. Content is Markdown; Tiptap holds an HTML doc; `htmlToMd` runs turndown on `getHTML()` every keystroke. |
+| Autosave silently drops the final edits | Guard at the save entry returns instead of rescheduling; `saveError` is assigned at 4 sites and rendered at none; the header chip keeps showing "Saved"; the editor unmounts on navigation without flushing. |
+| OAuth sign-in is dead on web | `getOAuthRedirectUrl()` returns `/auth/callback`; that route does not exist. |
+| Every URL returns HTTP 200 | `/zzz-does-not-exist` renders the profile page titled "User". No `+error.svelte`, no `notFound()`. |
+| Working thumbnails are shadowed | `/api/og/<user>/<slug>` returns a real 1200x630 PNG in 2.05s, but `+layout.svelte` emits `og:title`/`og:image` *before* the page's own tags, so crawlers take the site default. |
+| Profile thumbnails always 404 | `/api/og/[username]` queries a `profiles` table that does not exist (it is `usernames`). Confirmed 404 in production. |
+| Thumbnails cache-bust incorrectly | Responses send `public, immutable, max-age=31536000` on a versionless URL, so editing an essay freezes its preview permanently. |
+| Repo cannot reproduce production schema | `reading_logs`/`reading_list` appear in no migration; `essays.is_published` exists in prod but not in `setup.sql`; prod unique key is `(user_id, slug)` while `setup.sql` declares a global unique `slug`; `getPublicEssayBySlug()` assumes global uniqueness and can return another author's essay. |
+| Search filter is injectable | PostgREST `.or()` is built by interpolating the query after escaping `\ % _` but not the comma that separates filters. |
+| Client-side rate limiting is theatre | Two in-memory `Map`s per browser. `isUsernameAvailable` returns `false` when rate limited, so a fast typist is told their free username is taken. |
+| Live XSS | Open Library descriptions pass through `marked` into `{@html}` with no DOMPurify (`DiaryPanel.svelte:595` -> `:1274`). |
+| Sign-out leaks the previous user | The shelf singleton and the diary module-scope search cache are never reset. |
+| Book overlay only works sometimes | Invoked through a module-level function pointer that is registered only while `DiaryPanel` is mounted; tapping a book in a review on a profile page is a silent no-op. |
+| Delete-account cannot work | UI has a hold-to-confirm gesture with 4 dedicated `@keyframes`; the `delete_own_account` RPC does not exist. |
+| Capacitor bundle has no route data | Static build output is `index.html` only. Public profile and essay pages survive solely because each page re-implements its own client-side fetch. |
+| Mobile keyboard covers the editor | `@capacitor/keyboard` installed, only the iOS-only accessory-bar call made; shell is `h-dvh overflow-hidden`. |
+| Tailwind `dark:` is non-functional | No `@custom-variant dark`; markup uses `text-zinc-*` utilities that are unreadable in one of the two themes. |
+| Reading prose is not the intended typeface | Body prose resolves to Georgia; the loaded serif faces reach text through 14 ad-hoc uses. Two unused fonts (Oxanium, Space Mono) are preloaded on every boot. |
+| Popup menus are clipped | `.re-dropdown__menu` at `z-index: 200` sits inside an `overflow: hidden` scroller, so it is clipped regardless of the value. |
+| Accessibility floor is low | 49 tap targets under Android's 48dp; 9 `outline: none` rules leave keyboard focus nearly invisible; one `prefers-reduced-motion` block against 13 keyframes; app-wide `select-none` undone only by `!important` on two prose classes, not the editor. |
+
+Baseline: `npm run build` succeeds; `svelte-check` reports 30 errors and 59 warnings in 11
+files. No eslint, no prettier, no tests.
+
+## Decisions
+
+- **Data access: hybrid, one repository, two transports.** A shared query module is the
+  single definition per read. Server loads are an enhancement path for fast first paint and
+  crawlability on Vercel; the client path is the source of truth so the static Capacitor
+  bundle and all SPA navigation keep working. Mutations go through `+server.ts` endpoints so
+  validation, ownership and rate limiting exist server-side. Realtime stays client-side.
+- **`(user_id, slug)` stays** as the uniqueness rule; per-user slugs is the correct semantic.
+  Global-slug lookup is deleted rather than fixed.
+- **Migrations are the source of truth.** A baseline migration reproduces current production,
+  then deliberate changes layer on top. `setup.sql` stops being a second, divergent definition.
+- **Rate limiting lives in Postgres** (token-bucket RPC) — durable, no new infra on free tier,
+  works for web and APK alike.
+- **Production is touched only through validated migrations**, with a data and DDL backup taken
+  first (`supabase/.backups/`, untracked).
+- **Owner's rolled-back table support stays rolled back** — it is treated as intent, not as work
+  to restore.
+
+## Phases
+
+Each phase lands as its own commit series and must leave `svelte-check` no worse than it found it.
+
+### P1 — Foundation spine (this spec)
+Schema, routing, auth, repository, mutation endpoints, save triage, meta and the security fixes.
+No visual redesign.
+
+### P2 — Design system and app shell
+`@theme` tokens for colour, radius, space, type scale, motion, elevation and z-index;
+`@custom-variant dark` and a real theme mechanism replacing the `logoEyeOpen` inversion;
+type scale wired to the serifs already installed; motion vocabulary with reduced-motion
+coverage; primitives (Button, IconButton, Card, portal Overlay with scroll lock, focus trap,
+Escape and background `inert`, Field, SegmentedControl, Toast, Skeleton, blur-up image,
+Avatar, EmptyState, ErrorState); app shell and navigation per breakpoint; 48dp targets;
+focus-visible ring; safe-area and a Capacitor keyboard hook; deletion of the dead CSS and the
+duplicate-selector conflicts.
+
+### P3 — Writing experience
+Editor paradigm, lossless serialisation, autosave state machine with visible failure,
+drafts, conflict handling, mobile keyboard and toolbar.
+
+### P4 — Discovery surfaces
+Front page using the desktop estate, book search, unified essay/book search with a
+discoverable mode split, book info page.
+
+### P5 — Personal surfaces
+My shelf, my profile, other users' profiles; panels and menus relocated by function.
+
+### P6 — Essay endpoints and procedural thumbnails
+Per-essay thumbnail design, deterministic variants, build-time font loading, correct meta,
+and thumbnails used inside the app's own feed cards.
+
+## P1 design
+
+### 1. Schema
+
+`0001_baseline` reproduces live DDL: `usernames`, `essays`, `reading_logs`, `reading_list`,
+their functions, triggers, policies, FKs and indexes as they exist today, so `db reset`
+matches production. Then:
+
+- drop `essays.is_published` (written once, read nowhere) and rebuild the two partial
+  indexes that reference it on `is_public`;
+- convert `read_date`, `start_date`, `end_date` from `text` to `date`, with a validation pass
+  first and a constraint so a malformed write fails loudly instead of silently mis-ordering
+  the diary;
+- add trigger-maintained `excerpt` and `word_count` to `essays` so a feed query never ships a
+  body;
+- add `search_vector` (`tsvector`, trigger-maintained over title and content) with a GIN index,
+  queried with `websearch_to_tsquery`, replacing interpolated `.or()` filters;
+- add the missing `reading_logs (user_id, end_date desc)` and `essays (is_public, published_at desc)`
+  indexes;
+- add a reserved-username check so `search`, `shelf`, `diary`, `write`, `settings`, `api`, `book`
+  cannot be registered and shadow a route;
+- RPCs: `feed_essays`, `feed_logs`, `search_essays`, `profile_stats`, `public_profile`, each
+  joining author and returning a page, replacing `attachAuthors` N+1 and the four sequential
+  count queries per profile;
+- `consume_bucket` token-bucket RPC for server-side rate limiting;
+- `delete_own_account` implemented, or the UI affordance removed — not left dangling.
+
+### 2. Repository boundary
+
+`db.ts` (1,192 lines) becomes `lib/api/`: `schema.ts` types, `queries/*` one definition per
+read used by both transports, `mutations/*` against `/api/*`, `auth.svelte.ts` as the single
+session store. The 21 direct `db.*` and 13 `supabase.*` call sites in the front page are
+retired with the route split.
+
+### 3. Routes
+
+`/` feed, `/shelf`, `/diary`, `/search`, `/@[username]`, `/@[username]/[slug]`,
+`/book/[olid]`, `/write/[id]`, `/settings`, `/auth/callback`.
+
+`/book/[olid]` replaces the module function-pointer bus, so books open from anywhere and the
+back button closes them. `+layout.server.ts` establishes a cookie session, `event.locals.user`
+and typed `PageData`, so `/settings` and `/write` redirect instead of merely hiding. Static
+segments rank above `[username]`, so route names cannot be shadowed. Real `+error.svelte`
+and `notFound()` replace the site-wide soft-200.
+
+### 4. Mutations and abuse
+
+`/api/essays` (create/update/publish/delete), `/api/logs`, `/api/shelf`. Ownership, size, word
+count and slug validity enforced server-side. `updated_at` becomes an optimistic-concurrency
+precondition, so a second tab receives `409` rather than silently clobbering.
+
+### 5. Save triage
+
+Trailing-edge autosave always fires; flush on `pagehide`, `visibilitychange` and unmount;
+local draft keyed by essay id (localStorage on web, Capacitor Preferences on native), cleared
+only on confirmed save; save status exposed as state so P2 can bind a visible failure.
+
+### 6. Meta and security
+
+Layout stops emitting page-level `og:*`/`twitter:*`/`<title>`; each route owns its meta.
+Profile OG points at `usernames`. `og.ts` bundles its woff2 instead of fetching Google Fonts
+per request. OG URLs carry `?v=<updated_at>` so immutable caching stays correct. The Open
+Library XSS is sanitised. Sign-out resets the shelf singleton and diary cache. Avatar uploads
+get magic-byte sniffing rather than trusting the client-supplied MIME type.
+
+### Acceptance
+
+- `svelte-check` at zero errors and zero warnings.
+- eslint, prettier and vitest installed, with tests for date parsing, slug handling,
+  serialisation round trip, and each new RPC.
+- Every migration dry-run against a throwaway branch and diffed before touching production.
+- Manual matrix: logged out, logged in, APK cold start, offline save, deep link to a book and
+  an essay, sign-out then sign-in as another user, OAuth completion.
+
+### Explicitly out of scope for P1
+
+Visual redesign, CSP hardening, end-to-end browser tests, thumbnail design, editor paradigm.
