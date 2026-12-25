@@ -27,15 +27,15 @@
 		<LibraryNav />
 		<header class="pagehead">
 			<div>
-				<h1>Your lists</h1>
+				<h1>Lists</h1>
 				<p>{lists.data?.length ? count(lists.data.length, 'list') : 'Books that belong together'}</p>
 			</div>
-			<a class="btn btn--primary" href="/lists/new"><Plus size={15} />New list</a>
+			<a class="btn" href="/lists/new"><Plus size={16} />New list</a>
 		</header>
 		{#if lists.error}<LoadError message={lists.error} retry={lists.reload} />
-		{:else if !lists.data}<Skeleton rows={4} />
+		{:else if !lists.data}<Skeleton kind="lists" rows={6} />
 		{:else if !lists.data.length}
-			<Empty title="No lists yet" body="Favourites of the year, books for a long train ride, everything about whales."><a class="btn" href="/shelf">Browse your shelf</a></Empty>
+			<Empty title="No lists yet" body="Favourites of the year, books for a long train ride, everything about whales."><a class="btn btn--primary" href="/lists/new">Make a list</a></Empty>
 		{:else}
 			<div class="grid">
 				{#each lists.data as list (list.id)}<ListCard {list} byline={false} href={list.isPublic ? undefined : editListHref(list.slug)} />{/each}
@@ -48,7 +48,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-		gap: 2rem;
-		padding-top: 0.75rem;
+		gap: 2.5rem;
+		padding-top: 0.5rem;
 	}
 </style>

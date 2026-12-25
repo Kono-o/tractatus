@@ -32,12 +32,15 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.4375rem;
+		padding-block: 0.5625rem;
 		border-bottom: 1px solid var(--rule);
 		font-size: 0.875rem;
 	}
 	kbd {
-		font: 0.75rem var(--mono);
+		padding: 0.1875rem 0.5rem;
+		border-radius: 0.5rem;
+		background: var(--surf);
+		font: 0.75rem/1.4 var(--mono);
 		color: var(--muted);
 	}
 	p {

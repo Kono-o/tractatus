@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Heart from '@lucide/svelte/icons/heart';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -16,6 +17,7 @@
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
 	import Cover from './Cover.svelte';
 	import RatingInput from './RatingInput.svelte';
@@ -192,10 +194,10 @@
 			</div>
 		</div>
 		{#if restored}
-			<p class="notice" role="status">This is the review you had not saved. <button type="button" class="link" onclick={startOver}>Start over</button></p>
-		{:else if notice}<p class="notice" role="status">{notice}</p>{/if}
+			<p class="notice" role="status" transition:unfold>This is the review you had not saved. <button type="button" class="link" onclick={startOver}>Start over</button></p>
+		{:else if notice}<p class="notice" role="status" transition:unfold>{notice}</p>{/if}
 
-		<div class="segments" role="radiogroup" aria-label="Where you are with it">
+		<div class={['state', { reading: form.reading }]} role="radiogroup" aria-label="Where you are with it">
 			<label><input type="radio" name="state" checked={!form.reading} onchange={() => (form.reading = false)} />Finished</label>
 			<label><input type="radio" name="state" checked={form.reading} onchange={() => (form.reading = true)} />Still reading</label>
 		</div>
@@ -206,7 +208,7 @@
 				<input class="input" type="date" max={today()} bind:value={form.startDate} aria-invalid={field === 'startDate'} />
 			</label>
 			{#if form.reading}
-				<div class="field">
+				<div class="field" in:swap>
 					<span>On page</span>
 					<div class="pages">
 						<input class="input" type="number" inputmode="numeric" min="0" max={form.pageCount ?? 50000} aria-label="On page" aria-invalid={field === 'page'} bind:value={form.page} />
@@ -215,11 +217,11 @@
 					</div>
 				</div>
 			{:else}
-				<div class="field">
+				<div class="field" in:swap>
 					<span><label for="log-finished">Finished</label></span>
 					<input id="log-finished" class="input" type="date" min={form.startDate || undefined} max={today()} bind:value={form.endDate} aria-invalid={field === 'endDate'} />
 				</div>
-				<div class="split" role="group" aria-label="Set finish date">
+				<div class="split" role="group" transition:unfold aria-label="Set finish date">
 					{#each [['Today', 0], ['Yesterday', 1]] as const as [label, n] (label)}
 						<button type="button" aria-pressed={form.endDate === daysAgo(n)} disabled={Boolean(form.startDate && form.startDate > daysAgo(n))}
 							onclick={() => (form.endDate = daysAgo(n))}>{label}</button>
@@ -235,15 +237,15 @@
 		</label>
 
 		<div class="toggles">
-			<button type="button" class="btn" aria-pressed={form.liked === true} onclick={() => (form.liked = form.liked ? null : true)}>
+			<button type="button" class="btn" data-hue="rose" aria-pressed={form.liked === true} onclick={() => (form.liked = form.liked ? null : true)}>
 				<Heart size={15} fill={form.liked ? 'var(--heart)' : 'none'} color={form.liked ? 'var(--heart)' : 'currentColor'} />Loved it
 			</button>
-			<button type="button" class="btn" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
+			<button type="button" class="btn" data-hue="sky" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
 				<RotateCcw size={15} />Reread
 			</button>
-			{#if form.review.trim()}<label class="spoilers"><input type="checkbox" bind:checked={form.spoilers} />Contains spoilers</label>{/if}
+			{#if form.review.trim()}<button type="button" class="btn" data-hue="apricot" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Contains spoilers</button>{/if}
 		</div>
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 	</form>
 	{#snippet footer()}
 		{#if form.id}
@@ -261,79 +263,90 @@
 <style>
 	form {
 		display: grid;
-		gap: 1rem;
+		gap: 1.25rem;
 	}
 	.book {
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1fr);
-		gap: 1rem;
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		gap: 1.25rem;
 		align-items: center;
 	}
 	.book p {
-		font-size: 0.8125rem;
+		margin-top: 0.125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	h3 {
-		font-size: 1.125rem;
+		font-size: 1.4375rem;
+		line-height: 1.15;
 	}
 	.notice {
-		padding: 0.625rem 0.75rem;
-		border-radius: 6px;
-		background: var(--surf);
-		font-size: 0.8125rem;
-		color: var(--muted);
+		padding: 0.75rem 0.9375rem;
+		border-radius: var(--radius);
+		background: var(--butter-tint);
+		font-size: 0.875rem;
+		color: var(--ink);
 	}
 	.toggles {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
 		gap: 0.5rem;
 	}
-	.toggles [aria-pressed='false'] {
-		color: var(--hint);
-	}
-	.toggles [aria-pressed='true'] {
-		border-color: var(--hint);
-	}
-	.spoilers {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2.25rem;
-		margin-left: 0.375rem;
-		font-size: 0.8125rem;
+	.toggles .btn {
 		color: var(--muted);
 	}
-	.spoilers input {
-		width: 1rem;
-		height: 1rem;
-		accent-color: var(--accent);
+	.toggles [aria-pressed='true'] {
+		background: var(--tint);
+		color: var(--hue);
 	}
-	.segments {
+	.toggles [aria-pressed='true'] :global(svg) {
+		scale: 1.1;
+	}
+	.toggles :global(svg) {
+		transition: scale 0.35s var(--spring);
+	}
+	.toggles [data-hue='sky'][aria-pressed='true'] :global(svg) {
+		rotate: -360deg;
+		transition: rotate 0.6s var(--ease);
+	}
+	/* One pill slides between the two answers. */
+	.state {
+		position: relative;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		padding: 0.1875rem;
-		border-radius: 8px;
+		padding: 0.25rem;
+		border-radius: 99px;
 		background: var(--surf);
 	}
-	.segments label {
+	.state::before {
+		content: '';
+		position: absolute;
+		inset: 0.25rem 50% 0.25rem 0.25rem;
+		border-radius: 99px;
+		background: var(--raised);
+		transition: translate 0.35s var(--ease);
+	}
+	.state.reading::before {
+		translate: 100%;
+	}
+	.state label {
 		position: relative;
 		display: grid;
 		place-items: center;
-		min-height: 2.125rem;
-		border-radius: 6px;
-		font-size: 0.8125rem;
+		min-height: 2.25rem;
+		border-radius: 99px;
+		font: 520 0.875rem var(--ui);
 		color: var(--hint);
+		cursor: pointer;
+		transition: color 0.25s;
 	}
-	.segments label:has(:checked) {
-		background: var(--card);
+	.state label:has(:checked) {
 		color: var(--ink);
-		box-shadow: 0 0 0 1px var(--rule);
 	}
-	.segments label:has(:focus-visible) {
+	.state label:has(:focus-visible) {
 		outline: 1.5px solid var(--ink);
 	}
-	.segments input {
+	.state input {
 		position: absolute;
 		opacity: 0;
 	}
@@ -342,11 +355,11 @@
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.pages input {
-		padding-inline: 0.5rem;
+		padding-inline: 0.625rem;
 		color: var(--ink);
 		appearance: textfield;
 	}
@@ -354,39 +367,64 @@
 		grid-column: 1 / -1;
 		display: flex;
 		justify-content: flex-end;
-		margin-block: -0.5rem -0.75rem;
+		gap: 0.25rem;
+		margin-block: -0.25rem -0.5rem;
 	}
 	.split button {
-		min-height: 2.25rem;
-		padding-inline: 0.625rem;
-		font: 500 0.75rem var(--ui);
+		min-height: 2rem;
+		padding-inline: 0.75rem;
+		border-radius: 99px;
+		font: 500 0.8125rem var(--ui);
 		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
 	}
-	.split button:disabled { opacity: 0.5; }
-	.split button:is(:hover, [aria-pressed='true']) { color: var(--ink); text-decoration: underline; text-underline-offset: 0.25em; }
-	.dates input { min-width: 0; }
+	.split button:disabled {
+		opacity: 0.5;
+	}
+	.split button:hover:not(:disabled) {
+		color: var(--ink);
+	}
+	.split button[aria-pressed='true'] {
+		background: var(--surf);
+		color: var(--ink);
+	}
+	.dates input {
+		min-width: 0;
+	}
 	.dates {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 0.75rem;
 	}
 	textarea {
-		min-height: 7rem;
+		min-height: 8rem;
 		max-height: 22rem;
 		field-sizing: content;
-		font: 400 0.9375rem/1.6 var(--ss);
+		font: 400 1.0625rem/1.55 var(--text);
 	}
 	.remove {
 		margin-right: auto;
 		color: var(--danger);
 	}
 	@media (max-width: 480px) {
-		.book { grid-template-columns: 3.25rem minmax(0, 1fr); row-gap: 0.5rem; }
-		.book > div:last-child { display: contents; }
-		.remove { padding-inline: 0.375rem; }
+		.book {
+			grid-template-columns: 4rem minmax(0, 1fr);
+			gap: 0.75rem 1rem;
+		}
+		.book > div:last-child {
+			display: contents;
+		}
+		.remove {
+			padding-inline: 0.5rem;
+		}
 	}
 	@media (pointer: coarse) {
-		.segments label, .spoilers, .split button { min-height: 2.75rem; }
-		.dates input[type="date"] { padding-inline: 0.375rem; }
+		.state label,
+		.split button {
+			min-height: 2.75rem;
+		}
+		.dates input[type='date'] {
+			padding-inline: 0.5rem;
+		}
 	}
 </style>

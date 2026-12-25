@@ -19,7 +19,9 @@ class Dialogs {
 	/** The jump-to-anything box. */
 	search = $state(false);
 	report = $state<{ kind: ReportKind; id: string; what: string } | null>(null);
-	/** Offered once after signing up, and again from settings. */
+	/** The first few minutes of an account. */
+	welcome = $state(false);
+	/** Offered when signing up ends without one, and again from settings. */
 	recovery = $state(false);
 	/** Bumped whenever the reader's own logs change, for pages that show them. */
 	logsRevision = $state(0);

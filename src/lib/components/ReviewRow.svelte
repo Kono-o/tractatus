@@ -5,6 +5,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import type { AuthorRef, LogCard } from '$lib/api/schema';
 	import { shortDate } from '$lib/format';
+	import { unfold } from '$lib/motion';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
 	import Counts from './Counts.svelte';
@@ -23,7 +24,7 @@
 	let revealed = $state(false);
 	/** Nobody can spoil a book for themselves. */
 	const hidden = $derived(Boolean(log.spoilers) && !revealed && auth.userId !== author.userId);
-	const at = $derived(!log.endDate && log.page && log.pageCount ? ` · ${Math.round((log.page / log.pageCount) * 100)}%` : '');
+	const at = $derived(!log.endDate && log.page && log.pageCount ? `, ${Math.round((log.page / log.pageCount) * 100)}% in` : '');
 	const when = $derived(log.endDate ?? log.createdAt);
 </script>
 
@@ -36,7 +37,7 @@
 	<div class="text">
 		{#if byline}
 			<div class="meta">
-				<a class="who" href={profileHref(author.username)}><Avatar of={author} size={compact ? 16 : 20} />{author.username}</a>
+				<a class="who" href={profileHref(author.username)}><Avatar of={author} size={compact ? 18 : 24} />{author.username}</a>
 				{#if showBook}<time datetime={when}>{shortDate(when)}</time>
 				{:else}<a class="permalink" href={reviewHref(author.username, log.bookId)}><time datetime={when}>{shortDate(when)}</time></a>{/if}
 			</div>
@@ -53,7 +54,7 @@
 		</div>
 		{#if !compact && log.review}
 			{#if hidden}<p class="spoiler">This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
-			{:else}<p class="review">{log.review}</p>{/if}
+			{:else}<p class="review" in:unfold>{log.review}</p>{/if}
 		{/if}
 	</div>
 </article>
@@ -62,17 +63,17 @@
 	article {
 		position: relative;
 		display: grid;
-		grid-template-columns: 4rem minmax(0, 1fr);
-		gap: 1rem;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		gap: 1.125rem;
 		align-items: start;
-		padding: 1.25rem 0;
+		padding: 1.375rem 0;
 	}
 	.meta {
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		margin-bottom: 0.375rem;
-		font-size: 0.75rem;
+		margin-bottom: 0.4375rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.who {
@@ -81,23 +82,29 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-weight: 500;
-		color: var(--muted);
-	}
-	.who:hover {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-weight: 520;
 		color: var(--ink);
 	}
+	:is(.who, .permalink):hover {
+		text-decoration: underline;
+		text-decoration-color: var(--hint);
+		text-underline-offset: 0.2em;
+	}
 	h3 {
-		font-size: 1.0625rem;
-		line-height: 1.3;
+		font-size: 1.25rem;
 	}
 	.bare {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.permalink:hover {
-		color: var(--ink);
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+	h3 a {
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+		transition: background-size 0.45s var(--ease);
+	}
+	article:hover h3 a {
+		background-size: 100% 1px;
 	}
 	.permalink::after,
 	h3 a::after {
@@ -105,18 +112,12 @@
 		position: absolute;
 		inset: 0;
 	}
-	article:hover h3 {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
-		text-decoration-color: var(--hint);
-	}
 	.cover {
 		position: relative;
 		z-index: 1;
 	}
 	.by {
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.marks {
@@ -124,8 +125,8 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 1.125rem;
-		margin-top: 0.3125rem;
-		font-size: 0.75rem;
+		margin-top: 0.4375rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.review {
@@ -134,37 +135,48 @@
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
 		overflow: hidden;
-		margin-top: 0.5rem;
-		font: 400 0.875rem/1.6 var(--ss);
+		margin-top: 0.5625rem;
+		font: 400 1rem/1.5 var(--text);
 		color: var(--muted);
 	}
 	.spoiler {
-		margin-top: 0.5rem;
-		font-size: 0.8125rem;
+		margin-top: 0.5625rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.spoiler button {
 		position: relative;
 		z-index: 1;
-		color: var(--muted);
+		color: var(--ink);
 	}
 	.compact {
-		grid-template-columns: 2.25rem minmax(0, 1fr);
-		gap: 0.75rem;
-		padding: 0.75rem 0;
+		grid-template-columns: 2.5rem minmax(0, 1fr);
+		gap: 0.875rem;
+		padding: 0.6875rem 0;
 	}
 	.compact .meta {
-		margin-bottom: 0.1875rem;
-		font-size: 0.6875rem;
+		margin-bottom: 0.125rem;
+		font-size: 0.75rem;
 		justify-content: space-between;
 	}
+	.compact .who {
+		gap: 0.375rem;
+		font-weight: 480;
+		color: var(--muted);
+	}
 	.compact h3 {
-		font-size: 0.875rem;
+		font-size: 1.0625rem;
+		line-height: 1.25;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.compact .marks {
-		margin-top: 0.125rem;
+		margin-top: 0.1875rem;
+	}
+	@media (min-width: 900px) {
+		article:not(.compact, .bare) {
+			grid-template-columns: 5rem minmax(0, 1fr);
+		}
 	}
 </style>

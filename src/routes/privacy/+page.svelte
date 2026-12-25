@@ -3,7 +3,7 @@
 	import Paper from '$lib/components/Paper.svelte';
 </script>
 
-<Meta title="Privacy" description="What Tractatus keeps about you, who can see it, and how to remove it." />
+<Meta title="Privacy" image="/api/og?of=privacy" description="What Tractatus keeps about you, who can see it, and how to remove it." />
 <Paper title="Privacy" updated="25 December 2026">
 	<p>In short: we keep what you write and what you do here, and nothing that says who you are elsewhere. There are no ads, no analytics and no trackers, and we do not sell data.</p>
 

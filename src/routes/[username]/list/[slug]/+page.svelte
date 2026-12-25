@@ -38,11 +38,11 @@
 
 <div class="shell page">
 	<header>
-		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={24} eager />{author.username}</a>
+		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />{author.username}</a>
 		<h1>{list.title}</h1>
 		{#if list.description}<p class="about">{list.description}</p>{/if}
 		<div class="foot">
-			<p>{count(list.bookCount, 'book')} · updated {shortDate(list.updatedAt)}{read ? ` · you have read ${read}` : ''}</p>
+			<p>{count(list.bookCount, 'book')}, updated {shortDate(list.updatedAt)}{read ? `. You have read ${read}.` : ''}</p>
 			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
 			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title)}><Link2 size={15} />Share</button>
 			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
@@ -78,21 +78,19 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var(--muted);
-	}
-	.who:hover {
-		color: var(--ink);
+		margin-bottom: 1rem;
+		font-size: 0.9375rem;
+		font-weight: 520;
 	}
 	h1 {
-		font-size: clamp(1.625rem, 1.2rem + 2vw, 2.5rem);
-		line-height: 1.12;
+		font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.5rem);
+		font-weight: 380;
+		line-height: 1.03;
+		letter-spacing: -0.03em;
 	}
 	.about {
 		margin-top: 0.75rem;
-		font: 400 1.0625rem/1.65 var(--ss);
+		font: 400 1.1875rem/1.55 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
@@ -112,7 +110,7 @@
 	}
 	.foot p {
 		margin-right: auto;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	li {
@@ -128,17 +126,18 @@
 		min-width: 0;
 	}
 	.n {
-		width: 1.5rem;
-		font: 400 1.0625rem var(--dm);
+		width: 1.75rem;
+		font: 360 1.75rem/1 var(--title);
+		font-variant-numeric: lining-nums;
 		text-align: right;
 		color: var(--hint);
 	}
 	.cover {
 		flex: none;
-		width: 3.25rem;
+		width: 3.75rem;
 	}
 	h2 {
-		font-size: 1.0625rem;
+		font-size: 1.25rem;
 	}
 	h2 a::after {
 		content: '';
@@ -151,12 +150,12 @@
 		text-underline-offset: 0.2em;
 	}
 	li p {
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	li .note {
 		margin-top: 0.375rem;
-		font: 400 0.9375rem/1.55 var(--ss);
+		font: 400 1rem/1.5 var(--text);
 		color: var(--muted);
 	}
 	.end {
@@ -164,7 +163,7 @@
 		z-index: 1;
 	}
 	small {
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--ok);
 	}
 	@media (min-width: 900px) {
@@ -172,7 +171,7 @@
 			padding-top: 3rem;
 		}
 		.cover {
-			width: 4rem;
+			width: 4.5rem;
 		}
 	}
 </style>

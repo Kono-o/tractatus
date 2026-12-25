@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
-	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { modal } from '$lib/modal';
+	import { leave } from '$lib/motion';
 
 	/**
-	 * A native modal dialog: the browser supplies the focus trap, Escape, the inert page behind and
-	 * focus return. A centred card on wide screens, a bottom sheet on narrow ones.
+	 * A dialog over the page. A centred card on wide screens, a bottom sheet on narrow ones.
 	 */
 	let {
 		title,
@@ -29,27 +29,11 @@
 		pulled = 0;
 		if (away) onclose();
 	}
-
-	function mount(dialog: HTMLDialogElement) {
-		// Moving focus runs other components' blur handlers right here; what they read is not ours to track.
-		untrack(() => {
-			dialog.showModal();
-			dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-		});
-		const { overflow } = document.documentElement.style;
-		document.documentElement.style.overflow = 'hidden';
-		const unregister = dialogs.register(() => onclose());
-		return () => {
-			unregister();
-			document.documentElement.style.overflow = overflow;
-			dialog.close();
-		};
-	}
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
-	{@attach mount}
+	{@attach modal(() => onclose())}
 	class={{ wide }}
 	aria-label={title}
 	oncancel={(e) => {
@@ -64,7 +48,7 @@
 		if (pressedOnBackdrop && e.target === e.currentTarget) onclose();
 	}}
 >
-	<div class={["panel", { held: pulled > 0 }]} style:translate={pulled ? `0 ${pulled}px` : undefined}>
+	<div class={["panel", { held: pulled > 0 }]} style:translate={pulled ? `0 ${pulled}px` : undefined} out:leave|global>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<header
 			onpointerdown={(e) => {
@@ -96,14 +80,18 @@
 		color: var(--ink);
 		overflow: hidden;
 	}
-	dialog[open] {
+	dialog:is([open], :popover-open) {
 		display: grid;
 		align-items: end;
 		justify-items: center;
 	}
 	dialog::backdrop {
 		background: var(--veil);
-		animation: fade 0.2s;
+		backdrop-filter: blur(3px);
+		animation: fade 0.25s;
+	}
+	dialog:popover-open::backdrop {
+		animation: fade-out 0.2s both;
 	}
 	.panel {
 		display: flex;
@@ -111,11 +99,11 @@
 		width: 100%;
 		min-width: 0;
 		max-height: calc(100dvh - var(--safe-top) - 2rem);
-		background: var(--bg);
+		background: var(--card);
 		border-top: 1px solid var(--rule);
-		border-radius: 14px 14px 0 0;
+		border-radius: 1.5rem 1.5rem 0 0;
 		box-shadow: var(--shadow);
-		animation: rise 0.32s var(--ease);
+		animation: rise 0.42s var(--ease);
 		transition: translate 0.25s var(--ease);
 	}
 	.held {
@@ -128,10 +116,11 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.75rem 0.75rem 0.5rem 1.25rem;
+		padding: 0.75rem 0.75rem 0.5rem 1.5rem;
 	}
 	h2 {
-		font-size: 1.375rem;
+		font-size: 1.5rem;
+		letter-spacing: -0.022em;
 	}
 	header::before {
 		content: '';
@@ -149,10 +138,10 @@
 	.body {
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 0.5rem 1.25rem 1.25rem;
+		padding: 0.5rem 1.5rem 1.5rem;
 	}
 	.body:last-child {
-		padding-bottom: calc(1.25rem + var(--safe-bottom));
+		padding-bottom: calc(1.5rem + var(--safe-bottom));
 	}
 	footer {
 		display: flex;
@@ -160,7 +149,7 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 0.5rem;
-		padding: 0.75rem 1.25rem calc(0.75rem + var(--safe-bottom));
+		padding: 0.875rem 1.5rem calc(0.875rem + var(--safe-bottom));
 		border-top: 1px solid var(--rule);
 	}
 	@media (max-width: 639px) {
@@ -169,21 +158,22 @@
 	}
 	@media (min-width: 640px) {
 		header {
-			padding-top: 0.75rem;
+			padding-top: 1rem;
+			padding-right: 1rem;
 			touch-action: auto;
 		}
 		header::before {
 			display: none;
 		}
-		dialog[open] {
+		dialog:is([open], :popover-open) {
 			align-items: center;
 			padding: 2rem;
 		}
 		.panel {
-			max-width: 25rem;
+			max-width: 27rem;
 			max-height: calc(100dvh - 4rem);
 			border: 1px solid var(--rule);
-			border-radius: 12px;
+			border-radius: 1.5rem;
 			animation-name: pop;
 		}
 		.wide .panel {

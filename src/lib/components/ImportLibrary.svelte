@@ -10,6 +10,7 @@
 	import { searchHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
+	import { unfold } from '$lib/motion';
 
 	let { ondone }: { ondone?: () => void } = $props();
 
@@ -142,7 +143,7 @@
 		{/if}
 		<div class="buttons"><a class="btn" href="/diary">Open your diary</a><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Import another file</button></div>
 	{/if}
-	{#if error}<p class="alert" role="alert">{error}</p>{/if}
+	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 </div>
 
 <style>
@@ -157,28 +158,37 @@
 		gap: 0.5rem;
 	}
 	p {
+		font-size: 0.9375rem;
 		color: var(--muted);
 	}
+	b {
+		font-weight: 560;
+		color: var(--ink);
+	}
 	.help {
+		margin: 0;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	progress {
 		appearance: none;
 		width: 100%;
-		height: 3px;
+		height: 6px;
 		border: 0;
-		background: var(--rule);
+		border-radius: 6px;
+		overflow: hidden;
+		background: var(--sage-tint);
 	}
 	progress::-webkit-progress-bar {
-		background: var(--rule);
+		background: var(--sage-tint);
 	}
 	progress::-webkit-progress-value {
-		background: var(--ink);
+		border-radius: 6px;
+		background: var(--sage);
 		transition: inline-size 0.2s;
 	}
 	progress::-moz-progress-bar {
-		background: var(--ink);
+		background: var(--sage);
 	}
 	summary {
 		cursor: pointer;

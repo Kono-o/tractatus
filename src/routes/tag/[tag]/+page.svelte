@@ -17,10 +17,10 @@
 	export const snapshot = feed.snapshot;
 </script>
 
-<Meta title="#{data.tag}" description="Essays about {data.tag.replaceAll('-', ' ')} on Tractatus." noindex={!data.feed.items.length} />
+<Meta title="Essays on {data.tag.replaceAll('-', ' ')}" image="/api/og/tag/{data.tag}" description="Essays about {data.tag.replaceAll('-', ' ')} on Tractatus." noindex={!data.feed.items.length} />
 
-<div class="shell page">
-	<header class="pagehead"><h1>#{data.tag}</h1></header>
+<div class="shell shell--narrow">
+	<header class="pagehead"><h1 class="tag">{data.tag.replaceAll('-', ' ')}</h1></header>
 	<div class="rows">
 		{#each feed.items as item (item.id)}
 			{#if item.kind === 'essay' && !social.blocks(item.author.userId)}<EssayRow essay={item} author={item.author} />{/if}
@@ -31,18 +31,15 @@
 	<LoadMore more={feed.more} load={feed.load} />
 	{#if data.others.length}
 		<h2 class="section-title">Other topics</h2>
-		<div class="others"><Tags tags={data.others.map((t) => t.tag)} /></div>
+		<Tags tags={data.others.map((t) => t.tag)} />
 	{/if}
 </div>
 
 <style>
-	.page {
-		max-width: 50rem;
+	.tag::first-letter {
+		text-transform: uppercase;
 	}
 	.section-title {
 		margin-top: 2rem;
-	}
-	.others {
-		padding-top: 1rem;
 	}
 </style>

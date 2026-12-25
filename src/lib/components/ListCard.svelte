@@ -16,7 +16,7 @@
 		{#if !list.preview.length}<i></i>{/if}
 	</span>
 	<b>{list.title}</b>
-	<small>{#if !list.isPublic}<Lock size={11} aria-label="Private" />{/if}{count(list.bookCount, 'book')}{byline ? ` · ${list.author.username}` : ''}</small>
+	<small>{#if !list.isPublic}<Lock size={11} aria-label="Private" />{/if}{count(list.bookCount, 'book')}{byline ? ` by ${list.author.username}` : ''}</small>
 </a>
 
 <style>
@@ -27,7 +27,7 @@
 	.fan {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr)) 1.25rem;
-		margin-bottom: 0.75rem;
+		margin-bottom: 1rem;
 	}
 	.fan > span {
 		position: relative;
@@ -40,8 +40,8 @@
 	i {
 		grid-column: 1 / -1;
 		aspect-ratio: 5 / 2;
-		border: 1px dashed var(--feed-rule);
-		border-radius: 4px;
+		border-radius: 0.5rem;
+		background: var(--apricot-tint);
 	}
 	b {
 		display: -webkit-box;
@@ -49,25 +49,21 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-		font: 400 1.0625rem/1.3 var(--dm);
-	}
-	a:hover b {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
+		font: 430 1.3125rem/1.2 var(--title);
+		letter-spacing: -0.018em;
 	}
 	small {
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-		margin-top: 0.125rem;
-		font-size: 0.75rem;
+		margin-top: 0.25rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.fan > span {
 			transform-origin: bottom center;
-			transition: transform 300ms var(--ease);
+			transition: transform 450ms var(--spring);
 		}
 		a:focus-visible .fan > span {
 			transform: translateY(-3px) rotate(calc(var(--offset) * 2deg));

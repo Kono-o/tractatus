@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
+	import { unfold } from '$lib/motion';
 	import { errorMessage } from '$lib/api/errors';
 
 	let {
@@ -49,9 +50,9 @@
 				<input class="input" data-autofocus autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={typed} />
 			</label>
 		{/if}
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 		<div class="actions">
-			<button type="button" class="btn" onclick={onclose}>Cancel</button>
+			<button type="button" class="btn btn--quiet" onclick={onclose}>Cancel</button>
 			<button type="submit" class="btn btn--danger" disabled={!armed || busy}>{busy ? 'Working…' : action}</button>
 		</div>
 	</form>

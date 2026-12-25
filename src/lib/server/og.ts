@@ -1,19 +1,25 @@
-/** Link preview cards, 1200×630, in the site's own type and colours. */
+/**
+ * Link preview cards, 1200×630. Each kind of page has its own layout, and they share the site's type,
+ * its marbled endpapers and one signature along the bottom.
+ */
 import { error } from '@sveltejs/kit';
 import { read } from '$app/server';
 import { Resvg } from '@resvg/resvg-js';
 import satori, { type Font } from 'satori';
-import dm from '@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff?url';
-import dmExt from '@fontsource/dm-serif-display/files/dm-serif-display-latin-ext-400-normal.woff?url';
-import serif from '@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff?url';
-import serifExt from '@fontsource/source-serif-4/files/source-serif-4-latin-ext-400-normal.woff?url';
-import inter from '@fontsource/inter/files/inter-latin-500-normal.woff?url';
+import title from './fonts/title-latin.woff?url';
+import titleExt from './fonts/title-latin-ext.woff?url';
+import text from './fonts/text-latin.woff?url';
+import textExt from './fonts/text-latin-ext.woff?url';
+import sans from './fonts/sans-latin.woff?url';
+import sansExt from './fonts/sans-latin-ext.woff?url';
 import type { AuthorRef } from '$lib/api/schema';
 import { ApiError } from '$lib/api/errors';
-import { identicon } from '$lib/identicon';
+import { cloth, fit } from '$lib/cloth';
+import { marble } from '$lib/marble';
 import { publicBase } from './r2';
 
-const C = { bg: '#000000', ink: '#ffffff', muted: '#bfbfbf', hint: '#9b9b9b', rule: '#333333', star: '#ffffff', surf: '#171717' };
+const C = { bg: '#000000', ink: '#ffffff', muted: '#bcb9b4', hint: '#959299', surf: '#161619', apricot: '#f6cfb3', sky: '#b7d5ee' };
+const [WIDTH, HEIGHT] = [1200, 630];
 
 type Style = Record<string, string | number>;
 export type Node = { type: string; props: Record<string, unknown> };
@@ -24,17 +30,18 @@ function el(type: string, props: Record<string, unknown>, children: Child[]): No
 	return { type, props: { ...props, children: kept.length === 1 ? kept[0] : kept } };
 }
 /** satori requires every element with several children to be flex, so they all are. */
-export const box = (style: Style, ...children: Child[]) => el('div', { style: { display: 'flex', ...style } }, children);
+export const box = (style: Style, ...children: Child[]) => el('div', { style: { display: 'flex', boxSizing: 'border-box', ...style } }, children);
 
 let fonts: Promise<Font[]> | undefined;
 const loadFonts = () =>
 	(fonts ??= Promise.all(
 		[
-			{ name: 'DM', url: dm },
-			{ name: 'DM', url: dmExt },
-			{ name: 'Serif', url: serif },
-			{ name: 'Serif', url: serifExt },
-			{ name: 'Inter', url: inter }
+			{ name: 'Title', url: title },
+			{ name: 'Title', url: titleExt },
+			{ name: 'Text', url: text },
+			{ name: 'Text', url: textExt },
+			{ name: 'Sans', url: sans },
+			{ name: 'Sans', url: sansExt }
 		].map(async ({ name, url }) => ({ name, data: await read(url).arrayBuffer(), weight: 400 as const, style: 'normal' as const }))
 	));
 
@@ -60,27 +67,61 @@ async function picture(url: string | null | undefined): Promise<string | null> {
 /** Marks a card drawn without a picture it should have had, so it is not kept for long. */
 const DEGRADED = 'data-degraded';
 
-export async function avatar(of: AuthorRef, size: number): Promise<Node> {
-	const src = await picture(of.avatarUrl);
-	const frame = { width: size, height: size, borderRadius: Math.round(size * 0.18) };
-	if (src) return el('img', { src, width: size, height: size, style: { ...frame, objectFit: 'cover' } }, []);
-	const icon = identicon(of.avatarSeed || of.userId);
-	const svg =
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><circle r="50" fill="${icon.inverse ? C.ink : C.surf}"/>` +
-		`<g fill="${icon.inverse ? C.bg : C.ink}"><circle r="${icon.center}"/>` +
-		icon.angles.map((angle) =>
-			`<path d="${icon.path}" transform="rotate(${angle})"/>` +
-			(icon.accent ? `<path d="${icon.accent}" transform="rotate(${angle + icon.halfStep})"/>` : '')
-		).join('') + '</g></svg>';
-	return el('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: size, height: size, style: frame, ...(of.avatarUrl ? { [DEGRADED]: '1' } : {}) }, []);
+const drawing = (svg: string, width: number, height: number, style: Style = {}, extra = {}): Node =>
+	el('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
+
+/** An endpaper cut to size. A tall strip is a wide sheet turned on its side. */
+export function sheet(seed: string, width: number, height: number, style: Style = {}): Node {
+	const tall = height > width;
+	const ratio = Math.max(width, height) / Math.min(width, height);
+	const { ground, inks } = marble(seed, { ratio, detail: 90 });
+	const [w, h] = tall ? [100, 100 * ratio] : [100 * ratio, 100];
+	const paths = inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('');
+	return drawing(
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${width}" height="${height}"><rect width="${w}" height="${h}" fill="${ground}"/>${tall ? `<g transform="translate(100 0) rotate(90)">${paths}</g>` : paths}</svg>`,
+		width,
+		height,
+		style
+	);
 }
 
-export async function cover(url: string | null, title: string, height: number): Promise<Node> {
+export const seedOf = (of: AuthorRef) => of.avatarSeed || of.userId;
+
+export async function avatar(of: AuthorRef, size: number): Promise<Node> {
+	const src = await picture(of.avatarUrl);
+	const frame = { width: size, height: size, borderRadius: size / 2, flexShrink: 0 };
+	if (src) return el('img', { src, width: size, height: size, style: { ...frame, objectFit: 'cover' } }, []);
+	const { ground, inks } = marble(seedOf(of), { detail: 48 });
+	return drawing(
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}"><rect width="100" height="100" fill="${ground}"/>${inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('')}</svg>`,
+		size,
+		size,
+		frame,
+		of.avatarUrl ? { [DEGRADED]: '1' } : {}
+	);
+}
+
+const SHADOW = '0 26px 48px rgba(0,0,0,0.38), 0 4px 10px rgba(0,0,0,0.22)';
+
+/** `reverse` prints the binding the other way round, for a cover lying on its own cloth. */
+export async function cover(url: string | null, title: string, height: number, style: Style = {}, reverse = false): Promise<Node> {
 	const width = Math.round((height * 2) / 3);
+	const frame = { width, height, borderRadius: Math.round(height / 50), flexShrink: 0, boxShadow: SHADOW, ...style };
 	const src = await picture(url);
-	if (src) return el('img', { src, width, height, style: { width, height, borderRadius: 8, objectFit: 'cover', flexShrink: 0 } }, []);
+	if (src) return el('img', { src, width, height, style: { ...frame, objectFit: 'cover' } }, []);
+	const { paper, ink } = cloth(title);
 	const plain = box(
-		{ width, height, flexShrink: 0, padding: 24, borderRadius: 8, borderLeft: `12px solid ${C.rule}`, background: C.surf, fontFamily: 'DM', fontSize: 32, lineHeight: 1.15, overflow: 'hidden' },
+		{
+			...frame,
+			padding: `${Math.round(width * 0.11)}px ${Math.round(width * 0.09)}px ${Math.round(width * 0.1)}px ${Math.round(width * 0.15)}px`,
+			background: reverse ? ink : paper,
+			color: reverse ? paper : ink,
+			fontFamily: 'Title',
+			fontSize: Math.round(width * Math.min(fit(title), title.length > 40 ? 0.105 : 1)),
+			lineHeight: 1.08,
+			letterSpacing: '-0.02em',
+			overflow: 'hidden'
+		},
 		clip(title, 70)
 	);
 	if (url) plain.props[DEGRADED] = '1';
@@ -91,14 +132,11 @@ export function stars(value: number, size: number): Node {
 	const d = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z';
 	const svg = [1, 2, 3, 4, 5]
 		.map((n) => {
-			const at = `translate(${(n - 1) * 26} 0)`;
 			const part = Math.max(0, Math.min(1, value - n + 1)) * 24;
-			return `<g transform="${at}"><path d="${d}" fill="${C.rule}"/><clipPath id="c${n}"><rect width="${part}" height="24"/></clipPath><path d="${d}" fill="${C.star}" clip-path="url(#c${n})"/></g>`;
+			return `<g transform="translate(${(n - 1) * 27} 0)" stroke-linejoin="round" stroke-width="1.6"><path d="${d}" fill="#2b2b30" stroke="#2b2b30"/><clipPath id="c${n}"><rect width="${part}" height="24"/></clipPath><path d="${d}" fill="${C.ink}" stroke="${C.ink}" clip-path="url(#c${n})"/></g>`;
 		})
 		.join('');
-	const uri = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 24">${svg}</svg>`).toString('base64')}`;
-	const width = Math.round((size * 128) / 24);
-	return el('img', { src: uri, width, height: size, style: { width, height: size } }, []);
+	return drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 24">${svg}</svg>`, Math.round((size * 132) / 24), size);
 }
 
 export function clip(text: string, max: number): string {
@@ -108,38 +146,85 @@ export function clip(text: string, max: number): string {
 }
 
 /** Long titles step down in size instead of being cut. */
-export const titleSize = (text: string, largest = 76) =>
-	Math.round(largest * (text.length > 110 ? 0.58 : text.length > 70 ? 0.7 : text.length > 40 ? 0.84 : 1));
+export const titleSize = (text: string, largest = 92) =>
+	Math.round(largest * (text.length > 110 ? 0.52 : text.length > 70 ? 0.62 : text.length > 40 ? 0.76 : text.length > 22 ? 0.88 : 1));
+
+export const heading = (text: string, size: number, style: Style = {}) =>
+	box({ fontFamily: 'Title', fontSize: size, lineHeight: 1.04, letterSpacing: '-0.032em', textWrap: 'balance', ...style }, text);
+export const passage = (text: string, size: number, style: Style = {}) =>
+	box({ fontFamily: 'Text', fontSize: size, lineHeight: 1.4, letterSpacing: '-0.005em', color: C.muted, ...style }, text);
 
 const EYE = ['m15 18-.722-3.25', 'M2 8a10.645 10.645 0 0 0 20 0', 'm20 15-1.726-2.05', 'm4 15 1.726-2.05', 'm9 18 .722-3.25'];
 
-/** The shared frame: wordmark above, the subject, then who and what along the bottom. */
-export function card(content: Node, left: Child, right: Child): Node {
-	return box(
-		{ width: '100%', height: '100%', flexDirection: 'column', padding: '56px 72px 52px', background: C.bg, color: C.ink, fontFamily: 'Inter' },
-		box(
-			{ alignItems: 'center', gap: 14, fontFamily: 'DM', fontSize: 38, letterSpacing: '-0.02em' },
-			el(
-				'svg',
-				{ width: 38, height: 38, viewBox: '0 0 24 24', fill: 'none', stroke: C.ink, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
-				EYE.map((d) => el('path', { d }, []))
-			),
-			'Tractatus'
+export const wordmark = (size = 32, color: string = C.ink) =>
+	box(
+		{ alignItems: 'center', gap: Math.round(size * 0.32), flexShrink: 0, color, fontFamily: 'Title', fontSize: size, letterSpacing: '-0.035em' },
+		el(
+			'svg',
+			{ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: color, 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+			EYE.map((d) => el('path', { d }, []))
 		),
-		box({ flex: 1, alignItems: 'center', width: '100%' }, content),
-		box(
-			{ alignItems: 'center', justifyContent: 'space-between', paddingTop: 28, borderTop: `1px solid ${C.rule}`, fontSize: 24, color: C.hint },
-			box({ alignItems: 'center', gap: 16, color: C.ink }, left),
-			box({}, right)
-		)
+		'Tractatus'
+	);
+
+/** Who, then what, then us: along the bottom of every card. */
+export const signature = (face: Child, name: Child, note: Child, { ink, hint }: { ink: string; hint: string } = C) =>
+	box(
+		{ alignItems: 'center', justifyContent: 'space-between', width: '100%', fontFamily: 'Sans', fontSize: 25, color: hint },
+		box({ alignItems: 'center', gap: 16 }, face, name ? box({ color: ink }, name) : null, note ? box({}, note) : null),
+		wordmark(32, ink)
+	);
+
+/** A panel of art down the left and the words beside it. */
+export const spread = (panel: Node, body: Child[], foot: Node) =>
+	box(
+		{ width: WIDTH, height: HEIGHT, background: C.bg, color: C.ink },
+		panel,
+		box({ flexDirection: 'column', justifyContent: 'space-between', flex: 1, height: HEIGHT, padding: '58px 60px 48px' }, box({ flexDirection: 'column', width: '100%' }, ...body), foot)
+	);
+
+/** Books held like a hand of cards. */
+export async function hand(books: { url: string | null; title: string }[], height: number, width: number): Promise<Node> {
+	const shown = books.slice(0, 4);
+	const step = shown.length > 1 ? Math.min(height * 0.42, (width - (height * 2) / 3 - 90) / (shown.length - 1)) : 0;
+	const span = step * (shown.length - 1) + (height * 2) / 3;
+	return box(
+		{ position: 'relative', width, height: HEIGHT, flexShrink: 0 },
+		...(await Promise.all(
+			shown.map((book, i) => {
+				const lean = i - (shown.length - 1) / 2;
+				return cover(book.url, book.title, height, {
+					position: 'absolute',
+					left: Math.round((width - span) / 2 + i * step),
+					top: Math.round((HEIGHT - height) / 2 + lean * lean * 9),
+					transform: `rotate(${lean * 5}deg)`
+				});
+			})
+		))
 	);
 }
+
+/** The inside of a board: a whole endpaper with a bookplate pasted on it. */
+export const bookplate = (seed: string, title: string, line: string) =>
+	box(
+		{ position: 'relative', width: WIDTH, height: HEIGHT },
+		sheet(seed, WIDTH, HEIGHT, { position: 'absolute', left: 0, top: 0 }),
+		box(
+			{ position: 'absolute', left: 200, top: 115, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: 800, height: 400, padding: '52px 56px 44px', borderRadius: 28, background: C.bg, color: C.ink, boxShadow: '0 30px 70px rgba(0,0,0,0.4)' },
+			box(
+				{ flexDirection: 'column', alignItems: 'center', gap: 18, textAlign: 'center' },
+				heading(title, titleSize(title, 88), { textAlign: 'center', justifyContent: 'center' }),
+				passage(line, 31, { textAlign: 'center', justifyContent: 'center' })
+			),
+			wordmark(38)
+		)
+	);
 
 export const colors = C;
 
 export async function png(node: Node, versioned: boolean): Promise<Response> {
-	const svg = await satori(node as unknown as Parameters<typeof satori>[0], { width: 1200, height: 630, fonts: await loadFonts() });
-	const image = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 }, font: { loadSystemFonts: false } }).render().asPng();
+	const svg = await satori(node as unknown as Parameters<typeof satori>[0], { width: WIDTH, height: HEIGHT, fonts: await loadFonts() });
+	const image = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH }, font: { loadSystemFonts: false } }).render().asPng();
 	const complete = !JSON.stringify(node).includes(DEGRADED);
 	return new Response(new Uint8Array(image), {
 		headers: {

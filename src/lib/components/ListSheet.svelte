@@ -10,6 +10,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { unfold } from '$lib/motion';
 	import LoadError from './LoadError.svelte';
 	import Sheet from './Sheet.svelte';
 	import Skeleton from './Skeleton.svelte';
@@ -65,7 +66,7 @@
 
 <Sheet title="Add to a list" onclose={() => (dialogs.lists = null)}>
 	{#if lists.error}<LoadError message={lists.error} retry={lists.reload} />
-	{:else if !lists.data}<Skeleton rows={3} />
+	{:else if !lists.data}<Skeleton kind="people" rows={3} />
 	{:else}
 		<ul>
 			{#each lists.data as list (list.id)}
@@ -82,7 +83,7 @@
 			<button type="submit" class="btn" disabled={!title.trim() || busy === 'new'}>Create</button>
 		</form>
 	{/if}
-	{#if error}<p class="alert" role="alert">{error}</p>{/if}
+	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 </Sheet>
 
 <style>
@@ -95,26 +96,21 @@
 	li + li {
 		border-top: 1px solid var(--rule);
 	}
-	input[type='checkbox'] {
-		width: 1.125rem;
-		height: 1.125rem;
-		accent-color: var(--accent);
-	}
 	b {
 		display: block;
-		font: 400 0.9375rem/1.3 var(--dm);
+		font: 430 1.125rem/1.3 var(--title);
 	}
 	small {
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	form {
 		display: flex;
 		gap: 0.5rem;
-		margin-top: 0.75rem;
+		margin-top: 1rem;
 	}
 	.alert {
 		margin-top: 0.75rem;

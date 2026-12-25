@@ -16,23 +16,20 @@
 <style>
 	article {
 		max-width: calc(40rem + 2 * var(--pad));
-		padding-block: clamp(2rem, 7vh, 4rem) 2rem;
+		padding-block: clamp(2.25rem, 8vh, 4.5rem) 2rem;
 	}
 	header {
-		margin-bottom: 2rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin-bottom: 2.25rem;
 	}
 	h1 {
-		font-size: clamp(1.75rem, 1.25rem + 2.4vw, 2.5rem);
-		line-height: 1.12;
+		font-size: clamp(2.375rem, 1.6rem + 3vw, 3.75rem);
+		font-weight: 370;
+		line-height: 1.02;
+		letter-spacing: -0.032em;
 	}
 	header p {
-		margin-top: 0.5rem;
-		font-size: 0.8125rem;
+		margin-top: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
-	}
-	.prose {
-		font-size: 1.0625rem;
 	}
 </style>

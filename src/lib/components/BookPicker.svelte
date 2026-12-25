@@ -48,7 +48,7 @@
 					{const mine = $derived(diary.of(book.olid))}
 					<li>
 						<button type="button" data-item disabled={taken.includes(book.olid)} onclick={() => onpick(asBook(book))}>
-							<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(' · ')} cover={coverUrl(book.coverI, 'S')}>
+							<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(', ')} cover={coverUrl(book.coverI, 'S')}>
 								{#snippet end()}
 									{#if taken.includes(book.olid)}<small>Added</small>
 									{:else if mine?.rating}<Stars value={mine.rating} size={11} />
@@ -72,15 +72,16 @@
 		position: absolute;
 		z-index: 1;
 		top: calc(50% - 8px);
-		left: 0.75rem;
+		left: 1rem;
 		pointer-events: none;
 	}
 	.box > :global(.spin) {
 		left: auto;
-		right: 0.75rem;
+		right: 1rem;
 	}
 	input {
-		padding-inline: 2.25rem;
+		padding-inline: 2.625rem;
+		border-radius: 99px;
 		color: var(--ink);
 	}
 	input::-webkit-search-cancel-button {
@@ -88,13 +89,14 @@
 	}
 	.results {
 		min-height: min(22rem, 50dvh);
-		margin-top: 0.5rem;
+		margin-top: 0.75rem;
 	}
 	button {
-		width: calc(100% + 1rem);
-		margin-inline: -0.5rem;
-		padding: 0.4375rem 0.5rem;
-		border-radius: 6px;
+		width: calc(100% + 1.25rem);
+		margin-inline: -0.625rem;
+		padding: 0.5rem 0.625rem;
+		border-radius: var(--radius);
+		transition: background-color 0.15s;
 	}
 	button:disabled {
 		opacity: 0.5;
@@ -105,7 +107,7 @@
 	}
 	.label {
 		padding: 0.5rem 0 0.25rem;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	small {

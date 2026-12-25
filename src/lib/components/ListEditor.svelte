@@ -16,6 +16,7 @@
 	import { count } from '$lib/format';
 	import { listHref } from '$lib/links';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { unfold } from '$lib/motion';
 	import BookPicker from './BookPicker.svelte';
 	import Confirm from './Confirm.svelte';
 	import Cover from './Cover.svelte';
@@ -111,7 +112,7 @@
 	});
 </script>
 
-<div class="shell page">
+<div class="shell shell--narrow">
 	<header>
 		<a class="iconbtn" href="/lists" aria-label="Back to your lists"><ArrowLeft size={19} /></a>
 		<h1>{list ? 'Edit list' : 'New list'}</h1>
@@ -125,14 +126,14 @@
 			<label><input type="checkbox" bind:checked={form.ranked} />Numbered, best first</label>
 			<label><input type="checkbox" bind:checked={form.isPublic} />Anyone can see it</label>
 		</div>
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 	</form>
 
 	<h2 class="section-title">{form.books.length ? count(form.books.length, 'book') : 'Books'}</h2>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<ol bind:this={rows} onpointermove={dragOver} onpointerup={() => (dragged = null)} onpointercancel={() => (dragged = null)}>
 		{#each form.books as book, i (book.bookId)}
-			<li class={{ dragged: dragged === book.bookId }} animate:flip={{ duration: 180 }}>
+			<li class={{ dragged: dragged === book.bookId }} animate:flip={{ duration: 280 }} in:unfold|local>
 				{#if form.ranked}<span class="n">{i + 1}</span>{/if}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<span
@@ -182,78 +183,74 @@
 {/if}
 
 <style>
-	.page {
-		max-width: 44rem;
-	}
 	header {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding-block: 1rem;
+		padding-block: 1.25rem;
 	}
 	header .iconbtn {
-		margin-left: -0.5rem;
+		margin-left: -0.625rem;
 	}
 	h1 {
 		margin-right: auto;
-		font-size: 1.375rem;
+		font-size: 1.625rem;
 	}
 	form {
 		display: grid;
-		gap: 1rem;
+		gap: 1.25rem;
 	}
 	textarea {
 		field-sizing: content;
-		font: 400 0.9375rem/1.55 var(--ss);
+		font: 400 1.0625rem/1.5 var(--text);
 	}
 	.checks {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		font-size: 0.8125rem;
+		gap: 0.25rem 1.75rem;
+		font-size: 0.875rem;
 	}
 	.checks label {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		min-height: 2rem;
-	}
-	.checks input {
-		width: 1rem;
-		height: 1rem;
-		accent-color: var(--accent);
+		gap: 0.625rem;
+		min-height: 2.25rem;
+		cursor: pointer;
 	}
 	.section-title {
-		margin-top: 2rem;
+		margin-top: 2.25rem;
 	}
 	li {
 		display: flex;
 		align-items: center;
-		gap: 0.875rem;
-		padding-block: 0.625rem;
+		gap: 1rem;
+		padding-block: 0.875rem;
 		border-bottom: 1px solid var(--rule);
 		background: var(--bg);
+		transition: opacity 0.2s, scale 0.2s var(--ease);
 	}
 	.dragged {
-		opacity: 0.6;
+		opacity: 0.7;
+		scale: 1.015;
 	}
 	li > div {
 		flex: 1;
 		min-width: 0;
 	}
 	li .input {
-		min-height: 2.25rem;
-		margin-top: 0.375rem;
+		min-height: 2.5rem;
+		margin-top: 0.5rem;
 	}
 	.n {
-		width: 1.25rem;
-		font: 400 1rem var(--dm);
+		min-width: 1.5rem;
+		font: 360 1.5rem/1 var(--title);
+		font-variant-numeric: lining-nums;
 		text-align: right;
-		color: var(--hint);
+		color: var(--apricot);
 	}
 	.cover {
 		flex: none;
-		width: 2.25rem;
+		width: 2.75rem;
 		cursor: grab;
 		touch-action: none;
 	}
@@ -262,10 +259,11 @@
 		display: block;
 	}
 	b {
-		font: 400 0.9375rem/1.3 var(--dm);
+		font: 430 1.125rem/1.25 var(--title);
+		letter-spacing: -0.012em;
 	}
 	small {
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.acts {
@@ -281,7 +279,7 @@
 	.foot {
 		display: flex;
 		justify-content: space-between;
-		padding-top: 1rem;
+		padding-top: 1.25rem;
 	}
 	.danger {
 		color: var(--danger);

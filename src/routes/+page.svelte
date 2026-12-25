@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import { page } from '$app/state';
 	import { getFeed } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
@@ -45,7 +44,6 @@
 	<nav class="tabs" aria-label="Whose writing">
 		<a href="/" aria-current={following ? undefined : 'page'} data-sveltekit-noscroll>Everyone</a>
 		<a href="/?feed=following" aria-current={following ? 'page' : undefined} data-sveltekit-noscroll onclick={onlySignedIn}>Following</a>
-		{#if auth.signedIn}<a class="saved" href="/saved"><Bookmark size={14} />Saved</a>{/if}
 	</nav>
 	{#if diary.reading.length && !following}<div class="now"><ReadingCard log={diary.reading[0]} /></div>{/if}
 	{#if following}
@@ -89,7 +87,7 @@
 		{#if data.tags.length}
 			<section>
 				<h2 class="section-title">Topics</h2>
-				<div class="topics"><Tags tags={data.tags} /></div>
+				<Tags tags={data.tags} />
 			</section>
 		{/if}
 		{#if data.reviews.length}
@@ -106,62 +104,58 @@
 </div>
 
 <style>
-	.saved { margin-left: auto; }
 	aside {
 		display: none;
+	}
+	.tabs {
+		margin-top: 0.25rem;
 	}
 	@media (min-width: 900px) {
 		.now {
 			display: none;
 		}
 		.tabs {
-			margin-top: 1.375rem;
+			margin-top: 1.5rem;
 		}
 		.layout {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) 21rem;
-			gap: clamp(2rem, 4vw, 3.5rem);
+			grid-template-columns: minmax(0, 1fr) 20rem;
+			gap: clamp(3rem, 6vw, 5.5rem);
 			align-items: start;
 		}
 		aside {
 			position: sticky;
 			top: var(--header-h);
 			display: grid;
-			gap: 2.25rem;
+			gap: 2.75rem;
 			max-height: calc(100dvh - var(--header-h));
-			padding: 2rem 0 2rem clamp(1.25rem, 2.25vw, 2rem);
-			border-left: 1px solid var(--rule);
+			padding: 2.5rem 0 3rem;
 			overflow-y: auto;
 			scrollbar-width: none;
+			mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
 		}
 	}
 	.join h2 {
-		font-size: 1.25rem;
+		font-size: 1.75rem;
+		font-weight: 390;
+		line-height: 1.1;
+		letter-spacing: -0.025em;
 	}
 	.join p {
-		margin: 0.5rem 0 1rem;
-		font: 400 0.9375rem/1.6 var(--ss);
+		margin: 0.625rem 0 1.25rem;
 		color: var(--muted);
 	}
 	.covers {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 0.75rem;
-		padding-top: 1rem;
 	}
 	.reading {
 		display: grid;
-		gap: 1.25rem;
-		padding-top: 1rem;
-	}
-	.topics {
-		padding-top: 0.875rem;
+		gap: 1.5rem;
 	}
 	.now {
-		padding-block: 1.125rem;
+		padding-block: 1.25rem;
 		border-bottom: 1px solid var(--rule);
-	}
-	.rail-rows {
-		padding-top: 0.375rem;
 	}
 </style>

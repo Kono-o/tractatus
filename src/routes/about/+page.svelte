@@ -3,7 +3,7 @@
 	import Paper from '$lib/components/Paper.svelte';
 </script>
 
-<Meta title="About" description="What Tractatus is, and how to use it." />
+<Meta title="About" image="/api/og?of=about" description="What Tractatus is, and how to use it." />
 <Paper title="About Tractatus">
 	<p>Tractatus is a quiet place to publish essays and keep a record of the books you read. There are no ads and nothing is ranked for you: the feed is in the order things were written.</p>
 

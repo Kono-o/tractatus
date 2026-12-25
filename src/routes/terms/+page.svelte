@@ -3,7 +3,7 @@
 	import Paper from '$lib/components/Paper.svelte';
 </script>
 
-<Meta title="Terms" description="The rules for using Tractatus." />
+<Meta title="Terms" image="/api/og?of=terms" description="The rules for using Tractatus." />
 <Paper title="Terms" updated="24 December 2026">
 	<p>By using Tractatus you agree to these terms. They are short, so please read them.</p>
 

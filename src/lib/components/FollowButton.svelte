@@ -19,6 +19,6 @@
 
 <style>
 	button {
-		min-width: 5.75rem;
+		min-width: 6.25rem;
 	}
 </style>

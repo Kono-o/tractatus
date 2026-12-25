@@ -56,6 +56,7 @@
 	import { bookHref } from '$lib/links';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { swap, unfold } from '$lib/motion';
 	import BlockMenu, { type Block } from './editor/BlockMenu.svelte';
 	import LinkCard from './editor/LinkCard.svelte';
 	import Sheet from './Sheet.svelte';
@@ -572,7 +573,7 @@
 		onclose={closeBlocks}
 	/>
 {:else if selected}
-	<div class="quick" role="toolbar" aria-label="Format the selection" {@attach anchored(selected, 'above')}>{#each QUICK as item (item.label)}{@render tool(item)}{/each}</div>
+	<div class="quick" role="toolbar" aria-label="Format the selection" out:swap={{ duration: 110, y: 4 }} {@attach anchored(selected, 'above')}>{#each QUICK as item (item.label)}{@render tool(item)}{/each}</div>
 {:else if linked}
 	<LinkCard href={linked.href} rect={linked.rect} onedit={openLink} onremove={unlink} />
 {/if}
@@ -611,7 +612,7 @@
 					{#if preview.html}{@html preview.html}{:else if preview.error}<small>{preview.error}</small>{/if}
 				</div>
 			{/if}
-			{#if problem}<p class="alert" role="alert">{problem}</p>{/if}
+			{#if problem}<p class="alert" role="alert" transition:unfold>{problem}</p>{/if}
 		</form>
 		{#snippet footer()}
 			{#if dialog?.kind === 'link' && dialog.editing}<button type="button" class="btn btn--danger first" onclick={unlink}>Remove link</button>{/if}
@@ -628,7 +629,8 @@
 		z-index: 11;
 		inset: auto 0 var(--keyboard, 0px);
 		padding-bottom: var(--safe-bottom);
-		background: var(--bg);
+		background: color-mix(in srgb, var(--bg) 88%, transparent);
+		backdrop-filter: blur(20px) saturate(1.6);
 		border-top: 1px solid var(--rule);
 	}
 	.tools,
@@ -643,17 +645,19 @@
 		align-items: center;
 		gap: 0.25rem;
 		border-bottom: 1px solid var(--rule);
-		background: var(--surf);
-		font-size: 0.75rem;
+		background: var(--card);
+		font-size: 0.8125rem;
 		color: var(--muted);
+		animation: fade-in 0.2s;
 	}
 	.context button,
 	.context label,
 	.context span {
 		flex: none;
 		min-height: 2.25rem;
-		padding-inline: 0.625rem;
-		border-radius: 6px;
+		padding-inline: 0.75rem;
+		border-radius: 99px;
+		transition: background-color 0.2s, color 0.2s;
 	}
 	@media (max-width: 899px) { .context button, .context label { min-height: 2.75rem; } }
 	.context :is(label, span) {
@@ -662,13 +666,13 @@
 		gap: 0.5rem;
 	}
 	.context button:hover {
-		background: var(--card);
+		background: var(--surf);
 		color: var(--ink);
 	}
 	.context select {
 		padding: 0.25rem;
 		border: 1px solid var(--rule);
-		border-radius: 4px;
+		border-radius: 0.5rem;
 		background: var(--card);
 		font: 0.75rem var(--mono) !important;
 	}
@@ -677,9 +681,10 @@
 		z-index: 13;
 		visibility: hidden;
 		display: flex;
-		padding: 0.1875rem;
+		padding: 0.25rem;
 		border: 1px solid var(--rule);
-		border-radius: 8px;
+		border-radius: 99px;
+		animation: rise-in 0.2s var(--ease);
 		background: var(--card);
 		box-shadow: var(--shadow);
 	}
@@ -688,8 +693,8 @@
 		color: var(--hint);
 	}
 	.tools .insert {
-		background: var(--surf);
-		color: var(--ink);
+		background: var(--lilac-tint);
+		color: var(--lilac);
 	}
 	.tools div {
 		display: flex;
@@ -705,12 +710,18 @@
 		place-items: center;
 		width: 2.75rem;
 		height: 2.75rem;
-		border-radius: 6px;
+		border-radius: 0.75rem;
 		color: var(--hint);
-		transition: color 0.12s;
+		transition: color 0.15s, background-color 0.15s, scale 0.2s var(--ease);
 	}
 	:is(.tools, .quick) button:hover:not(:disabled) {
 		color: var(--ink);
+	}
+	.quick button {
+		border-radius: 50%;
+	}
+	:is(.tools, .quick) button:active:not(:disabled) {
+		scale: 0.88;
 	}
 	:is(.tools, .quick) button[aria-pressed='true'] {
 		background: var(--surf);
@@ -759,13 +770,8 @@
 	.check {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.8125rem;
-	}
-	.check input {
-		width: 1rem;
-		height: 1rem;
-		accent-color: var(--accent);
+		gap: 0.625rem;
+		font-size: 0.875rem;
 	}
 	.latex {
 		font-family: var(--mono);
@@ -774,7 +780,7 @@
 		min-height: 3.5rem;
 		padding: 0.75rem;
 		overflow-x: auto;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--surf);
 		text-align: center;
 	}

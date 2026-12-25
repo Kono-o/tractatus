@@ -1,5 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Heart from '@lucide/svelte/icons/heart';
+	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Reply from '@lucide/svelte/icons/reply';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { auth } from '$lib/api/auth.svelte';
 	import { markNoticesRead } from '$lib/api/mutations';
 	import { myNotices } from '$lib/api/queries';
@@ -46,6 +51,13 @@
 		reply: (n) => `replied to you on ${what(n)}`,
 		publish: () => 'published'
 	};
+	const SIGNS = {
+		follow: { icon: UserPlus, hue: 'sage' },
+		like: { icon: Heart, hue: 'rose' },
+		comment: { icon: MessageCircle, hue: 'sky' },
+		reply: { icon: Reply, hue: 'sky' },
+		publish: { icon: PenLine, hue: 'lilac' }
+	} as const;
 	function href(n: Notice): string {
 		if (n.kind === 'follow' || !n.owner) return profileHref(n.actor.username);
 		return n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '');
@@ -55,13 +67,14 @@
 <Meta title="Notifications" description="" noindex />
 
 <SignInGate title="Notifications" reason="Sign in to see who follows you and what they said.">
-	<div class="shell page">
+	<div class="shell shell--narrow">
 		<header class="pagehead"><h1>Notifications</h1></header>
 		{#if notices.data}
 			<ul class="rows">
-				{#each notices.data.items as n (n.id)}
-					<li class={{ fresh: !n.read }}>
-						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true"><Avatar of={n.actor} size={34} /></a>
+				{#each notices.data.items as n, i (n.id)}
+					{const { icon: Icon, hue } = $derived(SIGNS[n.kind])}
+					<li class={['arrive', { fresh: !n.read }]} style:--i={i}>
+						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true"><Avatar of={n.actor} size={44} /><i data-hue={hue}><Icon size={12} strokeWidth={2.25} /></i></a>
 						<div>
 							<p>
 								<a class="to" href={href(n)}><b>{n.actor.username}</b> {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
@@ -78,39 +91,39 @@
 		{:else if notices.error}
 			<LoadError message={notices.error} retry={notices.reload} />
 		{:else}
-			<Skeleton rows={6} />
+			<Skeleton kind="people" rows={7} />
 		{/if}
 	</div>
 </SignInGate>
 
 <style>
-	.page {
-		max-width: 48rem;
-	}
-	ul {
-		border-top: 1px solid var(--rule);
-	}
 	li {
 		position: relative;
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
-		gap: 0.875rem;
-		padding-block: 1rem;
+		align-items: center;
+		gap: 1rem;
+		padding-block: 0.9375rem;
+		line-height: 1.4;
 		color: var(--muted);
-	}
-	.fresh::before {
-		content: '';
-		position: absolute;
-		left: -0.75rem;
-		top: 1.875rem;
-		width: 0.375rem;
-		height: 0.375rem;
-		border-radius: 50%;
-		background: var(--heart);
 	}
 	.face {
 		position: relative;
 		z-index: 1;
+		align-self: start;
+	}
+	.face i {
+		position: absolute;
+		right: -5px;
+		bottom: -4px;
+		display: grid;
+		place-items: center;
+		width: 1.375rem;
+		height: 1.375rem;
+		border-radius: 50%;
+		background: var(--hue);
+		color: var(--bg);
+		box-shadow: 0 0 0 2.5px var(--bg);
 	}
 	.to::after {
 		content: '';
@@ -123,11 +136,12 @@
 		text-underline-offset: 0.2em;
 	}
 	b {
-		font-weight: 500;
+		font-weight: 560;
 		color: var(--ink);
 	}
 	cite {
-		font: 400 0.9375rem/1.35 var(--dm);
+		font: 430 1.0625rem/1.3 var(--title);
+		letter-spacing: -0.01em;
 		color: var(--ink);
 	}
 	.body {
@@ -137,12 +151,22 @@
 		line-clamp: 2;
 		overflow: hidden;
 		margin-top: 0.25rem;
-		font: 400 0.875rem/1.55 var(--ss);
+		font: 400 1rem/1.45 var(--text);
 	}
 	time {
-		font-size: 0.75rem;
-		line-height: 1.75;
+		font-size: 0.8125rem;
 		color: var(--hint);
 		white-space: nowrap;
+	}
+	/* What is new is marked where the eye ends up: beside the time. */
+	.fresh time::after {
+		content: '';
+		display: inline-block;
+		width: 0.4375rem;
+		height: 0.4375rem;
+		margin-left: 0.5rem;
+		border-radius: 50%;
+		background: var(--heart);
+		vertical-align: 0.0625rem;
 	}
 </style>

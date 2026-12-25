@@ -69,7 +69,7 @@ test('save an essay and find it again', async ({ page }) => {
 	const save = page.getByRole('button', { name: 'Save On the limits of language' });
 	await save.click();
 	await expect(save).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('link', { name: '#philosophy' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'philosophy' })).toBeVisible();
 	await page.goto('/saved');
 	await expect(page.getByRole('link', { name: 'On the limits of language' })).toBeVisible();
 	await noSideways(page);

@@ -24,6 +24,7 @@
 	import { essayHref } from '$lib/links';
 	import { share } from '$lib/share';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
@@ -201,8 +202,8 @@
 <div class="writer">
 	<header>
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
-		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{status}</span>
-		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')} · {readTime(words)}{/if}</span>
+		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{status}</span>{/key}</span>
+		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
 				{#if publishing}<LoaderCircle class="spin" size={14} />{/if}Update
@@ -216,25 +217,25 @@
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover()}>
 			{#if session.isPublic && href}
-				<a {href}><ExternalLink size={15} />View</a>
-				<button type="button" onclick={() => share(href, session.title)}><Link2 size={15} />Share</button>
-				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={15} />Unpublish</button>
+				<a {href}><ExternalLink size={17} />View</a>
+				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
+				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
-			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={15} />Tags and summary</button>{/if}
-			{#if session.exists}<button type="button" onclick={() => (sheet = 'versions')}><History size={15} />Earlier versions</button>{/if}
-			<button type="button" onclick={toggleRaw}><Code size={15} />{raw ? 'Back to the page' : 'Edit as markdown'}</button>
-			<button type="button" onclick={() => filePicker?.click()}><FileInput size={15} />Import a file</button>
-			<button type="button" onclick={copy}><Copy size={15} />Copy as markdown</button>
-			<button type="button" onclick={download}><Download size={15} />Download</button>
-			<button type="button" onclick={() => (sheet = 'help')}><Keyboard size={15} />Shortcuts</button>
-			<button type="button" class="danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete</button>
-			<small>{count(words, 'word')} · {readTime(words)}</small>
+			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />Tags and summary</button>{/if}
+			{#if session.exists}<button type="button" onclick={() => (sheet = 'versions')}><History size={17} />Earlier versions</button>{/if}
+			<button type="button" onclick={toggleRaw}><Code size={17} />{raw ? 'Back to the page' : 'Edit as markdown'}</button>
+			<button type="button" onclick={() => filePicker?.click()}><FileInput size={17} />Import a file</button>
+			<button type="button" onclick={copy}><Copy size={17} />Copy as markdown</button>
+			<button type="button" onclick={download}><Download size={17} />Download</button>
+			<button type="button" onclick={() => (sheet = 'help')}><Keyboard size={17} />Shortcuts</button>
+			<button type="button" class="danger" onclick={() => (confirming = 'delete')}><Trash2 size={17} />Delete</button>
+			<small>{count(words, 'word')}, {readTime(words)}</small>
 			{#if session.savedAt}<small>{session.isPublic ? `Published ${shortDate(session.publishedAt)}, updated` : 'Saved'} {shortDate(session.savedAt)}</small>{/if}
 		</div>
 	</header>
 
 	{#if session.conflict}
-		<div class="notice" role="alert">
+		<div class="notice" role="alert" transition:unfold>
 			<p><b>This essay was changed somewhere else.</b> The other version is “{session.conflict.serverTitle || 'Untitled'}”, saved {shortDate(session.conflict.serverUpdatedAt)}. Keep one.</p>
 			<div>
 				<button type="button" class="btn" onclick={() => session.resolve('theirs')}>Use the other version</button>
@@ -242,7 +243,7 @@
 			</div>
 		</div>
 	{:else if session.recovered}
-		<div class="notice" role="status">
+		<div class="notice" role="status" transition:unfold>
 			{#if session.dirty}
 				<p>These are unsaved changes from this device.</p>
 				<div>
@@ -258,7 +259,7 @@
 			{/if}
 		</div>
 	{:else if session.status === 'error' && session.message}
-		<div class="notice" role="alert">
+		<div class="notice" role="alert" transition:unfold>
 			<p>{session.message}</p>
 			<div><button type="button" class="btn" onclick={() => (session.isPublic ? publish() : save())}>Try again</button></div>
 		</div>
@@ -335,7 +336,8 @@
 		gap: 0.5rem;
 		height: calc(var(--header-h) + var(--safe-top));
 		padding: var(--safe-top) 0.75rem 0;
-		background: var(--bg);
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+		backdrop-filter: blur(20px) saturate(1.6);
 	}
 	.status {
 		min-width: 0;
@@ -343,26 +345,30 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.bad {
 		color: var(--danger);
 	}
+	.status > span {
+		display: inline-block;
+	}
 	.words {
 		display: none;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--hint);
 	}
 	[popover] {
 		top: var(--menu-top);
 		right: 0.75rem;
-		width: min(15rem, calc(100vw - 1.5rem));
+		width: min(17rem, calc(100vw - 1.5rem));
 	}
 	[popover] small {
 		display: block;
-		padding: 0.5rem 0.625rem 0.25rem;
+		padding: 0.625rem 0.75rem 0.25rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.notice {
@@ -373,12 +379,11 @@
 		gap: 0.75rem 1.5rem;
 		max-width: 46rem;
 		margin: 0.75rem auto 0;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--rule);
-		border-radius: 8px;
-		background: var(--surf);
-		font-size: 0.8125rem;
-		color: var(--muted);
+		padding: 0.875rem 1.125rem;
+		border-radius: 1.25rem;
+		background: var(--butter-tint);
+		font-size: 0.875rem;
+		color: var(--ink);
 	}
 	.notice p {
 		flex: 1 1 16rem;
@@ -408,12 +413,16 @@
 	.title {
 		display: block;
 		width: 100%;
-		margin-bottom: 1.25rem;
+		margin-bottom: 1.5rem;
 		field-sizing: content;
 		resize: none;
 		overflow: hidden;
 		outline: none;
-		font: 400 clamp(1.75rem, 1.25rem + 2.4vw, 2.75rem) / 1.12 var(--dm) !important;
+		font: 370 clamp(2.375rem, 1.6rem + 3vw, 3.75rem) / 1.04 var(--title) !important;
+		letter-spacing: -0.032em;
+	}
+	.title::placeholder {
+		color: var(--feed-rule);
 	}
 	@media (min-width: 900px) {
 		header {
@@ -445,6 +454,7 @@
 			line-height: 1.4;
 			text-align: left;
 			color: var(--hint);
+			transition: color 0.2s;
 		}
 		.outline button:hover {
 			color: var(--ink);

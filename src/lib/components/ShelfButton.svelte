@@ -27,7 +27,13 @@
 </button>
 
 <style>
-	[aria-pressed='true'] {
-		color: var(--ink);
+	button :global(svg) {
+		transition: scale 0.35s var(--spring);
+	}
+	button:hover :global(svg) {
+		scale: 1.12;
+	}
+	[aria-pressed='true'] :global(svg) {
+		color: var(--sage);
 	}
 </style>

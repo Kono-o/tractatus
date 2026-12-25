@@ -21,7 +21,8 @@
 	import TabBar from '$lib/components/TabBar.svelte';
 	import Toasts from '$lib/components/Toasts.svelte';
 	import UpdatePrompt from '$lib/components/UpdatePrompt.svelte';
-
+	import titleFont from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url';
+	import uiFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 
 	let { children } = $props();
 
@@ -30,6 +31,7 @@
 
 	/** Only downloaded when first opened. */
 	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
+	const welcome = () => import('$lib/components/Welcome.svelte');
 	let native = $state(false);
 
 	onMount(() => {
@@ -59,11 +61,18 @@
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		// Typing in search rewrites the address; that is not a page change.
-		if (navigation.from?.route.id === navigation.to?.route.id) return;
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		// A cover that was pressed flies to its place on the book's page.
+		const pressed = navigation.type === 'link' ? (navigation.event?.target as Element | null)?.closest('a, article, li')?.querySelector<HTMLElement>('.cover') : null;
+		// Those pages have a cover standing there already, and only one can make the trip.
+		const has = (route?: string | null) => route === '/book/[olid]' || route === '/[username]/book/[olid]';
+		const flying = has(navigation.to?.route.id) && !has(navigation.from?.route.id) ? pressed : null;
+		if (flying) flying.style.viewTransitionName = 'jacket';
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
+				if (flying) flying.style.viewTransitionName = '';
 			});
 		});
 	});
@@ -79,6 +88,10 @@
 </script>
 
 <svelte:window {onkeydown} />
+<svelte:head>
+	<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />
+</svelte:head>
 
 {#if focused}
 	{@render children()}
@@ -112,6 +125,9 @@
 {/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
+{#if dialogs.welcome && auth.signedIn}
+	{#await welcome() then { default: Welcome }}<Welcome />{/await}
+{/if}
 {#if native}<UpdatePrompt />{/if}
 <Toasts />
 
@@ -128,9 +144,8 @@
 		outline: none;
 	}
 	footer {
-		padding: 3rem var(--pad) 1.25rem;
-		font: 0.625rem var(--mono);
-		letter-spacing: 0.04em;
+		padding: 4.5rem var(--pad) 1.75rem;
+		font: 0.8125rem var(--ui);
 		text-align: center;
 		color: var(--hint);
 	}
@@ -139,8 +154,7 @@
 		justify-content: center;
 		gap: 1.25rem;
 		margin-bottom: 0.625rem;
-		font: 0.75rem var(--ui);
-		letter-spacing: 0;
+		color: var(--muted);
 	}
 	footer a:hover {
 		color: var(--ink);
@@ -153,13 +167,9 @@
 		padding: 0.5rem 1rem;
 		background: var(--ink);
 		color: var(--bg);
-		border-radius: 0 0 6px 6px;
+		border-radius: 0 0 0.75rem 0.75rem;
 	}
 	.skip:focus {
 		top: 0;
-	}
-	:global(::view-transition-old(root)),
-	:global(::view-transition-new(root)) {
-		animation-duration: 0.16s;
 	}
 </style>

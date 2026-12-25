@@ -27,6 +27,7 @@
 	import LoadMore from '$lib/components/LoadMore.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
+	import { swap } from '$lib/motion';
 	import ScanSheet from '$lib/components/ScanSheet.svelte';
 
 	let { data } = $props();
@@ -119,7 +120,7 @@
 			autocomplete="off"
 			enterkeyhint="search"
 		/>
-		{#if text}<button type="button" class="iconbtn" aria-label="Clear" onclick={() => ((text = ''), submit(true), input?.focus())}><X size={16} /></button>
+		{#if text}<button type="button" class="iconbtn" aria-label="Clear" in:swap onclick={() => ((text = ''), submit(true), input?.focus())}><X size={16} /></button>
 		{:else if canScan}<button type="button" class="iconbtn" aria-label="Scan a barcode" onclick={() => (scanning = true)}><ScanBarcode size={20} /></button>{/if}
 	</form>
 	<nav class="tabs" aria-label="Search in">
@@ -134,7 +135,7 @@
 		{:else if !results}
 			{#if recent.items.length}
 				<h2 class="section-title recents">Recent <button type="button" onclick={recent.clear}>Clear</button></h2>
-				<ul>{#each recent.items as query (query)}<li><button type="button" class="recent" onclick={() => search(query)}><Clock size={15} />{query}</button></li>{/each}</ul>
+				<ul>{#each recent.items as query (query)}<li><button type="button" class="recent" onclick={() => search(query)}><span class="tile"><Clock size={16} /></span>{query}</button></li>{/each}</ul>
 			{:else}
 				{#if data.scope === 'books'}
 					{#if !popular.data?.length}<Empty title="Find a book" body="Search Open Library by title, author or ISBN. A few words are enough.">
@@ -159,8 +160,8 @@
 			{#if popular.data?.length && data.scope === 'books'}
 				<h2 class="section-title recents">Popular here <a href="/books">Browse books</a></h2>
 				<ul class="popular">
-					{#each popular.data as book (book.bookId)}
-						<li><a href={bookHref(book.bookId)} aria-label={book.title} title={book.title}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></a></li>
+					{#each popular.data as book, i (book.bookId)}
+						<li class="arrive" style:--i={i}><a href={bookHref(book.bookId)} aria-label={book.title} title={book.title}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></a></li>
 					{/each}
 				</ul>
 			{/if}
@@ -189,9 +190,9 @@
 				{#each results.items as reader (reader.userId)}
 					<li>
 						<a class="reader" href={profileHref(reader.username)}>
-							<Avatar of={reader} size={40} />
+							<Avatar of={reader} size={48} />
 							<b>{reader.username}</b>
-							<span>{count(reader.essayCount, 'essay')} · {count(reader.logCount, 'book')}</span>
+							<span>{count(reader.essayCount, 'essay')}, {count(reader.logCount, 'book')}</span>
 						</a>
 					</li>
 				{/each}
@@ -212,21 +213,24 @@
 
 <style>
 	.page {
-		max-width: 60rem;
+		max-width: 64rem;
 	}
 	form {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		height: 3.25rem;
-		margin-block: 1.25rem 0.5rem;
-		padding-inline: 0.875rem 0.375rem;
-		border-radius: var(--radius);
-		border: 1px solid var(--rule);
-		background: var(--card);
+		gap: 0.875rem;
+		height: 4rem;
+		margin-block: 1.5rem 0.75rem;
+		padding-inline: 1.375rem 0.75rem;
+		border-radius: 99px;
+		background: var(--surf);
 		color: var(--hint);
+		transition: background-color 0.25s, box-shadow 0.25s;
 	}
-	form:focus-within { border-color: var(--accent); }
+	form:focus-within {
+		background: var(--card);
+		box-shadow: 0 0 0 1px var(--lilac), 0 0 0 5px var(--lilac-tint);
+	}
 	form :global(svg) {
 		flex: none;
 	}
@@ -234,83 +238,94 @@
 		flex: 1;
 		min-width: 0;
 		height: 100%;
-		font: 400 1.25rem var(--dm);
+		font: 400 1.5rem var(--title);
+		letter-spacing: -0.018em;
 		color: var(--ink);
 		outline: none;
 		appearance: none;
 	}
 	@media (pointer: coarse) {
 		input {
-			font-size: 1.125rem !important;
+			font-size: 1.25rem !important;
+		}
+	}
+	@media (max-width: 599px) {
+		form {
+			height: 3.5rem;
+			margin-top: 1rem;
+			padding-inline: 1.125rem 0.375rem;
 		}
 	}
 	input::-webkit-search-cancel-button {
 		display: none;
 	}
+	.page > div {
+		transition: opacity 0.25s;
+	}
 	.stale {
-		opacity: 0.5;
-		transition: opacity 0.2s 0.15s;
+		opacity: 0.45;
+		transition-delay: 0.15s;
 	}
 	.total {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		min-height: 2.25rem;
-		padding-top: 0.5rem;
-		font-size: 0.75rem;
+		min-height: 2.75rem;
+		padding-top: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	select {
-		font-size: 0.75rem !important;
+		appearance: none;
+		font-size: 0.8125rem !important;
 		text-align: right;
+		cursor: pointer;
 	}
 	select:hover {
 		color: var(--ink);
 	}
 	.recents {
-		margin-top: 1.5rem;
+		margin-top: 2rem;
 	}
 	.popular {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(clamp(4.5rem, 20vw, 8rem), 1fr));
-		gap: clamp(0.625rem, 2vw, 1.25rem);
-		padding-top: 1rem;
-	}
-	.recents button {
-		font: 500 0.6875rem var(--ui);
+		grid-template-columns: repeat(auto-fill, minmax(clamp(4.5rem, 20vw, 8.5rem), 1fr));
+		gap: clamp(0.75rem, 2vw, 1.5rem);
 	}
 	.recent {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.875rem;
 		width: 100%;
-		min-height: 2.75rem;
-		border-bottom: 1px solid var(--rule);
+		min-height: 3.25rem;
+		font: 430 1.125rem var(--title);
+		letter-spacing: -0.012em;
 		text-align: left;
 	}
-	.recent:hover {
-		color: var(--muted);
-	}
-	.recent > :global(svg) {
-		color: var(--hint);
+	.recent:hover .tile {
+		scale: 1.08;
+		rotate: -12deg;
 	}
 	.reader {
 		display: flex;
 		align-items: center;
-		gap: 0.875rem;
-		padding-block: 0.875rem;
+		gap: 1rem;
+		padding-block: 1rem;
 	}
-	.reader:hover b {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+	.reader :global(.avatar) {
+		transition: scale 0.35s var(--spring);
+	}
+	.reader:hover :global(.avatar) {
+		scale: 1.07;
 	}
 	.reader b {
-		font-weight: 500;
+		font: 430 1.25rem/1.2 var(--title);
+		letter-spacing: -0.015em;
 	}
-	.reader span {
+	.reader span:last-child {
 		margin-left: auto;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	@media (min-width: 900px) {

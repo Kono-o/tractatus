@@ -3,7 +3,7 @@ import { errorMessage } from '$lib/api/errors';
 
 /**
  * Data that belongs to the signed-in reader, fetched in the browser. Reads again when `key`
- * changes, keeps the old value on screen while it does, and ignores answers that arrive late.
+ * becomes a different value, keeps the old value on screen while it does, and ignores answers that arrive late.
  * A null key means there is nothing to fetch yet. Call during component setup.
  */
 export function resource<T>(key: () => unknown, read: () => Promise<T>) {
@@ -11,23 +11,24 @@ export function resource<T>(key: () => unknown, read: () => Promise<T>) {
 	let error = $state('');
 	let loading = $state(true);
 	let attempt = $state(0);
+	const current = $derived(key());
 
 	$effect(() => {
 		void attempt;
-		if (key() == null) {
+		if (current == null) {
 			data = undefined;
 			loading = true;
 			return;
 		}
-		let current = true;
+		let wanted = true;
 		loading = true;
 		error = '';
 		untrack(read)
-			.then((value) => current && (data = value))
-			.catch((e) => current && (error = errorMessage(e)))
-			.finally(() => current && (loading = false));
+			.then((value) => wanted && (data = value))
+			.catch((e) => wanted && (error = errorMessage(e)))
+			.finally(() => wanted && (loading = false));
 		return () => {
-			current = false;
+			wanted = false;
 		};
 	});
 

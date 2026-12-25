@@ -1,22 +1,22 @@
 /* Essay typography. The reader and the editor share it, so what is written is what is read. */
 .prose {
-	font: 400 1.0625rem/1.75 var(--ss);
+	font: 400 1.125rem/1.7 var(--text);
 	color: var(--ink);
 	overflow-wrap: break-word;
 }
 @media (min-width: 900px) {
 	.prose {
-		font-size: 1.1875rem;
+		font-size: 1.25rem;
 	}
 }
 .prose > * + * {
 	margin-top: 1.15em;
 }
 .prose :is(h1, h2, h3, h4, h5, h6) {
-	font-family: var(--dm);
-	font-weight: 700;
-	line-height: 1.25;
-	letter-spacing: 0.005em;
+	font-family: var(--title);
+	font-weight: 480;
+	line-height: 1.2;
+	letter-spacing: -0.016em;
 	margin-top: 1.8em;
 }
 .prose > :first-child {
@@ -52,7 +52,7 @@
 }
 .prose blockquote {
 	padding-left: 1.1em;
-	border-left: 2px solid var(--feed-rule);
+	border-left: 2px solid var(--lilac);
 	color: var(--muted);
 	font-style: italic;
 }

@@ -32,10 +32,12 @@ test('the reading calendar filters the diary and clears with the year', async ({
 test('explore half-star ratings and log a book within reach', async ({ page }, info) => {
 	await page.goto('/book/OL468431W');
 	await page.waitForLoadState('networkidle');
-	const ratings = page.getByRole('group', { name: 'Explore ratings' });
-	await expect(ratings).toContainText('2 ratings · 67%');
-	await ratings.getByRole('button', { name: 'Lower rating' }).click();
-	await expect(ratings).toContainText('1 rating · 33%');
+	const ratings = page.locator('.ratings');
+	await expect(ratings).toContainText('3 ratings');
+	await ratings.getByRole('button', { name: /2 ratings, 67%/ }).click();
+	await expect(ratings).toContainText('2 ratings, 67%');
+	await ratings.getByRole('button', { name: /1 rating, 33%/ }).click();
+	await expect(ratings).toContainText('1 rating, 33%');
 	const log = page.getByRole('button', { name: 'Log this book' });
 	if (info.project.name === 'phone') {
 		const bounds = (await log.boundingBox())!;

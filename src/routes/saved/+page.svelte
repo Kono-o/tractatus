@@ -24,8 +24,8 @@
 <Meta title="Saved" description="Essays you kept for later." noindex />
 
 <SignInGate title="Saved essays" reason="Sign in to keep essays for later.">
-	<div class="shell page">
-		<header class="pagehead"><h1>Saved essays</h1><a class="btn" href="/">Back to feed</a></header>
+	<div class="shell shell--narrow">
+		<header class="pagehead"><h1>Saved</h1></header>
 		{#if saved.data}
 			<div class="rows">
 				{#each saved.data.items as item (item.id)}
@@ -39,9 +39,3 @@
 		{:else}<Skeleton rows={5} />{/if}
 	</div>
 </SignInGate>
-
-<style>
-	.page {
-		max-width: 50rem;
-	}
-</style>

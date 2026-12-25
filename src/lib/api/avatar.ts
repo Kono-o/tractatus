@@ -15,7 +15,7 @@ async function toSquareJpeg(file: File): Promise<Blob> {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = Math.min(SIZE, side);
 	const context = canvas.getContext('2d')!;
-	context.fillStyle = '#f8f4eb';
+	context.fillStyle = '#fbfaf7';
 	context.fillRect(0, 0, canvas.width, canvas.height);
 	context.imageSmoothingQuality = 'high';
 	context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);

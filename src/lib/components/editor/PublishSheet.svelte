@@ -2,6 +2,7 @@
 	import { errorMessage } from '$lib/api/errors';
 	import type { EssaySession } from '$lib/editor/session.svelte';
 	import { count, readTime } from '$lib/format';
+	import { unfold } from '$lib/motion';
 	import Sheet from '../Sheet.svelte';
 	import TagInput from './TagInput.svelte';
 
@@ -50,7 +51,7 @@
 		{#if !live}
 			<div class="card">
 				<b>{session.title.trim() || 'Untitled'}</b>
-				<small>{count(words, 'word')} · {readTime(words)}</small>
+				<small>{count(words, 'word')}, {readTime(words)}</small>
 			</div>
 		{/if}
 		<div class="field">
@@ -63,7 +64,7 @@
 			<textarea class="input" rows="3" maxlength="300" placeholder="Leave empty to use the opening lines" bind:value={summary}></textarea>
 			<small>Shown in feeds and wherever the link is shared.{summary.length > 220 ? ` ${300 - summary.length} characters left.` : ''}</small>
 		</label>
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 	</form>
 	{#snippet footer()}
 		<button type="button" class="btn" onclick={onclose}>{live ? 'Cancel' : 'Not yet'}</button>
@@ -83,7 +84,7 @@
 		border-bottom: 1px solid var(--rule);
 	}
 	.card b {
-		font: 400 1.25rem/1.25 var(--dm);
+		font: 400 1.25rem/1.25 var(--title);
 		overflow-wrap: anywhere;
 	}
 	small {

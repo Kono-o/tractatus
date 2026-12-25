@@ -32,7 +32,13 @@
 
 	const full = $derived(title === 'Tractatus' ? title : `${title} · Tractatus`);
 	const canonical = $derived(`${page.url.origin}${page.url.pathname}`);
-	const imageUrl = $derived(new URL(image, page.url.origin).href);
+	/** Sites that show previews keep them by address, so a new design needs new addresses. */
+	const DESIGN = '2';
+	const imageUrl = $derived.by(() => {
+		const url = new URL(image, page.url.origin);
+		if (url.pathname.startsWith('/api/og')) url.searchParams.set('d', DESIGN);
+		return url.href;
+	});
 	/** Author addresses arrive as paths. `<` is escaped so no title can close the script element. */
 	const facts = $derived(
 		schema &&

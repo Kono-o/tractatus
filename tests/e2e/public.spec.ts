@@ -32,7 +32,7 @@ test('feeds, sitemap and health answer', async ({ request }) => {
 });
 
 test('preview images are images', async ({ request }) => {
-	for (const path of ['/api/og', '/api/og/ada', '/api/og/ada/on-the-limits-of-language', '/api/og/ada/book/OL468431W', '/api/og/ada/list/books-that-end-well']) {
+	for (const path of ['/api/og', '/api/og/ada', '/api/og/ada/on-the-limits-of-language', '/api/og/ada/book/OL468431W', '/api/og/ada/list/books-that-end-well', '/api/og/tag/logic', '/api/og?of=about']) {
 		const response = await request.get(path);
 		expect(response.headers()['content-type'], path).toBe('image/png');
 	}

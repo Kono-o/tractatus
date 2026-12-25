@@ -30,7 +30,7 @@
 	const theirs = $derived((friends.data?.items ?? []).flatMap((i) => (i.kind === 'log' && !social.blocks(i.author.userId) ? [i] : [])).slice(0, 6));
 </script>
 
-<Meta title="Books" description="What readers on Tractatus are finishing, and what they made of it." />
+<Meta title="Books" image="/api/og?of=books" description="What readers on Tractatus are finishing, and what they made of it." />
 
 <div class="shell">
 	<header class="pagehead">
@@ -39,7 +39,7 @@
 			<p>What readers here are finishing, and what they made of it.</p>
 		</div>
 		<form action="/search" role="search">
-			<Search size={15} />
+			<Search size={16} />
 			<input class="input" type="search" name="q" placeholder="Find a book to log" aria-label="Find a book" enterkeyhint="search" />
 		</form>
 	</header>
@@ -51,7 +51,7 @@
 					<a href={reviewHref(log.author.username, log.bookId)}>
 						<Cover src={resizeCover(log.coverUrl, 'M')} title={log.title} author={log.bookAuthor} />
 						<span class="sr-only">{log.title}</span>
-						<span class="reader"><Avatar of={log.author} size={18} />{log.author.username}</span>
+						<span class="reader"><Avatar of={log.author} size={20} />{log.author.username}</span>
 						<LogMarks {log} compact />
 						<span>{shortDate(log.endDate ?? log.createdAt)}</span>
 					</a>
@@ -67,14 +67,14 @@
 					<a href={bookHref(book.bookId)}>
 						<Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} />
 						<b>{book.title}</b>
-						<span>{count(book.readers, 'reader')}{book.average ? ` · ${book.average} ★` : ''}</span>
+						<span>{count(book.readers, 'reader')}{book.average ? `, ${book.average} ★` : ''}</span>
 					</a>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 	{#if lists.length}
-		<h2 class="section-title">Lists <a href="/lists/new">New list</a></h2>
+		<h2 class="section-title">Lists</h2>
 		<div class="lists">{#each lists as list (list.id)}<ListCard {list} />{/each}</div>
 	{/if}
 	<h2 class="section-title" id="reviews">Latest reviews</h2>
@@ -95,22 +95,27 @@
 	}
 	form :global(svg) {
 		position: absolute;
-		left: 0.75rem;
+		left: 1rem;
 		top: 50%;
 		translate: 0 -50%;
 		color: var(--hint);
 		pointer-events: none;
 	}
 	form input {
-		padding-left: 2.25rem;
+		padding-left: 2.75rem;
+		border-radius: 99px;
+	}
+	.section-title {
+		padding-top: 1rem;
+		scroll-margin-top: calc(var(--header-h) + var(--safe-top));
 	}
 	.popular {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: 6.25rem;
+		grid-auto-columns: 7rem;
 		gap: 1rem;
 		margin-inline: calc(var(--pad) * -1);
-		padding: 1rem var(--pad) 1.75rem;
+		padding: 0.25rem var(--pad) 2rem;
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
 		scroll-padding-inline: var(--pad);
@@ -129,24 +134,21 @@
 		white-space: nowrap;
 	}
 	.popular b {
-		margin-top: 0.625rem;
-		font: 400 0.875rem/1.35 var(--dm);
-	}
-	.popular a:hover b {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+		margin-top: 0.75rem;
+		font: 430 1.0625rem/1.3 var(--title);
+		letter-spacing: -0.012em;
 	}
 	.popular span {
-		font-size: 0.6875rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.popular .reader {
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-		margin-block: 0.5rem 0.375rem;
-		font-size: 0.75rem;
-		color: var(--muted);
+		margin-block: 0.75rem 0.4375rem;
+		font-weight: 500;
+		color: var(--ink);
 	}
 	.popular a > span:last-child { margin-top: 0.25rem; }
 	.lists {
@@ -155,7 +157,7 @@
 		grid-auto-columns: min(17rem, 78vw);
 		gap: 1.5rem;
 		margin-inline: calc(var(--pad) * -1);
-		padding: 1rem var(--pad) 2rem;
+		padding: 0.25rem var(--pad) 2rem;
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
 		scroll-padding-inline: var(--pad);
@@ -166,18 +168,21 @@
 	}
 	.grid > :global(:first-child) {
 		border-top: 0;
+		padding-top: 0.5rem;
 	}
 	.grid > :global(*) {
-		border-top: 1px solid var(--feed-rule);
+		border-top: 1px solid var(--rule);
 	}
 	@media (min-width: 900px) {
-		form { max-width: 22rem; }
+		form { max-width: 20rem; }
+		.section-title { padding-top: 1.75rem; padding-bottom: 1rem; }
 		.lists {
 			grid-auto-flow: row;
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 			gap: 3rem;
 			margin-inline: 0;
 			padding-inline: 0;
+			overflow: visible;
 		}
 		.popular {
 			grid-auto-flow: row;
@@ -185,14 +190,16 @@
 			gap: 1.75rem 1.5rem;
 			margin-inline: 0;
 			padding-inline: 0;
+			overflow: visible;
 		}
 		.grid > :global(:nth-child(2)) {
 			border-top: 0;
+			padding-top: 0.5rem;
 		}
 		.grid {
 			display: grid;
 			grid-template-columns: 1fr 1fr;
-			column-gap: 4rem;
+			column-gap: clamp(3rem, 6vw, 5.5rem);
 		}
 	}
 </style>

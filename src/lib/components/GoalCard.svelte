@@ -1,7 +1,8 @@
 <script lang="ts">
-	import GoalDial from './GoalDial.svelte';
+	import GoalLine from './GoalLine.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { count } from '$lib/format';
+	import { swap, unfold } from '$lib/motion';
 	import { social } from '$lib/stores/social.svelte';
 
 	/** How the year is going against the number you set yourself. */
@@ -37,70 +38,89 @@
 </script>
 
 {#if editing}
-	<form
-		onsubmit={(e) => {
-			e.preventDefault();
-			if (wanted && !busy) void save(wanted);
-		}}
-	>
-		<label>I mean to finish <input class="input" type="number" inputmode="numeric" min="1" max="1000" required aria-label="Books this year" {@attach (node) => node.focus()} bind:value={wanted} /> books</label>
-		<button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
-		{#if goal}<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => save(null)}>Remove goal</button>{/if}
-		<button type="button" class="btn btn--quiet" onclick={() => (editing = false)}>Cancel</button>
-	</form>
-	{#if error}<p class="help help--error" role="alert">{error}</p>{/if}
+	<div in:swap>
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				if (wanted && !busy) void save(wanted);
+			}}
+		>
+			<label>I mean to finish <input class="input" type="number" inputmode="numeric" min="1" max="1000" required aria-label="Books this year" {@attach (node) => node.focus()} bind:value={wanted} /> books in {year}</label>
+			<span>
+				<button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
+				<button type="button" class="btn btn--quiet" onclick={() => (editing = false)}>Cancel</button>
+				{#if goal}<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => save(null)}>Remove goal</button>{/if}
+			</span>
+		</form>
+		{#if error}<p class="help help--error" role="alert" transition:unfold>{error}</p>{/if}
+	</div>
 {:else if goal}
-	<div class="goal">
-		<GoalDial {done} {goal} />
-		<div>
-			<p><b>{done}</b> of {count(goal, 'book')}</p>
-			<p class="pace">{pace}</p>
-		</div>
-		<button type="button" class="btn btn--quiet" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}>Change</button>
+	<div class="goal" in:swap>
+		<p class="sum"><b>{done}</b> of {count(goal, 'book')} in {year}</p>
+		<button type="button" class="change" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}>Change</button>
+		<div class="line"><GoalLine {done} {goal} /></div>
+		<p class="pace">{pace}</p>
 	</div>
 {:else}
-	<p class="none">{done ? `${count(done, 'book')} so far.` : 'Nothing finished yet.'} <button type="button" class="link" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}>Set a goal for the year</button></p>
+	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}>Set a goal</button></p>
 {/if}
 
 <style>
-	.goal,
-	form,
-	.none {
-		padding-top: 1rem;
-	}
 	p {
 		color: var(--hint);
 	}
+	.goal {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+	}
+	.sum {
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
 	b {
-		margin-right: 0.125rem;
-		font: 400 1.625rem/1.2 var(--dm);
+		margin-right: 0.25rem;
+		font: 330 3.25rem/1 var(--title);
+		letter-spacing: -0.045em;
+		font-variant-numeric: lining-nums;
 		color: var(--ink);
 	}
-	.goal {
-		display: flex;
-		align-items: center;
-		gap: clamp(0.5rem, 2vw, 1rem);
+	.change {
+		min-height: 2.75rem;
+		font-size: 0.875rem;
+		color: var(--hint);
+		transition: color 0.2s;
 	}
-	.goal button { margin-left: auto; padding-inline: 0.375rem; }
-	.goal p:first-child { color: var(--muted); }
+	.change:hover {
+		color: var(--ink);
+	}
+	.line {
+		grid-column: 1 / -1;
+		margin-block: 0.875rem 0.625rem;
+	}
 	.pace {
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 	}
 	form {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		justify-content: space-between;
+		gap: 0.75rem;
 	}
-	form label {
+	label {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
 	}
-	form .input {
-		width: 4.5rem;
+	.input {
+		width: 5rem;
+		text-align: center;
 	}
-	.none button {
-		color: var(--muted);
+	.none {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
 	}
 </style>

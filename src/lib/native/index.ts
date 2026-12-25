@@ -53,7 +53,7 @@ export async function syncChrome(): Promise<void> {
 		const { StatusBar, Style } = await import('@capacitor/status-bar');
 		// Style names the background it sits on: Dark means light glyphs.
 		await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
-		await StatusBar.setBackgroundColor({ color: dark ? '#000000' : '#f8f4eb' });
+		await StatusBar.setBackgroundColor({ color: dark ? '#000000' : '#fbfaf7' });
 	} catch {
 		/* Android 15+ draws edge to edge and ignores the colour */
 	}

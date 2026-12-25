@@ -3,6 +3,7 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { renderLead } from '$lib/markdown/lead';
 	import { dismissUpdate, findUpdate, installUpdate, type Update } from '$lib/native/updater';
+	import { unfold } from '$lib/motion';
 	import Sheet from './Sheet.svelte';
 
 	let update = $state<Update | null>(null);
@@ -32,7 +33,7 @@
 	<Sheet title="Version {update.version} is out" onclose={() => progress === null && (update = null)}>
 		{#if update.notes}<div class="notes">{@html renderLead(update.notes)}</div>{/if}
 		{#if progress !== null}<progress value={progress} aria-label="Downloading"></progress>{/if}
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 		{#snippet footer()}
 			<button type="button" class="btn btn--quiet" disabled={progress !== null} onclick={() => (dismissUpdate(update!.version), (update = null))}>Skip this one</button>
 			<button type="button" class="btn btn--primary" disabled={progress !== null} onclick={install}>
@@ -48,8 +49,8 @@
 	}
 	progress {
 		width: 100%;
-		height: 4px;
+		height: 6px;
 		margin-top: 1rem;
-		accent-color: var(--ink);
+		accent-color: var(--sage);
 	}
 </style>
