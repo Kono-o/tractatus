@@ -13,7 +13,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="action-menu" id="create-menu" popover bind:this={menu} ontoggle={(e) => (open = e.newState === 'open')} onclick={() => menu?.hidePopover()}>
+<div class="action-menu" id="create-menu" popover bind:this={menu} ontoggle={(e) => (open = e.newState === 'open')} onclick={() => menu?.hidePopover?.()}>
 	<button type="button" data-hue="butter" onclick={() => dialogs.pickAndLog(auth.signedIn)}><Star size={22} strokeWidth={1.6} /><b>Log a book</b><small>Rate and review it</small></button>
 	<button type="button" data-hue="sky" onclick={() => dialogs.pickAndLog(auth.signedIn, true)}><BookOpen size={22} strokeWidth={1.6} /><b>Start reading</b><small>Keep your place</small></button>
 	<a href="/write/new" data-hue="lilac"><PenLine size={22} strokeWidth={1.6} /><b>Write an essay</b><small>Private until published</small></a>

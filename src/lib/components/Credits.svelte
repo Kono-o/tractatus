@@ -2,9 +2,21 @@
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import MessageSquareWarning from '@lucide/svelte/icons/message-square-warning';
 	import { MAKER, SOURCE, reportHref } from '$lib/maker';
+	import { errorMessage } from '$lib/api/errors';
 	import { APP_VERSION, isNativeApp } from '$lib/native';
+	import { updates } from '$lib/native/updates.svelte';
+	import { toasts } from '$lib/stores/toasts.svelte';
 
 	/** Who made this, what it is made of, and where to say that something is wrong. */
+	const native = isNativeApp();
+
+	async function look() {
+		try {
+			if (!(await updates.check(true))) toasts.show('This is the newest version');
+		} catch (e) {
+			toasts.error(errorMessage(e));
+		}
+	}
 </script>
 
 <div class="credits">
@@ -25,6 +37,12 @@
 		<span>Report a problem<small>Or ask for something new</small></span>
 		<ArrowUpRight size={18} />
 	</a>
+	{#if native}
+		<div class="updates">
+			<label><span>Update by itself<small>Downloads on Wi-Fi{updates.silent ? ', and goes in while you are away' : ''}</small></span><input type="checkbox" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} /></label>
+			<button type="button" class="btn" disabled={updates.checking} onclick={look}>{updates.checking ? 'Looking…' : 'Look for a new version'}</button>
+		</div>
+	{/if}
 	<p><b>Tractatus {APP_VERSION}</b>Books and covers come from Open Library. The words are set in Newsreader and Instrument Sans.</p>
 </div>
 
@@ -45,6 +63,7 @@
 		transition: background-color 0.2s;
 	}
 	a + a,
+	.updates,
 	p {
 		border-top: 1px solid var(--rule);
 	}
@@ -58,6 +77,21 @@
 	a:hover > :global(svg) {
 		translate: 2px -2px;
 		color: var(--ink);
+	}
+	.updates {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.5rem;
+		padding: 1rem clamp(1.125rem, 4vw, 1.625rem);
+	}
+	.updates label {
+		display: flex;
+		flex: 1 1 15rem;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		min-height: 2.75rem;
 	}
 	.maker {
 		padding-block: 1.375rem;

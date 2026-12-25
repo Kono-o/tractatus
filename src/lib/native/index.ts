@@ -45,26 +45,28 @@ export async function startNativeShell(onBack: () => boolean): Promise<void> {
 	});
 }
 
-/** Status bar and launcher icon follow the theme. */
+interface ChromePlugin {
+	setIcon(options: { icon: string }): Promise<void>;
+	setBackground(options: { color: string }): Promise<void>;
+}
+
+const loaded: { plugin?: Promise<{ it: ChromePlugin }> } = {};
+/** In an object, because a Capacitor plugin answers to `then` as well, and awaiting one never ends. */
+const chrome = () => (loaded.plugin ??= import('@capacitor/core').then(({ registerPlugin }) => ({ it: registerPlugin<ChromePlugin>('IconSwitcher') })));
+
+/** The phone's own bars follow the theme. */
 export async function syncChrome(): Promise<void> {
 	if (!isNativeApp()) return;
 	const dark = document.documentElement.classList.contains('dark');
-	try {
-		const { StatusBar, Style } = await import('@capacitor/status-bar');
-		// Style names the background it sits on: Dark means light glyphs.
-		await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
-		await StatusBar.setBackgroundColor({ color: dark ? '#000000' : '#fbfaf7' });
-	} catch {
-		/* Android 15+ draws edge to edge and ignores the colour */
-	}
+	const color = dark ? '#000000' : '#fbfaf7';
+	const [{ SystemBars, SystemBarsStyle }, { StatusBar }, { it }] = await Promise.all([import('@capacitor/core'), import('@capacitor/status-bar'), chrome()]);
+	// Each is cosmetic, and not every Android has all of them. The style names the background: Dark means light glyphs.
+	await SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+	await StatusBar.setBackgroundColor({ color }).catch(() => {});
+	await it.setBackground({ color }).catch(() => {});
 }
 
 export async function setLauncherIcon(icon: 'light' | 'dark'): Promise<void> {
 	if (!isNativeApp()) return;
-	try {
-		const { registerPlugin } = await import('@capacitor/core');
-		await registerPlugin<{ setIcon(o: { icon: string }): Promise<void> }>('IconSwitcher').setIcon({ icon });
-	} catch {
-		/* cosmetic */
-	}
+	await (await chrome()).it.setIcon({ icon }).catch(() => {});
 }

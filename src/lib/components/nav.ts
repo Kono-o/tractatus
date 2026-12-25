@@ -20,3 +20,6 @@ export const isCurrent = (href: string, path: string) =>
 		: href === '/diary'
 			? mine(path)
 			: path === href || /^\/(book|author|@[^/]+\/(book|list))\//.test(path);
+
+/** How solid the bar at the top is: not at all until something is about to pass under it. */
+export const gathered = (scrolled = 0): number => Math.min(1, Math.max(0, scrolled / 36));

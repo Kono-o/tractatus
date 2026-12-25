@@ -7,6 +7,7 @@
  * Sign in as ada, bertrand or gottlob with the password "password".
  */
 import { createServer, type IncomingMessage } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { createDb } from '../tests/support/db.ts';
 
 const PORT = Number(process.env.MOCK_PORT ?? 54321);
@@ -44,10 +45,7 @@ const passwordMatches = async (id: string, password: string) =>
 
 async function seed() {
 	const people: Record<string, string> = {};
-	for (const name of ['ada', 'bertrand', 'gottlob']) {
-		people[name] = await db.user(name);
-		await setPassword(people[name], 'password');
-	}
+	for (const name of ['ada', 'bertrand', 'gottlob']) people[name] = await person(name);
 	const essay = (who: string, title: string, content: string, isPublic = true) =>
 		db.rpc(people[who], 'save_essay', { p_id: null, p_title: title, p_content: content, p_is_public: isPublic, p_expected_rev: null, p_client_id: crypto.randomUUID() });
 	const prose = (n: number) =>
@@ -192,7 +190,15 @@ Then home.`,
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Books that end well', p_description: 'Not happily. Well.', p_ranked: true, p_public: true, p_books: listed });
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'To lend out', p_description: '', p_ranked: false, p_public: false, p_books: listed.slice(0, 1) });
 }
-await seed();
+/** An account whose password is "password". */
+async function person(name: string) {
+	const id = await db.user(name);
+	await setPassword(id, 'password');
+	return id;
+}
+// MOCK_WORLD names a module that fills the database instead, as the README's pictures do.
+if (process.env.MOCK_WORLD) await (await import(pathToFileURL(process.env.MOCK_WORLD).href)).default(db, person);
+else await seed();
 
 async function handle(request: IncomingMessage, body: Record<string, any>): Promise<[number, unknown]> {
 	const url = new URL(request.url!, 'http://mock');

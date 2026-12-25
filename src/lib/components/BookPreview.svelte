@@ -192,9 +192,11 @@
 		position: absolute;
 		inset: 0;
 		transform-origin: left center;
-		backface-visibility: hidden;
+		/* What is on a leaf scrolls, and so is drawn apart from it and has to be told as well. */
+		transform-style: preserve-3d;
 		border-radius: 4px;
 	}
+	.leaf, .leaf::after, .leaf > * { backface-visibility: hidden; }
 	.leaf::after {
 		content: '';
 		position: absolute;
@@ -204,7 +206,8 @@
 		pointer-events: none;
 		opacity: 0;
 	}
-	.turned { transform: rotateY(-105deg); }
+	/* Hidden once it has turned, or its words would show through from behind. */
+	.turned { transform: rotateY(-105deg); visibility: hidden; }
 	.jacket { display: block; width: 100%; cursor: pointer; }
 	/* Paper is paper, whatever the theme around it. */
 	.paper {
@@ -240,11 +243,11 @@
 	.controls span { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 	@media (prefers-reduced-motion: no-preference) {
 		.model:active .volume { transform: rotateY(-4deg) scale(0.98); }
-		.leaf { transition: transform 420ms cubic-bezier(.33, .05, .35, 1); }
+		.leaf { transition: transform 420ms cubic-bezier(.33, .05, .35, 1), visibility 420ms; }
 		.leaf::after { transition: opacity 340ms; }
 		.turned::after { opacity: 1; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.turned { transform: none; visibility: hidden; }
+		.turned { transform: none; }
 	}
 </style>

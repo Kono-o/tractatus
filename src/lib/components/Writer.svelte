@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollY } from 'svelte/reactivity/window';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Code from '@lucide/svelte/icons/code';
@@ -12,7 +13,6 @@
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import Link2 from '@lucide/svelte/icons/link-2';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Tag from '@lucide/svelte/icons/tag';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -30,6 +30,8 @@
 	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
 	import EssayCover from './EssayCover.svelte';
+	import Eye from './Eye.svelte';
+	import { gathered } from './nav';
 	import CoverSheet from './editor/CoverSheet.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
@@ -222,22 +224,22 @@
 <svelte:document {onvisibilitychange} />
 
 <div class="writer">
-	<header>
+	<header class="frost" style:--gathered={gathered(scrollY.current)}>
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
 		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{status}</span>{/key}</span>
 		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
-				{#if publishing}<LoaderCircle class="spin" size={14} />{/if}Update
+				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{/if}Update
 			</button>
 		{:else}
 			<button type="button" class="btn btn--primary" disabled={publishing || session.empty || !!session.conflict} onclick={publish}>
-				{#if publishing}<LoaderCircle class="spin" size={14} />{/if}Publish
+				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{/if}Publish
 			</button>
 		{/if}
 		<button type="button" class="iconbtn" popovertarget="writer-menu" aria-label="More"><Ellipsis size={19} /></button>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover()}>
+		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover?.()}>
 			{#if session.isPublic && href}
 				<a {href}><ExternalLink size={17} />View</a>
 				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
@@ -371,8 +373,12 @@
 		gap: 0.5rem;
 		height: calc(var(--header-h) + var(--safe-top));
 		padding: var(--safe-top) 0.75rem 0;
-		background: color-mix(in srgb, var(--bg) 82%, transparent);
-		backdrop-filter: blur(20px) saturate(1.6);
+	}
+	@media (min-width: 900px) {
+		/* One pane for the bar and the tools under it. */
+		.writer:has(:global(.dock)) header {
+			--reach: 3.25rem;
+		}
 	}
 	.status {
 		min-width: 0;

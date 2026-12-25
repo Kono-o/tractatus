@@ -1,9 +1,7 @@
-#!/usr/bin/env fish
-# Generate a release keystore for sideloadable APK builds (one-time setup).
-#
-# This script contains the critical early-exit reuse logic that prevents
-# accidental key rotation. See RELEASE.md and SIGNING.md for the full story
-# and the "never run with --force" rule.
+#!/usr/bin/env -S fish --no-config
+# Without anyone's own fish settings: one that wraps `exit` made this run on and overwrite a good key.
+# Make the key that release APKs are signed with, once. If there is one already it is kept, because
+# Android refuses to update an app signed with another. --force throws it away and starts over.
 
 set -l root (builtin realpath (dirname (status filename))/..)
 set -l signing_dir "$root/scripts/android-signing"
@@ -30,13 +28,8 @@ else
     echo "No existing release keystore found — generating a new one."
 end
 
-# Use a fixed, stable password for the development/sideload signing key.
-# This ensures the generated keystore + properties are always in sync
-# (the random password approach was causing "password incorrect" errors on this system).
-# NOTE: The actual password bytes are kept stable across renames so that any
-# --force regeneration produces a keystore compatible with the previous one
-# (important for sideloading update continuity on the same appId).
-set -l store_pass "LT-Tracker-StableReleaseKey-v3-2026-!DoNotLose"
+# Only this machine needs to know it, and it is kept beside the key, out of git.
+set -l store_pass (openssl rand -hex 24)
 set -l key_pass $store_pass
 set -l alias tractatus-release
 

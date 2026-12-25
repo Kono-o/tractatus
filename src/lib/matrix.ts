@@ -1,63 +1,64 @@
 import { generator } from './marble';
 
 export interface Matrix {
-	/** The hairlines between cells. */
-	gaps: string;
-	/** Cells a little lighter than what is under them, a little more so, and a little darker. */
-	light: string;
-	bright: string;
-	dark: string;
+	/** SVG on a square 100 high and `100 * ratio` wide. `id` keeps its pattern apart from others on the page. */
+	draw: (id: string) => string;
+	/** The cells that differ from the rest, each as its corner, and what all of them have in common. */
+	cells: Record<'light' | 'bright' | 'dark', [x: number, y: number][]>;
+	pitch: number;
+	side: number;
 }
 
 const grids = new Map<string, Matrix>();
 
+/** How much of a cell's room it fills, and how round its corners are. */
+const [FILL, ROUND] = [0.46, 0.32];
+/** Each kind's strength, meant for mixing by overlay. It is there to be found, not to be seen. */
+const [ALL, LIGHT, BRIGHT, DARK] = [0.07, 0.07, 0.15, 0.09];
+
 /**
- * A field of small uneven cells to lay over a sheet, `across` of them to its height. They come in
- * blocks, each cut its own way, and gather towards one side: a grid that is the same all over is
- * wallpaper.
+ * A field of small rounded squares to lay over a sheet, like the dots of a display, `across` of them to
+ * its height. Which of them are lit differs, and they gather towards one side: a grid that is the same
+ * all over is wallpaper.
  */
-export function matrix(seed: string, { ratio = 1, across = 12 }: { ratio?: number; across?: number } = {}): Matrix {
+export function matrix(seed: string, { ratio = 1, across = 18 }: { ratio?: number; across?: number } = {}): Matrix {
 	const key = `${ratio}/${across}/${seed}`;
 	const known = grids.get(key);
 	if (known) return known;
 
 	const random = generator(`${seed}#`);
 	const width = 100 * ratio;
-	const inBlock = across < 8 ? 2 : 4;
-	const down = Math.round(across / inBlock);
-	const along = Math.max(1, Math.round((width / 100) * down));
-	const [blockW, blockH] = [width / along, 100 / down];
-	const n = (v: number) => +v.toFixed(1);
-	/** Where a block is cut: `inBlock` parts, none of them the same size as the next. */
-	const cuts = (from: number, length: number) => {
-		const parts = Array.from({ length: inBlock }, () => 0.72 + random() * 0.56);
-		const whole = parts.reduce((a, b) => a + b);
-		let at = from;
-		return parts.map((part) => {
-			const size = (part / whole) * length;
-			at += size;
-			return [at - size, size] as const;
-		});
-	};
+	const n = (v: number) => +v.toFixed(2);
+	const pitch = 100 / across;
+	const side = pitch * FILL;
+	const round = side * ROUND;
+	// Whole columns, with whatever is too much cut off both ends alike.
+	const columns = Math.ceil(width / pitch - 0.001);
+	const start = (width - columns * pitch) / 2;
+	const inset = (pitch - side) / 2;
 
 	const [angle, phase] = [random() * 6.28, random() * 6.28];
-	const out: Matrix = { gaps: '', light: '', bright: '', dark: '' };
-	for (let j = 0; j < down; j++)
-		for (let i = 0; i < along; i++) {
-			const [columns, rows] = [cuts(i * blockW, blockW), cuts(j * blockH, blockH)];
-			// The first cut of a block is its own edge, and the last edge is the next block's.
-			for (const [x] of columns) out.gaps += `M${n(x)} ${n(j * blockH)}v${n(blockH)}`;
-			for (const [y] of rows) out.gaps += `M${n(i * blockW)} ${n(y)}h${n(blockW)}`;
-			for (const [y, h] of rows)
-				for (const [x, w] of columns) {
-					const cell = `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}z`;
-					const [u, v] = [x / 100 - ratio / 2, y / 100 - 0.5];
-					const here = 0.5 + 0.5 * Math.sin((u * Math.cos(angle) + v * Math.sin(angle)) * 4.2 + phase);
-					const luck = random();
-					if (luck < 0.1 + 0.3 * here) out[random() < 0.3 ? 'bright' : 'light'] += cell;
-					else if (luck > 0.98 - 0.26 * (1 - here)) out.dark += cell;
-				}
+	const cells: Matrix['cells'] = { light: [], bright: [], dark: [] };
+	for (let j = 0; j < across; j++)
+		for (let i = 0; i < columns; i++) {
+			const [x, y] = [start + i * pitch, j * pitch];
+			const [u, v] = [x / 100 - ratio / 2, y / 100 - 0.5];
+			const here = 0.5 + 0.5 * Math.sin((u * Math.cos(angle) + v * Math.sin(angle)) * 4.2 + phase);
+			const luck = random();
+			if (luck < 0.04 + 0.26 * here) cells[random() < 0.3 ? 'bright' : 'light'].push([x + inset, y + inset]);
+			else if (luck > 0.99 - 0.14 * (1 - here)) cells.dark.push([x + inset, y + inset]);
 		}
+
+	// A square with a thick round-cornered outline is a rounded square, in a third of the letters.
+	const [inner, line] = [n(side - 2 * round), n(2 * round)];
+	const path = (kind: keyof typeof cells, colour: string, opacity: number) => `<path d="${cells[kind].map(([x, y]) => `M${n(x + round)} ${n(y + round)}h${inner}v${inner}h-${inner}z`).join('')}" fill="${colour}" stroke="${colour}" stroke-width="${line}" stroke-linejoin="round" opacity="${opacity}"/>`;
+	const drawn = path('light', '#fff', LIGHT) + path('bright', '#fff', BRIGHT) + path('dark', '#000', DARK);
+	const out: Matrix = {
+		cells,
+		pitch,
+		side,
+		draw: (id) => `<pattern id="${id}" x="${n(start)}" width="${+pitch.toFixed(4)}" height="${+pitch.toFixed(4)}" patternUnits="userSpaceOnUse"><rect x="${n(inset)}" y="${n(inset)}" width="${n(side)}" height="${n(side)}" rx="${n(round)}" fill="#fff"/></pattern><path d="M0 0h${n(width)}v100H0z" fill="url(#${id})" opacity="${ALL}"/>${drawn}`
+	};
 	if (grids.size > 400) grids.clear();
 	grids.set(key, out);
 	return out;

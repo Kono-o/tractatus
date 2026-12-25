@@ -1,7 +1,7 @@
 <script lang="ts">
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { errorMessage } from '$lib/api/errors';
 	import { unfold } from '$lib/motion';
+	import Eye from './Eye.svelte';
 
 	/** Loads the next page as the end of the list approaches, with a button when that is not enough. */
 	let { more, load }: { more: boolean; load: () => Promise<void> } = $props();
@@ -36,7 +36,7 @@
 	<div class="more" {@attach watch}>
 		{#if error}<p role="alert" transition:unfold>{error}</p>{/if}
 		<button type="button" class="btn btn--quiet" onclick={run} disabled={busy}>
-			{#if busy}<LoaderCircle class="spin" size={15} /> Loading{:else}{error ? 'Try again' : 'Load more'}{/if}
+			{#if busy}<Eye open={1} from={0} mood="reading" size={18} /> Loading{:else}{error ? 'Try again' : 'Load more'}{/if}
 		</button>
 	</div>
 {/if}

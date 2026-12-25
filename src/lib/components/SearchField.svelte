@@ -2,7 +2,6 @@
 	import { onMount, type Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { fade, fly } from 'svelte/transition';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
@@ -10,6 +9,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { swap } from '$lib/motion';
 	import { isNativeApp } from '$lib/native';
+	import Eye from './Eye.svelte';
 	import ScanSheet from './ScanSheet.svelte';
 
 	/** The box every search starts from: a pane of glass that lights up at the rim while it is typed in. */
@@ -62,7 +62,7 @@
 </script>
 
 <div class={['find lit', { small }]}>
-	<span class="glyph">{#if busy}<LoaderCircle class="spin" size={small ? 17 : 20} />{:else}<Search size={small ? 17 : 20} strokeWidth={1.75} />{/if}</span>
+	<span class="glyph">{#if busy}<Eye open={1} from={0} mood="searching" size={small ? 17 : 20} />{:else}<Search size={small ? 17 : 20} strokeWidth={1.75} />{/if}</span>
 	<span class="write">
 		<input
 			{...rest}

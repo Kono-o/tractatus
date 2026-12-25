@@ -2,13 +2,14 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
+	import { scrollY } from 'svelte/reactivity/window';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import CreateMenu from './CreateMenu.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import Logo from './Logo.svelte';
-	import { NAV, isCurrent } from './nav';
+	import { NAV, gathered, isCurrent } from './nav';
 
 	/** With a keyboard to hand, search opens over the page. On a phone it is a page of its own. */
 	function openSearch(event: MouseEvent) {
@@ -18,7 +19,7 @@
 	}
 </script>
 
-<header>
+<header class="frost" style:--gathered={gathered(scrollY.current)}>
 	<div class="bar">
 		<Logo />
 		<nav aria-label="Main">
@@ -45,30 +46,10 @@
 		top: 0;
 		z-index: 20;
 		padding-top: var(--safe-top);
-		background: color-mix(in srgb, var(--bg) 78%, transparent);
-		backdrop-filter: blur(20px) saturate(1.6);
-		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
-		view-transition-name: header;
-	}
-	/* At the top of a page the light shows through; the bar gathers itself as you scroll. */
-	@supports (animation-timeline: scroll()) {
-		header {
-			background: none;
-			backdrop-filter: none;
-			border-color: transparent;
-			animation: gather linear both;
-			animation-timeline: scroll(root);
-			animation-range: 0 5rem;
-		}
-	}
-	@keyframes gather {
-		to {
-			background-color: color-mix(in srgb, var(--bg) 78%, transparent);
-			backdrop-filter: blur(20px) saturate(1.6);
-			border-color: color-mix(in srgb, var(--rule) 80%, transparent);
-		}
 	}
 	.bar {
+		/* Not on the header: that would keep the pane from blurring the page behind it. */
+		view-transition-name: header;
 		display: flex;
 		align-items: center;
 		gap: clamp(1rem, 3vw, 2.5rem);
@@ -154,11 +135,11 @@
 		}
 		nav a[aria-current] {
 			color: var(--ink);
-			box-shadow: inset 0 -2px var(--accent);
+			background: linear-gradient(var(--accent) 0 0) 0 calc(100% - 0.875rem) / 100% 2px no-repeat;
 		}
 		@supports (left: anchor(left)) and (anchor-scope: --page) {
 			nav a[aria-current] {
-				box-shadow: none;
+				background: none;
 				anchor-name: --page;
 			}
 			nav:has([aria-current])::after {
@@ -167,7 +148,7 @@
 				position-anchor: --page;
 				left: anchor(left);
 				right: anchor(right);
-				bottom: -1px;
+				bottom: 0.875rem;
 				height: 2px;
 				border-radius: 2px;
 				background: var(--accent);

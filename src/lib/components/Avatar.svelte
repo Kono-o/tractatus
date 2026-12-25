@@ -21,7 +21,7 @@
 			onerror={() => (failed = of.avatarUrl ?? null)}
 		/>
 	{:else}
-		<Marble {seed} across={size < 40 ? 6 : size < 80 ? 8 : 12} />
+		<Marble {seed} across={size < 40 ? 9 : size < 80 ? 12 : 18} />
 	{/if}
 </span>
 

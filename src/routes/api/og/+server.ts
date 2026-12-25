@@ -37,5 +37,5 @@ export const GET: RequestHandler = async ({ url }) => {
 	const asked = url.searchParams.get('of') ?? '';
 	const { title, line, mood, things } = PAGES[Object.hasOwn(PAGES, asked) ? asked : 'home'];
 	const solids = await things();
-	return card({ mood, solids, moment: title.length * 9 }, words(asked === 'books' ? 480 : 610, [heading(title, titleSize(title, asked === 'books' ? 92 : 100, asked === 'books' ? 480 : 610)), passage(line, 33, { marginTop: 24 })], solids.length ? [] : [eye(470, 0.9, { position: 'absolute', right: 70, top: 70 })]));
+	return card({ mood, solids, moment: title.length * 9 }, words(asked === 'books' ? 480 : 610, [heading(title, titleSize(title, asked === 'books' ? 92 : 100, asked === 'books' ? 480 : 610)), passage(line, 33, { marginTop: 24 })], solids.length ? [] : [eye(470, 1.2, { position: 'absolute', right: 70, top: 70 })]));
 };

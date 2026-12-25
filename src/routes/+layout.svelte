@@ -144,7 +144,7 @@
 {#if dialogs.welcome && auth.signedIn}
 	{#await welcome() then { default: Welcome }}<Welcome />{/await}
 {/if}
-{#if native}<UpdatePrompt />{/if}
+{#if native}<UpdatePrompt writing={focused} />{/if}
 <Toasts />
 
 <style>

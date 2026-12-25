@@ -36,7 +36,7 @@
 	--shadow: 0 1px 2px rgb(23 21 15 / 0.05), 0 18px 48px -16px rgb(23 21 15 / 0.24);
 	--veil: rgb(23 21 15 / 0.32);
 
-	/* The marbling inks. Each part of the app keeps one, so colour says where you are: books are sky,
+	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
 	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
 	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
 	--sky: #2f6592;
@@ -57,8 +57,9 @@
 	--ui: 'Instrument Sans Variable', system-ui, sans-serif;
 	--mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
-	--safe-top: env(safe-area-inset-top, 0px);
-	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	/* The second of each comes from the Android app, for a WebView that does not know the first. */
+	--safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+	--safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
 	--pad: clamp(1rem, 5vw, 2rem);
 	--radius: 0.75rem;
 	--menu-top: calc(var(--header-h) + var(--safe-top) + 0.5rem);
@@ -254,7 +255,8 @@ textarea {
 	to { --turn: 360deg; }
 }
 
-html.theme-transitioning * {
+/* All but the eye in the logo, which has its own way of opening and shutting. */
+html.theme-transitioning *:not(.mark, .mark *) {
 	transition:
 		background-color 0.25s ease,
 		color 0.25s ease,
@@ -393,8 +395,11 @@ html.theme-transitioning * {
 	flex: none;
 	transition: transform 0.35s var(--spring);
 }
-.btn:hover:not(:disabled) {
-	background: var(--raised);
+/* A finger leaves its hover behind on what it tapped. */
+@media (hover: hover) {
+	.btn:hover:not(:disabled) {
+		background: var(--raised);
+	}
 }
 .btn:active:not(:disabled) {
 	scale: 0.965;
@@ -633,13 +638,20 @@ input[type='checkbox']:not(.prose *):checked::before {
 	color: var(--ink);
 }
 
-.spin {
-	animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
+/*
+ * A bar at the top of the page. At the start there is nothing to it, and the light goes on behind.
+ * As the page moves it becomes a frosted pane, which has no lower edge.
+ */
+.frost::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 calc(-1.75rem - var(--reach, 0rem));
+	z-index: -1;
+	background: color-mix(in srgb, var(--bg) 66%, transparent);
+	backdrop-filter: blur(22px) saturate(1.5);
+	mask: linear-gradient(#000 calc(100% - 2.5rem), rgb(0 0 0 / 0.55) calc(100% - 1.375rem), transparent);
+	opacity: var(--gathered, 0);
+	pointer-events: none;
 }
 
 /* ── Menus ──────────────────────────────────────────────────────────────── */

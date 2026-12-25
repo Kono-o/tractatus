@@ -1,22 +1,47 @@
 <script lang="ts">
+	import { navigating } from '$app/state';
 	import { theme } from '$lib/stores/theme.svelte';
+	import { toasts } from '$lib/stores/toasts.svelte';
+	import Eye from './Eye.svelte';
+
+	let eye: Eye;
+	/** A mouse is on it. */
+	let near = $state(false);
+	/** The next page is taking its time. */
+	let waiting = $state(false);
+	$effect(() => {
+		if (!navigating.to) return;
+		const timer = setTimeout(() => (waiting = true), 350);
+		return () => {
+			clearTimeout(timer);
+			waiting = false;
+		};
+	});
+	// Shut, it looks up from under its lid at whoever comes near, and to read what is coming.
+	const open = $derived(theme.light ? 1 : waiting ? 0.7 : near ? 0.45 : 0);
+
+	let heard = 0;
+	$effect(() => {
+		const said = toasts.items.at(-1);
+		if (!said || said.id <= heard) return;
+		heard = said.id;
+		eye.react(said.tone === 'error' ? 'alarmed' : 'glad');
+	});
 </script>
 
 <div class="logo">
 	<button
 		type="button"
-		onclick={() => theme.toggle()}
+		onclick={() => {
+			near = false;
+			theme.toggle();
+		}}
+		onpointerenter={(e) => (near = e.pointerType === 'mouse')}
+		onpointerleave={() => (near = false)}
 		aria-label={theme.light ? 'Switch to the dark theme' : 'Switch to the light theme'}
 		title={theme.light ? 'Switch to the dark theme' : 'Switch to the light theme'}
 	>
-		<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-			{#if theme.light}
-				<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-				<circle cx="12" cy="12" r="3" />
-			{:else}
-				<path d="m15 18-.722-3.25" /><path d="M2 8a10.645 10.645 0 0 0 20 0" /><path d="m20 15-1.726-2.05" /><path d="m4 15 1.726-2.05" /><path d="m9 18 .722-3.25" />
-			{/if}
-		</svg>
+		<Eye bind:this={eye} {open} size={25} mood={waiting ? 'reading' : 'still'} lively />
 	</button>
 	<a href="/">Tractatus</a>
 </div>
@@ -33,18 +58,19 @@
 		width: 2.25rem;
 		height: 2.625rem;
 		margin-left: -0.375rem;
-		transform: translateY(1px);
 	}
-	button svg {
+	button :global(svg) {
 		transition: scale 0.3s var(--spring);
 	}
-	button:hover svg {
+	button:hover :global(svg) {
 		scale: 1.12;
 	}
-	button:active svg {
+	button:active :global(svg) {
 		scale: 0.85;
 	}
 	a {
+		/* A line of type sits above the middle of its box. This puts the capital level with the eye. */
+		translate: 0 0.13em;
 		font: 440 1.625rem/1 var(--title);
 		letter-spacing: -0.035em;
 	}

@@ -14,6 +14,7 @@
 	</a>
 {/snippet}
 
+<div class="tabbar">
 <nav aria-label="Main">
 	{@render place(NAV[0])}
 	{@render place(NAV[1])}
@@ -23,21 +24,27 @@
 	</a>
 	{@render place(NAV[2])}
 </nav>
+</div>
 
 <style>
-	nav {
+	.tabbar {
 		position: fixed;
 		inset: auto 0 0;
 		z-index: 20;
+		background: color-mix(in srgb, var(--bg) 78%, transparent);
+		backdrop-filter: blur(22px) saturate(1.5);
+		border-top: 1px solid var(--rule);
+	}
+	nav {
+		position: relative;
+		z-index: 0;
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: minmax(0, 1fr);
 		height: calc(var(--tabbar-h) + var(--safe-bottom));
 		padding-bottom: var(--safe-bottom);
-		background: color-mix(in srgb, var(--bg) 84%, transparent);
-		backdrop-filter: blur(20px) saturate(1.6);
-		border-top: 1px solid var(--rule);
 		anchor-scope: --here;
+		/* Not on the bar itself: a named element cannot blur what is behind it. */
 		view-transition-name: tabbar;
 	}
 	button { display: grid; place-items: center; }
@@ -82,6 +89,6 @@
 		}
 	}
 	@media (min-width: 900px) {
-		nav { display: none; }
+		.tabbar { display: none; }
 	}
 </style>

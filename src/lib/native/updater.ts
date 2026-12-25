@@ -1,20 +1,28 @@
-/** Self-update for the sideloaded Android build, from this project's GitHub releases. */
-import { APP_VERSION, isNativeApp } from '$lib/native';
+/** Where the Android build finds newer versions of itself: this project's releases on GitHub. */
+import { APP_VERSION } from '$lib/native';
 
-const RELEASES = 'https://api.github.com/repos/Kono-o/tractatus/releases/latest';
-const APK_PATH = 'updates/tractatus-update.apk';
-const DISMISSED_KEY = 'tractatus:update-dismissed';
+const RELEASES = 'https://api.github.com/repos/Kono-o/tractatus/releases';
+const FOLDER = 'updates';
 
 export interface Update {
 	version: string;
 	notes: string;
 	url: string;
 	size: number;
+	/** What the file must add up to, as GitHub worked it out. Older releases have none. */
+	sha256: string | null;
 }
 
 interface UpdaterPlugin {
-	installApk(options: { path: string }): Promise<void>;
+	state(): Promise<{ canInstall: boolean; silent: boolean; metered: boolean }>;
+	openSettings(): Promise<void>;
+	install(options: { path: string; sha256: string | null }): Promise<void>;
+	installWhenAway(options: { path?: string; sha256?: string | null }): Promise<void>;
 }
+
+const loaded: { plugin?: Promise<{ it: UpdaterPlugin }> } = {};
+/** Kept in an object: a Capacitor plugin answers to any name, `then` too, so a promise of one never settles. */
+export const updater = () => (loaded.plugin ??= import('@capacitor/core').then(({ registerPlugin }) => ({ it: registerPlugin<UpdaterPlugin>('Updater') })));
 
 export function isNewer(a: string, b: string): boolean {
 	const parts = (v: string) => v.replace(/^v/i, '').split('.').map((n) => Number.parseInt(n, 10) || 0);
@@ -25,48 +33,50 @@ export function isNewer(a: string, b: string): boolean {
 	return false;
 }
 
-/** A newer release the reader has not already waved away, or null. */
-export async function findUpdate(): Promise<Update | null> {
-	if (!isNativeApp()) return null;
-	try {
-		const response = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' } });
-		if (!response.ok) return null;
-		const release = await response.json();
-		const asset = release.assets?.find((a: { name: string }) => a.name.toLowerCase().endsWith('.apk'));
-		const version = String(release.tag_name ?? '').replace(/^v/i, '');
-		if (!asset || release.draft || release.prerelease || !isNewer(version, APP_VERSION)) return null;
-		if (localStorage.getItem(DISMISSED_KEY) === version) return null;
-		return { version, notes: release.body ?? '', url: asset.browser_download_url, size: asset.size };
-	} catch {
-		return null;
-	}
+/** A release as GitHub describes it, if there is an app in it that is newer than `than`. */
+export function readRelease(release: any, than: string): Update | null {
+	const version = String(release?.tag_name ?? '').replace(/^v/i, '');
+	const asset = release?.assets?.find((a: { name: string }) => a.name.toLowerCase().endsWith('.apk'));
+	if (!asset || release.draft || release.prerelease || !isNewer(version, than)) return null;
+	return { version, notes: release.body ?? '', url: asset.browser_download_url, size: asset.size, sha256: /^sha256:([0-9a-f]{64})$/i.exec(asset.digest ?? '')?.[1] ?? null };
 }
 
-export const dismissUpdate = (version: string) => localStorage.setItem(DISMISSED_KEY, version);
+async function ask(path: string): Promise<any> {
+	const response = await fetch(`${RELEASES}/${path}`, { headers: { Accept: 'application/vnd.github+json' } });
+	if (!response.ok) throw new Error('GitHub is not answering. Try again in a while.');
+	return response.json();
+}
+
+export const findUpdate = async (): Promise<Update | null> => readRelease(await ask('latest'), APP_VERSION);
+export const notesFor = async (version: string): Promise<string> => String((await ask(`tags/v${version}`)).body ?? '');
+
+export const pathOf = (update: Update) => `${FOLDER}/tractatus-${update.version.replace(/[^\w.-]/g, '')}.apk`;
+
+/** Whether all of it is here already, from an earlier start. */
+export async function isHere(update: Update): Promise<boolean> {
+	const { Filesystem, Directory } = await import('@capacitor/filesystem');
+	return Filesystem.stat({ path: pathOf(update), directory: Directory.Cache }).then(({ size }) => size === update.size, () => false);
+}
 
 /**
  * Downloads natively: release files are served without CORS headers, so the WebView's own fetch can
  * never read them, and it would have to hold the whole APK in memory as base64.
  */
-export async function installUpdate(update: Update, onProgress: (fraction: number) => void): Promise<void> {
-	const [{ Filesystem, Directory }, { registerPlugin }] = await Promise.all([
-		import('@capacitor/filesystem'),
-		import('@capacitor/core')
-	]);
-	const listener = await Filesystem.addListener('progress', ({ bytes }) => onProgress(Math.min(1, bytes / update.size)));
+export async function download(update: Update, onProgress: (fraction: number) => void): Promise<void> {
+	const { Filesystem, Directory } = await import('@capacitor/filesystem');
+	// `recursive` is ignored on Android, and without its folder the download fails. It may exist already.
+	await Filesystem.mkdir({ path: FOLDER, directory: Directory.Cache, recursive: true }).catch(() => {});
+	const listener = await Filesystem.addListener('progress', ({ url, bytes }) => url === update.url && onProgress(Math.min(1, bytes / update.size)));
 	try {
-		await Filesystem.downloadFile({ url: update.url, path: APK_PATH, directory: Directory.Cache, recursive: true, progress: true });
-		const { size } = await Filesystem.stat({ path: APK_PATH, directory: Directory.Cache });
-		if (update.size && size !== update.size) throw new Error('The download was incomplete. Try again.');
+		await Filesystem.downloadFile({ url: update.url, path: pathOf(update), directory: Directory.Cache, progress: true });
 	} finally {
 		await listener.remove();
 	}
-	try {
-		await registerPlugin<UpdaterPlugin>('Updater').installApk({ path: APK_PATH });
-	} catch (error) {
-		if (String(error).includes('permission_required')) {
-			throw new Error('Allow installs from Tractatus in the screen that just opened, then try again.');
-		}
-		throw error;
-	}
+	if (!(await isHere(update))) throw new Error('The download was incomplete. Try again.');
+}
+
+/** What was downloaded for versions before this one. */
+export async function tidy(): Promise<void> {
+	const { Filesystem, Directory } = await import('@capacitor/filesystem');
+	await Filesystem.rmdir({ path: FOLDER, directory: Directory.Cache, recursive: true }).catch(() => {});
 }

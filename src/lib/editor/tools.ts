@@ -74,16 +74,16 @@ const align = (label: string, icon: typeof Bold, side: 'left' | 'center' | 'righ
 });
 const item = (e: Editor) => (e.isActive('taskItem') ? 'taskItem' : 'listItem');
 
-export const move = (direction: -1 | 1) => (e: Editor) => e.chain().focus().command(moveBlock(direction)).run();
+const move = (direction: -1 | 1) => (e: Editor) => e.chain().focus().command(moveBlock(direction)).run();
 const table = (e: Editor) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
 
 export const undo: Tool = { label: `Undo (${MOD}+Z)`, icon: Undo2, run: (e) => e.chain().focus().undo().run(), off: (e) => !e.can().undo() };
 export const redo: Tool = { label: `Redo (${MOD}+Shift+Z)`, icon: Redo2, run: (e) => e.chain().focus().redo().run(), off: (e) => !e.can().redo() };
 export const bold = mark(`Bold (${MOD}+B)`, Bold, 'bold');
 export const italic = mark(`Italic (${MOD}+I)`, Italic, 'italic');
-export const strike = mark('Strikethrough', Strikethrough, 'strike');
-export const highlight = mark('Highlight', Highlighter, 'highlight');
-export const code = mark(`Inline code (${MOD}+E)`, Code, 'code');
+const strike = mark('Strikethrough', Strikethrough, 'strike');
+const highlight = mark('Highlight', Highlighter, 'highlight');
+const code = mark(`Inline code (${MOD}+E)`, Code, 'code');
 export const MARKS = [
 	mark(`Underline (${MOD}+U)`, Underline, 'underline'), strike, highlight, code, mark('Spoiler', EyeOff, 'spoiler'),
 	mark('Superscript', Superscript, 'superscript'), mark('Subscript', Subscript, 'subscript')
@@ -160,7 +160,7 @@ export function insertables(editor: () => Editor | undefined, asks: Asks): Block
 		{ label: 'Link card', hint: 'A page with its picture', also: 'embed preview bookmark url website', icon: Newspaper, run: () => asks.embed(true) },
 		{ label: 'Book', hint: 'With its cover and author', also: 'cite reference card', icon: BookMarked, run: asks.book },
 		{ label: 'Quote', hint: 'Somebody else’s words', also: 'blockquote citation >', keys: '>', icon: Quote, run: run(quote.run) },
-		{ label: 'Callout', hint: 'A note, a tip or a warning', also: 'box aside info important caution admonition', icon: Lightbulb, run: run((e) => e.chain().focus().setCallout('note').run()) },
+		{ label: 'Callout', hint: 'A note, a tip or a warning', also: 'note tip warning box aside info important caution admonition', icon: Lightbulb, run: run((e) => e.chain().focus().setCallout('note').run()) },
 		{ label: 'Folded section', hint: 'Opens when pressed', also: 'toggle details collapse accordion spoiler', icon: ListCollapse, run: run((e) => e.chain().focus().setCallout('toggle').run()) },
 		{ label: 'Bulleted list', hint: 'In no order', also: 'unordered points -', keys: '-', icon: List, run: run(LISTS[0].run) },
 		{ label: 'Numbered list', hint: 'In order', also: 'ordered steps 1.', keys: '1.', icon: ListOrdered, run: run(LISTS[1].run) },
