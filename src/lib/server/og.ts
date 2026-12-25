@@ -17,8 +17,9 @@ import { cloth, fit } from '$lib/cloth';
 import { fromPixels, fromTitle, type Mood } from '$lib/light';
 import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
 import { marble } from '$lib/marble';
+import { matrix } from '$lib/matrix';
 import { publicBase } from './r2';
-import { HEIGHT, WIDTH, compose, raster, type Pixels, type Scene, type Solid } from './scene';
+import { HEIGHT, WIDTH, compose, raster, rasterPng, type Pixels, type Scene, type Solid } from './scene';
 
 export const colors = { ink: '#ffffff', muted: '#d2cfca', hint: '#b3b0b5', paper: '#f7f2e8', print: '#1d1a17', faded: '#7b746a' };
 const C = colors;
@@ -96,20 +97,36 @@ export async function backdrop({ url, x, y }: EssayCover): Promise<Node[] | null
 	);
 }
 
+/** `saturate(1.75)`, spelled out: resvg stops at 1. */
+const VIVID = '1.59 -0.536 -0.054 0 0 -0.16 1.214 -0.054 0 0 -0.16 -0.536 1.696 0 0 0 0 0 1 0';
+
+/** What Marble.svelte draws, for where there is no stylesheet. A tall sheet is a wide one on its side. */
+function paper(seed: string, width: number, height: number, across: number): string {
+	const tall = height > width;
+	const ratio = Math.max(width, height) / Math.min(width, height);
+	const { ground, inks } = marble(seed, { ratio, detail: Math.round(12 + ratio * 6) });
+	const { light, bright, dark, gaps } = matrix(seed, { ratio, across });
+	const [w, h] = [100 * ratio, 100];
+	const cell = 'style="mix-blend-mode:overlay"';
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tall ? `${h} ${w}` : `${w} ${h}`}" width="${width}" height="${height}">
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7.5"/><feColorMatrix values="${VIVID}"/></filter>
+<filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${0.85 * (Math.min(width, height) / 100)}" numOctaves="2"/><feColorMatrix values="1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1"/></filter>
+<g${tall ? ' transform="translate(100 0) rotate(90)"' : ''}><rect width="${w}" height="${h}" fill="${ground}"/>
+<g filter="url(#soft)" transform="translate(${-0.09 * w} -9) scale(1.18)"><rect x="${-w}" y="-100" width="${3 * w}" height="300" fill="${ground}"/>${inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('')}</g>
+<g ${cell} fill="#fff"><path d="${light}" opacity=".13"/><path d="${bright}" opacity=".26"/><path d="${dark}" fill="#000" opacity=".15"/><path d="${gaps}" fill="none" stroke="#000" stroke-width="${70 / Math.min(width, height)}" opacity=".17"/></g>
+<rect width="${w}" height="${h}" filter="url(#grain)" opacity=".3" ${cell}/></g></svg>`;
+}
+
 export const seedOf = (of: AuthorRef) => of.avatarSeed || of.userId;
 
 export async function avatar(of: AuthorRef, size: number, style: Style = {}): Promise<Node> {
 	const found = await picture(of.avatarUrl);
 	const frame = { width: size, height: size, borderRadius: size / 2, flexShrink: 0, ...style };
 	if (found) return el('img', { src: found.src, width: size, height: size, style: { ...frame, objectFit: 'cover' } }, []);
-	const { ground, inks } = marble(seedOf(of), { detail: size > 200 ? 120 : 48 });
-	return drawing(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}"><rect width="100" height="100" fill="${ground}"/>${inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('')}</svg>`,
-		size,
-		size,
-		frame,
-		of.avatarUrl ? { [DEGRADED]: '1' } : {}
-	);
+	// Blur and grain are slow to work out, and at half the size nobody can tell.
+	const drawn = size > 200 ? size / 2 : size * 2;
+	const src = `data:image/png;base64,${rasterPng(paper(seedOf(of), drawn, drawn, size < 80 ? 6 : 12)).toString('base64')}`;
+	return el('img', { src, width: size, height: size, style: frame, ...(of.avatarUrl ? { [DEGRADED]: '1' } : {}) }, []);
 }
 
 const flat = async (node: Node, width: number, height: number): Promise<Pixels> =>
@@ -187,15 +204,8 @@ export async function leaf(title: string, by: string, source: string): Promise<P
 	);
 }
 
-/** The marbled paper an author's pages are bound in. */
-export function endpaper(seed: string): Pixels {
-	const [width, height] = PAGE;
-	const ratio = height / width;
-	const { ground, inks } = marble(seed, { ratio, detail: 90 });
-	return raster(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${100 * ratio}" width="${width}" height="${height}"><rect width="100" height="${100 * ratio}" fill="${ground}"/><g transform="translate(100 0) rotate(90)">${inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('')}</g></svg>`
-	);
-}
+/** The paper an author's pages are bound in. */
+export const endpaper = (seed: string): Pixels => raster(paper(seed, PAGE[0] / 2, PAGE[1] / 2, 14));
 
 /** Pages lying on their endpaper, running off the bottom of the card. The last is on top. */
 export const sheaf = (seed: string, pages: (Pixels | null)[]): Solid[] =>

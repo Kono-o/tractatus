@@ -127,7 +127,7 @@
 >
 	<div class="page" out:swap|global={{ duration: 280, y: 0 }}>
 		<div class="paper" aria-hidden="true">
-			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} detail={64} /></div>{/key}
+			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} /></div>{/key}
 		</div>
 		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">
@@ -136,7 +136,7 @@
 				<div class="step" in:swap={{ duration: 420, y: 14 }}>
 					{#if step === 'you'}
 						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, ${auth.username}` : ''}</h2>
-						<p>This paper is yours. It was marbled for you, like the endpapers of an old book, and stands in for your picture.</p>
+						<p>This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.</p>
 						<div class="face">
 							{#key seed}<span in:swap={{ duration: 400, y: 0 }}><Avatar of={me} size={92} eager /></span>{/key}
 							<div>

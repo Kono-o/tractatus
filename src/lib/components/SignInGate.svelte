@@ -15,7 +15,7 @@
 	{@render children()}
 {:else}
 	<div class="gate">
-		<div class="paper"><Marble seed={title} ratio={3.4} detail={44} /></div>
+		<div class="paper"><Marble seed={title} ratio={3.4} across={8} /></div>
 		<h1>{title}</h1>
 		<AuthForm {reason} />
 	</div>

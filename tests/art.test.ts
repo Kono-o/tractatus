@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cloth, fit } from '../src/lib/cloth';
 import { marble } from '../src/lib/marble';
+import { matrix } from '../src/lib/matrix';
 
 const titles = Array.from({ length: 400 }, (_, i) => `Book ${i} ${'é漢x'.repeat(i % 7)}`);
 
@@ -26,5 +27,19 @@ describe('marble', () => {
 	});
 	it('draws only numbers', () => {
 		for (const title of titles.slice(0, 60)) for (const ratio of [1, 3]) expect(JSON.stringify(marble(title, { ratio }))).not.toMatch(/NaN|Infinity/);
+	});
+});
+
+describe('matrix', () => {
+	it('is cut the same way every time, and differently for everyone', () => {
+		expect(matrix('ada')).toEqual(matrix('ada'));
+		expect(new Set(titles.map((t) => matrix(t).gaps)).size).toBe(titles.length);
+	});
+	it('stays small enough to be in a page many times over', () => {
+		for (const title of titles.slice(0, 60)) {
+			const small = JSON.stringify(matrix(title, { across: 6 }));
+			expect(small).not.toMatch(/NaN|Infinity/);
+			expect(small.length).toBeLessThan(2000);
+		}
 	});
 });

@@ -106,6 +106,7 @@ test('deleting an account removes it', async ({ page }) => {
 	const name = newName('gone');
 	await signUp(page, name);
 	await page.getByRole('button', { name: 'Not now' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Delete account' }).click();
 	await page.getByRole('dialog').getByRole('textbox').fill(name);
 	await page.getByRole('button', { name: 'Delete everything' }).click();

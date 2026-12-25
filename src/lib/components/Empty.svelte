@@ -7,7 +7,7 @@
 </script>
 
 <div class="empty">
-	<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} detail={40} /></span></div>
+	<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} across={8} /></span></div>
 	<h2>{title}</h2>
 	{#if body}<p>{body}</p>{/if}
 	{#if children}<div class="actions">{@render children()}</div>{/if}

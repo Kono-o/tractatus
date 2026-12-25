@@ -1,7 +1,8 @@
 /**
  * Marbled endpapers, the swirled sheets bound into old books, drawn from a seed. Ink is dropped on a
  * bath and pushes the earlier drops aside, then combs are pulled through it. Every reader has one:
- * it stands in for a picture, and the same sheet dresses profiles and share images.
+ * it stands in for a picture, and the same sheet dresses profiles and share images. What is shown is
+ * out of focus: the shapes are only here to be blurred.
  *
  * The physics is Jaffer's mathematical marbling: each step is a closed-form move of every point.
  */
@@ -27,7 +28,7 @@ const INKS = [
 	['#244653', '#b7d5ee', '#f6cfb3', '#f4f2ea', '#6a9fb3']
 ];
 
-function generator(seed: string) {
+export function generator(seed: string) {
 	let state = 2166136261;
 	for (let i = 0; i < seed.length; i++) state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
 	return () => {
@@ -72,8 +73,8 @@ export const inks = (seed: string) => INKS[Math.floor(generator(seed)() * INKS.l
 const sheets = new Map<string, Sheet>();
 
 /**
- * The sheet is drawn on a bath 100 high and `100 * ratio` wide. `detail` is points per drop: small
- * pictures need few, and pages carry dozens of them.
+ * The sheet is drawn on a bath 100 high and `100 * ratio` wide. `detail` is points per drop: a page
+ * carries dozens of these, so no more than it takes.
  */
 export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: number; detail?: number } = {}): Sheet {
 	const key = `${ratio}/${detail}/${seed}`;
@@ -136,8 +137,7 @@ export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: numbe
 	}
 	for (const move of moves) for (const { points } of drops) points.forEach((point, i) => (points[i] = move(point)));
 
-	const digits = detail > 30 ? 1 : 0;
-	const at = ([x, y]: Point) => `${+x.toFixed(digits)} ${+y.toFixed(digits)}`;
+	const at = ([x, y]: Point) => `${Math.round(x)} ${Math.round(y)}`;
 	const half = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 	const sheet = {
 		ground,

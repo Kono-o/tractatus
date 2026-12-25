@@ -40,10 +40,12 @@ export interface Scene {
 	solids?: Solid[];
 }
 
+const render = (svg: string) => new Resvg(svg, { font: { loadSystemFonts: false } }).render();
 export const raster = (svg: string): Pixels => {
-	const { width, height, pixels } = new Resvg(svg, { font: { loadSystemFonts: false } }).render();
+	const { width, height, pixels } = render(svg);
 	return { width, height, data: pixels };
 };
+export const rasterPng = (svg: string): Buffer => render(svg).asPng();
 
 /** From nothing at one number to everything at the other. */
 const smooth = (from: number, to: number, x: number) => {
