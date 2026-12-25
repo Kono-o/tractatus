@@ -80,6 +80,7 @@ const WRITING: Fields = {
 	content: { type: 'text', about: 'Markdown, up to 200,000 characters.' },
 	tags: { type: 'tags', about: 'Up to five.' },
 	summary: { type: 'text', about: 'What cards and link previews show in place of the opening.' },
+	cover: { type: 'text', about: 'The https:// address of a picture for the top of it, and for cards.' },
 	isPublic: { type: 'boolean', about: 'true publishes it, false takes it back to your drafts.' }
 };
 const LISTING: Fields = {
@@ -145,7 +146,7 @@ const table = {
 	},
 	createEssay: {
 		method: 'POST', path: '/me/essays', group: 'Essays', title: 'Write an essay', access: 'write',
-		about: 'A draft, unless isPublic is true. Send a markdown file as it is with Content-Type: text/markdown; its front matter becomes the title, tags and summary.',
+		about: 'A draft, unless isPublic is true. Send a markdown file as it is with Content-Type: text/markdown; its front matter becomes the title, tags, summary and cover.',
 		body: { ...WRITING, id: { type: 'id', about: 'Choose the id yourself and a repeated request cannot make a second essay.' } },
 		example: { title: 'On silence', content: 'Whereof one cannot *speak*…', tags: ['language'] }
 	},

@@ -1,4 +1,4 @@
-import type { ApiKey, BookList, Comment, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
+import type { ApiKey, BookList, Comment, EssayCover, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
 import { rpc } from './supabase';
 
 export interface EssayWrite {
@@ -31,6 +31,8 @@ export const setEssayVisibility = (id: string, isPublic: boolean) =>
 
 export const saveEssayDetails = (id: string, tags: string[], summary: string) =>
 	rpc<Result<{ tags: string[]; summary: string }>>('save_essay_details', { p_id: id, p_tags: tags, p_summary: summary });
+
+export const saveEssayCover = (id: string, cover: EssayCover | null) => rpc<Result<{ cover: EssayCover | null }>>('save_essay_cover', { p_id: id, p_cover: cover });
 
 export const setBookmark = (id: string, on: boolean) => rpc<Result<{ saved: boolean }>>('set_bookmark', { p_id: id, p_on: on });
 

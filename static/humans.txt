@@ -1,0 +1,13 @@
+/* MADE BY */
+Arya (Kono-o)
+https://github.com/Kono-o
+
+/* SITE */
+Tractatus, a quiet place to publish essays and keep a record of the books you read.
+https://tractatus-opal.vercel.app
+https://github.com/Kono-o/tractatus
+
+/* THANKS */
+Open Library, for the books and their covers.
+Newsreader and Instrument Sans, for the letters.
+Svelte, Tiptap, Supabase and KaTeX, for the rest.

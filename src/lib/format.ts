@@ -54,3 +54,10 @@ export function bytes(n: number): string {
 	if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
 	return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** A short name for a state of things, for addresses that are kept until what they show changes. */
+export function stamp(...parts: unknown[]): string {
+	let hash = 0;
+	for (const ch of JSON.stringify(parts)) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0;
+	return (hash >>> 0).toString(36);
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ISSUES } from '$lib/maker';
 	import { page } from '$app/state';
 	import { API_BASE, ENDPOINTS, GROUPS, LANGUAGES, sample, type Group, type Language } from '$lib/api/v1';
 	import { auth } from '$lib/api/auth.svelte';
@@ -66,7 +67,7 @@
 	];
 </script>
 
-<Meta title="API" description="Read and write your diary, shelf, essays and lists from a script, a spreadsheet or another app." />
+<Meta title="API" image="/api/og?of=developers" description="Read and write your diary, shelf, essays and lists from a script, a spreadsheet or another app." />
 
 <div class="shell page">
 	<header>
@@ -124,6 +125,7 @@
 				{#each groups as g (g.name)}<a href="#part-{g.name.toLowerCase()}">{g.name}</a>{/each}
 			</nav>
 			<p>All of them start with <code>{base}</code>. There is an <a class="link" href="{base}/openapi.json" target="_blank" rel="noopener">OpenAPI file</a> for Postman, code generators and AI assistants.</p>
+			<p>Something missing? <a class="link" href={ISSUES} target="_blank" rel="noopener">Ask for it on GitHub</a>.</p>
 		</div>
 		<div>
 			{#each groups as g (g.name)}

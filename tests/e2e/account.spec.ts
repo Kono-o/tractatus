@@ -72,6 +72,8 @@ test('profile details show on the profile', async ({ page }) => {
 	);
 	await signUp(page, name);
 	await page.getByRole('button', { name: 'Not now' }).click();
+	// The page behind a sheet cannot be typed in until the sheet lets go of it, a frame later.
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.getByLabel('Bio').fill('Mostly footnotes.');
 	await page.getByLabel('Link', { exact: true }).fill('javascript:alert(1)');
 	await page.getByRole('button', { name: 'Save profile' }).click();

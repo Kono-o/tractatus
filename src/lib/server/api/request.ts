@@ -192,7 +192,10 @@ export function fromMarkdown(file: string): Record<string, unknown> {
 		const name = key.toLowerCase();
 		if (name === 'title') out.title = plain(rest);
 		else if (name === 'summary' || name === 'description') out.summary ??= plain(rest);
-		else if (name === 'tags') {
+		else if (name === 'cover' || name === 'image') {
+			// Elsewhere this is often a file on somebody's disk.
+			if (/^https:\/\/\S+$/.test(plain(rest))) out.cover ??= plain(rest);
+		} else if (name === 'tags') {
 			const items = rest.trim() ? rest.replace(/^\[|\]\s*$/g, '').split(',') : block.split('\n').map((l) => l.replace(/^\s*- /, ''));
 			out.tags = items.map((t) => plain(t).replace(/^#/, '')).filter(Boolean);
 		} else if (name === 'published' || name === 'ispublic') out.isPublic = plain(rest);

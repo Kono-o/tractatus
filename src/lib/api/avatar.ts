@@ -26,7 +26,7 @@ async function toSquareJpeg(file: File): Promise<Blob> {
 }
 
 /** Sends to one of this site's own endpoints. The Android app has no server, so it uses the website's. */
-export async function send<T extends object>(path: string, method: 'POST' | 'DELETE', body?: Blob): Promise<T> {
+export async function send<T extends object>(path: string, method: 'POST' | 'DELETE', body?: Blob | FormData | string): Promise<T> {
 	const token = await accessToken();
 	if (!token) throw new Error('Your session expired. Sign in again.');
 	let response: Response;
@@ -34,7 +34,7 @@ export async function send<T extends object>(path: string, method: 'POST' | 'DEL
 		response = await fetch(`${siteOrigin()}${path}`, {
 			method,
 			body,
-			headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': body.type } : {}) }
+			headers: { authorization: `Bearer ${token}`, ...(body instanceof Blob ? { 'content-type': body.type } : {}) }
 		});
 	} catch {
 		throw new Error('You seem to be offline. Try again when you are connected.');

@@ -21,7 +21,7 @@
 
 ## What it does
 
-- **Essays.** A rich-text editor that stores markdown: headings, lists, checklists, tables, footnotes, LaTeX, highlighted code, and pictures you paste, drop or upload. Type `/` to insert anything, or switch to the markdown itself. Tags, a summary, and up to fifty earlier versions to go back to. Drafts save themselves; a published essay changes only when you press Update. Every edit is also kept on the device, and two devices editing the same essay get a choice instead of an overwrite.
+- **Essays.** A rich-text editor that stores markdown: headings, lists, checklists, tables, footnotes, LaTeX, highlighted code, callouts, folded sections, spoilers, and pictures you paste, drop or upload, alone, wide or side by side. The address of a song, a video or a post on a line of its own plays in place; other links can be cards. Type `/` to insert anything, `[[` for a book or an essay, `@` for a reader, drag a paragraph by its grip, or switch to the markdown itself. A cover, cut on the device, stands at the top and in feeds. Tags, a summary, and up to fifty earlier versions to go back to. Drafts save themselves; a published essay changes only when you press Update. Every edit is also kept on the device, and two devices editing the same essay get a choice instead of an overwrite.
 - **Books.** Search Open Library, by title, author, ISBN or barcode. Keep a shelf of what to read, your page in what you are reading, a yearly goal, a diary with half-star ratings and reviews, and lists worth sharing. Libraries from Goodreads and StoryGraph can be imported in Settings.
 - **Sharing.** Every profile, essay, book, review and list has its own page and its own preview image.
 - **Readers.** Follow people, like and comment on essays and reviews, save essays for later, and get notified. Report or block from the “…” menu.
@@ -49,6 +49,21 @@ To try it without a Supabase project, or without touching yours:
 ```bash
 npm run dev:mock     # the real migrations in an in-memory Postgres; sign in as ada / password
 ```
+
+## Markdown
+
+Essays are stored as plain markdown, so they mean something elsewhere too. Beyond the usual:
+
+| Written | Is |
+| --- | --- |
+| `https://open.spotify.com/track/…` alone on a line | The player. Also Apple Music and Podcasts, SoundCloud, Deezer, TIDAL, YouTube, Vimeo, Loom, TikTok, X, Instagram, the Internet Archive, CodePen, Figma, and links to sound and video files |
+| `> [!note] Title` | A callout: `note`, `tip`, `important`, `warning`, `caution`. With `[!note]-` it starts folded, with `+` open. `[!toggle]-` is only a fold |
+| `\|\|words\|\|` | A spoiler, uncovered when pressed |
+| `![](a.jpg){.wide}` | A wide picture; `{.small}` a small one. Two to four on neighbouring lines stand side by side |
+| `::: card` … `:::` | A link with its picture |
+| `==words==`, `$x^2$`, `[^1]` | Highlight, formula, footnote |
+
+A new player needs an entry in `src/lib/markdown/embeds.ts` and its host in the policy in `svelte.config.js`.
 
 ## API
 
@@ -91,7 +106,7 @@ tests/e2e/             the production build in a browser, desktop and phone
 
 `master` deploys to Vercel. Set `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and the `R2_*` variables there. The public values are compiled in, so changing them needs a new build.
 
-Migrations go first: the client needs `0011_library.sql` and everything before it, and API keys need `0013_api.sql`. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live. `0013` does not depend on it. Do not run `supabase db push` before then, because that applies every file.
+Migrations go first: the client needs `0011_library.sql` and everything before it, API keys need `0013_api.sql`, and covers, link cards and new uploads need `0014_covers.sql`. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live. `0013` and `0014` do not depend on it. Do not run `supabase db push` before then, because that applies every file.
 
 Point an uptime monitor at `/api/health`. It reads from the database and answers 503 when that fails. Errors from the server and from readers' browsers are JSON lines in the Vercel log, with `"source":"server"` or `"source":"browser"`.
 
@@ -135,3 +150,9 @@ Output: `android/app/build/outputs/apk/release/tractatus-v1.0.0.apk`
 | `npm run build` | Web build |
 | `npm run cap:sync` | Android web assets, copied into `android/` |
 | `npm run build:apk:release` | Signed APK |
+
+## Made by
+
+<a href="https://github.com/Kono-o"><img src="static/maker.webp" width="64" height="64" alt=""></a>
+
+**Arya**, [@Kono-o](https://github.com/Kono-o). Something wrong, or missing? [Open an issue](https://github.com/Kono-o/tractatus/issues).

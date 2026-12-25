@@ -47,6 +47,12 @@ describe('editor round trip', () => {
 		'table with a picture': '| a |\n| --- |\n| ![x](https://img.test/x.png) |',
 		'table between text': 'before\n\n| a |\n| --- |\n| 1 |\n\nafter',
 		'table in a quote': '> | a |\n> | --- |\n> | 1 |',
+		embeds: 'before\n\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nhttps://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=x\n\n<https://youtu.be/dQw4w9WgXcQ>',
+		cards: '::: card\n![](https://img.test/a.png)\n[A \\*page\\*](https://example.com/x "What it \\"says\\"")\n:::\n\n::: card\n[The Great Gatsby](/book/OL468431W "F. Scott Fitzgerald")\n:::',
+		callouts: '> [!note]\n> Text with **marks**\n>\n> - and a list\n\n> [!warning] Mind the *gap*\n> Below.\n\n> [!toggle]- More\n> Hidden\n\n> [!tip]+ Open\n> Shown',
+		spoilers: 'He ||dies at the **end**|| of it',
+		'pictures in a row': '![a](https://img.test/a-800x600.webp "One")\n![b](https://img.test/b-600x600.webp)',
+		'sized pictures': '![a](https://img.test/a.webp "One"){.wide}\n\n![](https://img.test/b.webp){.small}',
 		'mid-word bold': '<b>a:</b>b and <b>"q"</b>x'
 	};
 	for (const [name, md] of Object.entries(stable)) {

@@ -10,7 +10,7 @@
 	import { listEssays, listLists, listLogs } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
 	import { pager } from '$lib/feed.svelte';
-	import { count, monthYear, shortDate } from '$lib/format';
+	import { count, monthYear, shortDate, stamp } from '$lib/format';
 	import { bookHref, profileHref, reviewHref, essayHref } from '$lib/links';
 	import { resizeCover } from '$lib/api/books';
 	import { errorMessage } from '$lib/api/errors';
@@ -63,7 +63,7 @@
 	feed="{base}/feed.xml"
 	schema={{ '@type': 'ProfilePage', mainEntity: { '@type': 'Person', name: profile.username, ...(profile.bio ? { description: profile.bio } : {}), url: base } }}
 	description={profile.bio || `${count(profile.essayCount, 'essay')} and ${count(profile.logCount, 'book')} by ${profile.username} on Tractatus.`}
-	image="/api/og/{profile.username}?v={profile.essayCount}-{profile.logCount}"
+	image="/api/og/{profile.username}?v={stamp(profile.essayCount, profile.logCount, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)}"
 	imageAlt="{profile.username} on Tractatus"
 	type="profile"
 />

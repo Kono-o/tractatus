@@ -45,7 +45,7 @@ export function only(value: unknown, names: string[]): unknown {
 	return { ...value, items: value.items.map((item) => (isRow(item) ? trim(item) : item)) };
 }
 
-const flat = (value: unknown): unknown => (Array.isArray(value) ? value.map((v) => (isRow(v) ? (v.title ?? '') : v)).join(', ') : isRow(value) ? (value.username ?? null) : value);
+const flat = (value: unknown): unknown => (Array.isArray(value) ? value.map((v) => (isRow(v) ? (v.title ?? '') : v)).join(', ') : isRow(value) ? (value.username ?? value.url ?? null) : value);
 
 export type Format = 'json' | 'csv' | 'md' | 'zip';
 export const TYPES: Record<Format, string> = {

@@ -8,6 +8,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import FileInput from '@lucide/svelte/icons/file-input';
+	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import Link2 from '@lucide/svelte/icons/link-2';
@@ -16,6 +17,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
 	import { deleteEssay, saveEssayDetails } from '$lib/api/mutations';
 	import { saveFile } from '$lib/download';
 	import { fileName, fromFile } from '$lib/editor/files';
@@ -27,8 +29,11 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
+	import EssayCover from './EssayCover.svelte';
+	import CoverSheet from './editor/CoverSheet.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
+	import RawEditor from './editor/RawEditor.svelte';
 	import VersionsSheet from './editor/VersionsSheet.svelte';
 	import RichEditor, { type Heading } from './RichEditor.svelte';
 
@@ -45,6 +50,9 @@
 	let sheet = $state<'publish' | 'versions' | 'help' | null>(null);
 	/** Writing the markdown itself instead of the page. */
 	let raw = $state(false);
+	/** The cover is being chosen; a string is the picture to begin with. */
+	let covering = $state<string | true | null>(null);
+	const pictures = $derived(covering ? [...new Set([...session.content.matchAll(/!\[[^\]]*\]\((https:\/\/[^)\s]+)/g)].map((m) => m[1]))].slice(0, 12) : []);
 	let filePicker = $state<HTMLInputElement>();
 	let deleted = false;
 
@@ -107,6 +115,18 @@
 		}
 		if (first && !(await save({ isPublic: true }))) throw failed();
 		announce(first ? 'Published' : 'Saved');
+	}
+
+	function chooseCover(first: string | true = true) {
+		editor?.flush();
+		covering = first;
+	}
+	function removeCover() {
+		const before = session.cover;
+		session.setCover(null).then(
+			() => toasts.show('Cover removed', { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) }),
+			(e) => toasts.error(errorMessage(e))
+		);
 	}
 
 	function restore(title: string, content: string) {
@@ -223,7 +243,7 @@
 				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
 				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
-			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />Tags and summary</button>{/if}
+			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />How it is shown</button>{/if}
 			{#if session.exists}<button type="button" onclick={() => (sheet = 'versions')}><History size={17} />Earlier versions</button>{/if}
 			<button type="button" onclick={toggleRaw}><Code size={17} />{raw ? 'Back to the page' : 'Edit as markdown'}</button>
 			<button type="button" onclick={() => filePicker?.click()}><FileInput size={17} />Import a file</button>
@@ -276,7 +296,7 @@
 	{#if raw}
 		<div class="raw">
 			{@render titleField()}
-			<textarea aria-label="Markdown" spellcheck="true" placeholder="Write in markdown" value={session.content} {@attach (box) => box.focus({ preventScroll: true })} oninput={(e) => session.edit({ content: e.currentTarget.value })}></textarea>
+			<RawEditor value={session.content} onchange={(content) => session.edit({ content })} />
 		</div>
 	{:else}
 		<RichEditor
@@ -287,6 +307,7 @@
 			onwords={(all, some) => ([words, selected] = [all, some])}
 			onoutline={(headings) => (outline = headings)}
 			onfile={importFile}
+			oncover={chooseCover}
 			children={titleField}
 		/>
 	{/if}
@@ -295,6 +316,17 @@
 <input bind:this={filePicker} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden onchange={(e) => (void importFile(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 
 {#snippet titleField()}
+	{#if session.cover}
+		<figure class="cover" in:swap={{ duration: 300, y: 8 }}>
+			<EssayCover cover={session.cover} sizes="(min-width: 46rem) 42rem, 100vw" eager />
+			<figcaption>
+				<button type="button" onclick={() => chooseCover()}>Change</button>
+				<button type="button" onclick={removeCover}>Remove</button>
+			</figcaption>
+		</figure>
+	{:else}
+		<button type="button" class="add-cover" onclick={() => chooseCover()}><ImagePlus size={16} strokeWidth={1.75} />Add a cover</button>
+	{/if}
 	<textarea
 		class="title"
 		bind:this={titleBox}
@@ -317,9 +349,10 @@
 	></textarea>
 {/snippet}
 
-{#if sheet === 'publish'}<PublishSheet {session} {words} onsubmit={present} onclose={() => (sheet = null)} />
+{#if sheet === 'publish'}<PublishSheet {session} {words} oncover={() => chooseCover()} onsubmit={present} onclose={() => (sheet = null)} />
 {:else if sheet === 'versions'}<VersionsSheet essayId={session.id} onrestore={restore} onclose={() => (sheet = null)} />
 {:else if sheet === 'help'}<HelpSheet onclose={() => (sheet = null)} />{/if}
+{#if covering}{#key covering}<CoverSheet {pictures} start={covering === true ? null : covering} onsave={(cover) => session.setCover(cover)} onclose={() => (covering = null)} />{/key}{/if}
 
 
 {#if confirming === 'delete'}
@@ -403,14 +436,56 @@
 		margin-inline: auto;
 		padding: 1.5rem var(--pad) 6rem;
 	}
-	.raw > textarea:not(.title) {
-		display: block;
-		width: 100%;
-		min-height: 60dvh;
-		field-sizing: content;
-		resize: none;
-		outline: none;
-		font: 0.875rem/1.7 var(--mono) !important;
+	.cover {
+		position: relative;
+		aspect-ratio: 2;
+		margin-bottom: 2rem;
+		border-radius: 1.25rem;
+	}
+	.cover figcaption {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0.75rem;
+		display: flex;
+		gap: 0.375rem;
+		transition: opacity 0.25s;
+	}
+	.cover button {
+		min-height: 2.25rem;
+		padding-inline: 0.9375rem;
+		border-radius: 99px;
+		background: rgb(0 0 0 / 0.6);
+		backdrop-filter: blur(12px) saturate(1.5);
+		font: 520 0.8125rem/1 var(--ui);
+		color: #fff;
+		transition: background-color 0.2s;
+	}
+	.cover button:hover {
+		background: rgb(0 0 0 / 0.82);
+	}
+	@media (hover: hover) {
+		.cover:not(:hover, :focus-within) figcaption {
+			opacity: 0;
+		}
+	}
+	@media (pointer: coarse) {
+		.cover button { min-height: 2.75rem; }
+	}
+	.add-cover {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.5rem;
+		margin: 0 0 0.75rem -0.75rem;
+		padding-inline: 0.75rem;
+		border-radius: 99px;
+		font: 480 0.875rem/1 var(--ui);
+		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
+	}
+	.add-cover:hover {
+		background: var(--surf);
+		color: var(--ink);
 	}
 	.title {
 		display: block;

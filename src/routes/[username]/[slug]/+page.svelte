@@ -6,10 +6,12 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { longDate, readTime, shortDate } from '$lib/format';
 	import { editHref, essayHref, profileHref } from '$lib/links';
-	import { handleCodeCopy } from '$lib/markdown/render';
+	import { alive } from '$lib/markdown/alive';
 	import { share } from '$lib/share';
+	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
+	import EssayCover from '$lib/components/EssayCover.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import Lightbox from '$lib/components/Lightbox.svelte';
@@ -34,9 +36,8 @@
 	let picture = $state.raw<{ src: string; alt: string } | null>(null);
 
 	function onclick(event: MouseEvent) {
-		handleCodeCopy(event);
 		const image = event.target;
-		if (image instanceof HTMLImageElement && !image.closest('a') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
+		if (image instanceof HTMLImageElement && !image.closest('a, .embed') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
 	}
 
 	/** One listener for both the progress line and the current section. */
@@ -64,13 +65,14 @@
 <Meta
 	title={essay.title || 'Untitled'}
 	description={essay.excerpt || `An essay by ${author.username}`}
-	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}"
+	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
 	imageAlt="{essay.title} by {author.username}"
 	type="article"
 	feed="{profileHref(author.username)}/feed.xml"
 	schema={{
 		'@type': 'Article',
 		headline: essay.title || 'Untitled',
+		...(essay.cover ? { image: essay.cover.url } : {}),
 		wordCount: essay.wordCount,
 		datePublished: essay.publishedAt,
 		dateModified: essay.updatedAt,
@@ -100,6 +102,7 @@
 	</nav>
 
 	<article bind:this={article}>
+		{#if essay.cover}<div class="hero"><EssayCover cover={essay.cover} sizes="(min-width: 54rem) 54rem, 100vw" eager /></div>{/if}
 		<header>
 			<h1>{essay.title || 'Untitled'}</h1>
 			<div class="byline">
@@ -127,7 +130,7 @@
 
 		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick}>{@html data.rendered.html}</div>
+		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
 
 		<footer>
 			{#if essay.tags?.length}<div class="topics"><Tags tags={essay.tags} /></div>{/if}
@@ -175,6 +178,12 @@
 		max-width: 42rem;
 		margin-inline: auto;
 		padding-block: 2.25rem 1rem;
+	}
+	.hero {
+		aspect-ratio: 2;
+		margin: -0.75rem calc(-1 * var(--out)) 2.25rem;
+		border-radius: 1.5rem;
+		view-transition-name: jacket;
 	}
 	h1 {
 		font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
@@ -311,14 +320,20 @@
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
-	@media (max-width: 599px) {
-		.tools {
-			margin-left: auto;
+	/* Up to the edges, and up to the header. */
+	@media (max-width: 720px) {
+		.hero {
+			aspect-ratio: 16 / 9;
+			margin: -2.25rem calc(-1 * var(--pad)) 1.75rem;
+			border-radius: 0;
 		}
 	}
 	@media (min-width: 900px) {
 		article {
 			padding-top: 4.5rem;
+		}
+		article:has(> .hero) {
+			padding-top: 2.5rem;
 		}
 	}
 	@media (min-width: 1180px) {

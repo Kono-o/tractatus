@@ -132,11 +132,12 @@ async function myEssay({ db, args }: Context, content = false): Promise<OwnEssay
 	return found((await db('my_essays', { p_essay: args.essay, p_content: content })).items[0], 'You have no such essay.');
 }
 
-/** Tags and summary have a call of their own. Answers with the essay as it now is. */
+/** Tags, summary and cover have calls of their own. Answers with the essay as it now is. */
 async function finishEssay({ db, args }: Context, id: string, old?: OwnEssay): Promise<unknown> {
 	if ('tags' in args || 'summary' in args) {
 		await db('save_essay_details', { p_id: id, p_tags: args.tags ?? ('tags' in args ? [] : (old?.tags ?? [])), p_summary: 'summary' in args ? args.summary : (old?.summary ?? '') });
 	}
+	if ('cover' in args) await db('save_essay_cover', { p_id: id, p_cover: args.cover ? { url: args.cover } : null });
 	return (await db('my_essays', { p_essay: id })).items[0];
 }
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Search from '@lucide/svelte/icons/search';
 	import { auth } from '$lib/api/auth.svelte';
 	import { followingFeed, getFeed } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
@@ -9,6 +8,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { pager } from '$lib/feed.svelte';
+	import BookFinder from '$lib/components/BookFinder.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import ListCard from '$lib/components/ListCard.svelte';
@@ -38,11 +38,8 @@
 			<h1>Books</h1>
 			<p>What readers here are finishing, and what they made of it.</p>
 		</div>
-		<form action="/search" role="search">
-			<Search size={16} />
-			<input class="input" type="search" name="q" placeholder="Find a book to log" aria-label="Find a book" enterkeyhint="search" />
-		</form>
 	</header>
+	<BookFinder ideas={data.popular.slice(0, 6).map((book) => book.title)} />
 	{#if theirs.length}
 		<h2 class="section-title">From readers you follow <a href="/?feed=following">All activity</a></h2>
 		<ul class="popular" style:--columns={6}>
@@ -88,22 +85,8 @@
 </div>
 
 <style>
-	form {
-		position: relative;
-		flex: 1 1 14rem;
-		max-width: 100%;
-	}
-	form :global(svg) {
-		position: absolute;
-		left: 1rem;
-		top: 50%;
-		translate: 0 -50%;
-		color: var(--hint);
-		pointer-events: none;
-	}
-	form input {
-		padding-left: 2.75rem;
-		border-radius: 99px;
+	.shell > :global(form) {
+		margin-bottom: 0.75rem;
 	}
 	.section-title {
 		padding-top: 1rem;
@@ -174,7 +157,6 @@
 		border-top: 1px solid var(--rule);
 	}
 	@media (min-width: 900px) {
-		form { max-width: 20rem; }
 		.section-title { padding-top: 1.75rem; padding-bottom: 1rem; }
 		.lists {
 			grid-auto-flow: row;

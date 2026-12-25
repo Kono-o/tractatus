@@ -2,29 +2,25 @@ import { normalizeOlid, resizeCover } from '$lib/api/books';
 import { normalizeUsername } from '$lib/api/credentials';
 import { getLog } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
-import { cloth } from '$lib/cloth';
 import { shortDate } from '$lib/format';
-import { avatar, box, clip, colors, cover, found, heading, passage, png, signature, spread, stars, titleSize } from '$lib/server/og';
+import { avatar, box, card, clip, colors, found, heading, momentOf, passage, signature, standing, stars, titleSize, volume, words } from '$lib/server/og';
 import type { RequestHandler } from './$types';
 
-/** A review: the book on its cloth, and what the reader said about it. */
+/** A review: what the reader said, large, and the book it was said about. */
 export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	const log = await found(getLog(publicRpc(fetch), normalizeUsername(params.username), normalizeOlid(params.olid) ?? ''));
 	const title = clip(log.title, 90);
-	const words = log.spoilers ? '' : (log.review ?? '').trim();
-	const [face, art] = await Promise.all([avatar(log.author, 52), cover(resizeCover(log.coverUrl, 'L'), log.title, 450, {}, true)]);
-	const size = titleSize(title, words ? 64 : 92);
-	return png(
-		spread(
-			box({ width: 430, height: 630, flexShrink: 0, alignItems: 'center', justifyContent: 'center', background: cloth(log.title).paper }, art),
-			[
-				heading(title, size),
-				log.bookAuthor ? passage(clip(log.bookAuthor, 60), 28, { marginTop: 10, color: colors.hint }) : null,
-				log.rating ? box({ marginTop: 26 }, stars(log.rating, 38)) : null,
-				words ? passage(clip(words, title.length > 45 ? 130 : 170), 33, { marginTop: 26, color: colors.ink }) : null
-			],
+	const said = log.spoilers ? '' : clip(log.review ?? '', title.length > 45 ? 120 : 165);
+	const [face, art] = await Promise.all([avatar(log.author, 54), volume(log.title, resizeCover(log.coverUrl, 'L'))]);
+	const by = log.bookAuthor ? clip(log.bookAuthor, 50) : null;
+	return card(
+		{ mood: art.mood, moment: momentOf(log.id), solids: [standing(art, 460, 965, 318)] },
+		words(690, [
+			log.rating ? box({ marginBottom: 26 }, stars(log.rating, 46)) : null,
+			said ? heading(said, said.length > 90 ? 45 : said.length > 50 ? 54 : 68, { lineHeight: 1.12, letterSpacing: '-0.022em' }) : heading(title, titleSize(title, 100, 690)),
+			said ? passage(by ? `${title}, ${by}` : title, 28, { marginTop: 22 }) : by ? passage(by, 34, { marginTop: 16, color: colors.muted }) : null,
 			signature(face, log.author.username, log.endDate ? `finished ${shortDate(log.endDate)}` : 'is reading this')
-		),
-		url.searchParams.has('v')
+		]),
+		{ versioned: url.searchParams.has('v'), missing: art.missing }
 	);
 };

@@ -179,7 +179,7 @@ describe('bookmarks, uploads and export', () => {
 	});
 	it('records only pictures under the uploader’s own name, up to the limit', async () => {
 		const up = (who: string, owner: string, name: string, bytes = 1000) => db.rpc(who, 'record_upload', { p_key: `images/${owner}/${name}.webp`, p_bytes: bytes });
-		expect(await up(ada, ada, 'aaaaaaaa-1')).toEqual({ ok: true });
+		expect(await up(ada, ada, 'aaaaaaaa-1')).toEqual({ ok: true, known: false });
 		expect(await up(ada, bert, 'aaaaaaaa-2')).toMatchObject({ ok: false });
 		expect(await up(ada, ada, '../../x')).toMatchObject({ ok: false });
 		expect(await up(ada, ada, 'aaaaaaaa-3', 5_000_000)).toMatchObject({ ok: false });

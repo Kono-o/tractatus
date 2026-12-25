@@ -1,3 +1,4 @@
+import { ISSUES, MAKER } from '$lib/maker';
 import { API_BASE, ENDPOINTS, GROUPS, type Field } from '$lib/api/v1';
 
 const TYPES: Record<Field['type'], object> = {
@@ -63,7 +64,7 @@ export function openapi(origin: string) {
 	}
 	return {
 		openapi: '3.1.0',
-		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made in Settings. More at ${origin}/developers.` },
+		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made in Settings. More at ${origin}/developers.`, contact: { name: MAKER.name, url: ISSUES } },
 		servers: [{ url: `${origin}${API_BASE}` }],
 		tags: Object.entries(GROUPS).map(([name, description]) => ({ name, description })),
 		paths,

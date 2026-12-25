@@ -13,6 +13,12 @@ const hash = (/** @type {string} */ text) => /** @type {const} */ (`sha256-${cre
 /** What Svelte puts on server-rendered images, to replay a load or error that beat hydration. */
 const REPLAY = 'this.__e=event';
 
+/** Who may play something inside an essay. The same list as `FRAME_HOSTS` in src/lib/markdown/embeds.ts; a test compares them. */
+const FRAMES = /** @type {any[]} */ ([
+	'www.youtube-nocookie.com', 'player.vimeo.com', 'www.loom.com', 'www.tiktok.com', 'open.spotify.com', 'embed.music.apple.com', 'embed.podcasts.apple.com',
+	'w.soundcloud.com', 'widget.deezer.com', 'embed.tidal.com', 'platform.twitter.com', 'www.instagram.com', 'archive.org', 'codepen.io', 'www.figma.com'
+].map((host) => `https://${host}`));
+
 const { PUBLIC_SUPABASE_URL = '' } = loadEnv('production', process.cwd(), 'PUBLIC_');
 const supabase = /** @type {any} */ (URL.canParse(PUBLIC_SUPABASE_URL) ? [new URL(PUBLIC_SUPABASE_URL).origin] : []);
 
@@ -41,6 +47,8 @@ const config = {
 						'script-src-attr': ['unsafe-hashes', hash(REPLAY)],
 						'style-src': ['self', 'unsafe-inline'],
 						'img-src': ['self', 'https:', 'data:', 'blob:'],
+						'media-src': ['self', 'https:', 'blob:'],
+						'frame-src': FRAMES,
 						'font-src': ['self', 'data:'],
 						'connect-src': ['self', ...supabase, ...(dev ? ['ws:'] : [])],
 						'object-src': ['none'],

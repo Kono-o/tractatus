@@ -19,6 +19,7 @@ export function essayFile(e: Omit<DataExport['essays'][number], 'slug'>): string
 	const front = [
 		`title: ${JSON.stringify(e.title)}`,
 		...(e.summary ? [`description: ${JSON.stringify(e.summary)}`] : []),
+		...(e.cover ? [`cover: ${e.cover.url}`] : []),
 		...(e.tags?.length ? [`tags: [${e.tags.join(', ')}]`] : []),
 		`published: ${e.isPublic}`,
 		...(e.publishedAt ? [`date: ${e.publishedAt}`] : []),

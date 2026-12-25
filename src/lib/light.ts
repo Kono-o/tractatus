@@ -55,13 +55,13 @@ const FLOOR = [0.93, 0.85, 0.83, 0.83, 0.79];
  * Shader numbers. On black a colour keeps its strength and loses its light, or it would turn to mud:
  * yellows go to orange, as embers do. On paper it is thinned with white.
  */
-export const channels = (mood: Mood, light: boolean): number[] =>
+export const channels = (mood: Mood, light: boolean, ceiling = CEILING, vivid = [0.78, 1]): number[] =>
 	mood.flatMap((hex, i) => {
 		const [h, s] = toHsl(parse(hex));
 		const hue = h > 14 && h < 70 ? 11 + (h - 14) * 0.24 : h;
-		const at = (l: number) => parse(hsl(light ? h : hue, s < 0.08 ? s : light ? Math.max(s, 0.6) : Math.max(s, 0.78), l));
+		const at = (l: number) => parse(hsl(light ? h : hue, s < 0.08 ? s : light ? Math.max(s, 0.6) : Math.min(vivid[1], Math.max(s, vivid[0])), l));
 		// The lightness that lands on the wanted brightness, found by halving.
-		const wanted = light ? FLOOR[i] : Math.min(CEILING[i], luminance(parse(hex)));
+		const wanted = light ? FLOOR[i] : Math.min(ceiling[i], luminance(parse(hex)));
 		let [low, high] = [0, 1];
 		for (let n = 0; n < 12; n++) {
 			const middle = (low + high) / 2;
@@ -155,6 +155,7 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 	const book = route === '/book/[olid]' ? data.book : route === '/[username]/book/[olid]' ? data.log : null;
 	if (book) return { mood: fromTitle(book.title), strength: 1, cover: book.cover ?? book.coverUrl };
 	if (route === '/[username]' && data.profile) return { mood: fromSeed(data.profile.avatarSeed || data.profile.userId), strength: 0.8 };
+	if (route === '/[username]/[slug]' && data.essay?.cover?.colors?.length === 5) return { mood: data.essay.cover.colors, strength: 0.7 };
 	if (route === '/[username]/[slug]' && data.essay) return { mood: fromSeed(data.essay.author.avatarSeed || data.essay.author.userId), strength: 0.6 };
 	switch (route) {
 		case '/':

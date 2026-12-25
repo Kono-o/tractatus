@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EssayCover from '$lib/components/EssayCover.svelte';
 	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -120,6 +121,7 @@
 							{#if essay.excerpt}<p class="excerpt">{essay.excerpt}</p>{/if}
 							<p><b class={{ live: essay.isPublic }}>{essay.isPublic ? 'Published' : 'Draft'}</b><span>{count(essay.wordCount, 'word')}</span><span>Edited {shortDate(essay.updatedAt)}</span></p>
 						</div>
+						{#if essay.cover}<span class="thumb"><EssayCover cover={essay.cover} sizes="6rem" /></span>{/if}
 						<div class="actions">
 							<Menu label="Actions for {essay.title || 'Untitled'}">
 								{#if essay.isPublic}
@@ -161,6 +163,14 @@
 		gap: 1rem;
 		align-items: center;
 		padding-block: 1.375rem;
+	}
+	li:has(.thumb) {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.thumb {
+		width: 6rem;
+		aspect-ratio: 3 / 2;
+		border-radius: 0.75rem;
 	}
 	h2 {
 		font-size: 1.4375rem;
@@ -215,5 +225,9 @@
 		position: relative;
 		z-index: 1;
 		display: flex;
+	}
+	@media (max-width: 599px) {
+		li { gap: 0.625rem; }
+		.thumb { width: 4rem; aspect-ratio: 1; }
 	}
 </style>

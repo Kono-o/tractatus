@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAKER, SOURCE } from '$lib/maker';
 	import '../styles/app.css';
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
@@ -75,10 +76,11 @@
 		// Typing in search rewrites the address; that is not a page change.
 		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
 		// A cover that was pressed flies to its place on the book's page.
-		const pressed = navigation.type === 'link' ? (navigation.event?.target as Element | null)?.closest('a, article, li')?.querySelector<HTMLElement>('.cover') : null;
-		// Those pages have a cover standing there already, and only one can make the trip.
-		const has = (route?: string | null) => route === '/book/[olid]' || route === '/[username]/book/[olid]';
-		const flying = has(navigation.to?.route.id) && !has(navigation.from?.route.id) ? pressed : null;
+		// So does the picture of an essay. Those pages have one standing there already, and only one can make the trip.
+		const has = (route?: string | null) => (/\/book\/\[olid\]$/.test(route ?? '') ? '.cover' : route === '/[username]/[slug]' ? '.essay-cover' : null);
+		const kind = has(navigation.from?.route.id) ? null : has(navigation.to?.route.id);
+		const pressed = navigation.type === 'link' ? (navigation.event?.target as Element | null) : null;
+		const flying = kind ? (pressed?.closest(kind === '.cover' ? 'a, article, li' : 'article')?.querySelector<HTMLElement>(kind) ?? null) : null;
 		if (flying) flying.style.viewTransitionName = 'jacket';
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
@@ -115,7 +117,8 @@
 		<main id="main" tabindex="-1">{@render children()}</main>
 		<footer>
 			<p><a href="/about">About</a><a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
-			<a href="https://github.com/Kono-o/tractatus" target="_blank" rel="noopener">TRACTATUS V{__APP_VERSION__}</a> — made by Arya
+			<a class="maker" href={MAKER.href} target="_blank" rel="noopener">Made by<img src={MAKER.face} alt="" width="20" height="20" loading="lazy" /><b>{MAKER.name}</b></a>
+			<a href={SOURCE} target="_blank" rel="noopener">Version {__APP_VERSION__}</a>
 		</footer>
 	</div>
 	<TabBar />
@@ -168,6 +171,27 @@
 		gap: 1.25rem;
 		margin-bottom: 0.625rem;
 		color: var(--muted);
+	}
+	.maker {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin-right: 0.75rem;
+	}
+	.maker b {
+		font-weight: 520;
+		color: var(--ink);
+	}
+	.maker img {
+		width: 1.375rem;
+		height: 1.375rem;
+		padding: 0.125rem;
+		border-radius: 50%;
+		background: #000;
+		transition: rotate 0.5s var(--spring);
+	}
+	.maker:hover img {
+		rotate: -14deg;
 	}
 	footer a:hover {
 		color: var(--ink);

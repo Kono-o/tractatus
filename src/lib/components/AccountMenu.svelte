@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import Info from '@lucide/svelte/icons/info';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -43,6 +44,7 @@
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
 		<a href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
 		<button type="button" onclick={() => theme.toggle()}><span class="tile">{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
+		<a href="/about" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
 		<button type="button" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
 	</div>
 {:else}

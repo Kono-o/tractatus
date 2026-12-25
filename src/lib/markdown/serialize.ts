@@ -21,7 +21,8 @@ const PAIRS: Record<string, [string, string]> = {
 	highlight: ['==', '=='],
 	superscript: ['^', '^'],
 	subscript: ['~', '~'],
-	underline: ['<u>', '</u>']
+	underline: ['<u>', '</u>'],
+	spoiler: ['||', '||']
 };
 const TAGS: Record<string, [string, string]> = { bold: ['<b>', '</b>'], italic: ['<i>', '</i>'] };
 
@@ -35,7 +36,9 @@ function escapeText(text: string): string {
 		// GFM links bare addresses; one the writer left unlinked stays that way.
 		.replace(/\b(https?|ftp):\/\//gi, '$1\\://')
 		.replace(/\bwww\./gi, (m) => m.slice(0, -1) + '\\.')
-		.replace(/(\w)@(?=\w)/g, '$1\\@');
+		.replace(/(\w)@(?=\w)/g, '$1\\@')
+		// Not with a backslash, which a table cell would need for itself.
+		.replace(/\|\|/g, '&#124;&#124;');
 }
 
 /** Things that only mean something at the start of a line. */
@@ -88,7 +91,8 @@ function image(node: DocNode): string {
 	const { src, alt, title } = node.attrs ?? {};
 	if (!src) return '';
 	const caption = title ? ` "${String(title).replace(/["\\]/g, '\\$&')}"` : '';
-	return `![${String(alt ?? '').replace(/[[\]\\]/g, '\\$&').replace(/\n/g, ' ')}](${destination(src)}${caption})`;
+	const size = node.attrs?.size ? `{.${node.attrs.size}}` : '';
+	return `![${String(alt ?? '').replace(/[[\]\\]/g, '\\$&').replace(/\n/g, ' ')}](${destination(src)}${caption})${size}`;
 }
 
 /** Wraps the longest run sharing a mark first, so marks nest instead of overlapping. */
@@ -229,8 +233,32 @@ function table(node: DocNode): string {
 	return lines.join('\n');
 }
 
+const quoted = (text: string) =>
+	text
+		.split('\n')
+		.map((line) => (line ? `> ${line}` : '>'))
+		.join('\n');
+
+function card({ href, title, description, image: picture }: Record<string, any>): string {
+	const about = description ? ` "${String(description).replace(/\s+/g, ' ').replace(/["\\]/g, '\\$&')}"` : '';
+	return `::: card\n${picture ? `![](${destination(picture)})\n` : ''}[${escapeText(String(title || href)).replace(/\s+/g, ' ')}](${destination(href)}${about})\n:::`;
+}
+
 function block(node: DocNode, alternate: boolean): string {
 	switch (node.type) {
+		case 'embed':
+			return String(node.attrs?.url ?? '');
+		case 'card':
+			return node.attrs?.href ? card(node.attrs) : '';
+		case 'gallery':
+			return (node.content ?? []).map((n) => image({ ...n, attrs: { ...n.attrs, size: null } })).filter(Boolean).join('\n');
+		case 'callout': {
+			const [title, ...body] = node.content ?? [];
+			const { kind, fold } = node.attrs ?? {};
+			const name = inline(title?.content ?? []).trim().replace(/\s*\n/g, ' ');
+			const text = blocks(body);
+			return quoted(`[!${kind}]${fold === 'shut' ? '-' : fold === 'open' ? '+' : ''}${name ? ` ${name}` : ''}${text ? `\n${text}` : ''}`);
+		}
 		case 'table':
 			return table(node);
 		case 'paragraph':
@@ -251,10 +279,7 @@ function block(node: DocNode, alternate: boolean): string {
 		case 'taskList':
 			return list(node, alternate);
 		case 'blockquote':
-			return blocks(node.content ?? [])
-				.split('\n')
-				.map((line) => (line ? `> ${line}` : '>'))
-				.join('\n');
+			return quoted(blocks(node.content ?? []));
 		case 'codeBlock': {
 			const text = (node.content ?? []).map((c) => c.text ?? '').join('');
 			if (node.attrs?.language === TABLE_LANG) return text;

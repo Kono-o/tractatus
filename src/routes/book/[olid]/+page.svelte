@@ -8,7 +8,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl, getAuthor, resizeCover } from '$lib/api/books';
-	import { count } from '$lib/format';
+	import { count, stamp } from '$lib/format';
 	import { flip } from 'svelte/animate';
 	import { authorHref, bookHref, searchHref } from '$lib/links';
 	import { resource } from '$lib/resource.svelte';
@@ -77,7 +77,7 @@
 <Meta
 	title={book.author ? `${book.title} by ${book.author}` : book.title}
 	description={book.description || `${count(data.community.reviewCount, 'review')} of ${book.title} on Tractatus.`}
-	image="/api/og/book/{book.olid}?v={data.community.reviewCount}"
+	image="/api/og/book/{book.olid}?v={stamp(data.community.reviewCount, data.community.reviews.map((review) => review.rating))}"
 	imageAlt="{book.title}, book cover"
 	type="book"
 	schema={{

@@ -2,6 +2,7 @@
 	import BookDown from '@lucide/svelte/icons/book-down';
 	import Braces from '@lucide/svelte/icons/braces';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
+	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -21,7 +22,6 @@
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
 	import { profileHref } from '$lib/links';
-	import { APP_VERSION } from '$lib/native';
 	import { resource } from '$lib/resource.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -29,6 +29,7 @@
 	import ApiKeys from '$lib/components/ApiKeys.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
+	import Credits from '$lib/components/Credits.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -312,7 +313,11 @@
 					</div>
 				</div>
 			</section>
-			<p class="version">Tractatus {APP_VERSION}</p>
+
+			<section id="about" {@attach toHash}>
+				{@render head(Info, 'rose', 'About', 'Who made this, and where to reach them.')}
+				<Credits />
+			</section>
 		</div>
 
 		{#if confirming === 'everywhere'}
@@ -433,11 +438,6 @@
 	li button {
 		margin-left: auto;
 	}
-	.version {
-		padding-block: 1.5rem;
-		font: 0.75rem var(--mono);
-		color: var(--hint);
-	}
 	@media (min-width: 900px) {
 		section {
 			grid-template-columns: 17rem minmax(0, 1fr);
@@ -448,9 +448,6 @@
 			position: sticky;
 			top: calc(var(--header-h) + 1.5rem);
 			padding-top: 1rem;
-		}
-		.version {
-			margin-left: 20rem;
 		}
 	}
 </style>

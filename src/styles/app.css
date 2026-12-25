@@ -10,6 +10,8 @@
 	accent-color: var(--accent);
 	--bg: #fbfaf7;
 	--card: #ffffff;
+	/* What a pane over the light is tinted with. */
+	--glass: #ffffff;
 	--surf: #f2f0eb;
 	--raised: #e9e6df;
 	--rule: #e7e4dd;
@@ -68,6 +70,7 @@
 	color-scheme: dark;
 	--bg: #000000;
 	--card: #0e0e10;
+	--glass: #1c1c20;
 	--surf: #161619;
 	--raised: #222226;
 	--rule: #222225;

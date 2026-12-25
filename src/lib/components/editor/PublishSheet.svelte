@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { errorMessage } from '$lib/api/errors';
+	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import type { EssaySession } from '$lib/editor/session.svelte';
 	import { count, readTime } from '$lib/format';
 	import { unfold } from '$lib/motion';
+	import EssayCover from '../EssayCover.svelte';
 	import Sheet from '../Sheet.svelte';
 	import TagInput from './TagInput.svelte';
 
@@ -10,11 +12,13 @@
 	let {
 		session,
 		words,
+		oncover,
 		onsubmit,
 		onclose
 	}: {
 		session: EssaySession;
 		words: number;
+		oncover: () => void;
 		/** Throw to keep the sheet open with the reason. */
 		onsubmit: (tags: string[], summary: string) => Promise<void>;
 		onclose: () => void;
@@ -46,14 +50,14 @@
 	}
 </script>
 
-<Sheet title={live ? 'Tags and summary' : 'Ready to publish?'} {onclose}>
+<Sheet title={live ? 'How it is shown' : 'Ready to publish?'} {onclose}>
 	<form id="publish-form" onsubmit={submit}>
-		{#if !live}
-			<div class="card">
-				<b>{session.title.trim() || 'Untitled'}</b>
-				<small>{count(words, 'word')}, {readTime(words)}</small>
-			</div>
-		{/if}
+		<div class="card">
+			<div><b>{session.title.trim() || 'Untitled'}</b><small>{count(words, 'word')}, {readTime(words)}</small></div>
+			<button type="button" class={{ bare: !session.cover }} aria-label={session.cover ? 'Change the cover' : 'Add a cover'} onclick={oncover}>
+				{#if session.cover}<EssayCover cover={session.cover} sizes="9rem" eager />{:else}<ImagePlus size={19} strokeWidth={1.6} /><span>Add a cover</span>{/if}
+			</button>
+		</div>
 		<div class="field">
 			<span class="label">Tags</span>
 			<TagInput bind:this={input} bind:value={tags} />
@@ -78,10 +82,41 @@
 		gap: 1.25rem;
 	}
 	.card {
-		display: grid;
-		gap: 0.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
 		padding-bottom: 1rem;
 		border-bottom: 1px solid var(--rule);
+	}
+	.card div {
+		display: grid;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+	.card button {
+		flex: none;
+		width: 9rem;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: 0.875rem;
+		transition: scale 0.25s var(--ease), background-color 0.2s;
+	}
+	.card button:active {
+		scale: 0.97;
+	}
+	.card .bare {
+		display: grid;
+		place-items: center;
+		align-content: center;
+		gap: 0.3125rem;
+		border: 1.5px dashed var(--feed-rule);
+		font: 480 0.8125rem/1 var(--ui);
+		color: var(--hint);
+	}
+	.card .bare:hover {
+		background: var(--surf);
+		color: var(--ink);
 	}
 	.card b {
 		font: 400 1.25rem/1.25 var(--title);

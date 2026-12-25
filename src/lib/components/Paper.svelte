@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/** A page of plain reading: about, privacy, terms. */
-	let { title, updated, children }: { title: string; updated?: string; children: Snippet } = $props();
+	let { title, updated, children, after }: { title: string; updated?: string; children: Snippet; /** Below the text, and not part of it. */ after?: Snippet } = $props();
 </script>
 
 <article class="shell">
@@ -11,6 +11,7 @@
 		{#if updated}<p>Last changed {updated}</p>{/if}
 	</header>
 	<div class="prose">{@render children()}</div>
+	{#if after}<div class="after">{@render after()}</div>{/if}
 </article>
 
 <style>
@@ -26,6 +27,9 @@
 		font-weight: 370;
 		line-height: 1.02;
 		letter-spacing: -0.032em;
+	}
+	.after {
+		margin-top: 3rem;
 	}
 	header p {
 		margin-top: 0.75rem;

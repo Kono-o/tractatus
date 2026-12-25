@@ -7,6 +7,8 @@
 	import { resource } from '$lib/resource.svelte';
 	import { swap } from '$lib/motion';
 	import LoadError from '../LoadError.svelte';
+	import { alive } from '$lib/markdown/alive';
+	import { theme } from '$lib/stores/theme.svelte';
 	import Sheet from '../Sheet.svelte';
 	import Skeleton from '../Skeleton.svelte';
 
@@ -33,7 +35,7 @@
 	{#if open}
 		<button type="button" class="back" onclick={() => (open = null)}><ArrowLeft size={15} />All versions</button>
 		{#if shown}
-			<article in:swap><h3>{shown.title || 'Untitled'}</h3><div class="prose">{@html shown.html}</div></article>
+			<article in:swap><h3>{shown.title || 'Untitled'}</h3><div class="prose" {@attach alive(theme.light ? 'light' : 'dark', shown.html)}>{@html shown.html}</div></article>
 		{:else if text.error}<LoadError message={text.error} retry={() => text.reload()} />
 		{:else}<Skeleton rows={3} />{/if}
 	{:else if versions.data?.length}

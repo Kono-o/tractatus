@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Clock from '@lucide/svelte/icons/clock';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
-	import Search from '@lucide/svelte/icons/search';
-	import X from '@lucide/svelte/icons/x';
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
@@ -16,7 +12,6 @@
 	import Cover from '$lib/components/Cover.svelte';
 	import { count } from '$lib/format';
 	import { bookHref, profileHref, searchHref, tagHref } from '$lib/links';
-	import { isNativeApp } from '$lib/native';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -27,8 +22,7 @@
 	import LoadMore from '$lib/components/LoadMore.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
-	import { swap } from '$lib/motion';
-	import ScanSheet from '$lib/components/ScanSheet.svelte';
+	import SearchField from '$lib/components/SearchField.svelte';
 
 	let { data } = $props();
 
@@ -45,13 +39,10 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const busy = $derived(navigating.to?.route.id === '/search');
 
-	let scanning = $state(false);
-	let canScan = $state(false);
 
 	$effect(() => void diary.need(auth.userId));
 	onMount(() => {
 		recent.load();
-		canScan = 'BarcodeDetector' in window && matchMedia('(pointer: coarse)').matches && !isNativeApp();
 		if (!data.query && matchMedia('(pointer: fine)').matches) input?.focus();
 		return () => clearTimeout(timer);
 	});
@@ -107,21 +98,18 @@
 
 <div class="shell page">
 	<h1 class="sr-only">Search</h1>
-	<form class="lit" role="search" action="/search" onsubmit={(e) => (e.preventDefault(), submit(false), input?.blur())}>
-		{#if busy}<LoaderCircle class="spin" size={18} />{:else}<Search size={18} />{/if}
-		<input
-			bind:this={input}
+	<form role="search" action="/search" onsubmit={(e) => (e.preventDefault(), submit(false), input?.blur())}>
+		<SearchField
+			bind:input
 			bind:value={text}
 			{oninput}
-			type="search"
+			{busy}
 			name="q"
+			label="Search"
 			placeholder={data.scope === 'books' ? 'Title, author or ISBN' : `Search ${data.scope}`}
-			aria-label="Search"
-			autocomplete="off"
-			enterkeyhint="search"
+			onclear={() => submit(true)}
+			onscan={data.scope === 'books' ? search : undefined}
 		/>
-		{#if text}<button type="button" class="iconbtn" aria-label="Clear" in:swap onclick={() => ((text = ''), submit(true), input?.focus())}><X size={16} /></button>
-		{:else if canScan}<button type="button" class="iconbtn" aria-label="Scan a barcode" onclick={() => (scanning = true)}><ScanBarcode size={20} /></button>{/if}
 	</form>
 	<nav class="tabs" aria-label="Search in">
 		{#each TABS as { id, label } (id)}
@@ -201,61 +189,17 @@
 	</div>
 </div>
 
-{#if scanning}
-	<ScanSheet
-		onclose={() => (scanning = false)}
-		onfound={(isbn) => {
-			scanning = false;
-			search(isbn);
-		}}
-	/>
-{/if}
-
 <style>
 	.page {
 		max-width: 64rem;
 	}
 	form {
-		display: flex;
-		align-items: center;
-		gap: 0.875rem;
-		height: 4rem;
 		margin-block: 1.5rem 0.75rem;
-		padding-inline: 1.375rem 0.75rem;
-		border-radius: 99px;
-		background: var(--surf);
-		color: var(--hint);
-	}
-	form:focus-within {
-		background: var(--card);
-	}
-	form :global(svg) {
-		flex: none;
-	}
-	input {
-		flex: 1;
-		min-width: 0;
-		height: 100%;
-		font: 400 1.5rem var(--title);
-		letter-spacing: -0.018em;
-		color: var(--ink);
-		outline: none;
-		appearance: none;
-	}
-	@media (pointer: coarse) {
-		input {
-			font-size: 1.25rem !important;
-		}
 	}
 	@media (max-width: 599px) {
 		form {
-			height: 3.5rem;
 			margin-top: 1rem;
-			padding-inline: 1.125rem 0.375rem;
 		}
-	}
-	input::-webkit-search-cancel-button {
-		display: none;
 	}
 	.page > div {
 		transition: opacity 0.25s;
