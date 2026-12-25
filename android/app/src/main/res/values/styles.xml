@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Black from the splash until the page has said what colour it is. -->
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 
 

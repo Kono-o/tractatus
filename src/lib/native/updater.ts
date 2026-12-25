@@ -64,9 +64,11 @@ export async function isHere(update: Update): Promise<boolean> {
  */
 export async function download(update: Update, onProgress: (fraction: number) => void): Promise<void> {
 	const { Filesystem, Directory } = await import('@capacitor/filesystem');
+	// `recursive` is ignored on Android, and without its folder the download fails. It may exist already.
+	await Filesystem.mkdir({ path: FOLDER, directory: Directory.Cache, recursive: true }).catch(() => {});
 	const listener = await Filesystem.addListener('progress', ({ url, bytes }) => url === update.url && onProgress(Math.min(1, bytes / update.size)));
 	try {
-		await Filesystem.downloadFile({ url: update.url, path: pathOf(update), directory: Directory.Cache, recursive: true, progress: true });
+		await Filesystem.downloadFile({ url: update.url, path: pathOf(update), directory: Directory.Cache, progress: true });
 	} finally {
 		await listener.remove();
 	}

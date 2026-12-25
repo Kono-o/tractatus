@@ -57,7 +57,7 @@ class Updates {
 	open = $state(false);
 	checking = $state(false);
 	auto = $state(true);
-	/** It can be put in without a question from Android. */
+	/** Android lets it be put in without a question. */
 	silent = $state(false);
 	/** What changed, after the app has been replaced by a newer one. */
 	news = $state.raw<{ version: string; notes: string } | null>(null);
@@ -109,8 +109,8 @@ class Updates {
 			this.#checked = Date.now();
 			this.found = found;
 			if (!found) return false;
-			const { silent, metered } = await it.state();
-			this.silent = silent;
+			const { silent, canInstall, metered } = await it.state();
+			this.silent = silent && canInstall;
 			this.stage = (await isHere(found)) ? 'ready' : 'offered';
 			free = !metered;
 		} finally {
@@ -134,7 +134,9 @@ class Updates {
 			// Put away in the meantime: it waits, and says so, instead of closing the app on someone.
 			if (!this.open) return;
 			const { it } = await updater();
-			if (!(await it.state()).canInstall) {
+			const { silent, canInstall } = await it.state();
+			this.silent = silent && canInstall;
+			if (!canInstall) {
 				this.stage = 'permission';
 				return;
 			}

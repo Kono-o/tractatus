@@ -52,8 +52,10 @@ async function phone(page: Page, { canInstall = true, metered = true, here = fal
 					isNativePlatform: () => true,
 					PluginHeaders: [
 						plugin('App', ['exitApp', 'getInfo']),
-						plugin('StatusBar', ['setStyle', 'setBackgroundColor']),
-						plugin('Filesystem', ['stat', 'downloadFile', 'rmdir']),
+						plugin('SystemBars', ['setStyle']),
+						plugin('StatusBar', ['setBackgroundColor']),
+						plugin('IconSwitcher', ['setIcon', 'setBackground']),
+						plugin('Filesystem', ['stat', 'mkdir', 'downloadFile', 'rmdir']),
 						plugin('Updater', ['state', 'openSettings', 'install', 'installWhenAway'])
 					],
 					nativePromise: (_: string, method: string) => answer(method),
@@ -120,6 +122,8 @@ test('on Wi-Fi it is fetched before anyone is told', async ({ page }) => {
 test('Android asks for permission once, and the update carries on after it', async ({ page }) => {
 	await phone(page, { canInstall: false, here: true });
 	await page.goto('/');
+	// Nothing is promised that has not been allowed yet.
+	await expect(popup(page, 'Version 9.1.0 is ready')).not.toContainText('by itself');
 	await popup(page, 'Version 9.1.0 is ready').getByRole('button', { name: 'Update now' }).click();
 	await popup(page, 'One thing first').getByRole('button', { name: 'Open settings' }).click();
 	await expect.poll(() => calls(page)).toContain('openSettings');
