@@ -1,163 +1,165 @@
 <script lang="ts">
-  import '../app.css';
-  import { onMount, onDestroy } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
-  import { auth } from '$lib/current-user.svelte';
-  import { panels } from '$lib/panel-state.svelte';
-  import { loadReadingList } from '$lib/reading-list.svelte';
-  import { supabase, db } from '$lib/db';
-  import PubHeader from '$lib/components/PubHeader.svelte';
-  import PubHeaderAccountBtn from '$lib/components/PubHeaderAccountBtn.svelte';
-  import AccountPanel from '$lib/components/AccountPanel.svelte';
-  import oxaniumLatin from '@fontsource-variable/oxanium/files/oxanium-latin-wght-normal.woff2?url';
-  import spaceMonoLatin from '@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url';
-  import { Search } from '@lucide/svelte';
+	import '../styles/app.css';
+	import { onMount, untrack } from 'svelte';
+	import { beforeNavigate, onNavigate } from '$app/navigation';
+	import { page, updated } from '$app/state';
+	import { auth } from '$lib/api/auth.svelte';
+	import { isNativeApp, startNativeShell } from '$lib/native';
+	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { diary } from '$lib/stores/diary.svelte';
+	import { shelf } from '$lib/stores/shelf.svelte';
+	import { social } from '$lib/stores/social.svelte';
+	import { theme } from '$lib/stores/theme.svelte';
+	import AuthForm from '$lib/components/AuthForm.svelte';
+	import Header from '$lib/components/Header.svelte';
+	import ListSheet from '$lib/components/ListSheet.svelte';
+	import LogSheet from '$lib/components/LogSheet.svelte';
+	import PickSheet from '$lib/components/PickSheet.svelte';
+	import RecoverySheet from '$lib/components/RecoverySheet.svelte';
+	import ReportSheet from '$lib/components/ReportSheet.svelte';
+	import Sheet from '$lib/components/Sheet.svelte';
+	import TabBar from '$lib/components/TabBar.svelte';
+	import Toasts from '$lib/components/Toasts.svelte';
+	import UpdatePrompt from '$lib/components/UpdatePrompt.svelte';
 
-  let { children } = $props();
 
-  let subscriptionCleanup: (() => void) | undefined;
+	let { children } = $props();
 
-  onMount(async () => {
-    const { initNativeShell } = await import('$lib/native');
-    void initNativeShell();
+	/** The editor brings its own bar and hides everything else. */
+	const focused = $derived(page.route.id === '/write/[id]' || page.route.id === '/write/new');
 
-    // Get stored session synchronously — handles cases where INITIAL_SESSION
-    // already fired before this subscription was registered.
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        auth.currentUser = session.user as any;
-      }
-    } catch (e) {
-      console.error('getSession failed', e);
-    }
-    auth.isAuthLoading = false;
+	/** Only downloaded when first opened. */
+	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
+	let native = $state(false);
 
-    // Listen for future auth events (sign-in, sign-out, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        auth.currentUser = session.user as any;
-      } else {
-        auth.currentUser = null;
-      }
-    });
+	onMount(() => {
+		theme.start();
+		auth.start();
+		native = isNativeApp();
+		void startNativeShell(() => dialogs.closeTop());
+		return social.watch();
+	});
 
-    subscriptionCleanup = () => subscription.unsubscribe();
-  });
+	$effect(() => {
+		const reader = auth.userId;
+		untrack(() => {
+			diary.follow(reader);
+			void shelf.load(reader);
+			void social.load(reader);
+		});
+	});
 
-  onDestroy(() => {
-    subscriptionCleanup?.();
-  });
+	// After a release the old files are gone from the server, so take the new ones between two pages.
+	beforeNavigate(({ to, willUnload, cancel }) => {
+		if (!updated.current || willUnload || !to?.url || focused) return;
+		cancel();
+		location.href = to.url.href;
+	});
 
-  async function loadAvatarData() {
-    if (!auth.currentUser) return;
-    try {
-      const [seed, url] = await Promise.all([
-        db.getAvatarSeed(),
-        db.getAvatarUrl(),
-      ]);
-      auth.avatarSeed = seed;
-      auth.avatarUrl = url;
-    } catch (e) {
-      console.warn('[layout] failed to load avatar', e);
-    }
-    auth.showUserIcon = false;
-    auth.showAvatar = true;
-  }
+	onNavigate((navigation) => {
+		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		// Typing in search rewrites the address; that is not a page change.
+		if (navigation.from?.route.id === navigation.to?.route.id) return;
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 
-  $effect(() => {
-    if (auth.currentUser && !auth.isAuthLoading) {
-      void loadAvatarData();
-      void loadReadingList();
-    } else if (!auth.currentUser) {
-      auth.avatarSeed = null;
-      auth.avatarUrl = null;
-      auth.showUserIcon = true;
-      auth.showAvatar = false;
-    }
-  });
+	function onkeydown(event: KeyboardEvent) {
+		const palette = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+		if (!palette && (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey)) return;
+		if (focused || (event.target as HTMLElement).closest(palette ? 'dialog' : 'input, textarea, select, [contenteditable], dialog')) return;
+		event.preventDefault();
+		if (!palette && page.route.id === '/search') document.querySelector<HTMLInputElement>('main input[type=search]')?.focus();
+		else dialogs.search = true;
+	}
 </script>
 
-<svelte:head>
-  <title>Tractatus</title>
-  <meta name="description" content="A minimalist writing platform — write, publish, and share your thoughts." />
-  <meta property="og:site_name" content="Tractatus" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Tractatus" />
-  <meta property="og:description" content="A minimalist writing platform — write, publish, and share your thoughts." />
-  <meta property="og:image" content="{$page.url.origin}/api/og" />
-  <meta property="og:url" content="{$page.url.origin}{$page.url.pathname}" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Tractatus" />
-  <meta name="twitter:description" content="A minimalist writing platform — write, publish, and share your thoughts." />
-  <meta name="twitter:image" content="{$page.url.origin}/api/og" />
-  <link rel="canonical" href="{$page.url.origin}{$page.url.pathname}" />
-  <link rel="preload" href={oxaniumLatin} as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href={spaceMonoLatin} as="font" type="font/woff2" crossorigin="anonymous" />
-</svelte:head>
+<svelte:window {onkeydown} />
 
-<div class="app app--pub w-full h-dvh max-h-dvh overflow-hidden select-none flex flex-col font-sans">
-  {#if $page.route.id?.startsWith('/[username]')}
-    <div class="app-stage flex-1 flex flex-col min-h-0 w-full relative overflow-hidden">
-      <div class="app-stage-scroll flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div class="app-stage-reveal app-stage-reveal--active app-stack-gap flex flex-col flex-1 min-h-0 w-full overflow-hidden">
-          <div class="pub-shell flex flex-col flex-1 min-h-0 w-full overflow-hidden">
-            <PubHeader
-              articleMode={true}
-              onLogoClick={() => goto('/')}
-            >
-              <div
-                class="pub-header-search-slot pub-header-search-slot--hidden"
-                aria-hidden="true"
-                inert
-              >
-                <div class="pub-header-search-slot-inner">
-                  <span class="pub-header-search-slot-icon">
-                    <span class="pub-header-search-slot-icon__item pub-header-search-slot-icon__item--active" aria-hidden="true"><Search class="size-3.5" /></span>
-                  </span>
-                  <input type="search" class="pub-header-search-input" tabindex="-1" aria-label="Search" />
-                </div>
-              </div>
-              <button
-                type="button"
-                class="pub-header-icon-btn pub-header-icon-btn--plain pub-header-icon-btn--hidden"
-                aria-hidden="true"
-                tabindex="-1"
-                inert
-              ></button>
-              <PubHeaderAccountBtn
-                currentUser={auth.currentUser}
-                isLoading={auth.isAuthLoading}
-                showUserIcon={auth.showUserIcon}
-                showAvatar={auth.showAvatar}
-                avatarSeed={auth.avatarSeed}
-                avatarUrl={auth.avatarUrl}
-                onclick={() => {
-                  if (auth.currentUser) {
-                    panels.settingsOpen = true;
-                  } else {
-                    panels.authOpen = true;
-                  }
-                }}
-                disabled={auth.isAuthLoading}
-              />
-            </PubHeader>
-            <div class="pub-body flex flex-col flex-1 min-h-0" style="overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent;">
-              {@render children()}
-            </div>
-            <AccountPanel />
-          </div>
-        </div>
-      </div>
-    </div>
-  {:else}
-    <div class="app-stage flex-1 flex flex-col min-h-0 w-full relative overflow-hidden">
-      <div class="app-stage-scroll flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div class="app-stage-reveal app-stage-reveal--active app-stack-gap flex flex-col flex-1 min-h-0 w-full overflow-hidden">
-          {@render children()}
-        </div>
-      </div>
-    </div>
-  {/if}
-</div>
+{#if focused}
+	{@render children()}
+{:else}
+	<a class="skip" href="#main">Skip to content</a>
+	<div class="app">
+		<Header />
+		<main id="main" tabindex="-1">{@render children()}</main>
+		<footer>
+			<p><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<a href="https://github.com/Kono-o/tractatus" target="_blank" rel="noopener">TRACTATUS V{__APP_VERSION__}</a> — made by Arya
+		</footer>
+	</div>
+	<TabBar />
+{/if}
+
+{#if dialogs.signIn}
+	<Sheet title="Tractatus" onclose={() => (dialogs.signIn = null)}>
+		<AuthForm reason={dialogs.signIn.reason} ondone={() => (dialogs.signIn = null)} />
+	</Sheet>
+{/if}
+{#if dialogs.log}
+	{#key dialogs.log}
+		<LogSheet {...dialogs.log} />
+	{/key}
+{/if}
+{#if dialogs.pick}<PickSheet {...dialogs.pick} />{/if}
+{#if dialogs.lists && auth.signedIn}<ListSheet book={dialogs.lists} />{/if}
+{#if dialogs.search}
+	{#await quickSearch() then { default: QuickSearch }}<QuickSearch />{/await}
+{/if}
+{#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
+{#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
+{#if native}<UpdatePrompt />{/if}
+<Toasts />
+
+<style>
+	.app {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+	}
+	main {
+		flex: 1;
+		width: 100%;
+		outline: none;
+	}
+	footer {
+		padding: 3rem var(--pad) 1.25rem;
+		font: 0.625rem var(--mono);
+		letter-spacing: 0.04em;
+		text-align: center;
+		color: var(--hint);
+	}
+	footer p {
+		display: flex;
+		justify-content: center;
+		gap: 1.25rem;
+		margin-bottom: 0.625rem;
+		font: 0.75rem var(--ui);
+		letter-spacing: 0;
+	}
+	footer a:hover {
+		color: var(--ink);
+	}
+	.skip {
+		position: fixed;
+		z-index: 40;
+		top: -4rem;
+		left: 1rem;
+		padding: 0.5rem 1rem;
+		background: var(--ink);
+		color: var(--bg);
+		border-radius: 0 0 6px 6px;
+	}
+	.skip:focus {
+		top: 0;
+	}
+	:global(::view-transition-old(root)),
+	:global(::view-transition-new(root)) {
+		animation-duration: 0.16s;
+	}
+</style>

@@ -1,0 +1,257 @@
+<script lang="ts">
+	import Heart from '@lucide/svelte/icons/heart';
+	import Link2 from '@lucide/svelte/icons/link-2';
+	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
+	import { addComment, deleteComment, setLike } from '$lib/api/mutations';
+	import { getDiscussion } from '$lib/api/queries';
+	import type { Comment, Discussion, TargetKind } from '$lib/api/schema';
+	import { ago, count } from '$lib/format';
+	import { profileHref } from '$lib/links';
+	import { resource } from '$lib/resource.svelte';
+	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { toasts } from '$lib/stores/toasts.svelte';
+	import Avatar from './Avatar.svelte';
+	import CommentBox from './CommentBox.svelte';
+	import Confirm from './Confirm.svelte';
+	import PersonMenu from './PersonMenu.svelte';
+
+	/** Likes and comments under one essay or review. Fetched in the browser, so the page above stays cacheable. */
+	let { kind, id, owner, onshare }: { kind: TargetKind; id: string; owner: string; onshare: () => void } = $props();
+
+	// Signing in asks again: the answer includes your own like.
+	const talk = resource<Discussion | null>(
+		() => (auth.ready ? `${kind}/${id}/${auth.userId}` : null),
+		() => getDiscussion(kind, id)
+	);
+	const threads = $derived((talk.data?.comments ?? []).filter((c) => !c.parentId));
+	const repliesTo = (parent: string) => (talk.data?.comments ?? []).filter((c) => c.parentId === parent);
+
+	let section = $state<HTMLElement>();
+	/** Which thread has its answer box open, and whom it is addressed to. */
+	let replying = $state<{ thread: string; to: string } | null>(null);
+	let doomed = $state<Comment | null>(null);
+	let liking = false;
+
+	const patch = (change: Partial<Discussion>) => talk.data && (talk.data = { ...talk.data, ...change });
+
+	async function like() {
+		if (!dialogs.requireSignIn(auth.signedIn, 'Sign in to like this.') || !talk.data || liking) return;
+		const { liked, likeCount } = talk.data;
+		liking = true;
+		patch({ liked: !liked, likeCount: likeCount + (liked ? -1 : 1) });
+		try {
+			const result = await setLike(kind, id, !liked);
+			if (!result.ok) throw new Error(result.message);
+			patch({ liked: result.liked, likeCount: result.likeCount });
+		} catch (e) {
+			patch({ liked, likeCount });
+			toasts.error(errorMessage(e));
+		} finally {
+			liking = false;
+		}
+	}
+
+	async function send(body: string, parent: string | null = null) {
+		const result = await addComment(kind, id, body, parent);
+		if (!result.ok) throw new Error(result.message);
+		if (talk.data) patch({ comments: [...talk.data.comments, result.comment], commentCount: talk.data.commentCount + 1 });
+		replying = null;
+	}
+
+	async function remove() {
+		const target = doomed!;
+		const result = await deleteComment(target.id);
+		if (!result.ok) throw new Error(result.message);
+		// Asking again is simpler than working out which placeholders went with it.
+		talk.reload();
+	}
+
+	function reply(thread: Comment, to: string) {
+		if (dialogs.requireSignIn(auth.signedIn, 'Sign in to reply.')) replying = { thread: thread.id, to };
+	}
+</script>
+
+{#snippet comment(c: Comment, thread: Comment)}
+	<div class="comment" id="comment-{c.id}">
+		{#if c.author}
+			<a href={profileHref(c.author.username)} tabindex="-1" aria-hidden="true"><Avatar of={c.author} size={c === thread ? 28 : 22} /></a>
+			<div>
+				<p class="meta">
+					<a href={profileHref(c.author.username)}>{c.author.username}</a>
+					{#if c.author.userId === owner}<b>Author</b>{/if}
+					<time datetime={c.createdAt}>{ago(c.createdAt)}</time>
+				</p>
+				<p class="text">{c.body}</p>
+				<p class="acts">
+					{#if talk.data?.canComment}<button type="button" onclick={() => reply(thread, c.author!.username)}>Reply</button>{/if}
+					{#if auth.userId === c.author.userId || auth.userId === owner}<button type="button" onclick={() => (doomed = c)}>Delete</button>{/if}
+				</p>
+			</div>
+			<PersonMenu person={c.author} kind="comment" id={c.id} what="this comment" size={16} />
+		{:else}
+			<p class="gone">This comment was deleted.</p>
+		{/if}
+	</div>
+{/snippet}
+
+<section class="discussion" bind:this={section} aria-label="Likes and comments">
+	<div class="bar">
+		<button type="button" class={{ liked: talk.data?.liked }} aria-pressed={talk.data?.liked ?? false} aria-label="Like" disabled={!talk.data} onclick={like}>
+			<Heart size={19} strokeWidth={1.75} fill={talk.data?.liked ? 'var(--heart)' : 'none'} color={talk.data?.liked ? 'var(--heart)' : 'currentColor'} /><span>{talk.data?.likeCount || ''}</span>
+		</button>
+		<button type="button" aria-label="Comments" onclick={() => section?.querySelector('textarea')?.focus()}>
+			<MessageCircle size={19} strokeWidth={1.75} /><span>{talk.data?.commentCount || ''}</span>
+		</button>
+		<button type="button" class="share" aria-label="Share" onclick={onshare}><Link2 size={19} strokeWidth={1.75} /></button>
+	</div>
+
+	{#if talk.data}
+		<h2 class="section-title">{talk.data.commentCount ? count(talk.data.commentCount, 'comment') : 'Comments'}</h2>
+		{#if !talk.data.canComment}
+			<p class="quiet">Comments are closed to you here.</p>
+		{:else if auth.signedIn}
+			<div class="new"><CommentBox label="What did you think?" send={(body) => send(body)} /></div>
+		{:else}
+			<p class="quiet"><button type="button" class="link" onclick={() => (dialogs.signIn = { reason: 'Sign in to comment.' })}>Sign in</button> to say what you think.</p>
+		{/if}
+		{#each threads as thread (thread.id)}
+			{const replies = $derived(repliesTo(thread.id))}
+			<div class="thread">
+				{@render comment(thread, thread)}
+				{#if replies.length || replying?.thread === thread.id}
+					<div class="replies">
+						{#each replies as r (r.id)}{@render comment(r, thread)}{/each}
+						{#if replying?.thread === thread.id}
+							{#key replying}
+								<CommentBox label="Reply to {replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
+							{/key}
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{/each}
+	{:else if talk.error}
+		<p class="quiet">{talk.error} <button type="button" class="link" onclick={talk.reload}>Try again</button></p>
+	{/if}
+</section>
+
+{#if doomed}
+	<Confirm title="Delete this comment?" body="It will be gone for everyone. Replies to it stay." action="Delete" onconfirm={remove} onclose={() => (doomed = null)} />
+{/if}
+
+<style>
+	.bar {
+		display: flex;
+		gap: 1.25rem;
+		margin-bottom: 2.25rem;
+		padding-block: 0.375rem;
+		border-block: 1px solid var(--rule);
+	}
+	.bar button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4375rem;
+		min-height: 2.625rem;
+		min-width: 2.625rem;
+		font-size: 0.8125rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--hint);
+		transition: color 0.15s;
+	}
+	.bar button:hover:not(:disabled) {
+		color: var(--ink);
+	}
+	.bar button :global(svg) {
+		transition: transform 0.2s var(--ease);
+	}
+	.bar button:active :global(svg) {
+		transform: scale(0.85);
+	}
+	.bar .share {
+		justify-content: flex-end;
+		margin-left: auto;
+	}
+	.new,
+	.quiet {
+		padding-block: 1rem;
+	}
+	.quiet {
+		color: var(--hint);
+	}
+	.thread + .thread {
+		border-top: 1px solid var(--rule);
+	}
+	.comment {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 0.75rem;
+		padding-block: 1rem 0.75rem;
+	}
+	.comment:target {
+		scroll-margin-top: 6rem;
+	}
+	.comment:target .text {
+		text-decoration: underline;
+		text-decoration-color: var(--feed-rule);
+		text-underline-offset: 0.25em;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.5rem;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.meta a {
+		font-weight: 500;
+		font-size: 0.8125rem;
+		color: var(--ink);
+	}
+	.meta a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.meta b {
+		font-weight: 500;
+	}
+	.text {
+		margin-top: 0.125rem;
+		font: 400 0.9375rem/1.6 var(--ss);
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.acts {
+		display: flex;
+		gap: 1rem;
+		margin-top: 0.25rem;
+	}
+	.acts button {
+		min-height: 1.75rem;
+		font: 500 0.75rem var(--ui);
+		color: var(--hint);
+	}
+	.acts button:hover {
+		color: var(--ink);
+	}
+	.gone {
+		grid-column: 1 / -1;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.replies {
+		margin-left: 0.8125rem;
+		padding: 0 0 0.75rem 1.625rem;
+		border-left: 1px solid var(--rule);
+	}
+	.replies .comment {
+		padding-top: 0.5rem;
+	}
+	@media print {
+		.discussion {
+			display: none;
+		}
+	}
+</style>

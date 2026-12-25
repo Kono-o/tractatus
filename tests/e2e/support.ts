@@ -1,0 +1,41 @@
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Every test also fails on an uncaught error, a console error, or a page wider than the screen. */
+export const test = base.extend<{ page: Page }>({
+	page: async ({ page }, use) => {
+		const problems: string[] = [];
+		page.on('pageerror', (e) => problems.push(e.message));
+		page.on('console', (m) => {
+			// Covers and Open Library are third parties, and a test may ask for a missing page on purpose.
+			if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(m.text());
+		});
+		await use(page);
+		expect(problems).toEqual([]);
+	}
+});
+export { expect };
+
+let n = 0;
+export const newName = (stem: string) => `${stem}${Date.now().toString(36).slice(-5)}${n++}`;
+
+export async function signUp(page: Page, name: string): Promise<void> {
+	await page.goto('/settings');
+	await page.getByRole('tab', { name: 'Create account' }).click();
+	await page.getByLabel('Username').fill(name);
+	await page.getByLabel('Password', { exact: true }).fill('password1');
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page.getByRole('dialog', { name: 'Recovery code' })).toBeVisible();
+}
+
+export async function signIn(page: Page, name: string, password = 'password'): Promise<void> {
+	await page.goto('/settings');
+	await page.getByLabel('Username').fill(name);
+	await page.getByLabel('Password', { exact: true }).fill(password);
+	await page.locator('main form').getByRole('button', { name: 'Sign in' }).click();
+	await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible();
+}
+
+export async function noSideways(page: Page): Promise<void> {
+	// Not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+}

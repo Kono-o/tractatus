@@ -1,0 +1,122 @@
+import { expect, newName, noSideways, signIn, signUp, test } from './support';
+
+const books = [
+	{ olid: 'OL66554W', title: 'Pride and Prejudice', author: 'Jane Austen', coverI: null, year: 1813, editions: 1 },
+	{ olid: 'OL98501W', title: 'Middlemarch', author: 'George Eliot', coverI: null, year: 1871, editions: 1 }
+];
+
+test.beforeEach(async ({ page }) => {
+	await page.route('**/api/books/search?*', (route) => {
+		const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+		const items = books.filter((b) => q.includes(b.title.toLowerCase().slice(0, 5)));
+		return route.fulfill({ json: { total: items.length, page: 1, hasMore: false, items } });
+	});
+});
+
+test('keep track of a book, page by page, and finish it', async ({ page }) => {
+	await signUp(page, newName('pages'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Create' }).click();
+	await page.getByRole('button', { name: /start/i }).click();
+	await page.getByLabel('Title or author').fill('middlemarch');
+	await page.getByRole('button', { name: /Middlemarch/ }).click();
+	const form = page.locator('#log-form');
+	await form.getByLabel('On page').fill('40');
+	await form.getByLabel('Pages in the book').fill('800');
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByText('Saved to your diary')).toBeVisible();
+	await page.goto('/diary');
+	const track = page.getByRole('progressbar', { name: 'How far you are' }).first();
+	await expect(track).toHaveAttribute('aria-valuenow', '5');
+	await page.getByRole('button', { name: 'Update page' }).first().click();
+	await page.getByLabel('Page', { exact: true }).fill('400');
+	await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(track).toHaveAttribute('aria-valuenow', '50');
+	await noSideways(page);
+	await page.getByRole('button', { name: 'I finished it' }).first().click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'I finished it' })).toHaveCount(0);
+});
+
+test('make a list, put it in order, share it', async ({ page }) => {
+	const name = newName('lister');
+	await signUp(page, name);
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.goto('/lists/new');
+	await page.getByLabel('Title', { exact: true }).fill('Long winters');
+	await page.getByRole('button', { name: 'Add books' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Add books' });
+	for (const { title } of books) {
+		await sheet.getByLabel('Title or author').fill(title);
+		await sheet.getByRole('button', { name: new RegExp(title) }).click();
+	}
+	await sheet.getByRole('button', { name: 'Done' }).click();
+	await page.getByRole('button', { name: 'Move Middlemarch up' }).click();
+	await noSideways(page);
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByText('List made')).toBeVisible();
+	await page.goto(`/@${name}/list/long-winters`);
+	await expect(page.getByRole('heading', { name: 'Long winters' })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText(/Middlemarch[\s\S]*Pride and Prejudice/);
+	await noSideways(page);
+});
+
+test('save an essay and find it again', async ({ page }) => {
+	await signUp(page, newName('saver'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.goto('/@ada/on-the-limits-of-language');
+	const save = page.getByRole('button', { name: 'Save On the limits of language' });
+	await save.click();
+	await expect(save).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('link', { name: '#philosophy' })).toBeVisible();
+	await page.goto('/saved');
+	await expect(page.getByRole('link', { name: 'On the limits of language' })).toBeVisible();
+	await noSideways(page);
+});
+
+test('quick search opens from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await page.keyboard.press('Control+k');
+	await page.getByLabel('Search everything').fill('middlemarch');
+	await expect(page.getByRole('button', { name: /George Eliot/ })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByLabel('Search everything')).toBeHidden();
+});
+
+test('a review that gives the ending away is covered until asked', async ({ page }) => {
+	await page.goto('/@gottlob/book/OL468431W');
+	await expect(page.getByText('swimming pool')).toBeHidden();
+	await page.getByRole('main').getByRole('button', { name: /show|spoiler|read/i }).first().click();
+	await expect(page.getByText('swimming pool')).toBeVisible();
+});
+
+test('bring a library over from Goodreads', async ({ page }) => {
+	await signUp(page, newName('mover'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	const csv = [
+		'Title,Author,ISBN,ISBN13,My Rating,Date Read,Date Added,Exclusive Shelf,My Review,Read Count',
+		'"Pride and Prejudice (Penguin, #1)",Jane Austen,"=""""","=""""",5,2024/03/02,2024/01/01,read,"Perfect.<br/>Again.",1',
+		'Middlemarch,George Eliot,"=""""","=""""",0,,2024/01/01,to-read,,0',
+		'Nowhere to be found,Nobody,"=""""","=""""",0,,2024/01/01,to-read,,0'
+	].join('\n');
+	await page.getByLabel('Library file').setInputFiles({ name: 'goodreads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	await expect(page.getByText('3 books from Goodreads')).toBeVisible();
+	await page.getByRole('button', { name: 'Import', exact: true }).click();
+	await expect(page.getByText('1 book added to your diary, 1 to your shelf.')).toBeVisible();
+	await page.getByText('1 book could not be found').click();
+	await expect(page.getByRole('link', { name: 'Nowhere to be found' })).toBeVisible();
+	await noSideways(page);
+	await page.getByRole('link', { name: 'Open your diary' }).click();
+	await expect(page.getByRole('main').getByText('Pride and Prejudice').first()).toBeVisible();
+});
+
+test('the pages of somebody with books fit', async ({ page }) => {
+	await signIn(page, 'ada');
+	for (const path of ['/shelf', '/diary', '/lists', '/saved', '/lists/books-that-end-well/edit', '/', '/@ada']) {
+		await page.goto(path);
+		await page.waitForLoadState('networkidle');
+		await noSideways(page);
+	}
+});

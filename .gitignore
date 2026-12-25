@@ -78,3 +78,7 @@ local-*.*
 reset-*.fish
 user-likes/
 supabase/.backups/
+
+# Playwright
+test-results/
+playwright-report/

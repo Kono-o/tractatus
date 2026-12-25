@@ -1,0 +1,170 @@
+<script lang="ts">
+	import Heart from '@lucide/svelte/icons/heart';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import { resizeCover } from '$lib/api/books';
+	import { auth } from '$lib/api/auth.svelte';
+	import type { AuthorRef, LogCard } from '$lib/api/schema';
+	import { shortDate } from '$lib/format';
+	import { bookHref, profileHref, reviewHref } from '$lib/links';
+	import Avatar from './Avatar.svelte';
+	import Counts from './Counts.svelte';
+	import Cover from './Cover.svelte';
+	import Stars from './Stars.svelte';
+
+	/** One reader's log of one book. `compact` is for the rail beside the feed; a book's own page need not repeat the book. */
+	let {
+		log,
+		author,
+		byline = true,
+		compact = false,
+		showBook = true
+	}: { log: LogCard; author: AuthorRef; byline?: boolean; compact?: boolean; showBook?: boolean } = $props();
+
+	let revealed = $state(false);
+	/** Nobody can spoil a book for themselves. */
+	const hidden = $derived(Boolean(log.spoilers) && !revealed && auth.userId !== author.userId);
+	const at = $derived(!log.endDate && log.page && log.pageCount ? ` · ${Math.round((log.page / log.pageCount) * 100)}%` : '');
+	const when = $derived(log.endDate ?? log.createdAt);
+</script>
+
+<article class={{ compact, bare: !showBook }}>
+	{#if showBook}
+	<a class="cover" href={bookHref(log.bookId)} tabindex="-1" aria-hidden="true">
+		<Cover src={resizeCover(log.coverUrl, compact ? 'S' : 'M')} title={log.title} />
+	</a>
+	{/if}
+	<div class="text">
+		{#if byline}
+			<div class="meta">
+				<a class="who" href={profileHref(author.username)}><Avatar of={author} size={compact ? 16 : 20} />{author.username}</a>
+				{#if showBook}<time datetime={when}>{shortDate(when)}</time>
+				{:else}<a class="permalink" href={reviewHref(author.username, log.bookId)}><time datetime={when}>{shortDate(when)}</time></a>{/if}
+			</div>
+		{/if}
+		{#if showBook}<h3><a href={reviewHref(author.username, log.bookId)}>{log.title}</a></h3>{/if}
+		{#if showBook && !compact && log.bookAuthor}<p class="by">{log.bookAuthor}</p>{/if}
+		<div class="marks">
+			{#if log.rating}<Stars value={log.rating} size={compact ? 11 : 13} />{/if}
+			{#if log.liked}<Heart size={compact ? 11 : 13} fill="var(--heart)" color="var(--heart)" aria-label="Loved it" />{/if}
+			{#if log.reread}<RotateCcw size={compact ? 11 : 12} aria-label="Reread" />{/if}
+			{#if !log.endDate}<span>Reading{at}</span>{/if}
+			{#if !byline}<time datetime={when}>{shortDate(when)}</time>{/if}
+			{#if !compact}<Counts of={log} />{/if}
+		</div>
+		{#if !compact && log.review}
+			{#if hidden}<p class="spoiler">This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
+			{:else}<p class="review">{log.review}</p>{/if}
+		{/if}
+	</div>
+</article>
+
+<style>
+	article {
+		position: relative;
+		display: grid;
+		grid-template-columns: 4rem minmax(0, 1fr);
+		gap: 1rem;
+		align-items: start;
+		padding: 1.25rem 0;
+	}
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		margin-bottom: 0.375rem;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.who {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.who:hover {
+		color: var(--ink);
+	}
+	h3 {
+		font-size: 1.0625rem;
+		line-height: 1.3;
+	}
+	.bare {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.permalink:hover {
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.permalink::after,
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	article:hover h3 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+		text-decoration-color: var(--hint);
+	}
+	.cover {
+		position: relative;
+		z-index: 1;
+	}
+	.by {
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.marks {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 1.125rem;
+		margin-top: 0.3125rem;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.review {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+		margin-top: 0.5rem;
+		font: 400 0.875rem/1.6 var(--ss);
+		color: var(--muted);
+	}
+	.spoiler {
+		margin-top: 0.5rem;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.spoiler button {
+		position: relative;
+		z-index: 1;
+		color: var(--muted);
+	}
+	.compact {
+		grid-template-columns: 2.25rem minmax(0, 1fr);
+		gap: 0.75rem;
+		padding: 0.75rem 0;
+	}
+	.compact .meta {
+		margin-bottom: 0.1875rem;
+		font-size: 0.6875rem;
+		justify-content: space-between;
+	}
+	.compact h3 {
+		font-size: 0.875rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.compact .marks {
+		margin-top: 0.125rem;
+	}
+</style>

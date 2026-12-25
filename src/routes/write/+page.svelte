@@ -1,0 +1,218 @@
+<script lang="ts">
+	import LibraryNav from '$lib/components/LibraryNav.svelte';
+	import Menu from '$lib/components/Menu.svelte';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Link2 from '@lucide/svelte/icons/link-2';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
+	import { deleteEssay, setEssayVisibility } from '$lib/api/mutations';
+	import { myEssays } from '$lib/api/queries';
+	import type { OwnEssayCard } from '$lib/api/schema';
+	import { localCopies, unsentDrafts } from '$lib/editor/copies';
+	import { count, shortDate } from '$lib/format';
+	import { editHref, essayHref } from '$lib/links';
+	import { resource } from '$lib/resource.svelte';
+	import { share } from '$lib/share';
+	import { toasts } from '$lib/stores/toasts.svelte';
+	import Confirm from '$lib/components/Confirm.svelte';
+	import Empty from '$lib/components/Empty.svelte';
+	import LoadError from '$lib/components/LoadError.svelte';
+	import LoadMore from '$lib/components/LoadMore.svelte';
+	import Meta from '$lib/components/Meta.svelte';
+	import SignInGate from '$lib/components/SignInGate.svelte';
+	import Skeleton from '$lib/components/Skeleton.svelte';
+
+	const essays = resource(
+		() => auth.username,
+		() => myEssays(auth.username!)
+	);
+	let tab = $state<'all' | 'drafts' | 'published'>('all');
+	let doomed = $state<{ id: string; title: string; isPublic: boolean; unsent: boolean } | null>(null);
+	let unsentVersion = $state(0);
+
+	const items = $derived(essays.data?.items ?? []);
+	const shown = $derived(items.filter((e) => tab === 'all' || e.isPublic === (tab === 'published')));
+	const unsent = $derived.by(() => {
+		void unsentVersion;
+		if (!auth.userId || !essays.data) return [];
+		return unsentDrafts(auth.userId).filter((d) => !items.some((e) => e.id === d.id));
+	});
+
+	async function more() {
+		const page = essays.data;
+		if (!page?.nextCursor) return;
+		const next = await myEssays(auth.username!, { cursor: page.nextCursor });
+		essays.data = { ...next, items: [...page.items, ...next.items] };
+	}
+
+	function patch(id: string, change: Partial<OwnEssayCard> | null) {
+		if (!essays.data) return;
+		essays.data = { ...essays.data, items: items.flatMap((e) => (e.id !== id ? [e] : change ? [{ ...e, ...change }] : [])) };
+		void auth.refreshProfile();
+	}
+
+	async function setPublic(essay: OwnEssayCard, isPublic: boolean) {
+		try {
+			const result = await setEssayVisibility(essay.id, isPublic);
+			if (!result.ok) throw new Error(result.message);
+			patch(essay.id, { isPublic: result.isPublic, slug: result.slug, publishedAt: result.publishedAt, rev: result.rev });
+			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) });
+		} catch (e) {
+			toasts.error(errorMessage(e));
+		}
+	}
+
+	async function remove() {
+		const { id, unsent } = doomed!;
+		if (!unsent) {
+			const result = await deleteEssay(id);
+			if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
+			patch(id, null);
+		}
+		localCopies(auth.userId!).clear(id);
+		unsentVersion++;
+		toasts.show('Deleted');
+	}
+</script>
+
+<Meta title="Your essays" description="Drafts and published essays." noindex />
+
+<SignInGate title="Your essays" reason="Sign in to write. Drafts are private until you publish them.">
+	<div class="shell library-page">
+		<LibraryNav />
+		<header class="pagehead">
+			<div>
+				<h1>Your essays</h1>
+				<p>{items.length ? `${count(items.length, 'essay')}${essays.data?.hasMore ? ' and more' : ''}` : 'Private until you publish'}</p>
+			</div>
+			<a class="btn btn--primary" href="/write/new"><Plus size={15} />New essay</a>
+		</header>
+		<div class="tabs" role="tablist">
+			{#each ['all', 'drafts', 'published'] as const as id (id)}
+				<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}>{id[0].toUpperCase() + id.slice(1)}</button>
+			{/each}
+		</div>
+
+		{#if !essays.data}
+			{#if essays.error}<LoadError message={essays.error} retry={essays.reload} />{:else}<Skeleton rows={5} />{/if}
+		{:else}
+			<ul class="rows">
+				{#if tab !== 'published'}
+					{#each unsent as draft (draft.id)}
+						<li>
+							<div>
+								<h2><a href="{editHref(draft.id)}?new">{draft.title || 'Untitled'}</a></h2>
+								<p><b class="warn">Only on this device</b>{shortDate(new Date(draft.at).toISOString())}</p>
+							</div>
+							<div class="actions"><button type="button" class="iconbtn" aria-label="Delete {draft.title || 'Untitled'}" onclick={() => (doomed = { id: draft.id, title: draft.title, isPublic: false, unsent: true })}><Trash2 size={16} /></button></div>
+						</li>
+					{/each}
+				{/if}
+				{#each shown as essay (essay.id)}
+					{const href = $derived(essayHref(auth.username ?? '', essay.slug))}
+					<li>
+						<div>
+							<h2><a href={editHref(essay.id)}>{essay.title || 'Untitled'}</a></h2>
+							{#if essay.excerpt}<p class="excerpt">{essay.excerpt}</p>{/if}
+							<p><b class={{ live: essay.isPublic }}>{essay.isPublic ? 'Published' : 'Draft'}</b><span>{count(essay.wordCount, 'word')}</span><span>Edited {shortDate(essay.updatedAt)}</span></p>
+						</div>
+						<div class="actions">
+							{#if essay.isPublic}<a class="iconbtn wide" {href} aria-label="View {essay.title}" title="View"><ExternalLink size={16} /></a>{/if}
+							<Menu label="Actions for {essay.title || 'Untitled'}">
+								{#if essay.isPublic}
+									<a {href}><ExternalLink size={15} />View</a>
+									<button type="button" onclick={() => share(href, essay.title)}><Link2 size={15} />Share</button>
+									<button type="button" onclick={() => setPublic(essay, false)}><EyeOff size={15} />Unpublish</button>
+								{:else}
+									<button type="button" onclick={() => setPublic(essay, true)}><Eye size={15} />Publish</button>
+								{/if}
+								<button type="button" class="danger" onclick={() => (doomed = { ...essay, unsent: false })}><Trash2 size={15} />Delete</button>
+							</Menu>
+						</div>
+					</li>
+				{/each}
+			</ul>
+			{#if !shown.length && !essays.data.hasMore && (tab === 'published' || !unsent.length)}
+				<Empty title={tab === 'published' ? 'Nothing published yet' : 'No drafts'} body="Everything starts as a draft only you can see." />
+			{/if}
+			<LoadMore more={essays.data.hasMore} load={more} />
+		{/if}
+	</div>
+</SignInGate>
+
+{#if doomed}
+	<Confirm
+		title="Delete “{doomed.title || 'Untitled'}”?"
+		body={doomed.isPublic ? 'It will disappear for everyone, and its link will stop working. This cannot be undone.' : 'This cannot be undone.'}
+		action="Delete"
+		onconfirm={remove}
+		onclose={() => (doomed = null)}
+	/>
+{/if}
+
+<style>
+	li {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 1rem;
+		align-items: center;
+		padding-block: 1.125rem;
+	}
+	h2 {
+		font-size: 1.125rem;
+	}
+	h2 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	li:hover h2 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+		text-decoration-color: var(--hint);
+	}
+	p {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.875rem;
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.excerpt {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font: 400 0.875rem/1.5 var(--ss);
+		color: var(--muted);
+	}
+	b {
+		font-weight: 500;
+	}
+	.live {
+		color: var(--ok);
+	}
+	.warn {
+		color: var(--star);
+	}
+	.actions {
+		position: relative;
+		z-index: 1;
+		display: flex;
+	}
+	.wide {
+		display: none;
+	}
+	@media (min-width: 900px) {
+		.wide {
+			display: inline-grid;
+		}
+	}
+</style>

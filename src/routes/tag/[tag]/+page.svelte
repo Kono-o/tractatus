@@ -1,0 +1,48 @@
+<script lang="ts">
+	import { getTagFeed } from '$lib/api/queries';
+	import { publicRpc } from '$lib/api/rpc';
+	import { pager } from '$lib/feed.svelte';
+	import { social } from '$lib/stores/social.svelte';
+	import Empty from '$lib/components/Empty.svelte';
+	import EssayRow from '$lib/components/EssayRow.svelte';
+	import LoadMore from '$lib/components/LoadMore.svelte';
+	import Meta from '$lib/components/Meta.svelte';
+	import Tags from '$lib/components/Tags.svelte';
+
+	let { data } = $props();
+	const feed = pager(
+		() => data.feed,
+		(cursor) => getTagFeed(publicRpc(fetch), data.tag, { cursor })
+	);
+	export const snapshot = feed.snapshot;
+</script>
+
+<Meta title="#{data.tag}" description="Essays about {data.tag.replaceAll('-', ' ')} on Tractatus." noindex={!data.feed.items.length} />
+
+<div class="shell page">
+	<header class="pagehead"><h1>#{data.tag}</h1></header>
+	<div class="rows">
+		{#each feed.items as item (item.id)}
+			{#if item.kind === 'essay' && !social.blocks(item.author.userId)}<EssayRow essay={item} author={item.author} />{/if}
+		{:else}
+			<Empty title="Nothing here yet" body="No published essay carries this tag." />
+		{/each}
+	</div>
+	<LoadMore more={feed.more} load={feed.load} />
+	{#if data.others.length}
+		<h2 class="section-title">Other topics</h2>
+		<div class="others"><Tags tags={data.others.map((t) => t.tag)} /></div>
+	{/if}
+</div>
+
+<style>
+	.page {
+		max-width: 50rem;
+	}
+	.section-title {
+		margin-top: 2rem;
+	}
+	.others {
+		padding-top: 1rem;
+	}
+</style>

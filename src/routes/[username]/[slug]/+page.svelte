@@ -1,86 +1,337 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
-  import { db, type Essay } from '$lib/db';
-  import EssayView from '$lib/components/EssayView.svelte';
-  import type { PageData } from './$types';
+	import 'katex/dist/katex.min.css';
+	import Link2 from '@lucide/svelte/icons/link-2';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import { auth } from '$lib/api/auth.svelte';
+	import { count, longDate, readTime, shortDate } from '$lib/format';
+	import { editHref, essayHref, profileHref } from '$lib/links';
+	import { handleCodeCopy } from '$lib/markdown/render';
+	import { share } from '$lib/share';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import Discussion from '$lib/components/Discussion.svelte';
+	import FollowButton from '$lib/components/FollowButton.svelte';
+	import PersonMenu from '$lib/components/PersonMenu.svelte';
+	import Lightbox from '$lib/components/Lightbox.svelte';
+	import Meta from '$lib/components/Meta.svelte';
+	import ReadingTools from '$lib/components/ReadingTools.svelte';
+	import SaveButton from '$lib/components/SaveButton.svelte';
+	import Tags from '$lib/components/Tags.svelte';
 
-  let { data }: { data: PageData } = $props();
+	let { data } = $props();
+	const essay = $derived(data.essay);
+	const author = $derived(essay.author);
+	const toc = $derived(data.rendered.toc.length > 2 ? data.rendered.toc : []);
+	const top = $derived(Math.min(...toc.map((t) => t.depth)));
 
-  let username = $derived(($page.params.username).replace(/^@/, ''));
-  let slug = $derived($page.params.slug);
+	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title);
 
-  let essay = $state<Essay | null>(data.essay);
-  let loading = $state(data.essay === null);
-  let error = $state<string | null>(data.essay === null ? 'This essay is not public or does not exist.' : null);
-  let linkCopied = $state(false);
-  let linkCopiedTimer: ReturnType<typeof setTimeout> | undefined;
+	let article = $state<HTMLElement>();
+	let bar = $state<HTMLElement>();
+	let active = $state('');
 
-  function goBack() {
-    void goto('/');
-  }
+	let scale = $state('1');
+	let picture = $state.raw<{ src: string; alt: string } | null>(null);
 
-  function copyLink() {
-    void navigator.clipboard.writeText(window.location.href);
-    linkCopied = true;
-    clearTimeout(linkCopiedTimer);
-    linkCopiedTimer = setTimeout(() => { linkCopied = false; }, 1500);
-  }
+	function onclick(event: MouseEvent) {
+		handleCodeCopy(event);
+		const image = event.target;
+		if (image instanceof HTMLImageElement && !image.closest('a') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
+	}
 
-  function viewUser() {
-    if (essay?.author_username) {
-      void goto('/@' + encodeURIComponent(essay.author_username) + '/');
-    }
-  }
+	/** One listener for both the progress line and the current section. */
+	function track() {
+		if (!article || !bar) return;
+		const { top: y, height } = article.getBoundingClientRect();
+		const room = height - innerHeight * 0.6;
+		bar.style.scale = `${room > 0 ? Math.max(0, Math.min(1, -y / room)) : 1} 1`;
+		let current = '';
+		for (const { id } of toc) {
+			const heading = document.getElementById(id);
+			if (heading && heading.getBoundingClientRect().top < 140) current = id;
+		}
+		active = current;
+	}
 
-  async function load() {
-    if (essay) return;
-    loading = true;
-    error = null;
-    try {
-      if (!slug || !username) throw new Error('Missing slug or username');
-      const found = await db.getPublicEssayByUsernameAndSlug(username, slug);
-      if (!found) {
-        error = 'This essay is not public or does not exist.';
-      } else {
-        essay = found;
-      }
-    } catch (e: any) {
-      console.error(e);
-      error = 'Failed to load essay.';
-    } finally {
-      loading = false;
-    }
-  }
-
-  $effect(() => {
-    if (slug && username && !essay) void load();
-  });
+	$effect(() => {
+		void data.essay.id;
+		track();
+	});
 </script>
 
-<svelte:head>
-  <title>{essay?.title || 'Reading'} · Tractatus</title>
-  {#if essay}
-    <meta name="description" content="{essay.title} — by {essay.author_username}" />
-    <meta property="og:title" content="{essay.title} · Tractatus" />
-    <meta property="og:description" content="{essay.title} — by @{essay.author_username}" />
-    <meta property="og:image" content="{$page.url.origin}/api/og/{essay.author_username}/{essay.slug}" />
-    <meta property="og:url" content="{$page.url.origin}/@{essay.author_username}/{essay.slug}" />
-    <meta property="og:type" content="article" />
-    <meta name="twitter:title" content="{essay.title} · Tractatus" />
-    <meta name="twitter:description" content="{essay.title} — by @{essay.author_username}" />
-    <meta name="twitter:image" content="{$page.url.origin}/api/og/{essay.author_username}/{essay.slug}" />
-    <link rel="canonical" href="{$page.url.origin}/@{essay.author_username}/{essay.slug}" />
-  {/if}
-</svelte:head>
+<svelte:window onscroll={track} onresize={track} />
 
-{#if loading && !essay}
-  <div class="pub-empty"><svg class="pub-loading-spinner" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="31.4 31.4" stroke-linecap="round" /></svg></div>
-{:else if error && !essay}
-  <div class="pub-empty">
-    <div class="pub-empty-title">{error}</div>
-    <button type="button" onclick={goBack} class="pub-article-back-link">← Back to feed</button>
-  </div>
-{:else if essay}
-  <EssayView {essay} {linkCopied} onCopyLink={copyLink} onViewUser={viewUser} />
-{/if}
+<Meta
+	title={essay.title || 'Untitled'}
+	description={essay.excerpt || `An essay by ${author.username}`}
+	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}"
+	imageAlt="{essay.title} by {author.username}"
+	type="article"
+	feed="{profileHref(author.username)}/feed.xml"
+	schema={{
+		'@type': 'Article',
+		headline: essay.title || 'Untitled',
+		wordCount: essay.wordCount,
+		datePublished: essay.publishedAt,
+		dateModified: essay.updatedAt,
+		author: { '@type': 'Person', name: author.username, url: profileHref(author.username) }
+	}}
+	publishedAt={essay.publishedAt}
+	modifiedAt={essay.updatedAt}
+	author={author.username}
+/>
+
+{#snippet contents()}
+	<ol>
+		{#each toc as { id, text, depth } (id)}
+			<li style:padding-left="{(depth - top) * 0.75}rem"><a href="#{id}" aria-current={active === id ? 'location' : undefined}>{text}</a></li>
+		{/each}
+	</ol>
+{/snippet}
+
+<div class="progress" bind:this={bar} aria-hidden="true"></div>
+
+<div class="shell layout">
+	<nav class="toc" aria-label="Contents">
+		{#if toc.length}
+			<h2 class="section-title">Contents</h2>
+			{@render contents()}
+		{/if}
+	</nav>
+
+	<article bind:this={article}>
+		<header>
+			<h1>{essay.title || 'Untitled'}</h1>
+			<div class="byline">
+				<a href={profileHref(author.username)}><Avatar of={author} size={28} eager />{author.username}</a>
+				<time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time>
+				<span class="end">{count(essay.wordCount, 'word')} · {readTime(essay.wordCount)}</span>
+				<span class="tools">
+					<ReadingTools bind:scale />
+					<SaveButton id={essay.id} title={essay.title || 'Untitled'} />
+					{#if auth.userId === author.userId}<a class="iconbtn" href={editHref(essay.id)} aria-label="Edit"><Pencil size={16} /></a>{/if}
+					<button type="button" class="iconbtn" aria-label="Share" onclick={shareIt}><Link2 size={17} /></button>
+					<PersonMenu person={author} kind="essay" id={essay.id} what="this essay" />
+				</span>
+			</div>
+		</header>
+
+		{#if toc.length}
+			<details class="inline-toc">
+				<summary>Contents</summary>
+				{@render contents()}
+			</details>
+		{/if}
+
+		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick}>{@html data.rendered.html}</div>
+
+		<footer>
+			{#if essay.tags?.length}<div class="topics"><Tags tags={essay.tags} /></div>{/if}
+			<div class="author">
+				<a href={profileHref(author.username)}>
+					<Avatar of={author} size={44} />
+					<span><small>Written by</small><b>{author.username}</b></span>
+				</a>
+				<FollowButton person={author} />
+			</div>
+			<div class="after">
+				{#key essay.id}<Discussion kind="essay" id={essay.id} owner={author.userId} onshare={shareIt} />{/key}
+			</div>
+			{#if data.more.length}
+				<h2 class="section-title">More from {author.username}</h2>
+				<ul class="rows">
+					{#each data.more as other (other.id)}
+						<li><a href={essayHref(author.username, other.slug)}><b>{other.title}</b><span>{shortDate(other.publishedAt)}</span></a></li>
+					{/each}
+				</ul>
+			{/if}
+		</footer>
+	</article>
+</div>
+
+{#if picture}<Lightbox {...picture} onclose={() => (picture = null)} />{/if}
+
+<style>
+	.progress {
+		position: fixed;
+		z-index: 21;
+		top: calc(var(--header-h) + var(--safe-top) - 1px);
+		left: 0;
+		width: 100%;
+		height: 1px;
+		background: var(--ink);
+		transform-origin: left;
+		scale: 0 1;
+	}
+	.toc {
+		display: none;
+	}
+	article {
+		width: 100%;
+		max-width: 42rem;
+		margin-inline: auto;
+		padding-block: 2rem 1rem;
+	}
+	h1 {
+		font-size: clamp(1.75rem, 1.25rem + 2.4vw, 2.75rem);
+		line-height: 1.12;
+	}
+	header {
+		margin-bottom: 2rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	.byline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem 0.75rem;
+		margin-top: 1.125rem;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.byline > a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.end {
+		margin-left: auto;
+	}
+	.tools {
+		display: flex;
+		margin-right: -0.625rem;
+	}
+	.topics {
+		margin-bottom: 1.75rem;
+	}
+	.inline-toc {
+		margin: -0.75rem 0 2rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--rule);
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.inline-toc summary {
+		cursor: pointer;
+		padding-block: 0.375rem;
+		font-weight: 500;
+	}
+	.inline-toc a {
+		display: block;
+		padding-block: 0.4375rem;
+	}
+	.prose :global(:not(a) > img) {
+		cursor: zoom-in;
+	}
+	.after {
+		margin-bottom: 3rem;
+	}
+	footer {
+		margin-top: 3rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--rule);
+	}
+	.author {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 2.25rem;
+	}
+	.author a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.875rem;
+	}
+	.author span {
+		display: grid;
+	}
+	.author small {
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.author b {
+		font: 400 1.125rem/1.3 var(--dm);
+	}
+	footer li a {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: 0.875rem;
+	}
+	footer li b {
+		font: 400 1rem/1.35 var(--dm);
+	}
+	footer li a:hover b {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	footer li span {
+		flex: none;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	@media (max-width: 599px) {
+		.end {
+			flex: 1 0 40%;
+			margin-left: 0;
+		}
+		.tools {
+			margin-left: auto;
+		}
+	}
+	@media (min-width: 900px) {
+		article {
+			padding-top: 3.5rem;
+		}
+	}
+	@media (min-width: 1180px) {
+		.inline-toc {
+			display: none;
+		}
+		.layout {
+			display: grid;
+			grid-template-columns: 13rem minmax(0, 42rem) 13rem;
+			justify-content: space-between;
+		}
+		.toc {
+			display: block;
+			position: sticky;
+			top: var(--header-h);
+			align-self: start;
+			max-height: calc(100dvh - var(--header-h));
+			padding-block: 4rem 2rem;
+			overflow-y: auto;
+			scrollbar-width: none;
+		}
+		.toc ol {
+			padding-top: 0.75rem;
+		}
+		.toc a {
+			display: block;
+			padding-block: 0.25rem;
+			font-size: 0.8125rem;
+			line-height: 1.4;
+			color: var(--hint);
+			transition: color 0.15s;
+		}
+		.toc a:hover,
+		.toc a[aria-current] {
+			color: var(--ink);
+		}
+	}
+	@media print {
+		.progress,
+		.inline-toc,
+		.tools,
+		footer {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,289 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { resizeCover } from '$lib/api/books';
+	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
+	import { deleteList, saveList } from '$lib/api/mutations';
+	import type { BookListDetail, Favorite, ListBook } from '$lib/api/schema';
+	import { count } from '$lib/format';
+	import { listHref } from '$lib/links';
+	import { toasts } from '$lib/stores/toasts.svelte';
+	import BookPicker from './BookPicker.svelte';
+	import Confirm from './Confirm.svelte';
+	import Cover from './Cover.svelte';
+	import Sheet from './Sheet.svelte';
+
+	let { list = null }: { list?: BookListDetail | null } = $props();
+	const MAX = 200;
+
+	// The page keys this by list, so the prop is only a starting value.
+	// svelte-ignore state_referenced_locally
+	const start = { title: list?.title ?? '', description: list?.description ?? '', ranked: list?.ranked ?? false, isPublic: list?.isPublic ?? true, books: list?.books ?? [] };
+	let form = $state<{ title: string; description: string; ranked: boolean; isPublic: boolean; books: ListBook[] }>(structuredClone(start));
+	const dirty = $derived(JSON.stringify(form) !== JSON.stringify(start));
+	/** Books whose note is open for writing, besides those that have one. */
+	let noting = $state<string[]>([]);
+	let picking = $state(false);
+	let deleting = $state(false);
+	let leaving = $state<URL | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let done = false;
+	let titleBox = $state<HTMLInputElement>();
+	let dragged = $state<string | null>(null);
+	let rows = $state<HTMLElement>();
+
+	onMount(() => {
+		if (!list) titleBox?.focus();
+	});
+
+	function add(book: Favorite) {
+		if (form.books.length < MAX && !form.books.some((b) => b.bookId === book.bookId)) {
+			form.books.push({ ...book, note: '' });
+			toasts.show(`Added ${book.title}`);
+		}
+	}
+	function move(from: number, to: number) {
+		if (to < 0 || to >= form.books.length || from === to) return;
+		const [book] = form.books.splice(from, 1);
+		form.books.splice(to, 0, book);
+	}
+
+	/** Dragging by the cover: wherever the pointer is, that is where the book goes. */
+	function dragOver(event: PointerEvent) {
+		if (!dragged || !rows) return;
+		event.preventDefault();
+		const items = [...rows.children] as HTMLElement[];
+		const from = form.books.findIndex((b) => b.bookId === dragged);
+		const to = items.findIndex((el) => {
+			const { top, bottom } = el.getBoundingClientRect();
+			return event.clientY >= top && event.clientY < bottom;
+		});
+		if (to < 0 || to === from) return;
+		// Only once past the middle, or two rows of different height would trade places forever.
+		const { top, height } = items[to].getBoundingClientRect();
+		if (to > from ? event.clientY > top + height / 2 : event.clientY < top + height / 2) move(from, to);
+	}
+
+	async function save(event?: SubmitEvent) {
+		event?.preventDefault();
+		if (busy) return;
+		if (!form.title.trim()) {
+			error = 'Give it a title first.';
+			titleBox?.focus();
+			return;
+		}
+		busy = true;
+		error = '';
+		try {
+			const result = await saveList({ id: list?.id ?? null, ...$state.snapshot(form) });
+			if (!result.ok) throw new Error(result.message);
+			done = true;
+			toasts.show(list ? 'List saved' : 'List made');
+			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true, invalidateAll: true });
+		} catch (e) {
+			error = errorMessage(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function remove() {
+		const result = await deleteList(list!.id);
+		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
+		done = true;
+		toasts.show('List deleted');
+		await goto('/lists', { replaceState: true });
+	}
+
+	beforeNavigate(({ to, cancel, willUnload }) => {
+		if (done || !dirty || busy) return;
+		cancel();
+		if (!willUnload && to?.url) leaving = to.url;
+	});
+</script>
+
+<div class="shell page">
+	<header>
+		<a class="iconbtn" href="/lists" aria-label="Back to your lists"><ArrowLeft size={19} /></a>
+		<h1>{list ? 'Edit list' : 'New list'}</h1>
+		<button type="submit" form="list-form" class="btn btn--primary" disabled={busy || (Boolean(list) && !dirty)}>{busy ? 'Saving…' : 'Save'}</button>
+	</header>
+
+	<form id="list-form" onsubmit={save}>
+		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Books for a long winter" bind:value={form.title} /></label>
+		<label class="field"><span>Description</span><textarea class="input" rows="2" maxlength="1000" placeholder="What holds them together" bind:value={form.description}></textarea></label>
+		<div class="checks">
+			<label><input type="checkbox" bind:checked={form.ranked} />Numbered, best first</label>
+			<label><input type="checkbox" bind:checked={form.isPublic} />Anyone can see it</label>
+		</div>
+		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+	</form>
+
+	<h2 class="section-title">{form.books.length ? count(form.books.length, 'book') : 'Books'}</h2>
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<ol bind:this={rows} onpointermove={dragOver} onpointerup={() => (dragged = null)} onpointercancel={() => (dragged = null)}>
+		{#each form.books as book, i (book.bookId)}
+			<li class={{ dragged: dragged === book.bookId }} animate:flip={{ duration: 180 }}>
+				{#if form.ranked}<span class="n">{i + 1}</span>{/if}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<span
+					class="cover"
+					title="Drag to move"
+					onpointerdown={(e) => {
+						e.preventDefault();
+						// The list hears the moves, so the row may travel under the pointer.
+						rows?.setPointerCapture(e.pointerId);
+						dragged = book.bookId;
+					}}><Cover src={resizeCover(book.coverUrl, 'S')} title={book.title} /></span
+				>
+				<div>
+					<b>{book.title}</b>
+					{#if book.bookAuthor}<small>{book.bookAuthor}</small>{/if}
+					{#if book.note || noting.includes(book.bookId)}
+						<textarea class="input" rows="1" maxlength="500" aria-label="Note on {book.title}" placeholder="Why it is here" bind:value={book.note}></textarea>
+					{/if}
+				</div>
+				<span class="acts">
+					{#if !book.note && !noting.includes(book.bookId)}<button type="button" class="iconbtn" aria-label="Add a note to {book.title}" title="Add a note" onclick={() => noting.push(book.bookId)}><MessageSquareText size={15} /></button>{/if}
+					<button type="button" class="iconbtn" aria-label="Move {book.title} up" disabled={i === 0} onclick={() => move(i, i - 1)}><ChevronUp size={16} /></button>
+					<button type="button" class="iconbtn" aria-label="Move {book.title} down" disabled={i === form.books.length - 1} onclick={() => move(i, i + 1)}><ChevronDown size={16} /></button>
+					<button type="button" class="iconbtn" aria-label="Remove {book.title}" onclick={() => form.books.splice(i, 1)}><X size={15} /></button>
+				</span>
+			</li>
+		{/each}
+	</ol>
+	<div class="foot">
+		<button type="button" class="btn" disabled={form.books.length >= MAX} onclick={() => (picking = true)}><Plus size={15} />Add books</button>
+		{#if list}<button type="button" class="btn btn--quiet danger" onclick={() => (deleting = true)}>Delete list</button>{/if}
+	</div>
+</div>
+
+{#if picking}
+	<Sheet title="Add books" onclose={() => (picking = false)} wide>
+		<BookPicker onpick={add} taken={form.books.map((b) => b.bookId)} />
+		{#snippet footer()}<button type="button" class="btn btn--primary" onclick={() => (picking = false)}>Done</button>{/snippet}
+	</Sheet>
+{/if}
+{#if deleting}
+	<Confirm title="Delete this list?" body="The books stay in your diary and on your shelf. The list itself cannot be brought back." action="Delete" onconfirm={remove} onclose={() => (deleting = false)} />
+{/if}
+{#if leaving}
+	{const to = $derived(leaving)}
+	<Confirm title="Leave without saving?" body="Your changes to this list will be lost." action="Leave" onconfirm={async () => { done = true; await goto(to); }} onclose={() => (leaving = null)} />
+{/if}
+
+<style>
+	.page {
+		max-width: 44rem;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-block: 1rem;
+	}
+	header .iconbtn {
+		margin-left: -0.5rem;
+	}
+	h1 {
+		margin-right: auto;
+		font-size: 1.375rem;
+	}
+	form {
+		display: grid;
+		gap: 1rem;
+	}
+	textarea {
+		field-sizing: content;
+		font: 400 0.9375rem/1.55 var(--ss);
+	}
+	.checks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+		font-size: 0.8125rem;
+	}
+	.checks label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2rem;
+	}
+	.checks input {
+		width: 1rem;
+		height: 1rem;
+		accent-color: var(--accent);
+	}
+	.section-title {
+		margin-top: 2rem;
+	}
+	li {
+		display: flex;
+		align-items: center;
+		gap: 0.875rem;
+		padding-block: 0.625rem;
+		border-bottom: 1px solid var(--rule);
+		background: var(--bg);
+	}
+	.dragged {
+		opacity: 0.6;
+	}
+	li > div {
+		flex: 1;
+		min-width: 0;
+	}
+	li .input {
+		min-height: 2.25rem;
+		margin-top: 0.375rem;
+	}
+	.n {
+		width: 1.25rem;
+		font: 400 1rem var(--dm);
+		text-align: right;
+		color: var(--hint);
+	}
+	.cover {
+		flex: none;
+		width: 2.25rem;
+		cursor: grab;
+		touch-action: none;
+	}
+	b,
+	small {
+		display: block;
+	}
+	b {
+		font: 400 0.9375rem/1.3 var(--dm);
+	}
+	small {
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.acts {
+		display: flex;
+		margin-right: -0.5rem;
+	}
+	.acts .iconbtn {
+		width: 2rem;
+	}
+	.acts .iconbtn:disabled {
+		opacity: 0.3;
+	}
+	.foot {
+		display: flex;
+		justify-content: space-between;
+		padding-top: 1rem;
+	}
+	.danger {
+		color: var(--danger);
+	}
+</style>
