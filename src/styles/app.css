@@ -75,7 +75,7 @@
 	--ink: #f6f4f1;
 	--ink-hover: #dad7d2;
 	--muted: #bcb9b4;
-	--hint: #959299;
+	--hint: #a19ea5;
 	--accent: #ffffff;
 	--mark: #4a4180;
 	--star: #ffffff;
@@ -137,7 +137,6 @@ body {
 	min-height: 100dvh;
 	font: 400 0.9375rem/1.5 var(--ui);
 	color: var(--ink);
-	background: var(--bg);
 	-webkit-font-smoothing: antialiased;
 	-webkit-tap-highlight-color: transparent;
 	overflow-wrap: break-word;
@@ -211,6 +210,41 @@ textarea {
 	select {
 		font-size: 1rem !important;
 	}
+}
+
+/* The colours of the light behind the page (Light.svelte), for the few things that catch it. */
+@property --lit-1 { syntax: '<color>'; inherits: true; initial-value: #2f63d6; }
+@property --lit-2 { syntax: '<color>'; inherits: true; initial-value: #93c9d2; }
+@property --lit-3 { syntax: '<color>'; inherits: true; initial-value: #f0b27c; }
+@property --lit-4 { syntax: '<color>'; inherits: true; initial-value: #e0603f; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+/* A box to type in, rimmed with that light while it is in use. */
+.lit {
+	position: relative;
+	transition: background-color 0.25s, box-shadow 0.6s var(--ease);
+}
+.lit::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	padding: 1.5px;
+	border-radius: inherit;
+	background: conic-gradient(from var(--turn), var(--lit-1), var(--lit-2), var(--lit-3), var(--lit-4), var(--lit-1));
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s;
+	animation: turn 7s linear infinite paused;
+}
+.lit:focus-within {
+	box-shadow: 0 0 44px -10px color-mix(in srgb, var(--lit-1) 70%, transparent), 0 10px 60px -18px color-mix(in srgb, var(--lit-4) 60%, transparent);
+}
+.lit:focus-within::before {
+	opacity: 1;
+	animation-play-state: running;
+}
+@keyframes turn {
+	to { --turn: 360deg; }
 }
 
 html.theme-transitioning * {

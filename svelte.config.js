@@ -26,6 +26,9 @@ const config = {
 		version: { pollInterval: capacitor ? 0 : 10 * 60_000 },
 		serviceWorker: { register: !capacitor },
 		adapter: capacitor ? adapterStatic({ fallback: 'index.html', strict: false }) : adapterVercel({ runtime: 'nodejs22.x' }),
+		// The check is for sites that know their readers by a cookie. Ours has none, and it would turn away
+		// anyone who calls the API with a plain `curl -d`.
+		csrf: { trustedOrigins: ['*'] },
 		// Hashes, not nonces: public pages are cached at the edge, where a nonce would be reused.
 		// The Android shell injects its own bridge script, so it goes without.
 		csp: capacitor

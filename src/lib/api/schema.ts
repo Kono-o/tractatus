@@ -181,6 +181,18 @@ export interface MySocial {
 	hasRecoveryCode: boolean;
 }
 
+/** For a program of the reader's own. The key itself is only in the answer that made it. */
+export interface ApiKey {
+	id: string;
+	name: string;
+	/** Its last four characters. */
+	hint: string;
+	canWrite: boolean;
+	createdAt: string;
+	lastUsedAt: string | null;
+	expiresAt: string | null;
+}
+
 export interface BookStats {
 	average: number | null;
 	ratings: number;

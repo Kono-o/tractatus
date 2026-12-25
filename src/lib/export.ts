@@ -15,7 +15,7 @@ export function csv<T extends object>(rows: T[], columns: [string, (row: T) => u
 	return `\uFEFF${lines.map((line) => line.join(',')).join('\r\n')}\r\n`;
 }
 
-function essayFile(e: DataExport['essays'][number]): string {
+export function essayFile(e: Omit<DataExport['essays'][number], 'slug'>): string {
 	const front = [
 		`title: ${JSON.stringify(e.title)}`,
 		...(e.summary ? [`description: ${JSON.stringify(e.summary)}`] : []),

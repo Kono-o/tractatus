@@ -2,8 +2,9 @@
 	import '../styles/app.css';
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
-	import { page, updated } from '$app/state';
+	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
+	import { lightOf } from '$lib/light';
 	import { isNativeApp, startNativeShell } from '$lib/native';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
@@ -12,6 +13,7 @@
 	import { theme } from '$lib/stores/theme.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
 	import Header from '$lib/components/Header.svelte';
+	import Light from '$lib/components/Light.svelte';
 	import ListSheet from '$lib/components/ListSheet.svelte';
 	import LogSheet from '$lib/components/LogSheet.svelte';
 	import PickSheet from '$lib/components/PickSheet.svelte';
@@ -34,8 +36,18 @@
 	const welcome = () => import('$lib/components/Welcome.svelte');
 	let native = $state(false);
 
+	/** The server cannot know the hour where the reader is. */
+	let hour = $state(18);
+	const lit = $derived(lightOf(page.error ? null : page.route.id, page.data, hour));
+	// What glows elsewhere takes its colours from the same light.
+	$effect(() => {
+		const root = document.documentElement.style;
+		lit.mood.slice(1).forEach((colour, i) => root.setProperty(`--lit-${i + 1}`, colour));
+	});
+
 	onMount(() => {
 		theme.start();
+		hour = new Date().getHours();
 		auth.start();
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop());
@@ -93,6 +105,7 @@
 	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
+<Light {lit} busy={Boolean(navigating.to)} />
 {#if focused}
 	{@render children()}
 {:else}
@@ -101,7 +114,7 @@
 		<Header />
 		<main id="main" tabindex="-1">{@render children()}</main>
 		<footer>
-			<p><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<p><a href="/about">About</a><a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
 			<a href="https://github.com/Kono-o/tractatus" target="_blank" rel="noopener">TRACTATUS V{__APP_VERSION__}</a> — made by Arya
 		</footer>
 	</div>

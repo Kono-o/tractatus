@@ -22,7 +22,10 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		if (!dialog.open) return;
 		unregister();
 		dialog.inert = true;
+		// The browser hands focus back by itself, and would scroll to it.
+		const { scrollX, scrollY } = window;
 		dialog.close();
+		window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
 		if ('showPopover' in dialog && dialog.isConnected) {
 			dialog.popover = 'manual';
 			dialog.showPopover();

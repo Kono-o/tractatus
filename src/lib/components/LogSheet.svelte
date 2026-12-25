@@ -15,6 +15,7 @@
 	import { share } from '$lib/share';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
+	import { light } from '$lib/stores/light.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { swap, unfold } from '$lib/motion';
@@ -126,6 +127,7 @@
 				const { offShelf, ...log } = result;
 				diary.put(log);
 				dialogs.logsRevision++;
+				light.swell();
 				void auth.refreshProfile();
 				close();
 				keepReviewDraft(user, bookId, null);

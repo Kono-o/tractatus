@@ -126,7 +126,7 @@
 	}}
 	onclick={(e) => e.target === e.currentTarget && close()}
 >
-	<div class="panel" out:leave|global>
+	<div class="panel lit" out:leave|global>
 		<div class="box">
 			<Search size={18} />
 			<!-- svelte-ignore a11y_autofocus -->

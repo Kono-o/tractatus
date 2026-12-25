@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BookDown from '@lucide/svelte/icons/book-down';
+	import Braces from '@lucide/svelte/icons/braces';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
@@ -25,12 +26,18 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
+	import ApiKeys from '$lib/components/ApiKeys.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
+
+	/** The page fills in after it loads, when the browser has given up looking for the #. */
+	const toHash = (node: HTMLElement) => {
+		if (location.hash === `#${node.id}`) node.scrollIntoView();
+	};
 
 	const usage = resource(() => auth.userId, dataUsage);
 	const blocks = resource(() => auth.userId, myBlocks);
@@ -257,9 +264,14 @@
 				</div>
 			</section>
 
-			<section id="import" {@attach (node) => { if (location.hash === '#import') node.scrollIntoView(); }}>
+			<section id="import" {@attach toHash}>
 				{@render head(BookDown, 'sage', 'Import your reading', 'From Goodreads or StoryGraph.')}
 				<div class="panel"><ImportLibrary ondone={() => usage.reload()} /></div>
+			</section>
+
+			<section id="keys" {@attach toHash}>
+				{@render head(Braces, 'butter', 'API keys', 'Let your own scripts, sheets and apps in.')}
+				<ApiKeys />
 			</section>
 
 			{#if blocks.data?.length}
@@ -320,7 +332,7 @@
 		gap: 1rem;
 		padding-block: 1.25rem;
 	}
-	#import {
+	section[id] {
 		scroll-margin-top: calc(var(--header-h) + 1rem);
 	}
 	.head {

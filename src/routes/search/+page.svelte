@@ -107,7 +107,7 @@
 
 <div class="shell page">
 	<h1 class="sr-only">Search</h1>
-	<form role="search" action="/search" onsubmit={(e) => (e.preventDefault(), submit(false), input?.blur())}>
+	<form class="lit" role="search" action="/search" onsubmit={(e) => (e.preventDefault(), submit(false), input?.blur())}>
 		{#if busy}<LoaderCircle class="spin" size={18} />{:else}<Search size={18} />{/if}
 		<input
 			bind:this={input}
@@ -225,11 +225,9 @@
 		border-radius: 99px;
 		background: var(--surf);
 		color: var(--hint);
-		transition: background-color 0.25s, box-shadow 0.25s;
 	}
 	form:focus-within {
 		background: var(--card);
-		box-shadow: 0 0 0 1px var(--lilac), 0 0 0 5px var(--lilac-tint);
 	}
 	form :global(svg) {
 		flex: none;

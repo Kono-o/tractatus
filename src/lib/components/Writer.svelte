@@ -23,6 +23,7 @@
 	import { count, readTime, shortDate } from '$lib/format';
 	import { essayHref } from '$lib/links';
 	import { share } from '$lib/share';
+	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
@@ -88,6 +89,7 @@
 	}
 
 	function announce(news: string) {
+		light.swell();
 		void auth.refreshProfile();
 		toasts.show(news, href ? { label: 'View', run: () => void goto(href) } : undefined);
 	}

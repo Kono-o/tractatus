@@ -26,6 +26,7 @@
 - **Sharing.** Every profile, essay, book, review and list has its own page and its own preview image.
 - **Readers.** Follow people, like and comment on essays and reviews, save essays for later, and get notified. Report or block from the “…” menu.
 - **Accounts.** A username and a password, no email. A one-time recovery code resets a forgotten password. Everything can be downloaded or deleted from Settings.
+- **An API.** Anything you can do with your own library, a script can do with a key from Settings. See [below](#api).
 - **Elsewhere.** RSS for every author, search-engine metadata, a sitemap, and pages you have opened stay readable offline.
 - **Two layouts.** Top navigation, side rails and tables on a desktop; a tab bar, bottom sheets and a docked editor toolbar on a phone. Tap the eye in the logo to change the theme.
 
@@ -49,12 +50,26 @@ To try it without a Supabase project, or without touching yours:
 npm run dev:mock     # the real migrations in an in-memory Postgres; sign in as ada / password
 ```
 
+## API
+
+Make a key in Settings, then:
+
+```bash
+curl https://tractatus-opal.vercel.app/api/v1/me/diary -H "Authorization: Bearer trt_…"
+curl https://tractatus-opal.vercel.app/api/v1/me/diary -H "Authorization: Bearer trt_…" \
+  -d '{"book": "Dune", "rating": 4.5}'
+```
+
+`/developers` documents every endpoint and runs it; `/api/v1/openapi.json` is the same for tools. Public reads need no key. Most lists also come as `.csv` and essays as `.md`, `?fields=` trims an answer, `/batch` takes up to 20 calls in one request, and `/me/changes` says what is new since a given time.
+
+All of it comes from the table in `src/lib/api/v1.ts`: an entry there, its function allowed in `api_call` in the migrations, and its handler in `src/lib/server/api/handlers.ts` make a new endpoint, documentation included. Keys are stored as hashes, and none can change a password, a username or other keys, or delete the account.
+
 ## How it fits together
 
 ```
 src/
   routes/              pages; +page.ts loads run on the server and in the Android app alike
-    api/               book search proxy, picture uploads, preview images
+    api/               the public API (v1), book search proxy, picture uploads, preview images
   lib/
     api/               RPC client, queries, mutations, auth, Open Library
     editor/            Tiptap extensions, and EssaySession, which owns saving
@@ -76,7 +91,7 @@ tests/e2e/             the production build in a browser, desktop and phone
 
 `master` deploys to Vercel. Set `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and the `R2_*` variables there. The public values are compiled in, so changing them needs a new build.
 
-Migrations go first: the client needs `0011_library.sql` and everything before it. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live, and do not run `supabase db push` before then, because that applies every file.
+Migrations go first: the client needs `0011_library.sql` and everything before it, and API keys need `0013_api.sql`. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live. `0013` does not depend on it. Do not run `supabase db push` before then, because that applies every file.
 
 Point an uptime monitor at `/api/health`. It reads from the database and answers 503 when that fails. Errors from the server and from readers' browsers are JSON lines in the Vercel log, with `"source":"server"` or `"source":"browser"`.
 

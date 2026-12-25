@@ -50,6 +50,24 @@
 		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
 		view-transition-name: header;
 	}
+	/* At the top of a page the light shows through; the bar gathers itself as you scroll. */
+	@supports (animation-timeline: scroll()) {
+		header {
+			background: none;
+			backdrop-filter: none;
+			border-color: transparent;
+			animation: gather linear both;
+			animation-timeline: scroll(root);
+			animation-range: 0 5rem;
+		}
+	}
+	@keyframes gather {
+		to {
+			background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+			backdrop-filter: blur(20px) saturate(1.6);
+			border-color: color-mix(in srgb, var(--rule) 80%, transparent);
+		}
+	}
 	.bar {
 		display: flex;
 		align-items: center;
@@ -76,7 +94,7 @@
 		width: 2.5rem;
 		height: 2.5rem;
 		border-radius: 50%;
-		color: var(--hint);
+		color: var(--muted);
 		transition: color 0.2s, background-color 0.2s;
 	}
 	:is(.bell, .search):is(:hover, [aria-current]) {
@@ -96,7 +114,6 @@
 		height: 0.5625rem;
 		border-radius: 50%;
 		background: var(--heart);
-		box-shadow: 0 0 0 2px var(--bg);
 		animation: land 0.5s var(--spring);
 	}
 	@keyframes land {
@@ -129,11 +146,11 @@
 			display: inline-flex;
 			align-items: center;
 			font: 480 0.9375rem var(--ui);
-			color: var(--hint);
+			color: var(--muted);
 			transition: color 0.2s;
 		}
 		nav a:hover {
-			color: var(--muted);
+			color: var(--ink);
 		}
 		nav a[aria-current] {
 			color: var(--ink);

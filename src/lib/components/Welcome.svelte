@@ -12,6 +12,7 @@
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
 	import { uuid } from '$lib/id';
+	import { MOODS, fromSeed, type Mood } from '$lib/light';
 	import { swap, unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { modal } from '$lib/modal';
@@ -21,6 +22,7 @@
 	import FavoritesPicker from './FavoritesPicker.svelte';
 	import FollowButton from './FollowButton.svelte';
 	import GoalLine from './GoalLine.svelte';
+	import Light from './Light.svelte';
 	import Marble from './Marble.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
 	import Skeleton from './Skeleton.svelte';
@@ -28,12 +30,13 @@
 	/** The first few minutes of an account: a face, four books, a goal, company, and a way back in. */
 	const year = new Date().getFullYear();
 	// A goal for a year with days left in it is no goal.
-	const STEPS = ['you', 'books', ...(new Date().getMonth() < 11 ? ['goal'] : []), 'people', 'recovery'] as const;
+	const STEPS = ['you', 'books', ...(new Date().getMonth() < 11 ? (['goal'] as const) : []), 'people', 'recovery'] as const;
 	let at = $state(0);
 	const step = $derived(STEPS[at]);
 
 	let seed = $state(auth.profile?.avatarSeed || auth.userId || 'reader');
 	let bio = $state('');
+	const mood = $derived<Mood>({ you: fromSeed(seed), books: MOODS.books, goal: MOODS.diary, people: MOODS.people, recovery: MOODS.dawn }[step]);
 	let favorites = $state<Favorite[]>([]);
 	let goal = $state(12);
 	let code = $state('');
@@ -126,6 +129,7 @@
 		<div class="paper" aria-hidden="true">
 			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} detail={64} /></div>{/key}
 		</div>
+		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">
 			<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
 			{#key step}
@@ -199,6 +203,8 @@
 		overflow: hidden;
 	}
 	.page {
+		position: relative;
+		isolation: isolate;
 		display: grid;
 		grid-template-rows: clamp(5.5rem, 19vh, 11rem) minmax(0, 1fr);
 		height: 100%;

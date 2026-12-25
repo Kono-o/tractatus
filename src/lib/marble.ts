@@ -66,6 +66,9 @@ function curl([cx, cy]: Point, turn: number, reach: number): Move {
 	};
 }
 
+/** The colours a seed's sheet is made of: its bath, then its inks. */
+export const inks = (seed: string) => INKS[Math.floor(generator(seed)() * INKS.length)];
+
 const sheets = new Map<string, Sheet>();
 
 /**
@@ -79,7 +82,7 @@ export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: numbe
 
 	const random = generator(seed);
 	const between = (low: number, high: number) => low + random() * (high - low);
-	const [ground, ...inks] = INKS[Math.floor(random() * INKS.length)];
+	const [ground, ...colours] = INKS[Math.floor(random() * INKS.length)];
 	const width = 100 * ratio;
 	const drops: { points: Point[]; fill: string }[] = [];
 
@@ -98,7 +101,7 @@ export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: numbe
 	const middle: Point = [width / 2, 50];
 	const lean = between(0, Math.PI);
 	const centres: Point[] = [];
-	const first = Math.floor(random() * inks.length);
+	const first = Math.floor(random() * colours.length);
 	let moves: Move[];
 	if (wide) {
 		// A sheet for a banner or a card: the drops have been drawn out into ribbons lying across it.
@@ -106,7 +109,7 @@ export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: numbe
 		let y = -45;
 		for (let i = 0; y < 135; i++) {
 			const points: Point[] = Array.from({ length: detail }, (_, n) => [(-0.1 + (1.2 * n) / (detail - 1)) * width, y]);
-			drops.push({ fill: [...inks, ground][(first + i) % 5], points: [...points, [width * 1.3, 400], [width * -0.3, 400]] });
+			drops.push({ fill: [...colours, ground][(first + i) % 5], points: [...points, [width * 1.3, 400], [width * -0.3, 400]] });
 			y += random() < 0.3 ? between(3, 6) : between(9, 21);
 		}
 		const curls = Math.max(1, Math.round(ratio / 1.6));
@@ -122,7 +125,7 @@ export function marble(seed: string, { ratio = 1, detail = 22 }: { ratio?: numbe
 		const wells = random() < 0.4 ? 2 : 3;
 		for (let i = 0; i < wells; i++) centres.push([((i + between(0.2, 0.8)) / wells) * width, between(15, 85)]);
 		const rings = random() < 0.4 ? 3 : 4;
-		for (let ring = 0; ring < rings; ring++) centres.forEach((centre, i) => drop([centre[0] + between(-5, 5), centre[1] + between(-5, 5)], between(17, 24) - ring * 1.5, inks[(first + ring + (i % 2)) % inks.length]));
+		for (let ring = 0; ring < rings; ring++) centres.forEach((centre, i) => drop([centre[0] + between(-5, 5), centre[1] + between(-5, 5)], between(17, 24) - ring * 1.5, colours[(first + ring + (i % 2)) % colours.length]));
 		moves = [
 			() => [wave(lean, between(8, 15), between(55, 90), random() * 6), wave(lean + 1.4, between(4, 9), between(40, 60), random() * 6)],
 			() => [comb(lean, middle, between(26, 36), between(24, 36), 4), comb(lean + Math.PI, [width / 2 + 15, 65], between(26, 36), between(20, 30), 4)],
