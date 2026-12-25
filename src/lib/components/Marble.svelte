@@ -16,7 +16,7 @@
 
 <span class="sheet" aria-hidden="true" style:background-color={sheet.ground}>
 	<svg class="inks" {viewBox} preserveAspectRatio="xMidYMid slice">{#each sheet.inks as { d, fill }, i (i)}<path {d} {fill} />{/each}</svg>
-	<svg class="cells" {viewBox} preserveAspectRatio="xMidYMid slice"><path d={cells.light} /><path d={cells.bright} /><path d={cells.dark} /><path d={cells.gaps} /></svg>
+	<svg class="cells" {viewBox} preserveAspectRatio="xMidYMid slice"><path d={cells.light} /><path d={cells.bright} /><path d={cells.dark} /><path d={cells.gaps} stroke-width={cells.gap} /></svg>
 </span>
 
 <style>
@@ -52,9 +52,7 @@
 	.cells path:nth-child(4) {
 		fill: none;
 		stroke: #000;
-		stroke-width: 0.7;
-		opacity: 0.17;
-		vector-effect: non-scaling-stroke;
+		opacity: 0.2;
 	}
 	.sheet::after {
 		content: '';

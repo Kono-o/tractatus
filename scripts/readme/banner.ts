@@ -93,7 +93,6 @@ function banner(paper: boolean): string {
 	const eye = 'translate(868 66) scale(13.4)';
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" role="img" aria-label="Tractatus. Publish essays. Keep a diary of the books you read.">
 <style>
-.all{clip-path:inset(0 round 30px)}
 .room{animation:dawn 2.6s .9s cubic-bezier(.2,.7,.2,1) backwards;transform-origin:50% 0}
 .moment+.moment{opacity:0;animation:pass ${total}s calc(var(--n)*${EACH}s) linear infinite}
 .cell{animation:glint 7s calc(var(--n)*-.83s) ease-in-out infinite;opacity:.12}
@@ -118,13 +117,14 @@ function banner(paper: boolean): string {
 </style>
 <defs>
 <pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse"><image href="${grain}" width="128" height="128"/></pattern>
+<clipPath id="frame"><rect width="${WIDTH}" height="${HEIGHT}" rx="30"/></clipPath>
 </defs>
-<g class="all">
+<g class="all" clip-path="url(#frame)">
 <path fill="${page}" d="M0 0H${WIDTH}V${HEIGHT}H0z"/>
 <g class="room">${MOMENTS.map((time, n) => `<image class="moment" style="--n:${n - 1}" href="${light(paper, time)}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"/>`).join('\n')}</g>
 <g transform="scale(${HEIGHT / 100})" style="mix-blend-mode:overlay">
 <path fill="${paper ? '#000' : '#fff'}" opacity="${paper ? 0.05 : 0.12}" d="${still}"/>
-<path fill="none" stroke="#000" stroke-width=".18" opacity="${paper ? 0.16 : 0.3}" d="${field.gaps}"/>
+<path fill="none" stroke="#000" stroke-width="${field.gap}" opacity="${paper ? 0.13 : 0.24}" d="${field.gaps}"/>
 ${lively.map((d, n) => `<path class="cell" style="--n:${(n * 5) % 17}" fill="#fff" d="${d}"/>`).join('')}
 </g>
 <path fill="url(#grain)" opacity="${paper ? 0.2 : 0.3}" style="mix-blend-mode:overlay" d="M0 0H${WIDTH}V${HEIGHT}H0z"/>

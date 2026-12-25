@@ -105,7 +105,7 @@ function paper(seed: string, width: number, height: number, across: number): str
 	const tall = height > width;
 	const ratio = Math.max(width, height) / Math.min(width, height);
 	const { ground, inks } = marble(seed, { ratio, detail: Math.round(12 + ratio * 6) });
-	const { light, bright, dark, gaps } = matrix(seed, { ratio, across });
+	const { light, bright, dark, gaps, gap } = matrix(seed, { ratio, across });
 	const [w, h] = [100 * ratio, 100];
 	const cell = 'style="mix-blend-mode:overlay"';
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tall ? `${h} ${w}` : `${w} ${h}`}" width="${width}" height="${height}">
@@ -113,7 +113,7 @@ function paper(seed: string, width: number, height: number, across: number): str
 <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${0.85 * (Math.min(width, height) / 100)}" numOctaves="2"/><feColorMatrix values="1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1"/></filter>
 <g${tall ? ' transform="translate(100 0) rotate(90)"' : ''}><rect width="${w}" height="${h}" fill="${ground}"/>
 <g filter="url(#soft)" transform="translate(${-0.09 * w} -9) scale(1.18)"><rect x="${-w}" y="-100" width="${3 * w}" height="300" fill="${ground}"/>${inks.map(({ d, fill }) => `<path d="${d}" fill="${fill}"/>`).join('')}</g>
-<g ${cell} fill="#fff"><path d="${light}" opacity=".13"/><path d="${bright}" opacity=".26"/><path d="${dark}" fill="#000" opacity=".15"/><path d="${gaps}" fill="none" stroke="#000" stroke-width="${70 / Math.min(width, height)}" opacity=".17"/></g>
+<g ${cell} fill="#fff"><path d="${light}" opacity=".13"/><path d="${bright}" opacity=".26"/><path d="${dark}" fill="#000" opacity=".15"/><path d="${gaps}" fill="none" stroke="#000" stroke-width="${gap}" opacity=".2"/></g>
 <rect width="${w}" height="${h}" filter="url(#grain)" opacity=".3" ${cell}/></g></svg>`;
 }
 

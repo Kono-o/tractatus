@@ -33,7 +33,19 @@ describe('marble', () => {
 describe('matrix', () => {
 	it('is cut the same way every time, and differently for everyone', () => {
 		expect(matrix('ada')).toEqual(matrix('ada'));
-		expect(new Set(titles.map((t) => matrix(t).gaps)).size).toBe(titles.length);
+		expect(new Set(titles.map((t) => matrix(t).light)).size).toBe(titles.length);
+	});
+	it('is squares of one size, evenly spaced', () => {
+		for (const options of [{ across: 6 }, { across: 9, ratio: 6 }, { across: 12, ratio: 1280 / 560 }]) {
+			const { light, bright, dark, gap } = matrix('ada', options);
+			const cells = [...(light + bright + dark).matchAll(/M(\S+) (\S+)h(\S+)v(\S+)h/g)].map((m) => m.slice(1).map(Number));
+			const pitch = 100 / options.across;
+			for (const [x, y, w, h] of cells) {
+				expect(w).toBe(h);
+				expect(w + gap).toBeCloseTo(pitch, 1);
+				for (const [at, first] of [[x, cells[0][0]], [y, cells[0][1]]]) expect(Math.abs((at - first) / pitch - Math.round((at - first) / pitch))).toBeLessThan(0.01);
+			}
+		}
 	});
 	it('stays small enough to be in a page many times over', () => {
 		for (const title of titles.slice(0, 60)) {

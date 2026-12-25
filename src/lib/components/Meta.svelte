@@ -34,7 +34,7 @@
 	const full = $derived(title === 'Tractatus' ? title : `${title} · Tractatus`);
 	const canonical = $derived(`${page.url.origin}${page.url.pathname}`);
 	/** Sites that show previews keep them by address, so a new design needs new addresses. */
-	const DESIGN = '3';
+	const DESIGN = '4';
 	const imageUrl = $derived.by(() => {
 		const url = new URL(image, page.url.origin);
 		if (url.pathname.startsWith('/api/og')) url.searchParams.set('d', DESIGN);
