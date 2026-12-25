@@ -12,6 +12,8 @@
 	import type { ShelfItem } from '$lib/api/schema';
 	import { count } from '$lib/format';
 	import { bookHref } from '$lib/links';
+	import { flip } from 'svelte/animate';
+	import { swap } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -58,17 +60,16 @@
 				<h1>Shelf</h1>
 				<p>{shelf.items.length ? `${count(shelf.items.length, 'book')} waiting` : 'Books you mean to read'}</p>
 			</div>
-			{#if shelf.items.length}<a class="btn" href="/search"><Search size={16} />Find a book</a>{/if}
-		</header>
 		{#if shelf.items.length > 1}
 			<div class="tools">
 				<input class="input" type="search" placeholder="Filter" aria-label="Filter your shelf" bind:value={filter} />
 				<select class="input" aria-label="Sort by" bind:value={sort}>
 					{#each Object.entries(SORTS) as [id, label] (id)}<option value={id}>{label}</option>{/each}
 				</select>
-				<button type="button" class="btn" title="Pick one for me" aria-label="Pick one for me" onclick={choose}><Dices size={16} /></button>
+				<button type="button" class="btn" title="Pick one for me" aria-label="Pick one for me" onclick={choose}><Dices size={17} /><span>Pick for me</span></button>
 			</div>
 		{/if}
+		</header>
 
 		{#if shelf.status === 'failed'}
 			<LoadError message="Your shelf could not be loaded." retry={() => shelf.load(auth.userId, true)} />
@@ -81,7 +82,7 @@
 		{:else}
 			<ul>
 				{#each books as book (book.id)}
-					<li>
+					<li animate:flip={{ duration: 380 }} out:swap>
 						<a href={bookHref(book.bookId)}>
 							<Cover src={coverUrl(book.coverI, 'M')} title={book.title} author={book.bookAuthor} />
 							<b>{book.title}</b>
@@ -105,10 +106,10 @@
 {#if chosen}
 	{const book = $derived(chosen)}
 	<Sheet title="Read this one" onclose={() => (chosen = null)}>
-		<a class="chosen" href={bookHref(book.bookId)}>
+		{#key book.id}<a class="chosen" in:swap={{ duration: 380, y: 16 }} href={bookHref(book.bookId)}>
 			<Cover src={coverUrl(book.coverI, 'M')} title={book.title} author={book.bookAuthor} eager />
 			<span><b>{book.title}</b>{#if book.bookAuthor}<small>{book.bookAuthor}</small>{/if}</span>
-		</a>
+		</a>{/key}
 		{#snippet footer()}
 			<button type="button" class="btn" onclick={choose}>Another</button>
 			<button type="button" class="btn btn--primary" onclick={() => ((chosen = null), dialogs.editLog(target(book), null, true))}>Start reading</button>
@@ -119,31 +120,39 @@
 <style>
 	.chosen {
 		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr);
+		grid-template-columns: 8rem minmax(0, 1fr);
 		align-items: center;
-		gap: 1.25rem;
+		gap: 1.375rem;
 	}
 	.chosen b {
-		font-size: 1.25rem;
+		font-size: 1.625rem;
+		line-height: 1.12;
 		-webkit-line-clamp: 5;
 		line-clamp: 5;
 	}
 	.chosen small {
-		font-size: 0.8125rem;
+		font-size: 0.9375rem;
 		color: var(--hint);
 	}
 	.tools {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		gap: 0.5rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+	}
+	.tools .input {
+		min-height: 2.5rem;
+		padding-block: 0.375rem;
+		border-radius: 99px;
+		padding-left: 1.125rem;
+	}
+	.tools .btn:hover :global(svg) {
+		transform: rotate(200deg);
 	}
 	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-		gap: 1.25rem 0.875rem;
-		padding-top: 1.25rem;
+		gap: 1.75rem 1rem;
+		padding-top: 0.5rem;
 	}
 	li {
 		display: flex;
@@ -153,7 +162,7 @@
 		flex: 1;
 	}
 	b,
-	li > a > span {
+	li > a > span:last-child {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
@@ -161,39 +170,47 @@
 	b {
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
-		margin-top: 0.625rem;
-		font: 400 0.875rem/1.3 var(--dm);
+		margin-top: 0.75rem;
+		font: 430 1.0625rem/1.22 var(--title);
+		letter-spacing: -0.012em;
 	}
-	li > a > span {
+	li > a > span:last-child {
 		-webkit-line-clamp: 1;
 		line-clamp: 1;
-		margin-top: 0.125rem;
-		font-size: 0.75rem;
+		margin-top: 0.1875rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
-	}
-	li > a:hover b {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
 	}
 	.actions {
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
-		margin-top: 0.25rem;
+		margin-top: 0.375rem;
 	}
 	.start {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
-		font-size: 0.8125rem;
+		gap: 0.4375rem;
+		min-height: 2.375rem;
+		font: 500 0.875rem var(--ui);
 		color: var(--muted);
+		transition: color 0.2s;
 	}
-	.start:hover { color: var(--ink); }
+	.start:hover { color: var(--sage); }
+	@media (max-width: 899px) {
+		.pagehead > div:first-child { display: contents; }
+		.pagehead p { display: none; }
+		.tools { flex: 1; }
+	}
+	@media (max-width: 599px) {
+		.tools .btn { width: 2.75rem; padding: 0; }
+		.tools .btn span { display: none; }
+	}
 	@media (min-width: 600px) {
-		.tools { grid-template-columns: minmax(12rem, 20rem) auto auto; justify-content: start; }
+		.tools { grid-template-columns: minmax(9rem, 14rem) auto auto; }
 		ul {
-			grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-			gap: 2rem 1.75rem;
+			grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+			gap: 2.5rem 2rem;
 		}
 	}
 </style>

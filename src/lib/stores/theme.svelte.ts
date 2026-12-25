@@ -17,7 +17,7 @@ class Theme {
 		root.classList.add('theme-transitioning');
 		root.classList.toggle('dark', !this.light);
 		setTimeout(() => root.classList.remove('theme-transitioning'), 300);
-		document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = this.light ? '#f8f4eb' : '#000000';
+		document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = this.light ? '#fbfaf7' : '#000000';
 		document.querySelector<HTMLLinkElement>('#favicon')!.href = this.light ? '/icon-light.svg' : '/icon-dark.svg';
 		try {
 			localStorage.setItem(KEY, String(this.light));

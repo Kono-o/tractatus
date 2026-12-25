@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { cloth, fit } from '$lib/cloth';
+
 	/** A book cover over a typeset one, which shows while the art loads and stays when there is none. */
 	let {
 		src,
@@ -7,18 +9,18 @@
 		eager = false
 	}: { src: string | null; title: string; author?: string | null; eager?: boolean } = $props();
 
-	// Keep the same cloth binding wherever a title appears.
-	const bindings = ['#394d46', '#654039', '#34495c', '#624d32', '#51405a', '#3c5054'];
-	const cloth = $derived(bindings[Array.from(title).reduce((n, ch) => (31 * n + ch.charCodeAt(0)) >>> 0, 0) % bindings.length]);
+	const binding = $derived(cloth(title));
 	let failed = $state<string | null>(null);
+	let loaded = $state<string | null>(null);
 
 	function check(event: Event) {
 		// Open Library answers some missing covers with a 1×1 pixel instead of an error.
 		if ((event.currentTarget as HTMLImageElement).naturalWidth < 5) failed = src;
+		else loaded = src;
 	}
 </script>
 
-<span class="cover" style:--cloth={cloth}>
+<span class="cover" style:--paper={binding.paper} style:--print={binding.ink} style:--fit="{(100 * fit(title)).toFixed(1)}cqi">
 	<span class="plain" aria-hidden="true">
 		<b>{title}</b>
 		{#if author}<i>{author}</i>{/if}
@@ -31,6 +33,7 @@
 			height="300"
 			loading={eager ? 'eager' : 'lazy'}
 			decoding="async"
+			class={{ loaded: loaded === src }}
 			onload={check}
 			onerror={() => (failed = src)}
 		/>
@@ -51,11 +54,22 @@
 			0 3px 10px -4px rgb(0 0 0 / 0.35);
 		container-type: inline-size;
 	}
+	/* Art settles onto the binding instead of snapping in. */
 	img {
 		position: relative;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		opacity: 0;
+		transition: opacity 0.45s ease-out;
+	}
+	img.loaded {
+		opacity: 1;
+	}
+	@media (scripting: none) {
+		img {
+			opacity: 1;
+		}
 	}
 	.plain {
 		position: absolute;
@@ -63,14 +77,15 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-		padding: 16cqi 9cqi 14cqi 13cqi;
-		color: #fff2d9;
-		background: linear-gradient(90deg, #0003, #fff1 4%, #0002 6%, transparent 9%), var(--cloth);
-		text-align: center;
+		padding: 11cqi 9cqi 10cqi 15cqi;
+		color: var(--print);
+		background: linear-gradient(90deg, #0002, #fff3 3%, #0001 6%, transparent 9%), var(--paper);
+		text-align: left;
 		overflow: hidden;
 	}
 	b {
-		font: 400 max(5px, 11.5cqi) / 1.15 var(--dm);
+		font: 460 max(4px, var(--fit)) / 1.08 var(--title);
+		letter-spacing: -0.02em;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 6;
@@ -78,28 +93,12 @@
 		overflow: hidden;
 	}
 	i {
-		font: 400 max(5px, 7cqi) / 1.3 var(--ui);
-		color: #ead9bd;
+		font: 500 max(5px, 6.5cqi) / 1.3 var(--ui);
+		opacity: 0.8;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	.plain::before {
-		content: '';
-		position: absolute;
-		inset: 7cqi 5cqi 7cqi 9cqi;
-		border-block: 1px solid #eed4a388;
-	}
-	.plain::after {
-		content: '';
-		order: 1;
-		width: 4cqi;
-		height: 4cqi;
-		background: #eed4a3;
-		rotate: 45deg;
-		align-self: center;
-	}
-	i { order: 2; }
 	@container (max-width: 60px) {
 		i {
 			display: none;
@@ -109,7 +108,7 @@
 	@media (prefers-reduced-motion: no-preference) {
 		:global(a) > .cover {
 			transform-origin: 15% 65%;
-			transition: transform 260ms var(--ease), box-shadow 260ms var(--ease);
+			transition: transform 360ms var(--ease), box-shadow 360ms var(--ease);
 		}
 		:global(a:focus-visible) > .cover {
 			transform: perspective(700px) translateY(-3px) rotateY(-8deg);
@@ -117,7 +116,7 @@
 		@media (hover: hover) and (pointer: fine) {
 			:global(a:hover) > .cover {
 				transform: perspective(700px) translateY(-3px) rotateY(-9deg) rotateX(2deg);
-				box-shadow: 2px 2px #b6ab94, 3px 3px #6a6053, 0 10px 16px -7px #0007;
+				box-shadow: 2px 2px #d9d4c8, 3px 3px #7d786c, 0 14px 22px -8px #0009;
 			}
 		}
 		:global(a:active) > .cover {

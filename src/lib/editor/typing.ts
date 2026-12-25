@@ -27,7 +27,7 @@ export const Typographer = Typography.extend({
 });
 
 /** Swaps the block the cursor is in with its neighbour. In a list, that is the item. */
-function moveBlock(direction: -1 | 1) {
+export function moveBlock(direction: -1 | 1) {
 	return ({ state, tr, dispatch }: { state: EditorState; tr: Transaction; dispatch?: unknown }): boolean => {
 		const { selection } = state;
 		const { $from, $to } = selection;

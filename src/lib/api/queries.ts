@@ -1,4 +1,5 @@
 import type {
+	ApiKey,
 	BookList,
 	BookListDetail,
 	BookStats,
@@ -114,4 +115,5 @@ export const myEssays = (username: string, { limit = 50, cursor = null }: PageAr
 		p_cursor: cursor,
 		p_include_drafts: true
 	});
-export const dataUsage = () => rpc<DataUsage>('get_own_data_usage');
+export const myApiKeys = () => rpc<ApiKey[]>('list_api_keys');
+export const dataUsage =() => rpc<DataUsage>('get_own_data_usage');

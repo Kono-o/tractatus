@@ -21,11 +21,12 @@
 
 ## What it does
 
-- **Essays.** A rich-text editor that stores markdown: headings, lists, checklists, tables, footnotes, LaTeX, highlighted code, and pictures you paste, drop or upload. Type `/` to insert anything, or switch to the markdown itself. Tags, a summary, and up to fifty earlier versions to go back to. Drafts save themselves; a published essay changes only when you press Update. Every edit is also kept on the device, and two devices editing the same essay get a choice instead of an overwrite.
+- **Essays.** A rich-text editor that stores markdown: headings, lists, checklists, tables, footnotes, LaTeX, highlighted code, callouts, folded sections, spoilers, and pictures you paste, drop or upload, alone, wide or side by side. The address of a song, a video or a post on a line of its own plays in place; other links can be cards. Type `/` to insert anything, `[[` for a book or an essay, `@` for a reader, drag a paragraph by its grip, or switch to the markdown itself. A cover, cut on the device, stands at the top and in feeds. Tags, a summary, and up to fifty earlier versions to go back to. Drafts save themselves; a published essay changes only when you press Update. Every edit is also kept on the device, and two devices editing the same essay get a choice instead of an overwrite.
 - **Books.** Search Open Library, by title, author, ISBN or barcode. Keep a shelf of what to read, your page in what you are reading, a yearly goal, a diary with half-star ratings and reviews, and lists worth sharing. Libraries from Goodreads and StoryGraph can be imported in Settings.
 - **Sharing.** Every profile, essay, book, review and list has its own page and its own preview image.
 - **Readers.** Follow people, like and comment on essays and reviews, save essays for later, and get notified. Report or block from the “…” menu.
 - **Accounts.** A username and a password, no email. A one-time recovery code resets a forgotten password. Everything can be downloaded or deleted from Settings.
+- **An API.** Anything you can do with your own library, a script can do with a key from Settings. See [below](#api).
 - **Elsewhere.** RSS for every author, search-engine metadata, a sitemap, and pages you have opened stay readable offline.
 - **Two layouts.** Top navigation, side rails and tables on a desktop; a tab bar, bottom sheets and a docked editor toolbar on a phone. Tap the eye in the logo to change the theme.
 
@@ -49,12 +50,41 @@ To try it without a Supabase project, or without touching yours:
 npm run dev:mock     # the real migrations in an in-memory Postgres; sign in as ada / password
 ```
 
+## Markdown
+
+Essays are stored as plain markdown, so they mean something elsewhere too. Beyond the usual:
+
+| Written | Is |
+| --- | --- |
+| `https://open.spotify.com/track/…` alone on a line | The player. Also Apple Music and Podcasts, SoundCloud, Deezer, TIDAL, YouTube, Vimeo, Loom, TikTok, X, Instagram, the Internet Archive, CodePen, Figma, and links to sound and video files |
+| `> [!note] Title` | A callout: `note`, `tip`, `important`, `warning`, `caution`. With `[!note]-` it starts folded, with `+` open. `[!toggle]-` is only a fold |
+| `\|\|words\|\|` | A spoiler, uncovered when pressed |
+| `![](a.jpg){.wide}` | A wide picture; `{.small}` a small one. Two to four on neighbouring lines stand side by side |
+| `::: card` … `:::` | A link with its picture |
+| `==words==`, `$x^2$`, `[^1]` | Highlight, formula, footnote |
+
+A new player needs an entry in `src/lib/markdown/embeds.ts` and its host in the policy in `svelte.config.js`.
+
+## API
+
+Make a key in Settings, then:
+
+```bash
+curl https://tractatus-opal.vercel.app/api/v1/me/diary -H "Authorization: Bearer trt_…"
+curl https://tractatus-opal.vercel.app/api/v1/me/diary -H "Authorization: Bearer trt_…" \
+  -d '{"book": "Dune", "rating": 4.5}'
+```
+
+`/developers` documents every endpoint and runs it; `/api/v1/openapi.json` is the same for tools. Public reads need no key. Most lists also come as `.csv` and essays as `.md`, `?fields=` trims an answer, `/batch` takes up to 20 calls in one request, and `/me/changes` says what is new since a given time.
+
+All of it comes from the table in `src/lib/api/v1.ts`: an entry there, its function allowed in `api_call` in the migrations, and its handler in `src/lib/server/api/handlers.ts` make a new endpoint, documentation included. Keys are stored as hashes, and none can change a password, a username or other keys, or delete the account.
+
 ## How it fits together
 
 ```
 src/
   routes/              pages; +page.ts loads run on the server and in the Android app alike
-    api/               book search proxy, picture uploads, preview images
+    api/               the public API (v1), book search proxy, picture uploads, preview images
   lib/
     api/               RPC client, queries, mutations, auth, Open Library
     editor/            Tiptap extensions, and EssaySession, which owns saving
@@ -76,7 +106,7 @@ tests/e2e/             the production build in a browser, desktop and phone
 
 `master` deploys to Vercel. Set `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and the `R2_*` variables there. The public values are compiled in, so changing them needs a new build.
 
-Migrations go first: the client needs `0011_library.sql` and everything before it. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live, and do not run `supabase db push` before then, because that applies every file.
+Migrations go first: the client needs `0011_library.sql` and everything before it, API keys need `0013_api.sql`, and covers, link cards and new uploads need `0014_covers.sql`. `0012_cutover.sql` is the exception on an existing database. It removes what the previous client used, so apply it only once the new client is live. `0013` and `0014` do not depend on it. Do not run `supabase db push` before then, because that applies every file.
 
 Point an uptime monitor at `/api/health`. It reads from the database and answers 503 when that fails. Errors from the server and from readers' browsers are JSON lines in the Vercel log, with `"source":"server"` or `"source":"browser"`.
 
@@ -120,3 +150,9 @@ Output: `android/app/build/outputs/apk/release/tractatus-v1.0.0.apk`
 | `npm run build` | Web build |
 | `npm run cap:sync` | Android web assets, copied into `android/` |
 | `npm run build:apk:release` | Signed APK |
+
+## Made by
+
+<a href="https://github.com/Kono-o"><img src="static/maker.webp" width="64" height="64" alt=""></a>
+
+**Arya**, [@Kono-o](https://github.com/Kono-o). Something wrong, or missing? [Open an issue](https://github.com/Kono-o/tractatus/issues).

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EssayCover from '$lib/components/EssayCover.svelte';
 	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -86,10 +87,10 @@
 		<LibraryNav />
 		<header class="pagehead">
 			<div>
-				<h1>Your essays</h1>
+				<h1>Essays</h1>
 				<p>{items.length ? `${count(items.length, 'essay')}${essays.data?.hasMore ? ' and more' : ''}` : 'Private until you publish'}</p>
 			</div>
-			<a class="btn btn--primary" href="/write/new"><Plus size={15} />New essay</a>
+			<a class="btn" href="/write/new"><Plus size={16} />New essay</a>
 		</header>
 		<div class="tabs" role="tablist">
 			{#each ['all', 'drafts', 'published'] as const as id (id)}
@@ -120,8 +121,8 @@
 							{#if essay.excerpt}<p class="excerpt">{essay.excerpt}</p>{/if}
 							<p><b class={{ live: essay.isPublic }}>{essay.isPublic ? 'Published' : 'Draft'}</b><span>{count(essay.wordCount, 'word')}</span><span>Edited {shortDate(essay.updatedAt)}</span></p>
 						</div>
+						{#if essay.cover}<span class="thumb"><EssayCover cover={essay.cover} sizes="6rem" /></span>{/if}
 						<div class="actions">
-							{#if essay.isPublic}<a class="iconbtn wide" {href} aria-label="View {essay.title}" title="View"><ExternalLink size={16} /></a>{/if}
 							<Menu label="Actions for {essay.title || 'Untitled'}">
 								{#if essay.isPublic}
 									<a {href}><ExternalLink size={15} />View</a>
@@ -161,58 +162,72 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 1rem;
 		align-items: center;
-		padding-block: 1.125rem;
+		padding-block: 1.375rem;
+	}
+	li:has(.thumb) {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.thumb {
+		width: 6rem;
+		aspect-ratio: 3 / 2;
+		border-radius: 0.75rem;
 	}
 	h2 {
-		font-size: 1.125rem;
+		font-size: 1.4375rem;
+		line-height: 1.2;
+	}
+	h2 a {
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+		transition: background-size 0.45s var(--ease);
+	}
+	li:hover h2 a {
+		background-size: 100% 1px;
 	}
 	h2 a::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 	}
-	li:hover h2 {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
-		text-decoration-color: var(--hint);
-	}
 	p {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 0.875rem;
-		margin-top: 0.25rem;
-		font-size: 0.75rem;
+		align-items: center;
+		gap: 0 1rem;
+		margin-top: 0.5rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.excerpt {
 		display: block;
+		margin-top: 0.25rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font: 400 0.875rem/1.5 var(--ss);
+		font: 400 1rem/1.5 var(--text);
 		color: var(--muted);
 	}
 	b {
-		font-weight: 500;
+		padding: 0.125rem 0.5625rem;
+		border-radius: 99px;
+		background: var(--surf);
+		font-weight: 520;
+		color: var(--muted);
 	}
 	.live {
-		color: var(--ok);
+		background: var(--sage-tint);
+		color: var(--sage);
 	}
 	.warn {
-		color: var(--star);
+		background: var(--butter-tint);
+		color: var(--butter);
 	}
 	.actions {
 		position: relative;
 		z-index: 1;
 		display: flex;
 	}
-	.wide {
-		display: none;
-	}
-	@media (min-width: 900px) {
-		.wide {
-			display: inline-grid;
-		}
+	@media (max-width: 599px) {
+		li { gap: 0.625rem; }
+		.thumb { width: 4rem; aspect-ratio: 1; }
 	}
 </style>

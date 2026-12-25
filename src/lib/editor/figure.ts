@@ -1,5 +1,6 @@
 import Image from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { pictureSize } from '$lib/pictures';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 
 const waiting = new PluginKey<DecorationSet>('uploads');
@@ -17,6 +18,12 @@ export function takeUpload(view: EditorView, id: object): number | null {
 
 /** A picture with its caption underneath, typed in place. */
 export const Figure = Image.extend({
+	addAttributes() {
+		return {
+			...this.parent?.(),
+			size: { default: null, parseHTML: (el) => el.getAttribute('data-size'), renderHTML: ({ size }) => (size ? { 'data-size': size } : {}) }
+		};
+	},
 	addNodeView() {
 		return ({ node, editor, getPos }) => {
 			let current = node;
@@ -32,10 +39,18 @@ export const Figure = Image.extend({
 				img.alt = current.attrs.alt ?? '';
 				if (document.activeElement !== caption) caption.value = current.attrs.title ?? '';
 				dom.classList.toggle('captioned', Boolean(caption.value));
+				dom.classList.toggle('is-wide', current.attrs.size === 'wide');
+				dom.classList.toggle('is-small', current.attrs.size === 'small');
+				// In a row, each takes the share that makes them equally tall.
+				const shape = pictureSize(current.attrs.src);
+				if (shape) dom.style.setProperty('--share', String(shape.width / shape.height));
 			};
 			show();
 			img.onerror = () => dom.classList.add('broken');
-			img.onload = () => dom.classList.remove('broken');
+			img.onload = () => {
+				dom.classList.remove('broken');
+				dom.style.setProperty('--share', String(img.naturalWidth / img.naturalHeight));
+			};
 
 			caption.addEventListener('input', () => {
 				const pos = getPos();

@@ -9,7 +9,7 @@
  *     device copy until the writer presses Update.
  */
 import type { EssayWrite } from '$lib/api/mutations';
-import type { EssayConflict, OwnEssay, SaveEssayResult } from '$lib/api/schema';
+import type { EssayConflict, EssayCover, OwnEssay, Result, SaveEssayResult } from '$lib/api/schema';
 import { ApiError, errorMessage } from '$lib/api/errors';
 
 export interface LocalCopy {
@@ -32,6 +32,7 @@ export type SaveState = 'saved' | 'dirty' | 'saving' | 'offline' | 'error' | 'co
 export interface SessionDeps {
 	save(write: EssayWrite): Promise<SaveEssayResult>;
 	copies: CopyStore;
+	saveCover?(id: string, cover: EssayCover | null): Promise<Result<object>>;
 	/** Called once, when a new essay first exists on the server. */
 	onCreated?(id: string): void;
 	autosaveMs?: number;
@@ -50,6 +51,7 @@ export class EssaySession {
 	savedAt = $state<string | null>(null);
 	tags = $state.raw<string[]>([]);
 	summary = $state('');
+	cover = $state.raw<EssayCover | null>(null);
 	conflict = $state<EssayConflict | null>(null);
 	/** A newer copy found on this device when the essay was opened. */
 	recovered = $state<LocalCopy | null>(null);
@@ -65,6 +67,8 @@ export class EssaySession {
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#running: Promise<boolean> | null = null;
 	#closed = false;
+	/** A cover chosen before there was an essay to put it on. */
+	#coverDue = false;
 
 	readonly dirty = $derived(this.title !== this.#base.title || this.content !== this.#base.content);
 	readonly empty = $derived(!this.title.trim() && !this.content.trim());
@@ -84,6 +88,7 @@ export class EssaySession {
 			this.savedAt = essay.updatedAt;
 			this.tags = essay.tags ?? [];
 			this.summary = essay.summary ?? '';
+			this.cover = essay.cover ?? null;
 		}
 		const copy = deps.copies.read(this.id);
 		if (!copy) return;
@@ -117,6 +122,21 @@ export class EssaySession {
 	replace(change: { title?: string; content?: string }): void {
 		this.edit(change);
 		this.contentVersion++;
+	}
+
+	/** Like tags, a cover is not part of the text: it is saved at once, and takes no revision. */
+	async setCover(cover: EssayCover | null): Promise<void> {
+		const before = this.cover;
+		this.cover = cover;
+		if (!this.exists) return void (this.#coverDue = true);
+		try {
+			const result = await this.#deps.saveCover?.(this.id, cover);
+			if (result && !result.ok) throw new Error(result.message);
+			this.#coverDue = false;
+		} catch (error) {
+			this.cover = before;
+			throw error;
+		}
 	}
 
 	/** Resolves true when the server has everything on screen. */
@@ -186,6 +206,8 @@ export class EssaySession {
 		if (this.dirty) this.#keepCopy();
 		else this.#deps.copies.clear(this.id);
 		if (created) this.#deps.onCreated?.(this.id);
+		// If it fails, the next save tries again.
+		if (this.#coverDue) await this.setCover(this.cover).catch(() => {});
 		return true;
 	}
 

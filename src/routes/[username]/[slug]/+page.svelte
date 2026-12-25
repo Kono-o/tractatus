@@ -1,14 +1,17 @@
 <script lang="ts">
 	import 'katex/dist/katex.min.css';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import { auth } from '$lib/api/auth.svelte';
-	import { count, longDate, readTime, shortDate } from '$lib/format';
+	import { longDate, readTime, shortDate } from '$lib/format';
 	import { editHref, essayHref, profileHref } from '$lib/links';
-	import { handleCodeCopy } from '$lib/markdown/render';
+	import { alive } from '$lib/markdown/alive';
 	import { share } from '$lib/share';
+	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
+	import EssayCover from '$lib/components/EssayCover.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import Lightbox from '$lib/components/Lightbox.svelte';
@@ -33,9 +36,8 @@
 	let picture = $state.raw<{ src: string; alt: string } | null>(null);
 
 	function onclick(event: MouseEvent) {
-		handleCodeCopy(event);
 		const image = event.target;
-		if (image instanceof HTMLImageElement && !image.closest('a') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
+		if (image instanceof HTMLImageElement && !image.closest('a, .embed') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
 	}
 
 	/** One listener for both the progress line and the current section. */
@@ -63,13 +65,14 @@
 <Meta
 	title={essay.title || 'Untitled'}
 	description={essay.excerpt || `An essay by ${author.username}`}
-	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}"
+	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
 	imageAlt="{essay.title} by {author.username}"
 	type="article"
 	feed="{profileHref(author.username)}/feed.xml"
 	schema={{
 		'@type': 'Article',
 		headline: essay.title || 'Untitled',
+		...(essay.cover ? { image: essay.cover.url } : {}),
 		wordCount: essay.wordCount,
 		datePublished: essay.publishedAt,
 		dateModified: essay.updatedAt,
@@ -99,12 +102,15 @@
 	</nav>
 
 	<article bind:this={article}>
+		{#if essay.cover}<div class="hero"><EssayCover cover={essay.cover} sizes="(min-width: 54rem) 54rem, 100vw" eager /></div>{/if}
 		<header>
 			<h1>{essay.title || 'Untitled'}</h1>
 			<div class="byline">
-				<a href={profileHref(author.username)}><Avatar of={author} size={28} eager />{author.username}</a>
-				<time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time>
-				<span class="end">{count(essay.wordCount, 'word')} · {readTime(essay.wordCount)}</span>
+				<a href={profileHref(author.username)} tabindex="-1" aria-hidden="true"><Avatar of={author} size={44} eager /></a>
+				<div>
+					<a href={profileHref(author.username)}>{author.username}</a>
+					<p><time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time><span>{readTime(essay.wordCount)}</span></p>
+				</div>
 				<span class="tools">
 					<ReadingTools bind:scale />
 					<SaveButton id={essay.id} title={essay.title || 'Untitled'} />
@@ -117,20 +123,20 @@
 
 		{#if toc.length}
 			<details class="inline-toc">
-				<summary>Contents</summary>
+				<summary>Contents<ChevronDown size={16} /></summary>
 				{@render contents()}
 			</details>
 		{/if}
 
 		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick}>{@html data.rendered.html}</div>
+		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
 
 		<footer>
 			{#if essay.tags?.length}<div class="topics"><Tags tags={essay.tags} /></div>{/if}
 			<div class="author">
 				<a href={profileHref(author.username)}>
-					<Avatar of={author} size={44} />
+					<Avatar of={author} size={52} />
 					<span><small>Written by</small><b>{author.username}</b></span>
 				</a>
 				<FollowButton person={author} />
@@ -159,8 +165,8 @@
 		top: calc(var(--header-h) + var(--safe-top) - 1px);
 		left: 0;
 		width: 100%;
-		height: 1px;
-		background: var(--ink);
+		height: 2px;
+		background: var(--lilac);
 		transform-origin: left;
 		scale: 0 1;
 	}
@@ -171,11 +177,19 @@
 		width: 100%;
 		max-width: 42rem;
 		margin-inline: auto;
-		padding-block: 2rem 1rem;
+		padding-block: 2.25rem 1rem;
+	}
+	.hero {
+		aspect-ratio: 2;
+		margin: -0.75rem calc(-1 * var(--out)) 2.25rem;
+		border-radius: 1.5rem;
+		view-transition-name: jacket;
 	}
 	h1 {
-		font-size: clamp(1.75rem, 1.25rem + 2.4vw, 2.75rem);
-		line-height: 1.12;
+		font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
+		font-weight: 370;
+		line-height: 1.02;
+		letter-spacing: -0.032em;
 	}
 	header {
 		margin-bottom: 2rem;
@@ -187,22 +201,23 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.375rem 0.75rem;
-		margin-top: 1.125rem;
-		font-size: 0.8125rem;
+		margin-top: 1.5rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
-	.byline > a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.625rem;
-		font-weight: 500;
-		color: var(--ink);
+	.byline p {
+		display: flex;
+		gap: 0.875rem;
+		white-space: nowrap;
 	}
-	.end {
-		margin-left: auto;
+	.byline > div > a {
+		font-size: 0.9375rem;
+		font-weight: 520;
+		color: var(--ink);
 	}
 	.tools {
 		display: flex;
+		margin-left: auto;
 		margin-right: -0.625rem;
 	}
 	.topics {
@@ -217,8 +232,36 @@
 	}
 	.inline-toc summary {
 		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 		padding-block: 0.375rem;
-		font-weight: 500;
+		font-weight: 520;
+		list-style: none;
+	}
+	.inline-toc summary::-webkit-details-marker {
+		display: none;
+	}
+	.inline-toc summary :global(svg) {
+		color: var(--hint);
+		transition: rotate 0.3s var(--ease);
+	}
+	.inline-toc[open] summary :global(svg) {
+		rotate: 180deg;
+	}
+	/* Opens and shuts at an even pace where the browser can animate to an unknown height. */
+	@supports (interpolate-size: allow-keywords) {
+		.inline-toc {
+			interpolate-size: allow-keywords;
+		}
+		.inline-toc::details-content {
+			height: 0;
+			overflow: hidden;
+			transition: height 0.35s var(--ease), content-visibility 0.35s allow-discrete;
+		}
+		.inline-toc[open]::details-content {
+			height: auto;
+		}
 	}
 	.inline-toc a {
 		display: block;
@@ -255,7 +298,7 @@
 		color: var(--hint);
 	}
 	.author b {
-		font: 400 1.125rem/1.3 var(--dm);
+		font: 430 1.3125rem/1.25 var(--title);
 	}
 	footer li a {
 		display: flex;
@@ -265,7 +308,7 @@
 		padding-block: 0.875rem;
 	}
 	footer li b {
-		font: 400 1rem/1.35 var(--dm);
+		font: 430 1.1875rem/1.3 var(--title);
 	}
 	footer li a:hover b {
 		text-decoration: underline;
@@ -274,21 +317,23 @@
 	}
 	footer li span {
 		flex: none;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
-	@media (max-width: 599px) {
-		.end {
-			flex: 1 0 40%;
-			margin-left: 0;
-		}
-		.tools {
-			margin-left: auto;
+	/* Up to the edges, and up to the header. */
+	@media (max-width: 720px) {
+		.hero {
+			aspect-ratio: 16 / 9;
+			margin: -2.25rem calc(-1 * var(--pad)) 1.75rem;
+			border-radius: 0;
 		}
 	}
 	@media (min-width: 900px) {
 		article {
-			padding-top: 3.5rem;
+			padding-top: 4.5rem;
+		}
+		article:has(> .hero) {
+			padding-top: 2.5rem;
 		}
 	}
 	@media (min-width: 1180px) {
@@ -306,18 +351,15 @@
 			top: var(--header-h);
 			align-self: start;
 			max-height: calc(100dvh - var(--header-h));
-			padding-block: 4rem 2rem;
+			padding-block: 5rem 2rem;
 			overflow-y: auto;
 			scrollbar-width: none;
-		}
-		.toc ol {
-			padding-top: 0.75rem;
 		}
 		.toc a {
 			display: block;
 			padding-block: 0.25rem;
-			font-size: 0.8125rem;
-			line-height: 1.4;
+			font-size: 0.875rem;
+			line-height: 1.35;
 			color: var(--hint);
 			transition: color 0.15s;
 		}

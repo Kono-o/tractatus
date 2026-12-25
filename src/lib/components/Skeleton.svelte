@@ -1,46 +1,91 @@
 <script lang="ts">
-	let { rows = 5, kind = 'rows' }: { rows?: number; kind?: 'rows' | 'covers' } = $props();
+	/** The shape of what is coming, so nothing moves when it does. */
+	let { rows = 5, kind = 'rows' }: { rows?: number; kind?: 'rows' | 'reviews' | 'people' | 'covers' | 'lists' } = $props();
 </script>
 
-<div class={kind} role="status" aria-label="Loading">
+<div class={['skeleton', kind]} role="status" aria-label="Loading">
 	{#each { length: rows }, i (i)}
-		<div class="item"><i></i>{#if kind === 'rows'}<i></i><i></i>{/if}</div>
+		<div style:--i={i}>
+			{#if kind === 'covers'}<i class="cover"></i>
+			{:else if kind === 'lists'}<i class="fan"></i><i style:width="60%"></i><i style:width="30%"></i>
+			{:else if kind === 'people'}<i class="face"></i><span><i style:width="{6 + ((i * 3) % 4)}rem"></i><i style:width="{10 + ((i * 5) % 7)}rem"></i></span>
+			{:else if kind === 'reviews'}<i class="cover"></i><span><i style:width="7rem"></i><i class="title" style:width="{45 + ((i * 17) % 35)}%"></i><i style:width="90%"></i><i style:width="{50 + ((i * 23) % 30)}%"></i></span>
+			{:else}<i style:width="9rem"></i><i class="title" style:width="{40 + ((i * 19) % 40)}%"></i><i style:width="96%"></i><i style:width="{55 + ((i * 13) % 30)}%"></i>{/if}
+		</div>
 	{/each}
 </div>
 
 <style>
-	.rows .item {
-		display: grid;
-		gap: 0.625rem;
-		padding: 1.25rem 0;
-		border-bottom: 1px solid var(--rule);
+	/* Most answers are quicker than this; those pages never show it. */
+	.skeleton {
+		animation: fade-in 0.3s 0.12s backwards;
 	}
 	i {
 		display: block;
 		height: 0.75rem;
-		border-radius: 3px;
-		background: var(--surf);
-		animation: breathe 1.6s ease-in-out infinite;
+		border-radius: 99px;
+		background: linear-gradient(100deg, var(--surf) 35%, var(--raised) 50%, var(--surf) 65%) 100% 0 / 300% 100%;
+		animation: sheen 1.8s ease-in-out infinite;
+		animation-delay: calc(var(--i) * 90ms);
 	}
-	.rows i:nth-child(1) {
-		width: 9rem;
+	@keyframes sheen {
+		to {
+			background-position: 0 0;
+		}
 	}
-	.rows i:nth-child(2) {
-		width: min(24rem, 70%);
-		height: 1.125rem;
+	.title {
+		height: 1.25rem;
+		margin-block: 0.125rem;
+	}
+	.rows > div,
+	.reviews > div {
+		padding: 1.5rem 0;
+		border-bottom: 1px solid var(--rule);
+	}
+	.rows > div,
+	span {
+		display: grid;
+		align-content: center;
+		gap: 0.625rem;
+	}
+	.reviews > div {
+		display: grid;
+		grid-template-columns: 4rem 1fr;
+		gap: 1rem;
+	}
+	.people > div {
+		display: grid;
+		grid-template-columns: 2.75rem 1fr;
+		gap: 1rem;
+		padding: 1rem 0;
+	}
+	.face {
+		height: 2.75rem;
+		border-radius: 50%;
+	}
+	.cover {
+		height: auto;
+		aspect-ratio: 2 / 3;
+		border-radius: 4px;
 	}
 	.covers {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
 		gap: 1.25rem;
 	}
-	.covers i {
-		height: auto;
-		aspect-ratio: 2 / 3;
+	.lists {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+		gap: 2rem;
 	}
-	@keyframes breathe {
-		50% {
-			opacity: 0.45;
-		}
+	.lists > div {
+		display: grid;
+		gap: 0.625rem;
+	}
+	.fan {
+		height: auto;
+		aspect-ratio: 5 / 2;
+		margin-bottom: 0.25rem;
+		border-radius: 0.5rem;
 	}
 </style>

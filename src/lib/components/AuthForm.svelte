@@ -1,9 +1,12 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { auth } from '$lib/api/auth.svelte';
 	import { PASSWORD, USERNAME, normalizeUsername, passwordProblem, usernameProblem } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
+	import { swap, unfold } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 
@@ -47,7 +50,8 @@
 			else if (mode === 'reset') await auth.resetPassword(username, code, password);
 			else await auth.signIn(username, password);
 			// The code is spent, or never existed. Either way this is the moment to keep a new one.
-			if (mode !== 'in') dialogs.recovery = true;
+			if (mode === 'up') dialogs.welcome = true;
+			else if (mode === 'reset') dialogs.recovery = true;
 			if (mode === 'reset') toasts.show('Password changed');
 			password = '';
 			ondone?.();
@@ -64,7 +68,7 @@
 	{#if mode === 'reset'}
 		<p class="reason">Use the recovery code you saved to set a new password. It works once, and signs you out everywhere else.</p>
 	{:else}
-	<div class="tabs" role="tablist" aria-label="Account">
+	<div class="segments" role="tablist" aria-label="Account">
 		<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => ((mode = 'in'), (error = ''))}>Sign in</button>
 		<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => ((mode = 'up'), (error = ''))}>Create account</button>
 	</div>
@@ -89,7 +93,7 @@
 			{:else if mode === 'up'}<p class="help">Letters, numbers, hyphens. It becomes your address.</p>{/if}
 		</label>
 		{#if mode === 'reset'}
-			<label class="field">
+			<label class="field" in:swap>
 				<span>Recovery code</span>
 				<input class="input code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="T000-0000-…" bind:value={code} />
 			</label>
@@ -106,13 +110,13 @@
 					maxlength={PASSWORD.max}
 					bind:value={password}
 				/>
-				<button type="button" aria-pressed={show} onclick={() => (show = !show)}>{show ? 'Hide' : 'Show'}</button>
+				<button type="button" aria-pressed={show} aria-label="Show password" title={show ? 'Hide' : 'Show'} onclick={() => (show = !show)}>{#if show}<EyeOff size={18} />{:else}<Eye size={18} />{/if}</button>
 			</div>
 			{#if mode !== 'in'}
 				<p class="help">At least {PASSWORD.min} characters.</p>
 			{/if}
 		</div>
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 		<button class="btn btn--primary btn--block" disabled={busy || availability === 'taken'}>
 			{#if busy}<LoaderCircle class="spin" size={16} />{:else if availability === 'free'}<Check size={16} />{/if}
 			{mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in'}
@@ -129,7 +133,13 @@
 	.auth,
 	form {
 		display: grid;
-		gap: 1rem;
+		gap: 1.125rem;
+	}
+	.secret button:hover {
+		color: var(--ink);
+	}
+	.btn {
+		min-height: 2.875rem;
 	}
 	.reason {
 		color: var(--muted);
@@ -144,7 +154,7 @@
 	.switch {
 		justify-self: center;
 		min-height: 2rem;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.switch:hover {
@@ -159,8 +169,10 @@
 	.secret button {
 		position: absolute;
 		inset: 0 0 0 auto;
-		padding-inline: 0.75rem;
-		font: 500 0.75rem var(--ui);
+		display: grid;
+		place-items: center;
+		width: 2.875rem;
 		color: var(--hint);
+		transition: color 0.2s;
 	}
 </style>

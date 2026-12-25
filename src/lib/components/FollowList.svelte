@@ -26,9 +26,9 @@
 <h2 class="sr-only">{kind === 'followers' ? 'Followers' : 'Following'}</h2>
 {#if people.data}
 	<ul class="rows">
-		{#each people.data.items as person (person.id)}
-			<li>
-				<a href={profileHref(person.username)}><Avatar of={person} size={40} /><span><b>{person.username}</b>{#if person.bio}<small>{person.bio}</small>{/if}</span></a>
+		{#each people.data.items as person, i (person.id)}
+			<li class="arrive" style:--i={i}>
+				<a href={profileHref(person.username)}><Avatar of={person} size={44} /><span><b>{person.username}</b>{#if person.bio}<small>{person.bio}</small>{/if}</span></a>
 				<FollowButton {person} />
 			</li>
 		{/each}
@@ -42,7 +42,7 @@
 {:else if people.error}
 	<LoadError message={people.error} retry={people.reload} />
 {:else}
-	<Skeleton rows={4} />
+	<Skeleton kind="people" rows={5} />
 {/if}
 
 <style>
@@ -64,7 +64,7 @@
 		min-width: 0;
 	}
 	b {
-		font-weight: 500;
+		font: 440 1.125rem/1.3 var(--title);
 	}
 	a:hover b {
 		text-decoration: underline;
@@ -74,7 +74,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 </style>

@@ -3,11 +3,12 @@
  * this lexer and differ only in the HTML they produce, so a construct cannot mean one thing while
  * writing and another once published.
  *
- * Beyond GFM: ==highlight==, ^sup^, ~sub~, <u>underline</u>, $math$ and $$math$$, footnotes,
- * `::: center` blocks and `## Heading {#id}`. Raw HTML is not part of the language: it is lexed as
+ * Beyond GFM: ==highlight==, ^sup^, ~sub~, <u>underline</u>, ||spoiler||, $math$ and $$math$$,
+ * footnotes, `::: center` and `::: card` blocks, `> [!note]` callouts that fold with a "-",
+ * `## Heading {#id}`, and pictures that share a line or are {.wide}. Raw HTML is not part of the language: it is lexed as
  * text and therefore escaped, which is what makes the output safe without a sanitiser.
  */
-import { Marked, type Token, type Tokens, type TokenizerAndRendererExtension } from 'marked';
+import { Marked, type MarkedToken, type Token, type Tokens, type TokenizerAndRendererExtension } from 'marked';
 
 export interface HeadingToken extends Tokens.Heading {
 	anchor?: string;
@@ -26,6 +27,36 @@ export interface FootnoteToken extends Tokens.Generic {
 	id: string;
 	tokens?: Token[];
 }
+
+export const CALLOUTS = ['note', 'tip', 'important', 'warning', 'caution', 'toggle'] as const;
+export type CalloutKind = (typeof CALLOUTS)[number];
+export interface CalloutToken extends Tokens.Generic {
+	type: 'callout';
+	kind: CalloutKind;
+	/** Whether it can be folded, and how it starts out. */
+	fold: 'open' | 'shut' | null;
+	title: Token[];
+	tokens: Token[];
+}
+export interface CardToken extends Tokens.Generic {
+	type: 'card';
+	href: string;
+	title: string;
+	description: string;
+	image: string | null;
+}
+
+/** What other programs call them. Anything unheard of is a note. */
+const ALIASES: Record<string, CalloutKind> = {
+	hint: 'tip', success: 'tip', check: 'tip', done: 'tip', example: 'tip', attention: 'warning', danger: 'caution', error: 'caution', bug: 'caution', failure: 'caution',
+	question: 'important', help: 'important', faq: 'important', details: 'toggle', fold: 'toggle'
+};
+export function calloutKind(name: string): CalloutKind {
+	const wanted = name.toLowerCase();
+	return CALLOUTS.find((kind) => kind === wanted) ?? ALIASES[wanted] ?? 'note';
+}
+/** What one is called when its writer did not say. */
+export const CALLOUT_NAMES: Record<CalloutKind, string> = { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution', toggle: 'More' };
 
 /** An inline span with fixed delimiters whose content is itself inline markdown. */
 function span(name: string, open: string, pattern: RegExp): TokenizerAndRendererExtension {
@@ -50,6 +81,7 @@ export const extensions: TokenizerAndRendererExtension[] = [
 	span('highlight', '==', /^==(?![\s=])((?:[^=]|=(?!=))*[^\s=])==(?!=)/),
 	span('superscript', '^', /^\^(?!\s)([^^\n]*[^^\s])\^/),
 	span('subscript', '~', /^~(?![~\s])([^~\n]*[^~\s])~(?!~)/),
+	span('spoiler', '||', /^\|\|(?![\s|])([^\n]*?[^\s|])\|\|(?!\|)/),
 	span('underline', '<u>', /^<u>([\s\S]*?)<\/u>/i),
 	// The serialiser falls back to these where `**`/`*` cannot open or close (e.g. "**a:**b").
 	span('strong', '<b>', /^<b>([\s\S]*?)<\/b>/i),
@@ -115,6 +147,44 @@ export const extensions: TokenizerAndRendererExtension[] = [
 		tokenizer(src) {
 			const match = /^\$\$[ \t]*\n?([\s\S]*?)\n?[ \t]*\$\$[ \t]*(?:\n+|$)/.exec(src);
 			return match ? { type: 'blockMath', raw: match[0], latex: match[1].trim() } : undefined;
+		}
+	},
+	{
+		name: 'callout',
+		level: 'block',
+		start: (src) => {
+			const at = src.search(/\n {0,3}> ?\[![a-z]/i);
+			return at < 0 ? undefined : at;
+		},
+		tokenizer(src) {
+			const match = /^ {0,3}>[ \t]?\[!([a-z]+)\]([-+]?)[ \t]*([^\n]*)(?:\n|$)((?: {0,3}>[^\n]*(?:\n|$))*)/i.exec(src);
+			if (!match) return undefined;
+			const [raw, name, sign, title, body] = match;
+			const kind = calloutKind(name);
+			const token: CalloutToken = {
+				type: 'callout', raw, kind,
+				fold: sign === '+' ? 'open' : sign === '-' || kind === 'toggle' ? 'shut' : null,
+				title: this.lexer.inlineTokens(title.trim()),
+				tokens: this.lexer.blockTokens(body.replace(/^ {0,3}> ?/gm, ''), [])
+			};
+			return token;
+		}
+	},
+	{
+		name: 'card',
+		level: 'block',
+		start: (src) => {
+			const at = src.search(/\n:::[ \t]*card/);
+			return at < 0 ? undefined : at;
+		},
+		tokenizer(src) {
+			const match = /^:::[ \t]*card[ \t]*\n([\s\S]*?)\n[ \t]*:::[ \t]*(?:\n+|$)/.exec(src);
+			if (!match) return undefined;
+			const inner = flat(this.lexer.inlineTokens(match[1]));
+			const link = inner.find((t) => t.type === 'link') as Tokens.Link | undefined;
+			if (!link) return undefined;
+			const picture = inner.find((t) => t.type === 'image') as Tokens.Image | undefined;
+			return { type: 'card', raw: match[0], href: decodeEntities(link.href), title: plainText(link.tokens), description: decodeEntities(link.title ?? ''), image: picture ? safeImage(picture.href) : null };
 		}
 	},
 	{
@@ -217,4 +287,28 @@ export function headingAnchor(text: string): string {
 			.replace(/[^\p{L}\p{N}]+/gu, '-')
 			.replace(/^-+|-+$/g, '') || 'section'
 	);
+}
+
+const flat = (tokens: Token[]): Token[] => tokens.flatMap((t) => [t, ...('tokens' in t && t.tokens && t.type !== 'link' ? flat(t.tokens) : [])]);
+const isBlank = (t: Token) => t.type === 'br' || (t.type === 'text' && !t.raw.trim());
+
+export type PictureSize = 'wide' | 'small' | null;
+/** The pictures of a paragraph that has nothing else in it, or null. Several stand side by side. */
+export function picturesOf(tokens: Token[]): { image: Tokens.Image; size: PictureSize }[] | null {
+	const found: { image: Tokens.Image; size: PictureSize }[] = [];
+	for (const token of tokens as MarkedToken[]) {
+		if (token.type === 'image') found.push({ image: token, size: null });
+		else if (!isBlank(token)) {
+			const size = token.type === 'text' && /^\{\.(wide|small)\}\s*$/.exec(token.raw)?.[1];
+			if (!size || !found.length) return null;
+			found[found.length - 1].size = size as PictureSize;
+		}
+	}
+	return found.length ? found : null;
+}
+
+/** The address a paragraph consists of. In <angle brackets> it was meant to stay a link. */
+export function addressOf(tokens: Token[]): string | null {
+	const [only, ...others] = tokens.filter((t) => !isBlank(t));
+	return only?.type === 'link' && !others.length && /^https?:\/\//.test(only.raw) ? decodeEntities((only as Tokens.Link).href) : null;
 }

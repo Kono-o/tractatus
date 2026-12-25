@@ -1,4 +1,4 @@
-import type { BookList, Comment, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
+import type { ApiKey, BookList, Comment, EssayCover, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
 import { rpc } from './supabase';
 
 export interface EssayWrite {
@@ -31,6 +31,8 @@ export const setEssayVisibility = (id: string, isPublic: boolean) =>
 
 export const saveEssayDetails = (id: string, tags: string[], summary: string) =>
 	rpc<Result<{ tags: string[]; summary: string }>>('save_essay_details', { p_id: id, p_tags: tags, p_summary: summary });
+
+export const saveEssayCover = (id: string, cover: EssayCover | null) => rpc<Result<{ cover: EssayCover | null }>>('save_essay_cover', { p_id: id, p_cover: cover });
 
 export const setBookmark = (id: string, on: boolean) => rpc<Result<{ saved: boolean }>>('set_bookmark', { p_id: id, p_on: on });
 
@@ -171,6 +173,11 @@ export const saveProfile = (p: { bio: string; link: string; favorites: Favorite[
 
 export const reportContent = (kind: ReportKind, id: string, reason: ReportReason, note: string) =>
 	rpc<Result<object>>('report_content', { p_kind: kind, p_id: id, p_reason: reason, p_note: note });
+
+export const createApiKey = (name: string, canWrite: boolean) =>
+	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite });
+
+export const deleteApiKey = (id: string) => rpc<Result<{ id: string }>>('delete_api_key', { p_id: id });
 
 export const createRecoveryCode = () => rpc<Result<{ code: string }>>('create_recovery_code');
 

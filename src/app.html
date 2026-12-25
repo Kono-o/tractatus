@@ -6,13 +6,14 @@
 		<meta name="theme-color" content="#000000" />
 		<link rel="icon" type="image/svg+xml" href="/icon-dark.svg" id="favicon" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="author" type="text/plain" href="/humans.txt" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<script>
 			// Before first paint, so a light-theme reader never sees a dark flash.
 			try {
 				if (localStorage.getItem('logoEyeOpen') === 'true') {
 					document.documentElement.classList.remove('dark');
-					document.querySelector('meta[name=theme-color]').content = '#f8f4eb';
+					document.querySelector('meta[name=theme-color]').content = '#fbfaf7';
 					document.getElementById('favicon').href = '/icon-light.svg';
 				}
 			} catch (_) {}

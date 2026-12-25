@@ -33,11 +33,12 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
-		font: 400 0.9375rem/1.3 var(--dm);
+		font: 430 1.0625rem/1.25 var(--title);
+		letter-spacing: -0.012em;
 	}
 	small {
 		white-space: nowrap;
-		font: 400 0.75rem/1.5 var(--ui);
+		font: 400 0.8125rem/1.5 var(--ui);
 		color: var(--hint);
 	}
 </style>

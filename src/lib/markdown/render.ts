@@ -3,18 +3,26 @@
  * arrives as a finished page and hydration changes nothing.
  */
 import type { Token, Tokens } from 'marked';
+import { cardHtml, embedHtml } from './embeds';
 import {
+	CALLOUT_NAMES,
+	addressOf,
 	createMarked,
 	escapeHtml,
 	headingAnchor,
+	picturesOf,
 	plainText,
 	safeHref,
 	safeImage,
 	type AlignToken,
+	type CalloutToken,
+	type CardToken,
 	type FootnoteToken,
 	type HeadingToken,
-	type MathToken
+	type MathToken,
+	type PictureSize
 } from './grammar';
+import { pictureSize, srcset } from '$lib/pictures';
 
 export interface TocEntry {
 	id: string;
@@ -61,6 +69,14 @@ export function renderMarkdown(source: string, tools: RenderTools = {}): Rendere
 		(token: Tokens.Generic): string =>
 			`<${name}>${md.Parser.parseInline(token.tokens ?? [], md.defaults)}</${name}>`;
 
+	const figure = (image: Tokens.Image, size: PictureSize, beside: boolean) => {
+		const caption = image.title ? `<figcaption>${escapeHtml(image.title)}</figcaption>` : '';
+		const shape = beside ? pictureSize(image.href) : null;
+		// Each takes the share of the row that makes them equally tall.
+		const share = shape ? ` style="flex:${+(shape.width / shape.height).toFixed(3)}"` : '';
+		return `<figure${size ? ` class="is-${size}"` : ''}${share}>${md.Parser.parseInline([image], md.defaults)}${caption}</figure>`;
+	};
+
 	const withRenderer = (name: string, renderer: (token: Tokens.Generic) => string) => ({ name, renderer });
 
 	md.use({
@@ -69,6 +85,16 @@ export function renderMarkdown(source: string, tools: RenderTools = {}): Rendere
 			withRenderer('superscript', tag('sup')),
 			withRenderer('subscript', tag('sub')),
 			withRenderer('underline', tag('u')),
+			// Focus alone uncovers it, so it opens without a script too.
+			withRenderer('spoiler', (t) => `<span class="spoiler" role="button" tabindex="0" aria-label="Spoiler. Press to read it">${md.Parser.parseInline(t.tokens ?? [], md.defaults)}</span>`),
+			withRenderer('callout', (t) => {
+				const { kind, fold, title, tokens: inner } = t as CalloutToken;
+				const name = md.Parser.parseInline(title, md.defaults) || CALLOUT_NAMES[kind];
+				const body = md.parser(inner);
+				if (fold) return `<details class="callout callout--${kind}"${fold === 'open' ? ' open' : ''}><summary class="callout-title">${name}</summary>${body}</details>\n`;
+				return `<aside class="callout callout--${kind}"><p class="callout-title">${name}</p>${body}</aside>\n`;
+			}),
+			withRenderer('card', (t) => `${cardHtml(t as CardToken)}\n`),
 			withRenderer('inlineMath', (t) => math((t as MathToken).latex, false)),
 			withRenderer('blockMath', (t) => `<div class="math-block">${math((t as MathToken).latex, true)}</div>`),
 			withRenderer('align', (t) => {
@@ -109,15 +135,20 @@ export function renderMarkdown(source: string, tools: RenderTools = {}): Rendere
 			image(token) {
 				const src = safeImage(token.href);
 				if (!src) return escapeHtml(token.text);
-				return `<img src="${escapeHtml(src)}" alt="${escapeHtml(token.text)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+				const size = pictureSize(src);
+				const set = srcset(src);
+				return (
+					`<img src="${escapeHtml(src)}"${set ? ` srcset="${escapeHtml(set)}" sizes="(max-width: 720px) 100vw, 42rem"` : ''}${size ? ` width="${size.width}" height="${size.height}"` : ''}` +
+					` alt="${escapeHtml(token.text)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+				);
 			},
 			paragraph(token) {
-				const only = token.tokens.filter((t) => !(t.type === 'text' && !t.raw.trim()));
-				if (only.length === 1 && only[0].type === 'image') {
-					const image = only[0] as Tokens.Image;
-					const caption = image.title ? `<figcaption>${escapeHtml(image.title)}</figcaption>` : '';
-					return `<figure>${this.parser.parseInline(only)}${caption}</figure>\n`;
-				}
+				const pictures = picturesOf(token.tokens);
+				if (pictures?.length === 1) return `${figure(pictures[0].image, pictures[0].size, false)}\n`;
+				if (pictures) return `<div class="gallery">${pictures.map(({ image }) => figure(image, null, true)).join('')}</div>\n`;
+				const address = addressOf(token.tokens);
+				const embed = address && embedHtml(address);
+				if (embed) return `${embed}\n`;
 				return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;
 			},
 			code(token) {
@@ -183,23 +214,4 @@ export async function renderEssay(source: string): Promise<RenderedEssay> {
 			: null
 	]);
 	return renderMarkdown(source, { math: mathTool, highlight: highlightTool });
-}
-
-/** Delegated handler for the copy buttons inside rendered HTML. */
-export function handleCodeCopy(event: MouseEvent): void {
-	const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.code-block-copy');
-	if (!button) return;
-	const text = button.closest('.code-block-wrap')?.querySelector('code')?.textContent ?? '';
-	if (!text) return;
-	void navigator.clipboard
-		?.writeText(text)
-		.then(() => {
-			button.classList.add('is-copied');
-			button.setAttribute('aria-label', 'Copied');
-			setTimeout(() => {
-				button.classList.remove('is-copied');
-				button.setAttribute('aria-label', 'Copy code');
-			}, 1600);
-		})
-		.catch(() => {});
 }

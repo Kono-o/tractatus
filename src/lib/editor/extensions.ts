@@ -12,8 +12,9 @@ import { BlockMath, InlineMath } from '@tiptap/extension-mathematics';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import { common, createLowlight } from 'lowlight';
+import { BlockCommands, Callout, CalloutTitle, CardNode, EmbedNode, Gallery, Spoiler } from './blocks';
 import { Figure } from './figure';
-import { SlashMenu, type SlashHandlers } from './slash';
+import { triggers, type TriggerHandlers } from './slash';
 import { tables } from './table';
 import { MoveBlocks, Typographer } from './typing';
 
@@ -130,7 +131,7 @@ const FootnoteDef = Node.create({
 
 export interface ExtensionOptions {
 	placeholder?: string;
-	slash?: SlashHandlers;
+	slash?: TriggerHandlers;
 	onMathClick?: (node: PMNode, pos: number, display: boolean) => void;
 }
 
@@ -158,7 +159,14 @@ export function essayExtensions(options: ExtensionOptions = {}): Extensions {
 		...tables,
 		Typographer,
 		MoveBlocks,
-		...(options.slash ? [SlashMenu.configure({ handlers: options.slash })] : []),
+		Callout,
+		CalloutTitle,
+		EmbedNode,
+		CardNode,
+		Gallery,
+		Spoiler,
+		BlockCommands,
+		...(options.slash ? triggers(options.slash) : []),
 		TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
 		Placeholder.configure({ placeholder: options.placeholder ?? 'Tell the reader something worth remembering, or press / for pictures, tables and more' }),
 		DollarMath.configure({ katexOptions, onClick: (node, pos) => options.onMathClick?.(node, pos, false) }),

@@ -39,6 +39,42 @@ test('keep track of a book, page by page, and finish it', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'I finished it' })).toHaveCount(0);
 });
 
+test('find a book from the books page', async ({ page }) => {
+	await page.goto('/books');
+	await page.waitForLoadState('networkidle');
+	const form = page.getByRole('search', { name: 'Find a book' });
+	const box = form.getByRole('searchbox');
+	const found = form.getByRole('link', { name: /Middlemarch/ });
+	await box.fill('middle');
+	await expect(found).toBeVisible();
+	await noSideways(page);
+	await box.press('Escape');
+	await expect(found).toHaveCount(0);
+	await expect(box).toHaveValue('middle');
+
+	await box.fill('nothing like it');
+	await expect(form.getByText('Nothing found.')).toBeVisible();
+	await form.getByRole('button', { name: 'Clear' }).click();
+	await expect(box).toBeFocused();
+
+	// Logging from the list needs an account; Enter opens the first book.
+	await box.fill('middle');
+	await form.getByRole('button', { name: 'Log Middlemarch' }).click();
+	await expect(page.getByRole('dialog')).toContainText('Sign in to log this book');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await box.fill('pride');
+	await expect(form.getByRole('link', { name: /Pride and Prejudice/ })).toBeVisible();
+	await box.press('Enter');
+	await expect(page).toHaveURL('/book/OL66554W');
+
+	await page.goto('/books');
+	await page.waitForLoadState('networkidle');
+	await box.fill('middle');
+	await form.getByRole('link', { name: 'All results' }).click();
+	await expect(page).toHaveURL('/search?q=middle');
+});
+
 test('make a list, put it in order, share it', async ({ page }) => {
 	const name = newName('lister');
 	await signUp(page, name);
@@ -69,7 +105,7 @@ test('save an essay and find it again', async ({ page }) => {
 	const save = page.getByRole('button', { name: 'Save On the limits of language' });
 	await save.click();
 	await expect(save).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('link', { name: '#philosophy' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'philosophy' })).toBeVisible();
 	await page.goto('/saved');
 	await expect(page.getByRole('link', { name: 'On the limits of language' })).toBeVisible();
 	await noSideways(page);

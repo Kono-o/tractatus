@@ -1,77 +1,119 @@
-@import '@fontsource/dm-serif-display/400.css';
-@import '@fontsource/source-serif-4/400.css';
-@import '@fontsource/source-serif-4/400-italic.css';
-@import '@fontsource/source-serif-4/600.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import './prose.css';
 
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
+/* Film grain, to be laid over soft colour. */
+:root {
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+}
 :root {
 	color-scheme: light;
-	--bg: #f8f4eb;
-	--card: #fffdf8;
-	--surf: #f1ede3;
-	--rule: #e0d8ca;
-	--feed-rule: #cac3b8;
-	--ink: #1f1a14;
-	--ink-hover: #4a4036;
-	--muted: #5c5346;
-	--hint: #706557;
-	--accent: #795322;
-	--mark: #b4c6d8;
-	--star: #b7791f;
-	--heart: #c93f3f;
-	--danger: #9b2f22;
-	--danger-bg: #f8e7e2;
-	--ok: #33513a;
-	--code-bg: #f1ede3;
-	--code-head: #e8e2d6;
-	--shadow: 0 1px 2px rgb(31 26 20 / 0.06), 0 12px 32px -12px rgb(31 26 20 / 0.22);
-	--veil: rgb(31 26 20 / 0.36);
+	accent-color: var(--accent);
+	--bg: #fbfaf7;
+	--card: #ffffff;
+	/* What a pane over the light is tinted with. */
+	--glass: #ffffff;
+	--surf: #f2f0eb;
+	--raised: #e9e6df;
+	--rule: #e7e4dd;
+	--feed-rule: #d5d1c8;
+	--ink: #17150f;
+	--ink-hover: #3b382f;
+	--muted: #524e46;
+	--hint: #716c62;
+	--accent: #17150f;
+	--mark: #dcd3fb;
+	--star: #17150f;
+	--heart: #cc4663;
+	--danger: #a5303f;
+	--danger-bg: #fbe8ea;
+	--ok: #35603c;
+	--code-bg: #f2f0eb;
+	--code-head: #e9e6df;
+	--shadow: 0 1px 2px rgb(23 21 15 / 0.05), 0 18px 48px -16px rgb(23 21 15 / 0.24);
+	--veil: rgb(23 21 15 / 0.32);
 
-	--dm: 'DM Serif Display', Georgia, serif;
-	--ss: 'Source Serif 4', Georgia, serif;
-	--ui: 'Inter', system-ui, sans-serif;
+	/* The marbling inks. Each part of the app keeps one, so colour says where you are: books are sky,
+	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
+	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
+	--sky: #2f6592;
+	--lilac: #5f51ad;
+	--sage: #3f7047;
+	--apricot: #a45428;
+	--butter: #7d6415;
+	--rose: #b2476a;
+	--sky-tint: #dcebf8;
+	--lilac-tint: #e8e2fb;
+	--sage-tint: #dfeedd;
+	--apricot-tint: #fce6d6;
+	--butter-tint: #f8efcb;
+	--rose-tint: #fbe2e8;
+
+	--title: 'Newsreader Variable', Georgia, serif;
+	--text: 'Newsreader Variable', Georgia, serif;
+	--ui: 'Instrument Sans Variable', system-ui, sans-serif;
 	--mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
-	--pad: clamp(0.875rem, 4.8vw, 2rem);
-	--radius: 0.5rem;
+	--pad: clamp(1rem, 5vw, 2rem);
+	--radius: 0.75rem;
 	--menu-top: calc(var(--header-h) + var(--safe-top) + 0.5rem);
 	--edge: max(var(--pad), calc((100vw - 76rem) / 2 + var(--pad)));
 	--header-h: 3.5rem;
-	--tabbar-h: 3.875rem;
+	--tabbar-h: 4rem;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
+	/* A little past the mark and back, for things that pop. */
+	--spring: linear(0, 0.36 14%, 0.86 30%, 1.05 42%, 1.07 50%, 1.02 66%, 0.995 80%, 1);
 }
 
 .dark {
 	color-scheme: dark;
-	accent-color: var(--accent);
 	--bg: #000000;
-	--card: #101010;
-	--surf: #171717;
-	--rule: #262626;
-	--feed-rule: #333333;
-	--ink: #ffffff;
-	--ink-hover: #dcdcdc;
-	--muted: #bfbfbf;
-	--hint: #9b9b9b;
+	--card: #0e0e10;
+	--glass: #1c1c20;
+	--surf: #161619;
+	--raised: #222226;
+	--rule: #222225;
+	--feed-rule: #323237;
+	--ink: #f6f4f1;
+	--ink-hover: #dad7d2;
+	--muted: #bcb9b4;
+	--hint: #a19ea5;
 	--accent: #ffffff;
-	--mark: #404040;
+	--mark: #4a4180;
 	--star: #ffffff;
-	--heart: #e46a6a;
-	--danger: #f0a195;
-	--danger-bg: #35201c;
-	--ok: #9cc3a4;
-	--code-bg: #101010;
-	--code-head: #1c1c1c;
-	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
-	--veil: rgb(0 0 0 / 0.6);
+	--heart: #f495a9;
+	--danger: #f5a3a8;
+	--danger-bg: #33191d;
+	--ok: #b2d6b3;
+	--code-bg: #0e0e10;
+	--code-head: #1a1a1d;
+	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -16px rgb(0 0 0 / 0.9);
+	--veil: rgb(0 0 0 / 0.66);
+	--sky: #b7d5ee;
+	--lilac: #cfc5f3;
+	--sage: #c0dcc0;
+	--apricot: #f6cfb3;
+	--butter: #f0e2ac;
+	--rose: #f3c1cb;
+	--sky-tint: #16222d;
+	--lilac-tint: #211d33;
+	--sage-tint: #182419;
+	--apricot-tint: #2d1f16;
+	--butter-tint: #282311;
+	--rose-tint: #2d1a20;
 }
+
+[data-hue='sky'] { --hue: var(--sky); --tint: var(--sky-tint); }
+[data-hue='lilac'] { --hue: var(--lilac); --tint: var(--lilac-tint); }
+[data-hue='sage'] { --hue: var(--sage); --tint: var(--sage-tint); }
+[data-hue='apricot'] { --hue: var(--apricot); --tint: var(--apricot-tint); }
+[data-hue='butter'] { --hue: var(--butter); --tint: var(--butter-tint); }
+[data-hue='rose'] { --hue: var(--rose); --tint: var(--rose-tint); }
 
 @media (min-width: 900px) {
 	:root {
@@ -100,9 +142,8 @@ html {
 }
 body {
 	min-height: 100dvh;
-	font: 400 0.875rem/1.5 var(--ui);
+	font: 400 0.9375rem/1.5 var(--ui);
 	color: var(--ink);
-	background: var(--bg);
 	-webkit-font-smoothing: antialiased;
 	-webkit-tap-highlight-color: transparent;
 	overflow-wrap: break-word;
@@ -140,24 +181,23 @@ ol {
 h1,
 h2,
 h3 {
-	font: 400 1rem/1.25 var(--dm);
-	letter-spacing: -0.012em;
+	font: 420 1.125rem/1.22 var(--title);
+	letter-spacing: -0.016em;
 	text-wrap: balance;
 }
 textarea {
 	resize: vertical;
 }
 ::selection {
-	background: color-mix(in srgb, var(--accent) 32%, transparent);
+	background: color-mix(in srgb, var(--lilac) 38%, transparent);
 }
 ::placeholder {
 	color: var(--hint);
 	opacity: 0.85;
 }
 :focus-visible {
-	outline: 1.5px solid var(--ink);
+	outline: 2px solid var(--lilac);
 	outline-offset: 2px;
-	border-radius: 3px;
 }
 [hidden] {
 	display: none !important;
@@ -177,6 +217,41 @@ textarea {
 	select {
 		font-size: 1rem !important;
 	}
+}
+
+/* The colours of the light behind the page (Light.svelte), for the few things that catch it. */
+@property --lit-1 { syntax: '<color>'; inherits: true; initial-value: #2f63d6; }
+@property --lit-2 { syntax: '<color>'; inherits: true; initial-value: #93c9d2; }
+@property --lit-3 { syntax: '<color>'; inherits: true; initial-value: #f0b27c; }
+@property --lit-4 { syntax: '<color>'; inherits: true; initial-value: #e0603f; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+/* A box to type in, rimmed with that light while it is in use. */
+.lit {
+	position: relative;
+	transition: background-color 0.25s, box-shadow 0.6s var(--ease);
+}
+.lit::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	padding: 1.5px;
+	border-radius: inherit;
+	background: conic-gradient(from var(--turn), var(--lit-1), var(--lit-2), var(--lit-3), var(--lit-4), var(--lit-1));
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s;
+	animation: turn 7s linear infinite paused;
+}
+.lit:focus-within {
+	box-shadow: 0 0 44px -10px color-mix(in srgb, var(--lit-1) 70%, transparent), 0 10px 60px -18px color-mix(in srgb, var(--lit-4) 60%, transparent);
+}
+.lit:focus-within::before {
+	opacity: 1;
+	animation-play-state: running;
+}
+@keyframes turn {
+	to { --turn: 360deg; }
 }
 
 html.theme-transitioning * {
@@ -203,22 +278,28 @@ html.theme-transitioning * {
 	margin-inline: auto;
 	padding-inline: var(--pad);
 }
+/* One measure for pages that are read or filled in rather than browsed. */
+.shell--narrow {
+	max-width: 46rem;
+}
 .pagehead {
 	display: flex;
-	align-items: center;
+	align-items: end;
 	justify-content: space-between;
 	flex-wrap: wrap;
 	gap: 0.75rem 1.5rem;
-	padding-block: clamp(1.25rem, 3vw, 2rem) 1.25rem;
+	padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1rem, 2vw, 1.5rem);
 }
 .pagehead h1 {
-	font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.375rem);
-	line-height: 1.12;
+	font-size: clamp(2.125rem, 1.6rem + 2vw, 3rem);
+	font-weight: 380;
+	line-height: 1.04;
+	letter-spacing: -0.028em;
 }
 .pagehead p {
 	text-wrap: balance;
-	margin-top: 0.25rem;
-	font-size: 0.8125rem;
+	margin-top: 0.5rem;
+	font-size: 0.875rem;
 	color: var(--hint);
 }
 /* The rooms of the library share a width, so moving between them moves nothing else. On a phone
@@ -228,8 +309,9 @@ html.theme-transitioning * {
 }
 @media (max-width: 899px) {
 	.library-page .pagehead {
+		align-items: center;
 		flex-wrap: nowrap;
-		padding-block: 0.75rem;
+		padding-block: 1rem;
 	}
 	.library-page .pagehead h1 {
 		position: absolute;
@@ -247,32 +329,45 @@ html.theme-transitioning * {
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 1rem;
-	padding-bottom: 0.5rem;
-	border-bottom: 1px solid var(--rule);
-	font: 600 0.6875rem/1.4 var(--ui);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--hint);
+	padding-bottom: 0.75rem;
+	font: 430 1.25rem/1.25 var(--title);
+	letter-spacing: -0.016em;
+	color: var(--ink);
 }
-.section-title a {
-	font-size: 0.75rem;
+.section-title :is(a, button, small) {
+	flex: none;
+	font: 450 0.8125rem/1.4 var(--ui);
 	letter-spacing: 0;
-	text-transform: none;
-	font-weight: 500;
+	color: var(--hint);
+	transition: color 0.2s;
 }
-.section-title a:hover {
+.section-title :is(a, button):hover {
 	color: var(--ink);
 }
 .rows > * + * {
-	border-top: 1px solid var(--feed-rule);
+	border-top: 1px solid var(--rule);
 }
 .link {
 	text-decoration: underline;
 	text-decoration-color: var(--feed-rule);
-	text-underline-offset: 0.2em;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
+	transition: text-decoration-color 0.2s;
 }
 .link:hover {
 	text-decoration-color: currentColor;
+}
+/* An icon on a spot of its area's colour. Set `data-hue` on it or on anything around it. */
+.tile {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 0.75rem;
+	background: var(--tint, var(--surf));
+	color: var(--hue, var(--muted));
+	transition: scale 0.3s var(--spring), rotate 0.3s var(--spring);
 }
 
 /* ── Controls ───────────────────────────────────────────────────────────── */
@@ -280,57 +375,56 @@ html.theme-transitioning * {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.4rem;
-	min-height: 2.25rem;
-	padding: 0.4rem 0.875rem;
-	border: 1px solid var(--rule);
-	border-radius: var(--radius);
+	gap: 0.4375rem;
+	min-height: 2.375rem;
+	padding: 0.4375rem 1rem;
+	border-radius: 99px;
 	background: var(--surf);
-	font: 500 0.8125rem/1.2 var(--ui);
+	font: 520 0.875rem/1.2 var(--ui);
+	letter-spacing: -0.005em;
 	white-space: nowrap;
 	transition:
-		background-color 0.15s,
-		border-color 0.15s,
-		color 0.15s,
-		opacity 0.15s;
+		background-color 0.2s,
+		color 0.2s,
+		opacity 0.2s,
+		scale 0.2s var(--ease);
 }
 .btn > svg {
 	flex: none;
+	transition: transform 0.35s var(--spring);
 }
 .btn:hover:not(:disabled) {
-	border-color: var(--feed-rule);
-	background: var(--card);
+	background: var(--raised);
+}
+.btn:active:not(:disabled) {
+	scale: 0.965;
 }
 .btn:disabled {
-	opacity: 0.5;
+	opacity: 0.45;
 }
 .btn--primary {
-	background: var(--ink);
-	border-color: var(--ink);
+	background: var(--accent);
 	color: var(--bg);
 }
-.btn--primary:hover:not(:disabled) {
-	background: var(--ink-hover);
-	border-color: var(--ink-hover);
+@media (hover: hover) {
+	.btn--primary:hover:not(:disabled) {
+		background: var(--ink-hover);
+	}
 }
 .btn--quiet {
 	background: none;
-	border-color: transparent;
 	color: var(--muted);
 }
 .btn--quiet:hover:not(:disabled) {
 	background: var(--surf);
-	border-color: transparent;
 	color: var(--ink);
 }
 .btn--danger {
-	background: none;
+	background: var(--danger-bg);
 	color: var(--danger);
-	border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 .btn--danger:hover:not(:disabled) {
-	background: var(--danger-bg);
-	border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+	background: color-mix(in srgb, var(--danger) 26%, var(--bg));
 }
 .btn--block {
 	width: 100%;
@@ -339,21 +433,26 @@ html.theme-transitioning * {
 	display: inline-grid;
 	place-items: center;
 	flex: none;
-	width: 2.25rem;
-	height: 2.25rem;
-	border-radius: var(--radius);
+	width: 2.375rem;
+	height: 2.375rem;
+	border-radius: 50%;
 	color: var(--hint);
 	transition:
-		color 0.15s,
-		background-color 0.15s;
+		color 0.2s,
+		background-color 0.2s,
+		scale 0.2s var(--ease);
 }
 .iconbtn:hover:not(:disabled) {
 	color: var(--ink);
 	background: var(--surf);
 }
+.iconbtn:active:not(:disabled) {
+	scale: 0.88;
+}
 @media (pointer: coarse) {
 	.btn {
 		min-height: 2.75rem;
+		padding-inline: 1.125rem;
 	}
 	.iconbtn {
 		width: 2.75rem;
@@ -367,34 +466,77 @@ html.theme-transitioning * {
 .field > span:first-child,
 .label {
 	display: block;
-	margin-bottom: 0.375rem;
-	font: 500 0.75rem/1.4 var(--ui);
-	color: var(--muted);
+	margin-bottom: 0.4375rem;
+	font: 520 0.8125rem/1.4 var(--ui);
+	color: var(--ink);
 }
 .input {
 	display: block;
 	width: 100%;
-	min-height: 2.5rem;
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--rule);
+	min-height: 2.75rem;
+	padding: 0.625rem 0.875rem;
+	border: 1px solid transparent;
 	border-radius: var(--radius);
 	background: var(--surf);
-	font-size: 0.875rem;
-	transition: border-color 0.15s;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 .input:hover {
-	border-color: var(--feed-rule);
+	background: var(--raised);
 }
 .input:focus {
 	outline: none;
-	border-color: var(--hint);
+	background: var(--card);
+	border-color: var(--lilac);
+	box-shadow: 0 0 0 4px var(--lilac-tint);
 }
 .input[aria-invalid='true'] {
 	border-color: var(--danger);
+	box-shadow: 0 0 0 4px var(--danger-bg);
+}
+select.input {
+	appearance: none;
+	width: auto;
+	padding-right: 2.25rem;
+	background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(-45deg, transparent 50%, var(--hint) 50%);
+	background-position: right 1.125rem center, right 0.8125rem center;
+	background-size: 5px 5px;
+	background-repeat: no-repeat;
+}
+input[type='checkbox']:not(.prose *) {
+	appearance: none;
+	flex: none;
+	display: inline-grid;
+	place-content: center;
+	width: 1.25rem;
+	height: 1.25rem;
+	border: 1.5px solid var(--feed-rule);
+	border-radius: 0.4375rem;
+	transition: background-color 0.2s, border-color 0.2s;
+}
+input[type='checkbox']:not(.prose *)::before {
+	content: '';
+	width: 0.6875rem;
+	height: 0.6875rem;
+	background: var(--bg);
+	clip-path: polygon(12% 48%, 0 62%, 40% 98%, 100% 18%, 86% 6%, 38% 70%);
+	scale: 0;
+	transition: scale 0.3s var(--spring);
+}
+input[type='checkbox']:not(.prose *):hover {
+	border-color: var(--hint);
+}
+input[type='checkbox']:not(.prose *):checked {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+input[type='checkbox']:not(.prose *):checked::before {
+	scale: 1;
 }
 .help {
-	margin-top: 0.375rem;
-	font-size: 0.75rem;
+	margin-top: 0.4375rem;
+	font-size: 0.8125rem;
 	color: var(--hint);
 }
 .help--error {
@@ -404,32 +546,34 @@ html.theme-transitioning * {
 	color: var(--ok);
 }
 .alert {
-	padding: 0.625rem 0.75rem;
+	padding: 0.75rem 0.875rem;
 	border-radius: var(--radius);
 	background: var(--danger-bg);
 	color: var(--danger);
-	font-size: 0.8125rem;
+	font-size: 0.875rem;
 }
 
 .tabs {
+	position: relative;
 	display: flex;
-	gap: 1.25rem;
+	gap: 1.5rem;
 	border-bottom: 1px solid var(--rule);
 	overflow-x: auto;
 	scrollbar-width: none;
+	anchor-scope: --tab;
 }
 .tabs > * {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.35rem;
+	gap: 0.4rem;
 	flex: none;
 	padding: 0.625rem 0;
-	min-height: 2.75rem;
+	min-height: 2.875rem;
 	outline-offset: -2px;
 	border-bottom: 2px solid transparent;
-	font: 400 0.8125rem/1.4 var(--ui);
+	font: 480 0.9375rem/1.4 var(--ui);
 	color: var(--hint);
-	transition: color 0.15s;
+	transition: color 0.2s;
 }
 .tabs > *:hover {
 	color: var(--muted);
@@ -438,11 +582,55 @@ html.theme-transitioning * {
 .tabs > [aria-selected='true'] {
 	color: var(--ink);
 	border-color: var(--accent);
-	font-weight: 500;
 }
 .tabs small {
-	font-size: 0.6875rem;
+	font-size: 0.75rem;
 	color: var(--hint);
+}
+/* One underline that travels, instead of one that blinks out here and in there. */
+@supports (left: anchor(left)) and (anchor-scope: --tab) {
+	.tabs > [aria-current],
+	.tabs > [aria-selected='true'] {
+		anchor-name: --tab;
+		border-color: transparent;
+	}
+	.tabs:has(> [aria-current], > [aria-selected='true'])::after {
+		content: '';
+		position: absolute;
+		position-anchor: --tab;
+		left: anchor(left);
+		right: anchor(right);
+		bottom: 0;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--accent);
+		transition: left 0.35s var(--ease), right 0.35s var(--ease);
+	}
+}
+
+/* A choice of two or three, side by side. */
+.segments {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	padding: 0.25rem;
+	border-radius: 99px;
+	background: var(--surf);
+}
+.segments > * {
+	min-height: 2.25rem;
+	padding-inline: 1rem;
+	border-radius: 99px;
+	font: 520 0.875rem/1.2 var(--ui);
+	color: var(--hint);
+	transition: background-color 0.25s, color 0.25s;
+}
+.segments > *:hover {
+	color: var(--ink);
+}
+.segments > :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
+	background: var(--raised);
+	color: var(--ink);
 }
 
 .spin {
@@ -454,16 +642,16 @@ html.theme-transitioning * {
 	}
 }
 
-/* Shared account, create and contextual menus */
+/* ── Menus ──────────────────────────────────────────────────────────────── */
 .action-menu {
 	position: fixed;
 	inset: auto;
 	max-height: calc(100dvh - var(--menu-top) - var(--safe-bottom) - 1rem);
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 0.375rem;
-	border: 1px solid var(--feed-rule);
-	border-radius: 0.875rem;
+	padding: 0.4375rem;
+	border: 1px solid var(--rule);
+	border-radius: 1.25rem;
 	background: var(--card);
 	color: var(--ink);
 	box-shadow: var(--shadow);
@@ -473,20 +661,33 @@ html.theme-transitioning * {
 	align-items: center;
 	gap: 0.75rem;
 	width: 100%;
-	min-height: 2.5rem;
+	min-height: 2.625rem;
 	padding: 0.5rem 0.75rem;
-	border-radius: var(--radius);
-	font: 500 0.8125rem/1.4 var(--ui);
+	border-radius: 0.875rem;
+	font: 480 0.9375rem/1.35 var(--ui);
 	text-align: left;
+	transition: background-color 0.15s;
 }
 .action-menu > :is(a, button) > svg {
 	flex: none;
 	color: var(--hint);
+	transition: color 0.15s, transform 0.3s var(--spring);
 }
 .action-menu > :is(a, button):is(:hover, :focus-visible, [aria-current]) {
 	background: var(--surf);
 }
-.action-menu > .danger, .action-menu > .danger > svg {
+.action-menu > :is(a, button):hover > svg {
+	color: var(--ink);
+	transform: scale(1.12);
+}
+.action-menu > :is(a, button):hover > .tile {
+	scale: 1.06;
+	rotate: -4deg;
+}
+.action-menu > :is(a, button):has(> .tile) {
+	padding: 0.4375rem 0.75rem 0.4375rem 0.4375rem;
+}
+.action-menu > .danger, .action-menu > .danger > svg, .action-menu > .danger:hover > svg {
 	color: var(--danger);
 }
 .action-menu > .danger:hover {
@@ -494,11 +695,84 @@ html.theme-transitioning * {
 }
 @media (pointer: coarse) {
 	.action-menu > :is(a, button) {
-		min-height: 2.875rem;
-		font-size: 0.875rem;
+		min-height: 3rem;
+	}
+}
+/* Popovers and dialogs live in the top layer, which they must hold on to until they have faded. */
+[popover]:not(dialog) {
+	opacity: 0;
+	scale: 0.96;
+	translate: 0 -6px;
+	transform-origin: var(--from, top right);
+	transition:
+		opacity 0.18s,
+		scale 0.28s var(--ease),
+		translate 0.28s var(--ease),
+		overlay 0.28s allow-discrete,
+		display 0.28s allow-discrete;
+}
+[popover]:not(dialog):popover-open {
+	opacity: 1;
+	scale: 1;
+	translate: 0 0;
+}
+@starting-style {
+	[popover]:not(dialog):popover-open {
+		opacity: 0;
+		scale: 0.96;
+		translate: 0 -6px;
 	}
 }
 
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+	}
+}
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+/* Anything that arrives after the page: rows loaded from the network, an opened panel. */
+.arrive {
+	animation: rise-in 0.45s var(--ease) backwards;
+	animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+/* Pages fade through each other while the bars stay put. */
+::view-transition-group(*) {
+	animation-duration: 0.4s;
+	animation-timing-function: var(--ease);
+}
+::view-transition-old(root) {
+	animation: 0.12s ease-out both fade-out;
+}
+::view-transition-new(root) {
+	animation: 0.36s var(--ease) 0.05s both page-in;
+}
+::view-transition-old(header),
+::view-transition-old(tabbar),
+::view-transition-old(rooms) {
+	display: none;
+}
+::view-transition-new(header),
+::view-transition-new(tabbar),
+::view-transition-new(rooms) {
+	animation: none;
+}
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
 @media (prefers-reduced-motion: no-preference) {
 	.bookmark > svg {
 		transform-origin: center top;
@@ -508,4 +782,11 @@ html.theme-transitioning * {
 		transform: perspective(80px) rotateX(-35deg) translateY(2px);
 		transition-duration: 80ms;
 	}
+}
+/* While a dialog is up the page behind it holds still. The gutter keeps it from shifting sideways. */
+html {
+	scrollbar-gutter: stable;
+}
+html:has(dialog[open]) {
+	overflow: hidden;
 }

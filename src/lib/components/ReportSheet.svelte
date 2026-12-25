@@ -4,6 +4,7 @@
 	import type { ReportKind, ReportReason } from '$lib/api/schema';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { unfold } from '$lib/motion';
 	import Sheet from './Sheet.svelte';
 
 	let { kind, id, what }: { kind: ReportKind; id: string; what: string } = $props();
@@ -52,7 +53,7 @@
 			<span>Anything we should know? Optional</span>
 			<textarea class="input" rows="2" maxlength="1000" bind:value={note}></textarea>
 		</label>
-		{#if error}<p class="alert" role="alert">{error}</p>{/if}
+		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 		<button class="btn btn--primary btn--block" disabled={!reason || busy}>{busy ? 'Sending…' : 'Send report'}</button>
 	</form>
 </Sheet>
@@ -69,10 +70,25 @@
 	fieldset label {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
-		min-height: 2.375rem;
+		gap: 0.75rem;
+		min-height: 2.75rem;
+		margin-inline: -0.75rem;
+		padding-inline: 0.75rem;
+		border-radius: var(--radius);
+		transition: background-color 0.15s;
+	}
+	fieldset label:hover {
+		background: var(--surf);
 	}
 	fieldset input {
-		accent-color: var(--ink);
+		appearance: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 1.5px solid var(--feed-rule);
+		border-radius: 50%;
+		transition: border 0.25s var(--ease);
+	}
+	fieldset input:checked {
+		border: 6px solid var(--accent);
 	}
 </style>

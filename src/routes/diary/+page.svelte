@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import Sliders from '@lucide/svelte/icons/sliders-horizontal';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-	import Plus from '@lucide/svelte/icons/plus';
+	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
 	import { auth } from '$lib/api/auth.svelte';
@@ -11,6 +11,7 @@
 	import type { OwnLog } from '$lib/api/schema';
 	import { count, monthYear } from '$lib/format';
 	import { bookHref } from '$lib/links';
+	import { swap, unfold } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -18,7 +19,8 @@
 	import GoalCard from '$lib/components/GoalCard.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
 	import Meta from '$lib/components/Meta.svelte';
-	import ReadingCalendar from '$lib/components/ReadingCalendar.svelte';
+	import Ratings from '$lib/components/Ratings.svelte';
+	import YearPiles from '$lib/components/YearPiles.svelte';
 	import ReadingCard from '$lib/components/ReadingCard.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
@@ -71,16 +73,22 @@
 
 	const thisYear = String(new Date().getFullYear());
 	const stats = $derived.by(() => {
-		const rated = inMonth.filter((l) => l.rating);
-		const mean = rated.reduce((sum, l) => sum + l.rating!, 0) / rated.length;
 		const pages = inMonth.reduce((sum, l) => sum + (l.pageCount ?? 0), 0);
 		return [
 			{ label: 'Finished', value: String(inMonth.length) },
 			pages ? { label: 'Pages', value: pages.toLocaleString('en-GB') }
 				: { label: 'Reviews', value: String(inMonth.filter((l) => l.review?.trim()).length) },
-			{ label: 'Average', value: rated.length ? mean.toFixed(1) : '–' },
-			{ label: 'Loved', value: String(inMonth.filter((l) => l.liked).length) }
+			{ label: 'Loved', value: String(inMonth.filter((l) => l.liked).length) },
+			{ label: 'Rereads', value: String(inMonth.filter((l) => l.reread).length) }
 		];
+	});
+	const ratings = $derived.by(() => {
+		const rated = inMonth.flatMap((l) => (l.rating ? [l.rating] : []));
+		return {
+			ratings: rated.length,
+			average: rated.reduce((sum, r) => sum + r, 0) / (rated.length || 1),
+			distribution: Array.from({ length: 10 }, (_, slot) => rated.filter((r) => r * 2 === slot + 1).length)
+		};
 	});
 
 </script>
@@ -105,13 +113,12 @@
 		<LibraryNav />
 		<header class="pagehead head">
 			<h1>Diary</h1>
-			<button type="button" class="btn btn--primary" onclick={() => dialogs.pickAndLog(auth.signedIn)}><Plus size={15} />Log a book</button>
 		</header>
 
 		{#if diary.status === 'failed'}
 			<LoadError message={diary.error} retry={() => diary.need(auth.userId, true)} />
 		{:else if diary.status !== 'ready'}
-			<Skeleton rows={6} />
+			<Skeleton kind="reviews" rows={6} />
 		{:else if !all.length}
 			<Empty title="No entries yet" body="Finished something? Find it, rate it, and it goes here.">
 				<button type="button" class="btn" onclick={() => dialogs.pickAndLog(true, true)}>Start reading</button>
@@ -132,7 +139,7 @@
 						{/each}
 					</div>
 					<div class="views">
-						<button type="button" class="stat-toggle" aria-expanded={showStats} onclick={() => (showStats = !showStats)}>Stats</button>
+						<button type="button" class="stat-toggle" aria-expanded={showStats} onclick={() => (showStats = !showStats)}><ChartNoAxesColumn size={16} />Stats</button>
 						<button type="button" class="iconbtn" aria-label="Filter entries" aria-expanded={filtering} onclick={() => (filtering = !filtering)}><Sliders size={16} /></button>
 						{#if view === 'rows'}
 							<button type="button" class="iconbtn" aria-label="Show covers" title="Show covers" onclick={() => show('covers')}><LayoutGrid size={16} /></button>
@@ -142,9 +149,9 @@
 					</div>
 				</div>
 				{#if filtering}
-					<div class="filters">
+					<div class="filters" transition:unfold>
 						<input class="input" type="search" placeholder="Title, author or review" aria-label="Filter your diary" bind:value={filter} />
-						<div role="group" aria-label="Entry type">
+						<div class="chips" role="group" aria-label="Entry type">
 							{#each ['All', 'Loved', 'Reviewed', 'Rereads'] as option (option)}
 								<button type="button" aria-pressed={kind === option} onclick={() => (kind = option)}>{option}</button>
 							{/each}
@@ -152,25 +159,27 @@
 					</div>
 				{/if}
 				{#if narrowed || (monthFilter && !showStats)}
-					<div class="results">
-						<span aria-live="polite">{count(shown.length, 'book')}{kind !== 'All' ? ' · ' + kind : ''}{filter.trim() ? ' · ' + filter.trim() : ''}</span>
+					<div class="results" transition:unfold>
+						<span aria-live="polite">{count(shown.length, 'book')}{kind !== 'All' ? `, ${kind.toLowerCase()}` : ''}{filter.trim() ? ` matching “${filter.trim()}”` : ''}</span>
 						<button type="button" class="link" onclick={() => { clearFilters(); monthFilter = 0; }}>Clear filters</button>
 					</div>
 				{/if}
 			{/if}
 			{#if !finished.length || showStats}
-				<section aria-label="Reading goal">
-					<h2 class="section-title">{thisYear} reading goal</h2>
+				<section class="panel" aria-label="Reading goal" transition:unfold>
 					<GoalCard done={finished.filter((l) => l.endDate!.startsWith(thisYear)).length} year={Number(thisYear)} />
 				</section>
 			{/if}
 
 			{#if showStats && finished.length}
-				<div class="figures">
-					<dl>
-						{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
-					</dl>
-					<div><ReadingCalendar logs={inYear} bind:month={monthFilter} /></div>
+				<div class="figures" transition:unfold>
+					<section class="panel wide" aria-label="Months"><YearPiles logs={inYear} bind:month={monthFilter} /></section>
+					<section class="panel" aria-label="Figures">
+						<dl>
+							{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd>{#key value}<span in:swap>{value}</span>{/key}</dd></div>{/each}
+						</dl>
+					</section>
+					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
 				</div>
 			{/if}
 			{#each months as [month, entries] (month)}
@@ -197,36 +206,14 @@
 </SignInGate>
 
 <style>
-	section[aria-label="Reading goal"] { margin-top: 1rem; }
-	.reading { margin-bottom: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-	.filters, .results, .filters div { display: flex; align-items: center; justify-content: space-between; }
-	.filters, .results { gap: 0.5rem; flex-wrap: wrap; padding-block: 0.625rem; border-bottom: 1px solid var(--rule); }
-	.filters .input { max-width: 24rem; }
-	.filters div { flex: 1; max-width: 24rem; }
-	.filters button, .stat-toggle, .results { font-size: 0.8125rem; color: var(--muted); }
-	.filters button, .stat-toggle, .results button { min-height: 44px; padding-inline: 0.375rem; }
-	.filters button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 0.375rem; }
-	.results span { overflow-wrap: anywhere; }
-	.results button { color: var(--ink); }
-	.views button { min-width: 44px; min-height: 44px; border-radius: var(--radius); }
-	.views [aria-expanded="true"] { background: var(--surf); color: var(--ink); }
+	section[aria-label='Reading now'] { margin-bottom: 1.5rem; }
 	.reading {
 		display: grid;
-		gap: 1.25rem;
-		padding-top: 1rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+		gap: 1.5rem 3rem;
 	}
-	.figures {
-		display: grid;
-		gap: 1rem;
-		padding-top: 1rem;
-		border-bottom: 1px solid var(--rule);
-	}
-	dl {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(0, 1fr);
-		align-self: center;
-	}
+
+	/* ── The row that chooses what is listed ── */
 	.bar {
 		display: flex;
 		align-items: center;
@@ -243,72 +230,158 @@
 		gap: 0.125rem;
 		margin-left: auto;
 	}
-	.covers {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
-		gap: 1rem 0.875rem;
-		padding-top: 1rem;
+	.stat-toggle {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 2.375rem;
+		padding-inline: 0.75rem;
+		border-radius: 99px;
+		font: 500 0.875rem var(--ui);
+		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
 	}
-	.covers button {
-		display: block;
-		width: 100%;
+	.stat-toggle:hover { color: var(--ink); }
+	.views [aria-expanded='true'] { background: var(--butter-tint); color: var(--butter); }
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1rem;
+		padding-block: 0.875rem;
+	}
+	.filters .input {
+		flex: 1 1 14rem;
+		border-radius: 99px;
+		padding-inline: 1.125rem;
+	}
+	.chips {
+		display: flex;
+		gap: 0.25rem;
+	}
+	.chips button {
+		min-height: 2.375rem;
+		padding-inline: 0.875rem;
+		border-radius: 99px;
+		font: 500 0.875rem var(--ui);
+		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
+	}
+	.chips button:hover { color: var(--ink); }
+	.chips [aria-pressed='true'] { background: var(--butter-tint); color: var(--butter); }
+	.results {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: 0.75rem;
+		font-size: 0.875rem;
+		color: var(--hint);
+	}
+	.results span { overflow-wrap: anywhere; }
+	.results button { flex: none; color: var(--ink); }
+
+	/* ── Statistics ── */
+	.panel {
+		margin-top: 1rem;
+		padding: 1.25rem;
+		border-radius: 1.25rem;
+		background: var(--card);
+	}
+	:global(html:not(.dark)) .panel { background: var(--surf); }
+	.figures {
+		display: grid;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.25rem 1rem;
+		height: 100%;
+		align-content: space-between;
 	}
 	dl div {
 		display: flex;
 		flex-direction: column-reverse;
-		align-items: center;
-		text-align: center;
+		justify-content: start;
 	}
-	dl div + div { border-left: 1px solid var(--rule); }
 	dt {
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	dd {
-		font: 400 clamp(1.375rem, 3vw, 2rem)/1.2 var(--dm);
+		font: 340 2.25rem/1.1 var(--title);
+		letter-spacing: -0.035em;
+		font-variant-numeric: lining-nums;
 	}
-	.covers button { margin-bottom: 0.5rem; }
+	dd span { display: inline-block; }
+
+	/* ── Entries ── */
+	.month { padding-top: 1.75rem; }
 	.month h2 {
-		background: var(--surf);
-		padding: 0.4375rem 0.75rem;
-		border-bottom: none;
-	}
-	.month + .month { margin-top: 0.5rem; }
-	.section-title span {
-		letter-spacing: 0;
-		text-transform: none;
+		position: sticky;
+		top: calc(var(--header-h) + var(--safe-top));
+		z-index: 2;
+		padding-block: 0.625rem;
+		background: var(--bg);
+		font-size: 1.5rem;
 		font-weight: 400;
 	}
+	.section-title span {
+		font: 400 0.875rem var(--ui);
+		letter-spacing: 0;
+		color: var(--hint);
+	}
+	.covers {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+		gap: 1.25rem 0.875rem;
+		padding-top: 0.5rem;
+	}
+	.covers button {
+		display: block;
+		width: 100%;
+		margin-bottom: 0.5rem;
+		transition: transform 0.35s var(--ease);
+	}
+	.covers button:hover { transform: translateY(-4px); }
 	.rows li {
 		position: relative;
 		display: grid;
-		grid-template-columns: 2.625rem 2.125rem minmax(0, 1fr);
+		grid-template-columns: 2.25rem 2.75rem minmax(0, 1fr);
 		gap: 0.875rem;
 		align-items: center;
-		padding-block: 0.625rem;
+		padding-block: 0.75rem;
 		border: 0;
 	}
 	/* The rule starts under the title, so the dates read as one column. */
 	.rows li + li::before {
 		content: '';
 		position: absolute;
-		inset: 0 0 auto 6.5rem;
+		inset: 0 0 auto 6.75rem;
 		border-top: 1px solid var(--rule);
 	}
+	.rows li::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 -0.75rem;
+		border-radius: 1rem;
+		background: var(--card);
+		opacity: 0;
+		transition: opacity 0.2s;
+	}
 	.day {
-		font: 400 1.0625rem var(--dm);
+		font: 360 1.75rem/1 var(--title);
+		letter-spacing: -0.04em;
+		font-variant-numeric: lining-nums tabular-nums;
 		color: var(--hint);
-		display: grid;
-		place-items: center;
-		height: 2.75rem;
-		border: 1px solid var(--feed-rule);
-		border-radius: 5px;
+		transition: color 0.2s;
 	}
-	h3 {
-		font-size: 1rem;
-	}
+	.rows li:hover .day { color: var(--butter); }
+	h3 { font-size: 1.1875rem; }
 	h3 button {
 		text-align: left;
+		letter-spacing: inherit;
 		overflow-wrap: anywhere;
 	}
 	h3 button::after {
@@ -316,57 +389,52 @@
 		position: absolute;
 		inset: 0;
 	}
-	.rows li:hover h3 {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
-		text-decoration-color: var(--hint);
-	}
 	.cover {
 		position: relative;
 		z-index: 1;
 	}
+	.book { display: grid; gap: 0.1875rem; }
 	.book p {
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
-	.review {
-		display: none;
-	}
-	.book { display: grid; gap: 0.1875rem; }
+	.review { display: none; }
 	@media (max-width: 599px) {
-		.month h2 { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); }
-		.library-page .head { padding-block: 0.625rem; }
-		.head > button { display: none; }
-		.rows li { grid-template-columns: 2.75rem 2.5rem minmax(0, 1fr); gap: 0.75rem; }
-		.rows li + li::before { left: 6.75rem; right: calc(-1 * var(--pad)); }
+		.library-page .head { padding: 0; }
+		section[aria-label='Reading now'] { padding-top: 1.25rem; }
+		.rows li + li::before { right: calc(-1 * var(--pad)); }
 		.book p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-		.bar .tabs { gap: 0.875rem; }
-		.views { gap: 0; margin-right: -0.75rem; }
+		.bar .tabs { gap: 1rem; }
+		.views { gap: 0; margin-right: -0.625rem; }
+		.stat-toggle { min-height: 2.75rem; }
+		.chips { width: 100%; justify-content: space-between; }
 	}
 	@media (min-width: 600px) {
+		.panel { padding: 1.5rem; }
+		.figures { grid-template-columns: 1fr 1.4fr; column-gap: 1rem; }
+		.wide { grid-column: 1 / -1; }
 		.book { grid-template-columns: minmax(0, 1fr) 9rem; column-gap: 1.5rem; align-items: center; }
 		.book p { grid-column: 1; }
 		.book :global(.marks) { grid-column: 2; grid-row: 1 / 3; }
 	}
 	@media (min-width: 900px) {
-		.figures { grid-template-columns: 2fr 3fr; }
 		.covers {
-			grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-			gap: 1.5rem 1.25rem;
+			grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+			gap: 1.75rem 1.25rem;
 		}
 		.rows li {
-			grid-template-columns: 2.875rem 2.75rem minmax(0, 3fr) minmax(0, 2fr);
+			grid-template-columns: 2.75rem 3rem minmax(0, 3fr) minmax(0, 2fr);
 			gap: 1.25rem;
 		}
-		.rows li + li::before { left: 8.125rem; }
+		.rows li + li::before { left: 8.25rem; }
+		.rows li:hover::after { opacity: 1; }
 		.review {
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
-			font: 400 0.875rem/1.5 var(--ss);
+			font: 400 0.9375rem/1.45 var(--text);
 			color: var(--muted);
 		}
 	}

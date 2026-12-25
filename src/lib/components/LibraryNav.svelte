@@ -15,7 +15,7 @@
 <nav aria-label="Your library" class="tabs library">
 	{#each links as link (link.label)}
 		<a href={link.href} aria-label={link.label === 'Lists' ? 'Your lists' : undefined}
-			aria-current={page.url.pathname === link.href ? 'page' : undefined}>{link.label}</a>
+			aria-current={page.url.pathname === link.href ? 'page' : undefined}>{link.label}{#if page.url.pathname === link.href}<i></i>{/if}</a>
 	{/each}
 </nav>
 
@@ -23,8 +23,29 @@
 	.library {
 		justify-content: space-between;
 		gap: 0.25rem;
+		overflow: visible;
+		view-transition-name: rooms;
 	}
-	a { padding-inline: 0.125rem; font-size: clamp(0.75rem, 3.35vw, 0.875rem); }
+	a {
+		position: relative;
+		padding-inline: 0.125rem;
+		font-size: clamp(0.8125rem, 3.7vw, 0.9375rem);
+	}
+	/* Each room is its own page, so the underline crosses over with the page transition. */
+	.library::after {
+		display: none;
+	}
+	.library > a[aria-current] {
+		border-color: transparent;
+	}
+	i {
+		position: absolute;
+		inset: auto 0 -2px;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--accent);
+		view-transition-name: room;
+	}
 	@media (min-width: 900px) {
 		.library {
 			justify-content: start;

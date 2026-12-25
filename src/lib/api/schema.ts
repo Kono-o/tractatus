@@ -16,6 +16,15 @@ export interface Reactions {
 	commentCount?: number;
 }
 
+/** `x` and `y`, in percent, are the part to keep when it is cut to another shape. */
+export interface EssayCover {
+	url: string;
+	x: number;
+	y: number;
+	/** What it is mostly coloured, for the light behind the essay. */
+	colors?: string[];
+}
+
 /** What every list of essays can show. */
 export interface EssayCard extends Reactions {
 	id: string;
@@ -25,6 +34,7 @@ export interface EssayCard extends Reactions {
 	wordCount: number;
 	publishedAt: string | null;
 	tags?: string[];
+	cover?: EssayCover | null;
 }
 
 /** An essay in its author's own library. */
@@ -181,6 +191,18 @@ export interface MySocial {
 	hasRecoveryCode: boolean;
 }
 
+/** For a program of the reader's own. The key itself is only in the answer that made it. */
+export interface ApiKey {
+	id: string;
+	name: string;
+	/** Its last four characters. */
+	hint: string;
+	canWrite: boolean;
+	createdAt: string;
+	lastUsedAt: string | null;
+	expiresAt: string | null;
+}
+
 export interface BookStats {
 	average: number | null;
 	ratings: number;
@@ -201,7 +223,7 @@ export type ReportReason = 'spam' | 'harassment' | 'hate' | 'sexual' | 'illegal'
 export interface DataExport {
 	exportedAt: string;
 	profile: Profile;
-	essays: { title: string; slug: string; content: string; tags?: string[]; summary?: string; isPublic: boolean; publishedAt: string | null; createdAt: string; updatedAt: string }[];
+	essays: { title: string; slug: string; content: string; tags?: string[]; summary?: string; cover?: EssayCover | null; isPublic: boolean; publishedAt: string | null; createdAt: string; updatedAt: string }[];
 	diary: OwnLog[];
 	shelf: { bookId: string; title: string; bookAuthor: string | null; firstPublishYear: number | null; addedAt: string }[];
 	comments: { body: string; on: string; createdAt: string }[];

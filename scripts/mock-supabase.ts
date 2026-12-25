@@ -98,6 +98,48 @@ ${prose(3)}
 
 [^1]: Proposition 7, the last one.`
 	);
+	// Everything an essay can hold, for looking at.
+	const pictures = {
+		night: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1280px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg',
+		wave: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/1280px-Tsunami_by_hokusai_19th_century.jpg',
+		harbour: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg/1280px-Claude_Monet%2C_Impression%2C_soleil_levant.jpg'
+	};
+	await essay(
+		'ada',
+		'Pictures at an exhibition',
+		`Two songs and a film to look at pictures by, and ||nobody dies at the end||.
+
+https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
+
+![The wave](${pictures.wave} "The great wave, about 1831"){.wide}
+
+> [!tip] Before you go
+> Take the *late* train. It is empty after nine.
+
+> [!warning]
+> The third room is closed on Mondays.
+
+> [!toggle]- What was in the third room
+> Mostly chairs.
+
+![](${pictures.night})
+![](${pictures.harbour})
+
+https://www.youtube.com/watch?v=aqz-KE-bpKQ
+
+::: card
+![](${pictures.wave})
+[The Great Wave off Kanagawa](https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa "A woodblock print by Hokusai, made late in 1831.")
+:::
+
+::: card
+![](https://covers.openlibrary.org/b/id/11261770-M.jpg)
+[Animal Farm](/book/OL1168007W "George Orwell")
+:::
+
+Then home.`,
+		false
+	);
 	const books: [string, string, string, string | null, number][] = [
 		['OL1168007W', 'Animal Farm', 'George Orwell', 'https://covers.openlibrary.org/b/id/11261770-M.jpg', 4],
 		['OL1168083W', 'Nineteen Eighty-Four', 'George Orwell', 'https://covers.openlibrary.org/b/id/12919044-M.jpg', 4.5],
@@ -134,8 +176,12 @@ ${prose(3)}
 
 	// What the newer pages show: tags, a book under way, lists, a goal, something saved, something to hide.
 	await db.rpc(people.ada, 'save_essay_details', { p_id: essayRow.id, p_tags: ['Philosophy', 'Language'], p_summary: '' });
+	const cover = (who: string, id: string, url: string, colors: string[]) => db.rpc(people[who], 'save_essay_cover', { p_id: id, p_cover: JSON.stringify({ url, x: 50, y: 40, colors }) });
+	await cover('ada', essayRow.id, pictures.night, ['#0b2a6a', '#1f5fc0', '#7fb0d8', '#f0d890', '#d8a030']);
 	const { rows: notes } = await db.pg.query<{ id: string; user_id: string }>(`select id, user_id from essays where is_public and id <> $1 order by created_at limit 8`, [essayRow.id]);
 	for (const [i, note] of notes.entries()) await db.rpc(note.user_id, 'save_essay_details', { p_id: note.id, p_tags: i % 2 ? ['logic', 'philosophy'] : ['logic'], p_summary: '' });
+	const { rows: latest } = await db.pg.query<{ id: string; user_id: string }>(`select id, user_id from essays where slug in ('notes-on-denoting-part-18', 'notes-on-denoting-part-16')`);
+	for (const [i, { id, user_id }] of latest.entries()) await db.rpc(user_id, 'save_essay_cover', { p_id: id, p_cover: JSON.stringify({ url: i ? pictures.wave : pictures.harbour, x: 50, y: 50 }) });
 	await db.rpc(people.ada, 'set_bookmark', { p_id: notes[0].id, p_on: true });
 	await db.rpc(people.ada, 'set_reading_goal', { p_year: new Date().getFullYear(), p_goal: 12 });
 	const log = (who: string, extra: object) =>

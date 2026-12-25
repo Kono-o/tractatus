@@ -1,3 +1,4 @@
+import { GLOW } from '$lib/markdown/embeds';
 import { escapeHtml } from '$lib/markdown/grammar';
 
 export interface RssItem {
@@ -6,7 +7,11 @@ export interface RssItem {
 	author: string;
 	date: string | null;
 	html: string;
+	cover?: string | null;
 }
+
+/** Without our styles, the picture a card is coloured by would be a second copy of it. */
+const glow = new RegExp(`<img${GLOW}[^>]*>`, 'g');
 
 /** XML forbids most control characters, even escaped, and one of them breaks the whole feed. */
 // eslint-disable-next-line no-control-regex
@@ -18,7 +23,7 @@ export function rss(origin: string, self: string, channel: { title: string; path
 			(i) =>
 				`<item><title>${xml(i.title || 'Untitled')}</title><link>${xml(origin + i.path)}</link><guid isPermaLink="true">${xml(origin + i.path)}</guid>` +
 				`<dc:creator>${xml(i.author)}</dc:creator>${i.date ? `<pubDate>${new Date(i.date).toUTCString()}</pubDate>` : ''}` +
-				`<description>${xml(i.html)}</description></item>`
+				`<description>${xml(`${i.cover ? `<p><img src="${escapeHtml(i.cover)}" alt=""></p>` : ''}${i.html.replace(glow, '')}`)}</description></item>`
 		)
 		.join('');
 	const body =

@@ -1,7 +1,10 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { getPopularTags } from '$lib/api/queries';
 	import { rpc } from '$lib/api/supabase';
+	import { flip } from 'svelte/animate';
+	import { scale } from 'svelte/transition';
 	import { resource } from '$lib/resource.svelte';
 	import { cleanTag, MAX_TAGS } from '$lib/tags';
 
@@ -26,7 +29,7 @@
 
 <div class="tags">
 	{#each value as tag (tag)}
-		<span class="tag">#{tag}<button type="button" aria-label="Remove {tag}" onclick={() => (value = value.filter((t) => t !== tag))}><X size={13} /></button></span>
+		<span class="tag" animate:flip={{ duration: 220 }} in:scale={{ start: 0.8, duration: 200 }}>{tag}<button type="button" aria-label="Remove {tag}" onclick={() => (value = value.filter((t) => t !== tag))}><X size={13} /></button></span>
 	{/each}
 	{#if !full}
 		<input
@@ -50,7 +53,7 @@
 	{/if}
 </div>
 {#if !full && ideas.length}
-	<div class="ideas">{#each ideas as tag (tag)}<button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => add(tag)}>#{tag}</button>{/each}</div>
+	<div class="ideas">{#each ideas as tag (tag)}<button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => add(tag)}><Plus size={13} />{tag}</button>{/each}</div>
 {/if}
 
 <style>
@@ -59,48 +62,63 @@
 		flex-wrap: wrap;
 		gap: 0.375rem;
 		padding: 0.375rem;
-		border: 1px solid var(--rule);
-		border-radius: 8px;
-		background: var(--card);
+		border: 1px solid transparent;
+		border-radius: 1.4375rem;
+		background: var(--surf);
+		transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 	}
 	.tags:focus-within {
-		border-color: var(--hint);
+		background: var(--card);
+		border-color: var(--lilac);
+		box-shadow: 0 0 0 4px var(--lilac-tint);
 	}
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		padding-left: 0.625rem;
-		border-radius: 6px;
-		background: var(--surf);
-		font-size: 0.8125rem;
+		padding-left: 0.875rem;
+		border-radius: 99px;
+		background: var(--lilac-tint);
+		font: 520 0.875rem var(--ui);
+		color: var(--lilac);
 	}
 	.tag button {
 		display: grid;
 		place-items: center;
 		width: 2rem;
 		height: 2rem;
-		color: var(--hint);
+		color: inherit;
+		opacity: 0.7;
+		transition: opacity 0.2s;
+	}
+	.tag button:hover {
+		opacity: 1;
 	}
 	input {
 		flex: 1 1 8rem;
 		min-width: 0;
 		height: 2rem;
-		padding-inline: 0.375rem;
+		padding-inline: 0.625rem;
 		outline: none;
 	}
 	.ideas {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem;
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 	}
 	.ideas button {
 		min-height: 2rem;
-		padding-inline: 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding-inline: 0.625rem;
+		border-radius: 99px;
 		font-size: 0.8125rem;
+		transition: background-color 0.2s, color 0.2s;
 		color: var(--hint);
 	}
 	.ideas button:hover {
+		background: var(--surf);
 		color: var(--ink);
 	}
 </style>

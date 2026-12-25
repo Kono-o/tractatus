@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Expand from '@lucide/svelte/icons/expand';
@@ -15,21 +14,16 @@
 		reviews: BookPage['reviews'];
 	} = $props();
 
-	let trigger = $state<HTMLButtonElement>();
 	let open = $state(false);
 
-	async function close() {
-		open = false;
-		await tick();
-		trigger?.focus({ preventScroll: true });
-	}
+	const close = () => (open = false);
 
 	let index = $state(0);
 	const notes = $derived(reviews.filter((r) => r.review?.trim() && !r.spoilers).slice(0, 5));
 	const last = $derived(notes.length + 1);
 	const current = $derived(Math.min(index, last));
 	const label = $derived(current === 0 ? 'Cover' : current === 1 ? 'About' : 'Review');
-	const facts = $derived([book.year, book.pages && count(book.pages, 'page'), book.editions && count(book.editions, 'edition')].filter(Boolean).join(' · '));
+	const facts = $derived([book.year, book.pages && count(book.pages, 'page'), book.editions && count(book.editions, 'edition')].filter(Boolean).join(', '));
 
 	function tilt(event: PointerEvent) {
 		if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -65,7 +59,7 @@
 
 <svelte:window onkeydown={key} />
 
-<button type="button" class="model" bind:this={trigger} aria-label="Preview {book.title}" title="Preview cover and details"
+<button type="button" class="model" aria-label="Preview {book.title}" title="Preview cover and details"
 	onpointermove={tilt} onpointerleave={reset} onpointercancel={reset}
 	onclick={() => { index = 0; open = true; }}>
 	<span class="volume" aria-hidden="true">
@@ -97,7 +91,7 @@
 								{#if book.author}<p class="by">{book.author}</p>{/if}
 								{#if facts}<small>{facts}</small>{/if}
 								{#if book.description}<p class="text">{book.description}</p>{/if}
-								{#if book.subjects.length}<small>{book.subjects.slice(0, 5).join(' · ')}</small>{/if}
+								{#if book.subjects.length}<small>{book.subjects.slice(0, 5).join(', ')}</small>{/if}
 							{:else}
 								{const note = $derived(notes[i - 2])}
 								<small>Reader review</small>
@@ -113,7 +107,7 @@
 		{#snippet footer()}
 			<div class="controls">
 				<button type="button" class="btn" aria-label="Previous page" disabled={current === 0} onclick={() => turn(-1)}><ArrowLeft size={17} /></button>
-				<span aria-live="polite">{label} · {current + 1} / {last + 1}</span>
+				<span aria-live="polite">{label}, {current + 1} of {last + 1}</span>
 				<button type="button" class="btn" aria-label="Next page" disabled={current === last} onclick={() => turn(1)}><ArrowRight size={17} /></button>
 			</div>
 		{/snippet}
@@ -140,7 +134,7 @@
 	}
 	.edge, .foot, .gloss, .expand { position: absolute; pointer-events: none; }
 	.edge, .foot {
-		background: repeating-linear-gradient(var(--direction, 90deg), #dfd4bd, #f4ecdb 2px, #c4b7a0 3px);
+		background: repeating-linear-gradient(var(--direction, 90deg), #dedbd3, #f3f1ec 2px, #c3bfb5 3px);
 		box-shadow: inset 0 0 4px #35241366;
 	}
 	.edge {
@@ -148,7 +142,7 @@
 		width: var(--depth);
 		transform-origin: left;
 		transform: rotateY(90deg);
-		border-right: 2px solid #493c30;
+		border-right: 2px solid #3b3a38;
 	}
 	.foot {
 		--direction: 0deg;
@@ -156,7 +150,7 @@
 		height: var(--depth);
 		transform-origin: top;
 		transform: rotateX(-90deg);
-		border-bottom: 2px solid #493c30;
+		border-bottom: 2px solid #3b3a38;
 	}
 	.gloss {
 		inset: 0;
@@ -167,9 +161,22 @@
 		right: 0.375rem;
 		bottom: 0.375rem;
 		padding: 0.375rem;
-		background: #15120f99;
+		background: #000a;
 		color: white;
-		border-radius: 6px;
+		border-radius: 50%;
+		opacity: 0;
+		scale: 0.8;
+		transition: opacity 0.2s, scale 0.3s var(--spring);
+	}
+	.model:is(:hover, :focus-visible) .expand {
+		opacity: 1;
+		scale: 1;
+	}
+	@media (hover: none) {
+		.expand {
+			opacity: 1;
+			scale: 1;
+		}
 	}
 	.stage {
 		position: relative;
@@ -179,7 +186,7 @@
 		perspective: 75rem;
 		touch-action: pan-y pinch-zoom;
 		border-radius: 4px;
-		box-shadow: 1px 1px #b9aa94, 3px 3px #e7ddc9, 4px 4px #98866e, 0 12px 22px -8px #0006;
+		box-shadow: 1px 1px #b4b0a7, 3px 3px #e4e1d9, 4px 4px #8f8b82, 0 12px 22px -8px #0006;
 	}
 	.leaf {
 		position: absolute;
@@ -199,21 +206,29 @@
 	}
 	.turned { transform: rotateY(-105deg); }
 	.jacket { display: block; width: 100%; cursor: pointer; }
+	/* Paper is paper, whatever the theme around it. */
 	.paper {
+		--ink: #17150f;
+		--muted: #524e46;
+		--hint: #716c62;
+		--rule: #dedad0;
+		--star: #17150f;
+		--card: #faf8f3;
+		color: var(--ink);
 		height: 100%;
 		padding: 12% 9% 10% 11%;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: thin;
 		border-radius: inherit;
-		background: linear-gradient(90deg, #29190022, transparent 9%), var(--card);
-		font: 1rem/1.55 var(--ss);
+		background: linear-gradient(90deg, #0002, transparent 9%), var(--card);
+		font: 1.0625rem/1.5 var(--text);
 		text-align: center;
 	}
 	.paper:focus-visible { outline-offset: -3px; }
-	h3 { font-size: 1.5rem; margin-block: 0.625rem; }
+	h3 { font-size: 1.75rem; line-height: 1.1; margin-block: 0.75rem; }
 	.by { font-style: italic; }
-	small { display: block; margin-top: 0.5rem; color: var(--hint); font: 0.75rem/1.5 var(--ui); }
+	small { display: block; margin-top: 0.5rem; color: var(--hint); font: 0.8125rem/1.5 var(--ui); }
 	.text {
 		margin-block: 1.25rem;
 		padding-top: 1rem;

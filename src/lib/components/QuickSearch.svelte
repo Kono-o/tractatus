@@ -22,9 +22,11 @@
 	import { publicRpc } from '$lib/api/rpc';
 	import type { Authored, EssayCard, ReaderHit } from '$lib/api/schema';
 	import { arrows } from '$lib/arrows';
+	import { leave } from '$lib/motion';
 	import { bookLookup } from '$lib/book-lookup.svelte';
 	import { bookHref, essayHref, profileHref, searchHref, tagHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
+	import { modal } from '$lib/modal';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
@@ -44,20 +46,21 @@
 	interface Command {
 		label: string;
 		icon: Component<any>;
+		hue?: string;
 		also?: string;
 		href?: string;
 		run?: () => void;
 	}
 	const COMMANDS: Command[] = [
-		{ label: 'Log a book', icon: Star, also: 'rate review add', run: () => dialogs.pickAndLog(auth.signedIn) },
-		{ label: 'Start reading', icon: BookOpen, also: 'current', run: () => dialogs.pickAndLog(auth.signedIn, true) },
-		{ label: 'Write an essay', icon: PenLine, also: 'new draft', href: '/write/new' },
-		{ label: 'Make a list', icon: ListPlus, also: 'new', href: '/lists/new' },
-		{ label: 'Your diary', icon: CalendarDays, also: 'goal stats', href: '/diary' },
-		{ label: 'Your shelf', icon: LibraryBig, also: 'want to read', href: '/shelf' },
-		{ label: 'Your lists', icon: List, also: 'collections', href: '/lists' },
-		{ label: 'Your essays', icon: FileText, also: 'drafts', href: '/write' },
-		{ label: 'Saved essays', icon: Bookmark, also: 'bookmarks', href: '/saved' },
+		{ label: 'Log a book', icon: Star, hue: 'butter', also: 'rate review add', run: () => dialogs.pickAndLog(auth.signedIn) },
+		{ label: 'Start reading', icon: BookOpen, hue: 'sky', also: 'current', run: () => dialogs.pickAndLog(auth.signedIn, true) },
+		{ label: 'Write an essay', icon: PenLine, hue: 'lilac', also: 'new draft', href: '/write/new' },
+		{ label: 'Make a list', icon: ListPlus, hue: 'apricot', also: 'new', href: '/lists/new' },
+		{ label: 'Your diary', icon: CalendarDays, hue: 'butter', also: 'goal stats', href: '/diary' },
+		{ label: 'Your shelf', icon: LibraryBig, hue: 'sage', also: 'want to read', href: '/shelf' },
+		{ label: 'Your lists', icon: List, hue: 'apricot', also: 'collections', href: '/lists' },
+		{ label: 'Your essays', icon: FileText, hue: 'lilac', also: 'drafts', href: '/write' },
+		{ label: 'Saved essays', icon: Bookmark, hue: 'lilac', also: 'bookmarks', href: '/saved' },
 		{ label: 'Settings', icon: Settings, also: 'account password import export goodreads', href: '/settings' },
 		{ label: 'Switch theme', icon: SunMoon, also: 'dark light', run: () => theme.toggle() }
 	];
@@ -106,27 +109,15 @@
 		close();
 		void goto(href);
 	}
-
-	function mount(dialog: HTMLDialogElement) {
-		dialog.showModal();
-		const { overflow } = document.documentElement.style;
-		document.documentElement.style.overflow = 'hidden';
-		const unregister = dialogs.register(close);
-		return () => {
-			unregister();
-			document.documentElement.style.overflow = overflow;
-			dialog.close();
-		};
-	}
 </script>
 
-{#snippet item(label: string, Icon: Component<any>, run: () => void)}
-	<button type="button" class="item" data-item onclick={run}><Icon size={16} /><span>{label}</span></button>
+{#snippet item(label: string, Icon: Component<any>, run: () => void, hue?: string)}
+	<button type="button" class="item" data-item data-hue={hue} onclick={run}><i class="tile"><Icon size={16} /></i><span>{label}</span></button>
 {/snippet}
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
-	{@attach mount}
+	{@attach modal(close)}
 	{@attach arrows}
 	aria-label="Quick search"
 	oncancel={(e) => {
@@ -135,11 +126,11 @@
 	}}
 	onclick={(e) => e.target === e.currentTarget && close()}
 >
-	<div class="panel">
+	<div class="panel lit" out:leave|global>
 		<div class="box">
 			<Search size={18} />
 			<!-- svelte-ignore a11y_autofocus -->
-			<input type="search" autofocus placeholder="Books, essays, readers, or something to do" aria-label="Search everything" autocomplete="off" autocorrect="off" spellcheck="false" bind:value={lookup.query} onkeydown={(e) => {
+			<input type="search" autofocus placeholder="Search or jump to…" aria-label="Search everything" autocomplete="off" autocorrect="off" spellcheck="false" bind:value={lookup.query} onkeydown={(e) => {
 				// The browser would spend the first press on emptying the box.
 				if (e.key !== 'Escape' || e.isComposing) return;
 				e.preventDefault();
@@ -168,31 +159,33 @@
 				<h2>Books</h2>
 				{#each found as book (book.olid)}
 					<button type="button" class="item book" data-item onclick={() => go(bookHref(book.olid), true)}>
-						<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(' · ')} cover={coverUrl(book.coverI, 'S')} />
+						<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(', ')} cover={coverUrl(book.coverI, 'S')} />
 					</button>
 				{/each}
 			{/if}
 			{#if essays.length}
 				<h2>Essays</h2>
 				{#each essays as essay (essay.id)}
-					<button type="button" class="item" data-item onclick={() => go(essayHref(essay.author.username, essay.slug), true)}><FileText size={16} /><span>{essay.title}</span><small>{essay.author.username}</small></button>
+					<button type="button" class="item" data-item onclick={() => go(essayHref(essay.author.username, essay.slug), true)}><i class="tile" data-hue="lilac"><FileText size={16} /></i><span>{essay.title}</span><small>{essay.author.username}</small></button>
 				{/each}
 			{/if}
 			{#if people.length}
 				<h2>Readers</h2>
 				{#each people as person (person.userId)}
-					<button type="button" class="item" data-item onclick={() => go(profileHref(person.username), true)}><Avatar of={person} size={20} /><span>{person.username}</span></button>
+					<button type="button" class="item" data-item onclick={() => go(profileHref(person.username), true)}><Avatar of={person} size={32} /><span>{person.username}</span></button>
 				{/each}
 			{/if}
 			{#if commands.length}
 				<h2>{text ? 'Do' : 'Go to'}</h2>
-				{#each commands as { label, icon, href, run } (label)}
+				<div class={{ two: !text }}>
+				{#each commands as { label, icon, hue, href, run } (label)}
 					{@render item(label, icon, () => {
 						if (href) return go(href);
 						close();
 						run?.();
-					})}
+					}, hue)}
 				{/each}
+				</div>
 			{/if}
 		</div>
 		<p class="keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> to move <kbd>↵</kbd> to open <kbd>/</kbd> to come back</p>
@@ -213,28 +206,33 @@
 	}
 	dialog::backdrop {
 		background: var(--veil);
+		backdrop-filter: blur(6px);
+		animation: fade-in 0.2s;
+	}
+	dialog:popover-open::backdrop {
+		animation: fade-out 0.2s both;
 	}
 	.panel {
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		max-width: 36rem;
+		max-width: 38rem;
 		max-height: min(34rem, 100%);
 		margin-inline: auto;
 		overflow: hidden;
 		border: 1px solid var(--rule);
-		border-radius: 12px;
-		background: var(--bg);
+		border-radius: 1.5rem;
+		background: var(--card);
 		box-shadow: var(--shadow);
-		animation: pop 0.18s var(--ease);
+		animation: pop 0.32s var(--ease);
 	}
 	.box {
 		display: flex;
 		flex: none;
 		align-items: center;
 		gap: 0.75rem;
-		height: 3.25rem;
-		padding-inline: 1rem;
+		height: 4rem;
+		padding-inline: 1.25rem 0.75rem;
 		border-bottom: 1px solid var(--rule);
 		color: var(--hint);
 	}
@@ -245,7 +243,8 @@
 		flex: 1;
 		min-width: 0;
 		height: 100%;
-		font-size: 1rem;
+		font: 400 1.25rem var(--title);
+		letter-spacing: -0.01em;
 		color: var(--ink);
 		outline: none;
 		appearance: none;
@@ -265,13 +264,17 @@
 	.results {
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 0.375rem;
+		padding: 0.5rem;
+	}
+	.two {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 	}
 	h2 {
 		display: flex;
 		justify-content: space-between;
 		padding: 0.75rem 0.625rem 0.25rem;
-		font: 500 0.6875rem/1.4 var(--ui);
+		font: 500 0.8125rem/1.4 var(--ui);
 		letter-spacing: 0;
 		color: var(--hint);
 	}
@@ -283,14 +286,20 @@
 		align-items: center;
 		gap: 0.75rem;
 		width: 100%;
-		min-height: 2.25rem;
-		padding: 0.25rem 0.625rem;
-		border-radius: 6px;
+		min-height: 2.875rem;
+		padding: 0.375rem 0.625rem 0.375rem 0.4375rem;
+		border-radius: 0.875rem;
+		transition: background-color 0.12s;
 		text-align: left;
 	}
-	.item > :global(svg) {
-		flex: none;
-		color: var(--hint);
+	.item .tile {
+		width: 2rem;
+		height: 2rem;
+		border-radius: 0.625rem;
+	}
+	.item:hover .tile {
+		scale: 1.08;
+		rotate: -4deg;
 	}
 	.item > span {
 		overflow: hidden;
@@ -318,7 +327,7 @@
 		gap: 0.25rem;
 		padding: 0.5rem 1rem;
 		border-top: 1px solid var(--rule);
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		color: var(--hint);
 	}
 	.keys kbd:nth-of-type(n + 3) {
@@ -332,7 +341,7 @@
 	@keyframes pop {
 		from {
 			opacity: 0;
-			transform: translateY(-6px);
+			transform: translateY(-10px) scale(0.98);
 		}
 	}
 </style>

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { AuthorRef } from '$lib/api/schema';
-	import { identicon } from '$lib/identicon';
+	import Marble from './Marble.svelte';
 
 	let { of, size = 24, eager = false }: { of: Partial<AuthorRef>; size?: number; eager?: boolean } = $props();
 
 	let failed = $state<string | null>(null);
 
-	const icon = $derived(identicon(of.avatarSeed || of.userId || 'default'));
+	const seed = $derived(of.avatarSeed || of.userId || 'default');
 </script>
 
 <span class="avatar" style:--s="{size}px">
@@ -21,13 +21,7 @@
 			onerror={() => (failed = of.avatarUrl ?? null)}
 		/>
 	{:else}
-		<svg viewBox="-50 -50 100 100" aria-hidden="true" class={{ inverse: icon.inverse }} fill="currentColor">
-			<circle r={icon.center} />
-			{#each icon.angles as angle (angle)}
-				<path d={icon.path} transform="rotate({angle})" />
-				{#if icon.accent}<path d={icon.accent} transform="rotate({angle + icon.halfStep})" />{/if}
-			{/each}
-		</svg>
+		<Marble {seed} across={size < 40 ? 6 : size < 80 ? 8 : 12} />
 	{/if}
 </span>
 
@@ -37,22 +31,11 @@
 		flex: none;
 		width: var(--s);
 		height: var(--s);
-		border-radius: max(4px, calc(var(--s) * 0.18));
+		border-radius: 50%;
 		overflow: hidden;
-		box-shadow: 0 0 0 1px var(--rule);
 		background: var(--surf);
 	}
-	.avatar:has(svg) { border-radius: 50%; }
-	svg {
-		color: var(--ink);
-		background: var(--surf);
-	}
-	svg.inverse {
-		color: var(--bg);
-		background: var(--ink);
-	}
-	img,
-	svg {
+	img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

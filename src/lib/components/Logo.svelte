@@ -35,12 +35,21 @@
 		margin-left: -0.375rem;
 		transform: translateY(1px);
 	}
+	button svg {
+		transition: scale 0.3s var(--spring);
+	}
+	button:hover svg {
+		scale: 1.12;
+	}
+	button:active svg {
+		scale: 0.85;
+	}
 	a {
-		font: 400 1.625rem/1 var(--dm);
-		letter-spacing: -0.03em;
+		font: 440 1.625rem/1 var(--title);
+		letter-spacing: -0.035em;
 	}
 	@media (max-width: 375px) {
 		.logo { gap: 0.125rem; }
-		a { font-size: 1.25rem; }
+		a { font-size: 1.375rem; }
 	}
 </style>

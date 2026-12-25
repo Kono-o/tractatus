@@ -1,14 +1,20 @@
 /** Markdown to the HTML the editor's schema parses. The inverse is `serialize.ts`. */
 import type { Token, Tokens } from 'marked';
+import { embedOf } from './embeds';
 import {
+	addressOf,
 	createMarked,
 	escapeHtml,
+	picturesOf,
 	safeHref,
 	safeImage,
 	type AlignToken,
+	type CalloutToken,
+	type CardToken,
 	type FootnoteToken,
 	type HeadingToken,
-	type MathToken
+	type MathToken,
+	type PictureSize
 } from './grammar';
 
 /** A table with something in it the editor's cells cannot hold travels as a text block and comes back out untouched. */
@@ -22,6 +28,12 @@ export function markdownToEditorHtml(source: string): string {
 	const md = createMarked();
 	let align: string | null = null;
 	const style = () => (align && align !== 'left' ? ` style="text-align:${align}"` : '');
+	const picture = (image: Tokens.Image, size: PictureSize) => {
+		const src = safeImage(image.href);
+		if (!src) return escapeHtml(image.raw);
+		const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
+		return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.text)}"${title}${size ? ` data-size="${size}"` : ''}>`;
+	};
 	const tag =
 		(name: string) =>
 		(t: Tokens.Generic): string =>
@@ -33,6 +45,23 @@ export function markdownToEditorHtml(source: string): string {
 			{ name: 'superscript', renderer: tag('sup') },
 			{ name: 'subscript', renderer: tag('sub') },
 			{ name: 'underline', renderer: tag('u') },
+			{ name: 'spoiler', renderer: (t) => `<span data-spoiler>${md.Parser.parseInline(t.tokens ?? [], md.defaults)}</span>` },
+			{
+				name: 'callout',
+				renderer: (t) => {
+					const { kind, fold, title, tokens } = t as CalloutToken;
+					return `<div data-callout="${kind}"${fold ? ` data-fold="${fold}"` : ''}><p data-callout-title>${md.Parser.parseInline(title, md.defaults)}</p>${md.parser(tokens) || '<p></p>'}</div>`;
+				}
+			},
+			{
+				name: 'card',
+				renderer: (t) => {
+					const { href, title, description, image } = t as CardToken;
+					const to = safeHref(href);
+					if (!to) return `<p>${escapeHtml(title)}</p>`;
+					return `<div data-card="${escapeHtml(to)}" data-title="${escapeHtml(title)}" data-description="${escapeHtml(description)}"${image ? ` data-image="${escapeHtml(image)}"` : ''}></div>`;
+				}
+			},
 			{
 				name: 'inlineMath',
 				renderer: (t) => `<span data-type="inline-math" data-latex="${escapeHtml((t as MathToken).latex)}"></span>`
@@ -65,6 +94,13 @@ export function markdownToEditorHtml(source: string): string {
 				return `<h${depth}${id}${style()}>${this.parser.parseInline(tokens)}</h${depth}>`;
 			},
 			paragraph(token) {
+				const pictures = picturesOf(token.tokens);
+				if (pictures && pictures.every(({ image }) => safeImage(image.href))) {
+					const all = pictures.map(({ image, size }) => picture(image, pictures.length > 1 ? null : size)).join('');
+					return pictures.length > 1 ? `<div data-gallery>${all}</div>` : all;
+				}
+				const address = addressOf(token.tokens);
+				if (address && embedOf(address)) return `<div data-embed="${escapeHtml(address)}"></div>`;
 				return `<p${style()}>${this.parser.parseInline(token.tokens)}</p>`;
 			},
 			link(token) {
@@ -73,10 +109,7 @@ export function markdownToEditorHtml(source: string): string {
 				return href ? `<a href="${escapeHtml(href)}">${body}</a>` : body;
 			},
 			image(token) {
-				const src = safeImage(token.href);
-				if (!src) return escapeHtml(token.raw);
-				const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
-				return `<img src="${escapeHtml(src)}" alt="${escapeHtml(token.text)}"${title}>`;
+				return picture(token, null);
 			},
 			code(token) {
 				const lang = (token.lang ?? '').trim().split(/\s+/)[0].replace(/[^\w+#-]/g, '');

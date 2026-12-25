@@ -1,17 +1,20 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
-	import ListIcon from '@lucide/svelte/icons/list';
+	import Info from '@lucide/svelte/icons/info';
 	import LogOut from '@lucide/svelte/icons/log-out';
-	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Moon from '@lucide/svelte/icons/moon';
+	import Sun from '@lucide/svelte/icons/sun';
 	import User from '@lucide/svelte/icons/user';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { theme } from '$lib/stores/theme.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { profileHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
+	import Marble from './Marble.svelte';
 
 	let menu = $state<HTMLElement>();
 
@@ -31,14 +34,18 @@
 	</button>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div class="action-menu" id="account-menu" popover bind:this={menu} onclick={(e) => (e.target as HTMLElement).closest('a') && close()}>
-		{#if auth.username}
-			<a class="who" href={profileHref(auth.username)} aria-current={page.url.pathname === profileHref(auth.username) ? 'page' : undefined}><b>{auth.username}</b><span>View profile</span></a>
+		{#if auth.username && auth.profile}
+			<a class="who" href={profileHref(auth.username)} aria-current={page.url.pathname === profileHref(auth.username) ? 'page' : undefined}>
+				<span class="paper"><Marble seed={auth.profile.avatarSeed || auth.profile.userId} ratio={3.6} across={8} /></span>
+				<Avatar of={auth.profile} size={48} eager />
+				<span><b>{auth.username}</b><small>View profile</small></span>
+			</a>
 		{/if}
-		<a href="/write" aria-current={page.url.pathname === '/write' ? 'page' : undefined}><PenLine size={15} />Your essays{#if auth.profile?.draftCount}<small>{auth.profile.draftCount} in draft</small>{/if}</a>
-		<a href="/lists" aria-current={page.url.pathname === '/lists' ? 'page' : undefined}><ListIcon size={15} />Your lists</a>
-		<a href="/saved" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><Bookmark size={15} />Saved essays</a>
-		<a href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><Settings size={15} />Settings</a>
-		<button type="button" onclick={signOut}><LogOut size={15} />Sign out</button>
+		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
+		<a href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
+		<button type="button" onclick={() => theme.toggle()}><span class="tile">{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
+		<a href="/about" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
+		<button type="button" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
 	</div>
 {:else}
 	<button
@@ -54,47 +61,69 @@
 	.trigger {
 		display: grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 6px;
+		width: 2.125rem;
+		height: 2.125rem;
+		border-radius: 50%;
 		position: relative;
+		transition: scale 0.25s var(--spring);
 	}
-	/* a 44px target around a 32px button */
+	.trigger:hover {
+		scale: 1.06;
+	}
+	.trigger:active {
+		scale: 0.94;
+	}
+	/* a 44px target around a 34px button */
 	.trigger::after {
 		content: '';
 		position: absolute;
-		inset: -6px;
+		inset: -5px;
 	}
 	.empty {
-		border: 1px solid var(--rule);
 		background: var(--surf);
+		color: var(--muted);
 	}
 	[popover] {
 		top: var(--menu-top);
 		right: var(--edge);
-		width: min(16rem, calc(100vw - 2 * var(--pad)));
-	}
-	[popover] > button {
-		margin-top: 0.375rem;
-		border-top: 1px solid var(--rule);
-		color: var(--muted);
-	}
-	small {
-		margin-left: auto;
-		color: var(--hint);
+		width: min(17rem, calc(100vw - 2 * var(--pad)));
 	}
 	[popover] > .who {
 		display: grid;
-		gap: 0;
+		grid-template-columns: auto 1fr;
+		align-items: end;
+		gap: 0 0.75rem;
 		margin-bottom: 0.375rem;
-		border-bottom: 1px solid var(--rule);
+		padding: 0 0.75rem 0.625rem;
+		overflow: hidden;
+	}
+	.paper {
+		grid-column: 1 / -1;
+		height: 4.5rem;
+		margin: 0 -0.75rem;
+		border-radius: 0.875rem;
+		overflow: hidden;
+	}
+	.paper :global(svg) {
+		transition: scale 0.8s var(--ease);
+	}
+	.who:hover .paper :global(svg) {
+		scale: 1.06;
+	}
+	.who > :global(.avatar) {
+		margin-top: -1.375rem;
+		box-shadow: 0 0 0 4px var(--card);
 	}
 	b {
-		font-weight: 600;
-		color: var(--ink);
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font: 460 1.125rem/1.3 var(--title);
+		letter-spacing: -0.01em;
 	}
-	.who span {
-		font-size: 0.75rem;
+	small {
+		display: block;
+		font: 400 0.8125rem/1.3 var(--ui);
 		color: var(--hint);
 	}
 </style>

@@ -2,6 +2,7 @@
 	import Star from '@lucide/svelte/icons/star';
 	import StarHalf from '@lucide/svelte/icons/star-half';
 	import X from '@lucide/svelte/icons/x';
+	import { swap } from '$lib/motion';
 
 	let { value = $bindable() }: { value: number | null } = $props();
 	let hover = $state<number | null>(null);
@@ -48,14 +49,14 @@
 	>
 		{#each [1, 2, 3, 4, 5] as n (n)}
 			<span class="star">
-				<Star size={26} strokeWidth={1.4} />
-				{#if shown >= n}<span class="on"><Star size={26} strokeWidth={1.4} fill="currentColor" /></span>
-				{:else if shown >= n - 0.5}<span class="on"><StarHalf size={26} strokeWidth={1.4} fill="currentColor" /></span>{/if}
+				<Star size={28} strokeWidth={1.4} />
+				{#if shown >= n}<span class="on" style:--n={n}><Star size={28} strokeWidth={1.4} fill="currentColor" /></span>
+				{:else if shown >= n - 0.5}<span class="on"><StarHalf size={28} strokeWidth={1.4} fill="currentColor" /></span>{/if}
 			</span>
 		{/each}
 	</div>
 	{#if value}
-		<output>{value}</output>
+		{#key value}<output in:swap={{ duration: 180, y: 6 }}>{value}</output>{/key}
 		<button type="button" class="iconbtn" aria-label="Clear rating" onclick={() => (value = null)}><X size={14} /></button>
 	{/if}
 </div>
@@ -71,9 +72,10 @@
 		display: flex;
 		cursor: pointer;
 		touch-action: none;
-		border-radius: 4px;
+		border-radius: 0.75rem;
 	}
 	.star {
+		transition: scale 0.25s var(--spring);
 		position: relative;
 		padding: 4px 3px;
 		color: var(--feed-rule);
@@ -82,11 +84,20 @@
 		position: absolute;
 		inset: 4px 3px;
 		color: var(--star);
+		animation: fill 0.3s var(--spring) backwards;
+		animation-delay: calc((var(--n, 1) - 1) * 22ms);
+	}
+	@keyframes fill {
+		from { scale: 0.4; opacity: 0; }
+	}
+	.star:hover {
+		scale: 1.12;
 	}
 	output {
-		font: 500 0.875rem var(--ui);
-		font-variant-numeric: tabular-nums;
-		color: var(--muted);
+		min-width: 1.75rem;
+		font: 430 1.25rem var(--title);
+		font-variant-numeric: lining-nums;
+		color: var(--ink);
 	}
 	@media (max-width: 480px) {
 		.rating { grid-column: 1 / -1; gap: 0.25rem; }

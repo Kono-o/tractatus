@@ -26,5 +26,5 @@
 </script>
 
 <Sheet {title} onclose={() => (dialogs.pick = null)} wide>
-	<BookPicker onpick={pick} {suggested} suggestedLabel="From your shelf and what you are reading" />
+	<BookPicker onpick={pick} {suggested} suggestedLabel="From your shelf" />
 </Sheet>

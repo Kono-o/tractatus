@@ -12,6 +12,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { swap, unfold } from '$lib/motion';
 	import Avatar from './Avatar.svelte';
 	import CommentBox from './CommentBox.svelte';
 	import Confirm from './Confirm.svelte';
@@ -76,7 +77,7 @@
 {#snippet comment(c: Comment, thread: Comment)}
 	<div class="comment" id="comment-{c.id}">
 		{#if c.author}
-			<a href={profileHref(c.author.username)} tabindex="-1" aria-hidden="true"><Avatar of={c.author} size={c === thread ? 28 : 22} /></a>
+			<a href={profileHref(c.author.username)} tabindex="-1" aria-hidden="true"><Avatar of={c.author} size={c === thread ? 36 : 28} /></a>
 			<div>
 				<p class="meta">
 					<a href={profileHref(c.author.username)}>{c.author.username}</a>
@@ -99,7 +100,7 @@
 <section class="discussion" bind:this={section} aria-label="Likes and comments">
 	<div class="bar">
 		<button type="button" class={{ liked: talk.data?.liked }} aria-pressed={talk.data?.liked ?? false} aria-label="Like" disabled={!talk.data} onclick={like}>
-			<Heart size={19} strokeWidth={1.75} fill={talk.data?.liked ? 'var(--heart)' : 'none'} color={talk.data?.liked ? 'var(--heart)' : 'currentColor'} /><span>{talk.data?.likeCount || ''}</span>
+			<Heart size={19} strokeWidth={1.75} fill={talk.data?.liked ? 'var(--heart)' : 'none'} color={talk.data?.liked ? 'var(--heart)' : 'currentColor'} />{#key talk.data?.likeCount}<span in:swap>{talk.data?.likeCount || ''}</span>{/key}
 		</button>
 		<button type="button" aria-label="Comments" onclick={() => section?.querySelector('textarea')?.focus()}>
 			<MessageCircle size={19} strokeWidth={1.75} /><span>{talk.data?.commentCount || ''}</span>
@@ -118,11 +119,11 @@
 		{/if}
 		{#each threads as thread (thread.id)}
 			{const replies = $derived(repliesTo(thread.id))}
-			<div class="thread">
+			<div class="thread" in:unfold>
 				{@render comment(thread, thread)}
 				{#if replies.length || replying?.thread === thread.id}
 					<div class="replies">
-						{#each replies as r (r.id)}{@render comment(r, thread)}{/each}
+						{#each replies as r (r.id)}<div in:unfold>{@render comment(r, thread)}</div>{/each}
 						{#if replying?.thread === thread.id}
 							{#key replying}
 								<CommentBox label="Reply to {replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
@@ -144,38 +145,53 @@
 <style>
 	.bar {
 		display: flex;
-		gap: 1.25rem;
-		margin-bottom: 2.25rem;
-		padding-block: 0.375rem;
-		border-block: 1px solid var(--rule);
+		gap: 0.375rem;
+		margin-bottom: 2.5rem;
 	}
 	.bar button {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4375rem;
-		min-height: 2.625rem;
-		min-width: 2.625rem;
-		font-size: 0.8125rem;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		min-width: 2.75rem;
+		padding-inline: 0.875rem;
+		border-radius: 99px;
+		background: var(--surf);
+		font: 520 0.875rem var(--ui);
 		font-variant-numeric: tabular-nums;
-		color: var(--hint);
-		transition: color 0.15s;
+		color: var(--muted);
+		transition: color 0.2s, background-color 0.2s, scale 0.2s var(--ease);
 	}
 	.bar button:hover:not(:disabled) {
+		background: var(--raised);
 		color: var(--ink);
 	}
+	.bar button:first-child:is(:hover:not(:disabled), .liked) {
+		background: var(--rose-tint);
+		color: var(--rose);
+	}
+	.bar button:active {
+		scale: 0.94;
+	}
+	.bar button span:empty {
+		display: none;
+	}
 	.bar button :global(svg) {
-		transition: transform 0.2s var(--ease);
+		transition: scale 0.35s var(--spring), fill 0.2s;
 	}
 	.bar button:active :global(svg) {
-		transform: scale(0.85);
+		scale: 0.7;
+	}
+	.bar .liked :global(svg) {
+		scale: 1.08;
 	}
 	.bar .share {
-		justify-content: flex-end;
 		margin-left: auto;
 	}
 	.new,
 	.quiet {
-		padding-block: 1rem;
+		padding-block: 0.5rem 1.25rem;
 	}
 	.quiet {
 		color: var(--hint);
@@ -186,40 +202,46 @@
 	.comment {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
-		gap: 0.75rem;
-		padding-block: 1rem 0.75rem;
+		gap: 0.875rem;
+		padding-block: 1.25rem 0.875rem;
+		border-radius: 1rem;
 	}
 	.comment:target {
 		scroll-margin-top: 6rem;
+		animation: lit 2.4s ease-out;
 	}
-	.comment:target .text {
-		text-decoration: underline;
-		text-decoration-color: var(--feed-rule);
-		text-underline-offset: 0.25em;
+	@keyframes lit {
+		0%, 40% { background: var(--butter-tint); box-shadow: 0 0 0 0.75rem var(--butter-tint); }
 	}
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		gap: 0 0.5rem;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.meta a {
-		font-weight: 500;
-		font-size: 0.8125rem;
+		font-weight: 560;
+		font-size: 0.875rem;
 		color: var(--ink);
 	}
 	.meta a:hover {
 		text-decoration: underline;
+		text-decoration-thickness: 1px;
 		text-underline-offset: 0.2em;
 	}
 	.meta b {
-		font-weight: 500;
+		padding: 0.0625rem 0.5rem;
+		border-radius: 99px;
+		background: var(--lilac-tint);
+		font-size: 0.75rem;
+		font-weight: 520;
+		color: var(--lilac);
 	}
 	.text {
-		margin-top: 0.125rem;
-		font: 400 0.9375rem/1.6 var(--ss);
+		margin-top: 0.1875rem;
+		font: 400 1.0625rem/1.5 var(--text);
 		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}
@@ -230,24 +252,25 @@
 	}
 	.acts button {
 		min-height: 1.75rem;
-		font: 500 0.75rem var(--ui);
+		font: 500 0.8125rem var(--ui);
 		color: var(--hint);
+		transition: color 0.2s;
 	}
 	.acts button:hover {
 		color: var(--ink);
 	}
 	.gone {
 		grid-column: 1 / -1;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.replies {
-		margin-left: 0.8125rem;
-		padding: 0 0 0.75rem 1.625rem;
-		border-left: 1px solid var(--rule);
+		margin-left: 1.0625rem;
+		padding: 0 0 0.875rem 1.75rem;
+		border-left: 1.5px solid var(--rule);
 	}
 	.replies .comment {
-		padding-top: 0.5rem;
+		padding-top: 0.625rem;
 	}
 	@media print {
 		.discussion {

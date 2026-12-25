@@ -5,6 +5,8 @@
 	import BookPicker from './BookPicker.svelte';
 	import Cover from './Cover.svelte';
 	import Sheet from './Sheet.svelte';
+	import { flip } from 'svelte/animate';
+	import { swap } from '$lib/motion';
 
 	/** Four books that say who you are. */
 	let { value = $bindable() }: { value: Favorite[] } = $props();
@@ -19,12 +21,14 @@
 
 <div class="slots">
 	{#each value as book (book.bookId)}
-		<div class="slot">
+		<div class="slot" animate:flip={{ duration: 260 }} in:swap>
 			<Cover src={book.coverUrl} title={book.title} author={book.bookAuthor} />
 			<button type="button" class="remove" aria-label="Remove {book.title}" onclick={() => (value = value.filter((f) => f !== book))}><X size={13} /></button>
 		</div>
 	{/each}
-	{#if value.length < MAX}<button type="button" class="add" aria-label="Add a favourite book" onclick={() => (open = true)}><Plus size={20} /></button>{/if}
+	{#each { length: MAX - value.length }, i (i)}
+		{#if i}<span class="add"></span>{:else}<button type="button" class="add" aria-label="Add a favourite book" onclick={() => (open = true)}><Plus size={20} /></button>{/if}
+	{/each}
 </div>
 
 {#if open}
@@ -58,12 +62,25 @@
 		display: grid;
 		place-items: center;
 		aspect-ratio: 2 / 3;
-		border: 1px dashed var(--feed-rule);
 		border-radius: 4px;
+		background: var(--surf);
 		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
 	}
-	.add:hover {
-		color: var(--ink);
-		border-color: var(--hint);
+	span.add {
+		opacity: 0.5;
+	}
+	button.add {
+		background: var(--sky-tint);
+		color: var(--sky);
+	}
+	button.add:hover {
+		background: color-mix(in srgb, var(--sky) 26%, var(--bg));
+	}
+	button.add :global(svg) {
+		transition: rotate 0.5s var(--spring);
+	}
+	button.add:hover :global(svg) {
+		rotate: 90deg;
 	}
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { errorMessage } from '$lib/api/errors';
+	import { unfold } from '$lib/motion';
 
 	let {
 		label,
@@ -46,9 +47,9 @@
 			if (e.key === 'Escape' && !body) oncancel?.();
 		}}
 	></textarea>
-	{#if error}<p class="alert" role="alert">{error}</p>{/if}
+	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 	{#if body || oncancel}
-		<div class="actions">
+		<div class="actions" transition:unfold>
 			{#if body.length > MAX - 200}<span>{MAX - body.length}</span>{/if}
 			{#if oncancel}<button type="button" class="btn btn--quiet" onclick={oncancel}>Cancel</button>{/if}
 			<button class="btn btn--primary" disabled={busy || !body.trim()}>{busy ? 'Sending…' : action}</button>
@@ -65,9 +66,11 @@
 		field-sizing: content;
 		max-height: 16rem;
 		resize: none;
-		font-family: var(--ss);
-		font-size: 0.9375rem;
-		line-height: 1.55;
+		font-family: var(--text);
+		padding: 0.75rem 1rem;
+		border-radius: 1.375rem;
+		font-size: 1.0625rem;
+		line-height: 1.5;
 	}
 	@supports not (field-sizing: content) {
 		textarea {
@@ -83,7 +86,7 @@
 	}
 	.actions span {
 		margin-right: auto;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 </style>

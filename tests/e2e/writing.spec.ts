@@ -25,7 +25,7 @@ test('write, publish, revise and take back an essay', async ({ page }) => {
 	await page.goto(`/@${name}/first-light`);
 	await expect(page.locator('.prose strong')).toHaveText('nothing');
 	await expect(page.locator('meta[name=description]')).toHaveAttribute('content', 'What the first hour is for.');
-	await expect(page.getByRole('link', { name: '#morning-pages' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'morning-pages' })).toBeVisible();
 	await page.getByRole('link', { name: 'Edit' }).click();
 	await body.click();
 	await page.keyboard.press('Control+End');
@@ -145,6 +145,8 @@ test('a selection offers formatting, and a link says where it goes', async ({ pa
 	await page.getByRole('dialog').getByRole('textbox').first().fill('example.com');
 	await page.getByRole('dialog').getByRole('textbox').first().press('Enter');
 	await expect(page.locator('.ProseMirror a')).toHaveText('words');
+	// The words are still selected once the sheet has gone.
+	await expect.poll(() => page.evaluate(() => document.activeElement?.className.includes('ProseMirror') && getSelection()?.toString())).toBe('words');
 	await page.locator('.ProseMirror').press('ArrowRight');
 	await page.locator('.ProseMirror').press('ArrowLeft');
 	await expect(page.getByRole('link', { name: /example\.com/ }).last()).toBeVisible();

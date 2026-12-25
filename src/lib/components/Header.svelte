@@ -22,8 +22,8 @@
 	<div class="bar">
 		<Logo />
 		<nav aria-label="Main">
-			{#each NAV as { href, label, icon: Icon } (href)}
-				<a {href} aria-current={isCurrent(href, page.url.pathname) ? 'page' : undefined}><Icon size={15} strokeWidth={1.75} />{label}</a>
+			{#each NAV as { href, label } (href)}
+				<a {href} aria-current={isCurrent(href, page.url.pathname) ? 'page' : undefined}>{label}</a>
 			{/each}
 		</nav>
 		<div class="end">
@@ -45,13 +45,33 @@
 		top: 0;
 		z-index: 20;
 		padding-top: var(--safe-top);
-		background: var(--bg);
-		border-bottom: 1px solid var(--rule);
+		background: color-mix(in srgb, var(--bg) 78%, transparent);
+		backdrop-filter: blur(20px) saturate(1.6);
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+		view-transition-name: header;
+	}
+	/* At the top of a page the light shows through; the bar gathers itself as you scroll. */
+	@supports (animation-timeline: scroll()) {
+		header {
+			background: none;
+			backdrop-filter: none;
+			border-color: transparent;
+			animation: gather linear both;
+			animation-timeline: scroll(root);
+			animation-range: 0 5rem;
+		}
+	}
+	@keyframes gather {
+		to {
+			background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+			backdrop-filter: blur(20px) saturate(1.6);
+			border-color: color-mix(in srgb, var(--rule) 80%, transparent);
+		}
 	}
 	.bar {
 		display: flex;
 		align-items: center;
-		gap: clamp(1rem, 3vw, 2.25rem);
+		gap: clamp(1rem, 3vw, 2.5rem);
 		height: var(--header-h);
 		max-width: 76rem;
 		margin-inline: auto;
@@ -66,82 +86,107 @@
 		gap: 0.5rem;
 		margin-left: auto;
 	}
-	.bell {
+	.bell,
+	.search {
 		position: relative;
 		display: grid;
 		place-items: center;
-		width: 2.625rem;
-		height: 2.625rem;
-		margin-left: -0.5rem;
-		color: var(--hint);
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		color: var(--muted);
+		transition: color 0.2s, background-color 0.2s;
 	}
-	.bell:is(:hover, [aria-current]) {
+	:is(.bell, .search):is(:hover, [aria-current]) {
 		color: var(--ink);
+	}
+	.bell:hover {
+		background: var(--surf);
+	}
+	.bell :global(svg) {
+		transform-origin: 50% 10%;
 	}
 	.bell i {
 		position: absolute;
-		top: 0.5625rem;
-		right: 0.625rem;
-		width: 0.5rem;
-		height: 0.5rem;
+		top: 0.5rem;
+		right: 0.5625rem;
+		width: 0.5625rem;
+		height: 0.5625rem;
 		border-radius: 50%;
 		background: var(--heart);
-		box-shadow: 0 0 0 2px var(--bg);
+		animation: land 0.5s var(--spring);
 	}
-	.search {
-		display: grid;
-		place-items: center;
-		width: 2.625rem;
-		height: 2.625rem;
-		color: var(--hint);
-	}
-	.search:is(:hover, [aria-current]) {
-		color: var(--ink);
+	@keyframes land {
+		from {
+			scale: 0;
+		}
 	}
 	.search :is(span, kbd) {
 		display: none;
 	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bell:hover :global(svg) {
+			animation: ring 0.7s var(--ease);
+		}
+	}
+	@keyframes ring {
+		20% { rotate: 14deg; }
+		45% { rotate: -11deg; }
+		70% { rotate: 6deg; }
+	}
 	@media (min-width: 900px) {
 		nav {
+			position: relative;
 			display: flex;
 			align-self: stretch;
 			gap: 1.75rem;
+			anchor-scope: --page;
 		}
 		nav a {
 			display: inline-flex;
 			align-items: center;
-			gap: 0.375rem;
-			margin-bottom: -1px;
-			border-bottom: 2px solid transparent;
-			font-size: 0.875rem;
-			color: var(--hint);
-			transition: color 0.15s;
+			font: 480 0.9375rem var(--ui);
+			color: var(--muted);
+			transition: color 0.2s;
 		}
 		nav a:hover {
-			color: var(--muted);
+			color: var(--ink);
 		}
 		nav a[aria-current] {
 			color: var(--ink);
-			border-color: var(--accent);
+			box-shadow: inset 0 -2px var(--accent);
 		}
-		.bell {
-			margin-left: 0;
+		@supports (left: anchor(left)) and (anchor-scope: --page) {
+			nav a[aria-current] {
+				box-shadow: none;
+				anchor-name: --page;
+			}
+			nav:has([aria-current])::after {
+				content: '';
+				position: absolute;
+				position-anchor: --page;
+				left: anchor(left);
+				right: anchor(right);
+				bottom: -1px;
+				height: 2px;
+				border-radius: 2px;
+				background: var(--accent);
+				transition: left 0.4s var(--ease), right 0.4s var(--ease);
+			}
 		}
 		.search {
 			display: flex;
 			align-items: center;
 			gap: 0.5rem;
-			width: clamp(8rem, 15vw, 13rem);
-			height: 2.125rem;
-			padding-inline: 0.625rem;
-			border: 1px solid var(--rule);
-			border-radius: var(--radius);
+			width: clamp(9rem, 17vw, 14rem);
+			height: 2.25rem;
+			padding-inline: 0.75rem 0.5rem;
+			border-radius: 99px;
 			background: var(--surf);
-			font-size: 0.8125rem;
-			transition: border-color 0.15s;
+			font-size: 0.875rem;
 		}
 		.search:hover {
-			border-color: var(--feed-rule);
+			background: var(--raised);
 		}
 		.search :global(svg) {
 			width: 15px;
@@ -151,13 +196,14 @@
 		}
 		kbd {
 			margin-left: auto;
-			font: 0.6875rem var(--mono);
+			padding: 0.1875rem 0.5rem;
+			border-radius: 99px;
+			background: var(--raised);
+			font: 0.6875rem/1.2 var(--mono);
 		}
 	}
 	@media (max-width: 899px) {
 		.search { display: none; }
 		.bar { gap: 0; }
-		.end { gap: 0.625rem; }
-		.bell { margin: 0; }
 	}
 </style>

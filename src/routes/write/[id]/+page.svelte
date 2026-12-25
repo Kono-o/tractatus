@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { saveEssay } from '$lib/api/mutations';
+	import { saveEssay, saveEssayCover } from '$lib/api/mutations';
 	import { myEssay } from '$lib/api/queries';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -21,6 +21,7 @@
 		const copies = localCopies(userId);
 		const deps = {
 			save: saveEssay,
+			saveCover: saveEssayCover,
 			copies,
 			onCreated: () => {
 				void auth.refreshProfile();

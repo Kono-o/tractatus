@@ -21,12 +21,13 @@ test('account, create and shelf actions stay on screen', async ({ page }, info) 
 	await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('saved essays and reviews are reachable from their parent sections', async ({ page }) => {
+test('saved essays and reviews are a step away', async ({ page }) => {
 	await signIn(page, 'ada');
 	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'Saved', exact: true }).click();
-	await page.getByRole('link', { name: 'Back to feed' }).click();
-	await expect(page).toHaveURL('/');
+	await page.getByRole('button', { name: 'Your account' }).click();
+	await page.locator(':popover-open').getByRole('link', { name: 'Saved essays' }).click();
+	await expect(page).toHaveURL('/saved');
+	await expect(page.getByRole('heading', { name: 'Saved', level: 1 })).toBeVisible();
 	await page.goto('/search?in=reviews');
 	await page.getByRole('link', { name: 'Latest reviews' }).click();
 	await expect(page.locator('#reviews')).toBeInViewport();
@@ -70,7 +71,7 @@ test('the library keeps its place from room to room', async ({ page }, info) => 
 	await page.goto('/@bertrand');
 	await expect(rooms).toHaveCount(0);
 	await expect(page.getByRole('navigation', { name: "bertrand's work" })).toBeVisible();
-	await expect(page.getByRole('group', { name: 'Explore ratings' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Ratings from half a star to five' })).toBeVisible();
 	if (info.project.name === 'phone') {
 		await page.goto('/diary');
 		expect((await page.locator('.month').first().boundingBox())!.y).toBeLessThan(400);

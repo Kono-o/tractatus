@@ -3,6 +3,7 @@ import { myShelf } from '$lib/api/queries';
 import { normalizeOlid } from '$lib/api/books';
 import { errorMessage } from '$lib/api/errors';
 import type { ShelfItem } from '$lib/api/schema';
+import { light } from './light.svelte';
 import { toasts } from './toasts.svelte';
 
 /**
@@ -51,6 +52,7 @@ class Shelf {
 			const result = await addToShelf({ ...book, bookId: key });
 			if (!result.ok) throw new Error(result.message);
 			this.items = this.items.map((i) => (i.id === placeholder.id ? result : i));
+			light.swell();
 			toasts.show('Added to your shelf');
 		});
 	}

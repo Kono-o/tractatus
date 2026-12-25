@@ -5,7 +5,10 @@
 	import type { EssayVersion } from '$lib/api/schema';
 	import { ago, count, shortDate } from '$lib/format';
 	import { resource } from '$lib/resource.svelte';
+	import { swap } from '$lib/motion';
 	import LoadError from '../LoadError.svelte';
+	import { alive } from '$lib/markdown/alive';
+	import { theme } from '$lib/stores/theme.svelte';
 	import Sheet from '../Sheet.svelte';
 	import Skeleton from '../Skeleton.svelte';
 
@@ -32,15 +35,15 @@
 	{#if open}
 		<button type="button" class="back" onclick={() => (open = null)}><ArrowLeft size={15} />All versions</button>
 		{#if shown}
-			<article><h3>{shown.title || 'Untitled'}</h3><div class="prose">{@html shown.html}</div></article>
+			<article in:swap><h3>{shown.title || 'Untitled'}</h3><div class="prose" {@attach alive(theme.light ? 'light' : 'dark', shown.html)}>{@html shown.html}</div></article>
 		{:else if text.error}<LoadError message={text.error} retry={() => text.reload()} />
 		{:else}<Skeleton rows={3} />{/if}
 	{:else if versions.data?.length}
-		<ul class="rows">
+		<ul class="rows" in:swap>
 			{#each versions.data as version (version.id)}
 				<li>
 					<button type="button" onclick={() => (open = version)}>
-						<span><b>{version.title || 'Untitled'}</b><small>{count(version.wordCount, 'word')}{version.wasPublic ? ' · was published' : ''}</small></span>
+						<span><b>{version.title || 'Untitled'}</b><small>{count(version.wordCount, 'word')}{version.wasPublic ? ', was published' : ''}</small></span>
 						<time datetime={version.savedAt}>{ago(version.savedAt)}</time>
 					</button>
 				</li>
@@ -72,7 +75,7 @@
 		min-width: 0;
 	}
 	li b {
-		font: 400 1rem/1.35 var(--dm);
+		font: 400 1rem/1.35 var(--title);
 	}
 	li button:hover b {
 		text-decoration: underline;
@@ -94,7 +97,7 @@
 	}
 	h3 {
 		margin-block: 0.5rem 1.25rem;
-		font: 400 1.75rem/1.15 var(--dm);
+		font: 400 1.75rem/1.15 var(--title);
 	}
 	.none {
 		color: var(--muted);

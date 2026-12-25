@@ -19,7 +19,14 @@
 >
 
 <style>
-	[aria-pressed='true'] {
-		color: var(--ink);
+	button :global(svg) {
+		transition: fill 0.2s, color 0.2s, scale 0.35s var(--spring);
+	}
+	button:hover :global(svg) {
+		scale: 1.12;
+	}
+	[aria-pressed='true'],
+	[aria-pressed='true']:hover {
+		color: var(--lilac);
 	}
 </style>

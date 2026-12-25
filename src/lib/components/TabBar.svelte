@@ -34,35 +34,54 @@
 		grid-auto-columns: minmax(0, 1fr);
 		height: calc(var(--tabbar-h) + var(--safe-bottom));
 		padding-bottom: var(--safe-bottom);
-		background: var(--bg);
+		background: color-mix(in srgb, var(--bg) 84%, transparent);
+		backdrop-filter: blur(20px) saturate(1.6);
 		border-top: 1px solid var(--rule);
+		anchor-scope: --here;
+		view-transition-name: tabbar;
 	}
 	button { display: grid; place-items: center; }
 	button :global(svg) {
-		width: 2.25rem;
-		height: 2.25rem;
-		padding: 0.4375rem;
-		background: var(--ink);
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0.6875rem;
+		background: var(--accent);
 		color: var(--bg);
 		border-radius: 50%;
-		transition: rotate 200ms var(--ease);
+		transition: rotate 0.4s var(--spring), scale 0.2s var(--ease);
 	}
-	:global(body:has(#create-menu:popover-open)) button :global(svg) { rotate: 45deg; }
+	button:active :global(svg) { scale: 0.9; }
+	:global(body:has(#create-menu:popover-open)) button :global(svg) { rotate: 135deg; }
 	a {
 		display: grid;
 		place-content: center;
 		justify-items: center;
-		gap: 0.1875rem;
+		gap: 0.4375rem;
 		font: 500 0.6875rem/1 var(--ui);
 		color: var(--hint);
+		transition: color 0.2s;
 	}
-	a[aria-current] {
-		color: var(--accent);
-		box-shadow: inset 0 2px var(--accent);
+	a :global(svg) { transition: scale 0.3s var(--spring); }
+	a:active :global(svg) { scale: 0.85; }
+	a[aria-current] { color: var(--ink); }
+	/* A pill behind the current place, which slides to the next one. */
+	@supports (left: anchor(left)) and (anchor-scope: --here) {
+		a[aria-current] :global(svg) { anchor-name: --here; }
+		nav:has(a[aria-current])::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			position-anchor: --here;
+			top: calc(anchor(top) - 5px);
+			left: calc(anchor(left) - 15px);
+			width: 50px;
+			height: 30px;
+			border-radius: 99px;
+			background: var(--raised);
+			transition: left 0.45s var(--spring);
+		}
 	}
 	@media (min-width: 900px) {
-		nav {
-			display: none;
-		}
+		nav { display: none; }
 	}
 </style>

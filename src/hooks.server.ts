@@ -3,7 +3,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit';
 /** Content-Security-Policy is set in svelte.config.js, where SvelteKit can add its nonces. */
 export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event, {
-		preload: ({ type, path }) => type === 'js' || type === 'css' || (type === 'font' && /(dm-serif-display|inter|source-serif-4)-latin-400-normal.*\.woff2$/.test(path))
+		preload: ({ type }) => type === 'js' || type === 'css'
 	});
 	if (!event.url.pathname.startsWith('/api/')) {
 		response.headers.set('x-frame-options', 'DENY');

@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { auth } from '$lib/api/auth.svelte';
 	import AuthForm from './AuthForm.svelte';
+	import Marble from './Marble.svelte';
 	import Skeleton from './Skeleton.svelte';
 
 	/** Pages that belong to someone. Shows a form in place rather than redirecting away and back. */
@@ -14,6 +15,7 @@
 	{@render children()}
 {:else}
 	<div class="gate">
+		<div class="paper"><Marble seed={title} ratio={3.4} across={8} /></div>
 		<h1>{title}</h1>
 		<AuthForm {reason} />
 	</div>
@@ -24,14 +26,22 @@
 		padding-top: 2rem;
 	}
 	.gate {
-		display: grid;
-		gap: 0.5rem;
 		width: 100%;
-		max-width: 24rem;
+		max-width: calc(26rem + 2 * var(--pad));
 		margin-inline: auto;
-		padding: clamp(2rem, 9vh, 6rem) var(--pad);
+		padding: clamp(1.5rem, 7vh, 4.5rem) var(--pad);
+		animation: rise-in 0.5s var(--ease) backwards;
+	}
+	.paper {
+		aspect-ratio: 3.4;
+		border-radius: 1.25rem;
+		overflow: hidden;
 	}
 	h1 {
-		font-size: 1.75rem;
+		margin-block: 1.75rem 0.375rem;
+		font-size: 2.25rem;
+		font-weight: 380;
+		letter-spacing: -0.028em;
+		line-height: 1.05;
 	}
 </style>

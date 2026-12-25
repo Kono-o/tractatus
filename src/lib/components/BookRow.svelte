@@ -25,9 +25,7 @@
 	<div>
 		<h2><a href={bookHref(book.olid)}>{book.title}</a></h2>
 		<p>
-			{#if showAuthor && book.author}{#if book.authorId}<a class="author" href={authorHref(book.authorId)}>{book.author}</a>{:else}{book.author}{/if}{/if}
-			{#if showAuthor && book.author && book.year}·{/if}
-			{book.year ?? ''}
+			{#if showAuthor && book.author}{#if book.authorId}<a class="author" href={authorHref(book.authorId)}>{book.author}</a>{:else}{book.author}{/if}{#if book.year}{', '}{/if}{/if}{book.year ?? ''}
 		</p>
 		{#if mine}<p class="mine">{#if mine.rating}<Stars value={mine.rating} size={12} />{:else}{mine.endDate ? 'You read this' : 'You are reading this'}{/if}</p>{/if}
 	</div>
@@ -43,30 +41,30 @@
 	li {
 		position: relative;
 		display: grid;
-		grid-template-columns: 3rem minmax(0, 1fr) auto;
+		grid-template-columns: 3.5rem minmax(0, 1fr) auto;
 		gap: 1rem;
 		align-items: center;
-		padding-block: 0.875rem;
+		padding-block: 1rem;
 		border-bottom: 1px solid var(--rule);
 	}
 	h2 {
-		font-size: 1.0625rem;
-		line-height: 1.3;
+		font-size: 1.1875rem;
+	}
+	h2 a {
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+		transition: background-size 0.45s var(--ease);
+	}
+	li:hover h2 a {
+		background-size: 100% 1px;
 	}
 	h2 a::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 	}
-	li:hover h2 {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
-		text-decoration-color: var(--hint);
-	}
 	p {
-		margin-top: 0.125rem;
-		font-size: 0.8125rem;
+		margin-top: 0.1875rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.author {
@@ -79,16 +77,23 @@
 		text-underline-offset: 0.2em;
 	}
 	.mine {
-		margin-top: 0.25rem;
-		font-size: 0.75rem;
+		margin-top: 0.3125rem;
+		font-size: 0.8125rem;
 	}
-	.done {
+	.done,
+	.done:hover:not(:disabled) {
 		color: var(--ok);
 	}
 	.actions {
 		position: relative;
 		z-index: 1;
 		display: flex;
+	}
+	.actions button:hover :global(svg) {
+		scale: 1.15;
+	}
+	.actions :global(svg) {
+		transition: scale 0.35s var(--spring);
 	}
 	@media (min-width: 900px) {
 		li {

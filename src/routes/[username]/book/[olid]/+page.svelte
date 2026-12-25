@@ -58,7 +58,7 @@
 <div class="shell layout">
 	<a class="cover" href={bookHref(log.bookId)} aria-label="About {log.title}"><Cover src={resizeCover(log.coverUrl, 'L')} title={log.title} author={log.bookAuthor} eager /></a>
 	<div class="head">
-		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={24} eager />{author.username}</a>
+		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />{author.username}</a>
 		<h1><a href={bookHref(log.bookId)}>{log.title}</a></h1>
 		{#if log.bookAuthor}<p class="by">{log.bookAuthor}</p>{/if}
 		<div class="marks">
@@ -87,25 +87,26 @@
 		display: grid;
 		grid-template-columns: 6.5rem minmax(0, 1fr);
 		gap: 1.5rem 1.25rem;
-		max-width: 60rem;
+		max-width: 66rem;
 		padding-block: 1.75rem;
 	}
 	.who {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.625rem;
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var(--muted);
+		gap: 0.625rem;
+		margin-bottom: 0.875rem;
+		font-size: 0.9375rem;
+		font-weight: 520;
 	}
 	h1 {
-		font-size: clamp(1.375rem, 1rem + 2vw, 2.25rem);
-		line-height: 1.15;
+		font-size: clamp(1.75rem, 1.1rem + 2.9vw, 3.25rem);
+		font-weight: 380;
+		line-height: 1.04;
+		letter-spacing: -0.028em;
 	}
 	.by,
 	.when {
-		font-size: 0.8125rem;
+		font-size: 0.9375rem;
 		color: var(--hint);
 	}
 	.by {
@@ -122,14 +123,17 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
+	}
+	.cover {
+		view-transition-name: jacket;
 	}
 	.body {
 		grid-column: 1 / -1;
 	}
 	.review {
-		font: 400 1.0625rem/1.75 var(--ss);
+		font: 400 1.1875rem/1.65 var(--text);
 		white-space: pre-line;
 	}
 	.spoiler {
@@ -137,8 +141,8 @@
 		justify-items: start;
 		gap: 0.75rem;
 		padding: 1.25rem;
-		border: 1px solid var(--rule);
-		border-radius: 8px;
+		border-radius: 1.25rem;
+		background: var(--rose-tint);
 		color: var(--muted);
 	}
 	.none {
@@ -155,7 +159,7 @@
 	}
 	@media (min-width: 900px) {
 		.layout {
-			grid-template-columns: 14rem minmax(0, 1fr);
+			grid-template-columns: 16rem minmax(0, 1fr);
 			grid-template-rows: auto 1fr;
 			gap: 1.75rem 3.5rem;
 			padding-block: 3.5rem;

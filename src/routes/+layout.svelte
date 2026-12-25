@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { MAKER, SOURCE } from '$lib/maker';
 	import '../styles/app.css';
 	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
-	import { page, updated } from '$app/state';
+	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
+	import { lightOf } from '$lib/light';
 	import { isNativeApp, startNativeShell } from '$lib/native';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
@@ -12,6 +14,7 @@
 	import { theme } from '$lib/stores/theme.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
 	import Header from '$lib/components/Header.svelte';
+	import Light from '$lib/components/Light.svelte';
 	import ListSheet from '$lib/components/ListSheet.svelte';
 	import LogSheet from '$lib/components/LogSheet.svelte';
 	import PickSheet from '$lib/components/PickSheet.svelte';
@@ -21,7 +24,8 @@
 	import TabBar from '$lib/components/TabBar.svelte';
 	import Toasts from '$lib/components/Toasts.svelte';
 	import UpdatePrompt from '$lib/components/UpdatePrompt.svelte';
-
+	import titleFont from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url';
+	import uiFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 
 	let { children } = $props();
 
@@ -30,10 +34,21 @@
 
 	/** Only downloaded when first opened. */
 	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
+	const welcome = () => import('$lib/components/Welcome.svelte');
 	let native = $state(false);
+
+	/** The server cannot know the hour where the reader is. */
+	let hour = $state(18);
+	const lit = $derived(lightOf(page.error ? null : page.route.id, page.data, hour));
+	// What glows elsewhere takes its colours from the same light.
+	$effect(() => {
+		const root = document.documentElement.style;
+		lit.mood.slice(1).forEach((colour, i) => root.setProperty(`--lit-${i + 1}`, colour));
+	});
 
 	onMount(() => {
 		theme.start();
+		hour = new Date().getHours();
 		auth.start();
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop());
@@ -59,11 +74,19 @@
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		// Typing in search rewrites the address; that is not a page change.
-		if (navigation.from?.route.id === navigation.to?.route.id) return;
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		// A cover that was pressed flies to its place on the book's page.
+		// So does the picture of an essay. Those pages have one standing there already, and only one can make the trip.
+		const has = (route?: string | null) => (/\/book\/\[olid\]$/.test(route ?? '') ? '.cover' : route === '/[username]/[slug]' ? '.essay-cover' : null);
+		const kind = has(navigation.from?.route.id) ? null : has(navigation.to?.route.id);
+		const pressed = navigation.type === 'link' ? (navigation.event?.target as Element | null) : null;
+		const flying = kind ? (pressed?.closest(kind === '.cover' ? 'a, article, li' : 'article')?.querySelector<HTMLElement>(kind) ?? null) : null;
+		if (flying) flying.style.viewTransitionName = 'jacket';
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
+				if (flying) flying.style.viewTransitionName = '';
 			});
 		});
 	});
@@ -79,7 +102,12 @@
 </script>
 
 <svelte:window {onkeydown} />
+<svelte:head>
+	<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />
+</svelte:head>
 
+<Light {lit} busy={Boolean(navigating.to)} />
 {#if focused}
 	{@render children()}
 {:else}
@@ -88,8 +116,9 @@
 		<Header />
 		<main id="main" tabindex="-1">{@render children()}</main>
 		<footer>
-			<p><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
-			<a href="https://github.com/Kono-o/tractatus" target="_blank" rel="noopener">TRACTATUS V{__APP_VERSION__}</a> — made by Arya
+			<p><a href="/about">About</a><a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<a class="maker" href={MAKER.href} target="_blank" rel="noopener">Made by<img src={MAKER.face} alt="" width="20" height="20" loading="lazy" /><b>{MAKER.name}</b></a>
+			<a href={SOURCE} target="_blank" rel="noopener">Version {__APP_VERSION__}</a>
 		</footer>
 	</div>
 	<TabBar />
@@ -112,6 +141,9 @@
 {/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
+{#if dialogs.welcome && auth.signedIn}
+	{#await welcome() then { default: Welcome }}<Welcome />{/await}
+{/if}
 {#if native}<UpdatePrompt />{/if}
 <Toasts />
 
@@ -128,9 +160,8 @@
 		outline: none;
 	}
 	footer {
-		padding: 3rem var(--pad) 1.25rem;
-		font: 0.625rem var(--mono);
-		letter-spacing: 0.04em;
+		padding: 4.5rem var(--pad) 1.75rem;
+		font: 0.8125rem var(--ui);
 		text-align: center;
 		color: var(--hint);
 	}
@@ -139,8 +170,28 @@
 		justify-content: center;
 		gap: 1.25rem;
 		margin-bottom: 0.625rem;
-		font: 0.75rem var(--ui);
-		letter-spacing: 0;
+		color: var(--muted);
+	}
+	.maker {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin-right: 0.75rem;
+	}
+	.maker b {
+		font-weight: 520;
+		color: var(--ink);
+	}
+	.maker img {
+		width: 1.375rem;
+		height: 1.375rem;
+		padding: 0.125rem;
+		border-radius: 50%;
+		background: #000;
+		transition: rotate 0.5s var(--spring);
+	}
+	.maker:hover img {
+		rotate: -14deg;
 	}
 	footer a:hover {
 		color: var(--ink);
@@ -153,13 +204,9 @@
 		padding: 0.5rem 1rem;
 		background: var(--ink);
 		color: var(--bg);
-		border-radius: 0 0 6px 6px;
+		border-radius: 0 0 0.75rem 0.75rem;
 	}
 	.skip:focus {
 		top: 0;
-	}
-	:global(::view-transition-old(root)),
-	:global(::view-transition-new(root)) {
-		animation-duration: 0.16s;
 	}
 </style>

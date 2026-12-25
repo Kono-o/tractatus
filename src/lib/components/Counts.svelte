@@ -10,8 +10,8 @@
 
 {#if of.likeCount || of.commentCount}
 	<span class="counts">
-		{#if of.likeCount}<span role="img" aria-label={count(of.likeCount, 'like')}><Heart size={13} strokeWidth={1.75} />{of.likeCount}</span>{/if}
-		{#if of.commentCount}<span role="img" aria-label={count(of.commentCount, 'comment')}><MessageCircle size={13} strokeWidth={1.75} />{of.commentCount}</span>{/if}
+		{#if of.likeCount}<span role="img" aria-label={count(of.likeCount, 'like')}><Heart size={14} strokeWidth={1.75} />{of.likeCount}</span>{/if}
+		{#if of.commentCount}<span role="img" aria-label={count(of.commentCount, 'comment')}><MessageCircle size={14} strokeWidth={1.75} />{of.commentCount}</span>{/if}
 	</span>
 {/if}
 
@@ -19,7 +19,7 @@
 	.counts {
 		display: inline-flex;
 		gap: 0.75rem;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--hint);
 	}

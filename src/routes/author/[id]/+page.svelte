@@ -32,7 +32,7 @@
 	}
 </script>
 
-<Meta title={author.name} description={author.bio || `Books by ${author.name} on Tractatus.`} type="profile" schema={{ '@type': 'Person', name: author.name, sameAs: `https://openlibrary.org/authors/${author.id}` }} />
+<Meta title={author.name} description={author.bio || `Books by ${author.name} on Tractatus.`} type="profile" image="/api/og/author/{author.id}" imageAlt="Books by {author.name}" schema={{ '@type': 'Person', name: author.name, sameAs: `https://openlibrary.org/authors/${author.id}` }} />
 
 <div class="shell page">
 	<header>
@@ -43,13 +43,13 @@
 				{#if years}<span>{years.trim()}</span>{/if}
 				<span>{count(author.books.total, 'book')}</span>
 				{#if read}<span>You have read {read}</span>{/if}
-				<a href="https://openlibrary.org/authors/{author.id}" target="_blank" rel="noopener">Open Library <ExternalLink size={11} /></a>
+				<a href="https://openlibrary.org/authors/{author.id}" target="_blank" rel="noopener">Open Library <ExternalLink size={12} /></a>
 			</p>
 		</div>
 	</header>
 	{#if author.bio}
 		{const long = $derived(author.bio.length > 320)}
-		<p class={['bio', { clamped: long && !expanded }]}>{author.bio}</p>
+		<p class={['bio', { long, expanded }]}>{author.bio}</p>
 		{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}</button>{/if}
 	{/if}
 	<div class="tabs" role="group" aria-label="Sort by">
@@ -63,69 +63,80 @@
 
 <style>
 	.page {
-		max-width: 60rem;
-		padding-top: 1.75rem;
+		max-width: 64rem;
+		padding-top: 2rem;
 	}
 	header {
 		display: flex;
 		align-items: center;
-		gap: 1.25rem;
+		gap: 1.5rem;
 	}
 	img {
-		width: 4.5rem;
-		height: 6rem;
+		width: 5.5rem;
+		height: 5.5rem;
 		flex: none;
 		object-fit: cover;
-		border-radius: 6px;
+		object-position: center 20%;
+		border-radius: 50%;
+		animation: fade-in 0.4s;
 	}
 	h1 {
-		font-size: clamp(1.625rem, 1.2rem + 2vw, 2.5rem);
-		line-height: 1.12;
+		font-size: clamp(2.125rem, 1.5rem + 2.8vw, 3.5rem);
+		font-weight: 380;
+		line-height: 1.03;
+		letter-spacing: -0.03em;
 	}
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.125rem 1rem;
-		margin-top: 0.5rem;
-		font-size: 0.8125rem;
+		margin-top: 0.625rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.facts a {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
+		transition: color 0.2s;
 	}
 	.facts a:hover {
 		color: var(--ink);
 	}
 	.bio {
 		max-width: 42rem;
-		margin-top: 1.25rem;
-		font: 400 1rem/1.7 var(--ss);
+		margin-top: 1.5rem;
+		font: 400 1.125rem/1.6 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
-	.clamped {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 4;
-		line-clamp: 4;
+	/* Opens the rest of the way instead of appearing all at once. */
+	.long {
+		max-height: 7.2rem;
 		overflow: hidden;
+		mask-image: linear-gradient(#000 50%, transparent);
+		mask-size: 100% 100%;
+		transition: max-height 0.5s var(--ease), mask-size 0.5s;
+	}
+	.long.expanded {
+		max-height: 200rem;
+		mask-size: 100% 300%;
+		transition: max-height 1.4s ease-in, mask-size 0.5s;
 	}
 	.more {
 		margin-top: 0.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.tabs {
-		margin-top: 1.5rem;
+		margin-top: 2rem;
 	}
 	@media (min-width: 900px) {
 		.page {
-			padding-top: 3rem;
+			padding-top: 3.5rem;
 		}
 		img {
-			width: 6rem;
+			width: 8rem;
 			height: 8rem;
 		}
 		.books {

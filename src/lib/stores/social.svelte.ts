@@ -1,6 +1,7 @@
 import { setBlock, setBookmark, setFollow, setReadingGoal } from '$lib/api/mutations';
 import { mySocial } from '$lib/api/queries';
 import { errorMessage } from '$lib/api/errors';
+import { light } from './light.svelte';
 import { toasts } from './toasts.svelte';
 
 const POLL_MS = 3 * 60_000;
@@ -103,6 +104,7 @@ class Social {
 		const result = await setReadingGoal(year, goal);
 		if (!result.ok) throw new Error(result.message);
 		this.goals = result.goals;
+		if (goal) light.swell();
 	}
 
 	/** Throws, so a confirmation can stay open with the reason. */

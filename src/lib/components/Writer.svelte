@@ -8,6 +8,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import FileInput from '@lucide/svelte/icons/file-input';
+	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import Link2 from '@lucide/svelte/icons/link-2';
@@ -16,6 +17,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
 	import { deleteEssay, saveEssayDetails } from '$lib/api/mutations';
 	import { saveFile } from '$lib/download';
 	import { fileName, fromFile } from '$lib/editor/files';
@@ -23,10 +25,15 @@
 	import { count, readTime, shortDate } from '$lib/format';
 	import { essayHref } from '$lib/links';
 	import { share } from '$lib/share';
+	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
+	import EssayCover from './EssayCover.svelte';
+	import CoverSheet from './editor/CoverSheet.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
+	import RawEditor from './editor/RawEditor.svelte';
 	import VersionsSheet from './editor/VersionsSheet.svelte';
 	import RichEditor, { type Heading } from './RichEditor.svelte';
 
@@ -43,6 +50,9 @@
 	let sheet = $state<'publish' | 'versions' | 'help' | null>(null);
 	/** Writing the markdown itself instead of the page. */
 	let raw = $state(false);
+	/** The cover is being chosen; a string is the picture to begin with. */
+	let covering = $state<string | true | null>(null);
+	const pictures = $derived(covering ? [...new Set([...session.content.matchAll(/!\[[^\]]*\]\((https:\/\/[^)\s]+)/g)].map((m) => m[1]))].slice(0, 12) : []);
 	let filePicker = $state<HTMLInputElement>();
 	let deleted = false;
 
@@ -87,6 +97,7 @@
 	}
 
 	function announce(news: string) {
+		light.swell();
 		void auth.refreshProfile();
 		toasts.show(news, href ? { label: 'View', run: () => void goto(href) } : undefined);
 	}
@@ -104,6 +115,18 @@
 		}
 		if (first && !(await save({ isPublic: true }))) throw failed();
 		announce(first ? 'Published' : 'Saved');
+	}
+
+	function chooseCover(first: string | true = true) {
+		editor?.flush();
+		covering = first;
+	}
+	function removeCover() {
+		const before = session.cover;
+		session.setCover(null).then(
+			() => toasts.show('Cover removed', { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) }),
+			(e) => toasts.error(errorMessage(e))
+		);
 	}
 
 	function restore(title: string, content: string) {
@@ -201,8 +224,8 @@
 <div class="writer">
 	<header>
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
-		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{status}</span>
-		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')} · {readTime(words)}{/if}</span>
+		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{status}</span>{/key}</span>
+		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
 				{#if publishing}<LoaderCircle class="spin" size={14} />{/if}Update
@@ -216,25 +239,25 @@
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover()}>
 			{#if session.isPublic && href}
-				<a {href}><ExternalLink size={15} />View</a>
-				<button type="button" onclick={() => share(href, session.title)}><Link2 size={15} />Share</button>
-				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={15} />Unpublish</button>
+				<a {href}><ExternalLink size={17} />View</a>
+				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
+				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
-			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={15} />Tags and summary</button>{/if}
-			{#if session.exists}<button type="button" onclick={() => (sheet = 'versions')}><History size={15} />Earlier versions</button>{/if}
-			<button type="button" onclick={toggleRaw}><Code size={15} />{raw ? 'Back to the page' : 'Edit as markdown'}</button>
-			<button type="button" onclick={() => filePicker?.click()}><FileInput size={15} />Import a file</button>
-			<button type="button" onclick={copy}><Copy size={15} />Copy as markdown</button>
-			<button type="button" onclick={download}><Download size={15} />Download</button>
-			<button type="button" onclick={() => (sheet = 'help')}><Keyboard size={15} />Shortcuts</button>
-			<button type="button" class="danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete</button>
-			<small>{count(words, 'word')} · {readTime(words)}</small>
+			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />How it is shown</button>{/if}
+			{#if session.exists}<button type="button" onclick={() => (sheet = 'versions')}><History size={17} />Earlier versions</button>{/if}
+			<button type="button" onclick={toggleRaw}><Code size={17} />{raw ? 'Back to the page' : 'Edit as markdown'}</button>
+			<button type="button" onclick={() => filePicker?.click()}><FileInput size={17} />Import a file</button>
+			<button type="button" onclick={copy}><Copy size={17} />Copy as markdown</button>
+			<button type="button" onclick={download}><Download size={17} />Download</button>
+			<button type="button" onclick={() => (sheet = 'help')}><Keyboard size={17} />Shortcuts</button>
+			<button type="button" class="danger" onclick={() => (confirming = 'delete')}><Trash2 size={17} />Delete</button>
+			<small>{count(words, 'word')}, {readTime(words)}</small>
 			{#if session.savedAt}<small>{session.isPublic ? `Published ${shortDate(session.publishedAt)}, updated` : 'Saved'} {shortDate(session.savedAt)}</small>{/if}
 		</div>
 	</header>
 
 	{#if session.conflict}
-		<div class="notice" role="alert">
+		<div class="notice" role="alert" transition:unfold>
 			<p><b>This essay was changed somewhere else.</b> The other version is “{session.conflict.serverTitle || 'Untitled'}”, saved {shortDate(session.conflict.serverUpdatedAt)}. Keep one.</p>
 			<div>
 				<button type="button" class="btn" onclick={() => session.resolve('theirs')}>Use the other version</button>
@@ -242,7 +265,7 @@
 			</div>
 		</div>
 	{:else if session.recovered}
-		<div class="notice" role="status">
+		<div class="notice" role="status" transition:unfold>
 			{#if session.dirty}
 				<p>These are unsaved changes from this device.</p>
 				<div>
@@ -258,7 +281,7 @@
 			{/if}
 		</div>
 	{:else if session.status === 'error' && session.message}
-		<div class="notice" role="alert">
+		<div class="notice" role="alert" transition:unfold>
 			<p>{session.message}</p>
 			<div><button type="button" class="btn" onclick={() => (session.isPublic ? publish() : save())}>Try again</button></div>
 		</div>
@@ -273,7 +296,7 @@
 	{#if raw}
 		<div class="raw">
 			{@render titleField()}
-			<textarea aria-label="Markdown" spellcheck="true" placeholder="Write in markdown" value={session.content} {@attach (box) => box.focus({ preventScroll: true })} oninput={(e) => session.edit({ content: e.currentTarget.value })}></textarea>
+			<RawEditor value={session.content} onchange={(content) => session.edit({ content })} />
 		</div>
 	{:else}
 		<RichEditor
@@ -284,6 +307,7 @@
 			onwords={(all, some) => ([words, selected] = [all, some])}
 			onoutline={(headings) => (outline = headings)}
 			onfile={importFile}
+			oncover={chooseCover}
 			children={titleField}
 		/>
 	{/if}
@@ -292,6 +316,17 @@
 <input bind:this={filePicker} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden onchange={(e) => (void importFile(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 
 {#snippet titleField()}
+	{#if session.cover}
+		<figure class="cover" in:swap={{ duration: 300, y: 8 }}>
+			<EssayCover cover={session.cover} sizes="(min-width: 46rem) 42rem, 100vw" eager />
+			<figcaption>
+				<button type="button" onclick={() => chooseCover()}>Change</button>
+				<button type="button" onclick={removeCover}>Remove</button>
+			</figcaption>
+		</figure>
+	{:else}
+		<button type="button" class="add-cover" onclick={() => chooseCover()}><ImagePlus size={16} strokeWidth={1.75} />Add a cover</button>
+	{/if}
 	<textarea
 		class="title"
 		bind:this={titleBox}
@@ -314,9 +349,10 @@
 	></textarea>
 {/snippet}
 
-{#if sheet === 'publish'}<PublishSheet {session} {words} onsubmit={present} onclose={() => (sheet = null)} />
+{#if sheet === 'publish'}<PublishSheet {session} {words} oncover={() => chooseCover()} onsubmit={present} onclose={() => (sheet = null)} />
 {:else if sheet === 'versions'}<VersionsSheet essayId={session.id} onrestore={restore} onclose={() => (sheet = null)} />
 {:else if sheet === 'help'}<HelpSheet onclose={() => (sheet = null)} />{/if}
+{#if covering}{#key covering}<CoverSheet {pictures} start={covering === true ? null : covering} onsave={(cover) => session.setCover(cover)} onclose={() => (covering = null)} />{/key}{/if}
 
 
 {#if confirming === 'delete'}
@@ -335,7 +371,8 @@
 		gap: 0.5rem;
 		height: calc(var(--header-h) + var(--safe-top));
 		padding: var(--safe-top) 0.75rem 0;
-		background: var(--bg);
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+		backdrop-filter: blur(20px) saturate(1.6);
 	}
 	.status {
 		min-width: 0;
@@ -343,26 +380,30 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.bad {
 		color: var(--danger);
 	}
+	.status > span {
+		display: inline-block;
+	}
 	.words {
 		display: none;
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--hint);
 	}
 	[popover] {
 		top: var(--menu-top);
 		right: 0.75rem;
-		width: min(15rem, calc(100vw - 1.5rem));
+		width: min(17rem, calc(100vw - 1.5rem));
 	}
 	[popover] small {
 		display: block;
-		padding: 0.5rem 0.625rem 0.25rem;
+		padding: 0.625rem 0.75rem 0.25rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.notice {
@@ -373,12 +414,11 @@
 		gap: 0.75rem 1.5rem;
 		max-width: 46rem;
 		margin: 0.75rem auto 0;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--rule);
-		border-radius: 8px;
-		background: var(--surf);
-		font-size: 0.8125rem;
-		color: var(--muted);
+		padding: 0.875rem 1.125rem;
+		border-radius: 1.25rem;
+		background: var(--butter-tint);
+		font-size: 0.875rem;
+		color: var(--ink);
 	}
 	.notice p {
 		flex: 1 1 16rem;
@@ -396,24 +436,70 @@
 		margin-inline: auto;
 		padding: 1.5rem var(--pad) 6rem;
 	}
-	.raw > textarea:not(.title) {
-		display: block;
-		width: 100%;
-		min-height: 60dvh;
-		field-sizing: content;
-		resize: none;
-		outline: none;
-		font: 0.875rem/1.7 var(--mono) !important;
+	.cover {
+		position: relative;
+		aspect-ratio: 2;
+		margin-bottom: 2rem;
+		border-radius: 1.25rem;
+	}
+	.cover figcaption {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0.75rem;
+		display: flex;
+		gap: 0.375rem;
+		transition: opacity 0.25s;
+	}
+	.cover button {
+		min-height: 2.25rem;
+		padding-inline: 0.9375rem;
+		border-radius: 99px;
+		background: rgb(0 0 0 / 0.6);
+		backdrop-filter: blur(12px) saturate(1.5);
+		font: 520 0.8125rem/1 var(--ui);
+		color: #fff;
+		transition: background-color 0.2s;
+	}
+	.cover button:hover {
+		background: rgb(0 0 0 / 0.82);
+	}
+	@media (hover: hover) {
+		.cover:not(:hover, :focus-within) figcaption {
+			opacity: 0;
+		}
+	}
+	@media (pointer: coarse) {
+		.cover button { min-height: 2.75rem; }
+	}
+	.add-cover {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.5rem;
+		margin: 0 0 0.75rem -0.75rem;
+		padding-inline: 0.75rem;
+		border-radius: 99px;
+		font: 480 0.875rem/1 var(--ui);
+		color: var(--hint);
+		transition: background-color 0.2s, color 0.2s;
+	}
+	.add-cover:hover {
+		background: var(--surf);
+		color: var(--ink);
 	}
 	.title {
 		display: block;
 		width: 100%;
-		margin-bottom: 1.25rem;
+		margin-bottom: 1.5rem;
 		field-sizing: content;
 		resize: none;
 		overflow: hidden;
 		outline: none;
-		font: 400 clamp(1.75rem, 1.25rem + 2.4vw, 2.75rem) / 1.12 var(--dm) !important;
+		font: 370 clamp(2.375rem, 1.6rem + 3vw, 3.75rem) / 1.04 var(--title) !important;
+		letter-spacing: -0.032em;
+	}
+	.title::placeholder {
+		color: var(--feed-rule);
 	}
 	@media (min-width: 900px) {
 		header {
@@ -445,6 +531,7 @@
 			line-height: 1.4;
 			text-align: left;
 			color: var(--hint);
+			transition: color 0.2s;
 		}
 		.outline button:hover {
 			color: var(--ink);

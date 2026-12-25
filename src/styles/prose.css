@@ -1,22 +1,22 @@
 /* Essay typography. The reader and the editor share it, so what is written is what is read. */
 .prose {
-	font: 400 1.0625rem/1.75 var(--ss);
+	font: 400 1.125rem/1.7 var(--text);
 	color: var(--ink);
 	overflow-wrap: break-word;
 }
 @media (min-width: 900px) {
 	.prose {
-		font-size: 1.1875rem;
+		font-size: 1.25rem;
 	}
 }
 .prose > * + * {
 	margin-top: 1.15em;
 }
 .prose :is(h1, h2, h3, h4, h5, h6) {
-	font-family: var(--dm);
-	font-weight: 700;
-	line-height: 1.25;
-	letter-spacing: 0.005em;
+	font-family: var(--title);
+	font-weight: 480;
+	line-height: 1.2;
+	letter-spacing: -0.016em;
 	margin-top: 1.8em;
 }
 .prose > :first-child {
@@ -52,7 +52,7 @@
 }
 .prose blockquote {
 	padding-left: 1.1em;
-	border-left: 2px solid var(--feed-rule);
+	border-left: 2px solid var(--lilac);
 	color: var(--muted);
 	font-style: italic;
 }
@@ -224,6 +224,460 @@
 }
 .prose .code-block-copy.is-copied {
 	color: var(--ok);
+}
+
+/* ── Pictures beside each other, and wider than the text ────────────────── */
+:root {
+	--out: clamp(0rem, (100vw - 42rem) / 2 - var(--pad), 6rem);
+}
+@media (min-width: 1180px) {
+	:root {
+		/* The contents stand on the left there. */
+		--out: clamp(0rem, (100vw - 72rem) / 2, 6rem);
+	}
+}
+.prose > .is-wide {
+	margin-inline: calc(-1 * var(--out));
+}
+.prose .is-wide img {
+	width: 100%;
+}
+.prose .is-small {
+	max-width: 20rem;
+	margin-inline: auto;
+}
+.prose .gallery {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+.prose .gallery > figure {
+	flex: var(--share, 1) 1 0;
+	min-width: 0;
+}
+.prose .gallery img {
+	width: 100%;
+}
+@media (max-width: 720px) {
+	.prose > .is-wide {
+		margin-inline: calc(-1 * var(--pad));
+	}
+	.prose > .is-wide img {
+		border-radius: 0;
+	}
+	.prose > .is-wide figcaption {
+		padding-inline: var(--pad);
+	}
+}
+
+/* ── Callouts and folds ─────────────────────────────────────────────────── */
+.prose .callout {
+	--hue: var(--sky);
+	--tint: var(--sky-tint);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+	--name: 'Note';
+	padding: 0.95em 1.15em 1.05em;
+	border-radius: 1.125rem;
+	background: var(--tint);
+	font-size: 0.94em;
+}
+.prose .callout--tip {
+	--hue: var(--sage);
+	--tint: var(--sage-tint);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4'/%3E%3C/svg%3E");
+	--name: 'Tip';
+}
+.prose .callout--important {
+	--hue: var(--lilac);
+	--tint: var(--lilac-tint);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+	--name: 'Important';
+}
+.prose .callout--warning {
+	--hue: var(--butter);
+	--tint: var(--butter-tint);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+	--name: 'Warning';
+}
+.prose .callout--caution {
+	--hue: var(--rose);
+	--tint: var(--rose-tint);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01M12 8v4M15.3 2a2 2 0 0 1 1.4.6l4.7 4.7a2 2 0 0 1 .6 1.4v6.6a2 2 0 0 1-.6 1.4l-4.7 4.7a2 2 0 0 1-1.4.6H8.7a2 2 0 0 1-1.4-.6l-4.7-4.7a2 2 0 0 1-.6-1.4V8.7a2 2 0 0 1 .6-1.4l4.7-4.7A2 2 0 0 1 8.7 2z'/%3E%3C/svg%3E");
+	--name: 'Caution';
+}
+.prose .callout--toggle {
+	--hue: var(--hint);
+	--tint: var(--surf);
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+	--name: 'What it opens';
+}
+.prose .callout-title {
+	position: relative;
+	padding-left: 1.8em;
+	font: 580 0.9em/1.5 var(--ui);
+	color: var(--hue);
+}
+.prose .callout--toggle > .callout-title {
+	color: var(--ink);
+}
+.prose .callout-title::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0.15em;
+	width: 1.2em;
+	height: 1.2em;
+	background: var(--hue);
+	mask: var(--icon) center / contain no-repeat;
+	transition: rotate 0.3s var(--ease);
+}
+/* In the editor, a title nobody has written yet. */
+.prose .callout-title:has(> .ProseMirror-trailingBreak:only-child)::after {
+	content: var(--name);
+	position: absolute;
+	left: 1.8em;
+	top: 0;
+	opacity: 0.6;
+	pointer-events: none;
+}
+.prose .callout > * + * {
+	margin-top: 0.6em;
+}
+.prose .callout > .callout-title + * {
+	margin-top: 0.35em;
+}
+.prose summary.callout-title {
+	list-style: none;
+	cursor: pointer;
+	border-radius: 0.5rem;
+}
+.prose summary.callout-title::-webkit-details-marker {
+	display: none;
+}
+.prose details.callout:not(.callout--toggle) > .callout-title::after {
+	content: '';
+	position: absolute;
+	right: 0;
+	top: 0.2em;
+	width: 1.1em;
+	height: 1.1em;
+	background: var(--hue);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+	transition: rotate 0.3s var(--ease);
+}
+.prose details.callout--toggle[open] > .callout-title::before,
+.prose .ProseMirror .callout--toggle > .callout-title::before,
+.prose.ProseMirror .callout--toggle > .callout-title::before,
+.prose details.callout[open]:not(.callout--toggle) > .callout-title::after {
+	rotate: 90deg;
+}
+@supports (interpolate-size: allow-keywords) {
+	.prose details.callout {
+		interpolate-size: allow-keywords;
+	}
+	.prose details.callout::details-content {
+		height: 0;
+		overflow: clip;
+		transition: height 0.35s var(--ease), content-visibility 0.35s allow-discrete;
+	}
+	.prose details.callout[open]::details-content {
+		height: auto;
+	}
+}
+
+/* ── Songs, videos and posts ────────────────────────────────────────────── */
+.prose .embed {
+	position: relative;
+	overflow: hidden;
+	border-radius: 1rem;
+	background: var(--surf);
+	transition: height 0.35s var(--ease);
+}
+.prose .embed--video,
+.prose .embed--film {
+	aspect-ratio: var(--ratio);
+}
+.prose .embed--player,
+.prose .embed--post {
+	height: var(--height, auto);
+	aspect-ratio: var(--ratio, auto);
+}
+.prose .embed--post {
+	max-width: 34rem;
+	margin-inline: auto;
+}
+.prose .embed--tall {
+	max-width: 20rem;
+	margin-inline: auto;
+}
+.prose .embed--audio {
+	background: none;
+	border-radius: 0;
+}
+.prose .embed :is(audio, video, iframe) {
+	display: block;
+	width: 100%;
+	border: 0;
+}
+.prose .embed :is(video, iframe) {
+	position: absolute;
+	inset: 0;
+	height: 100%;
+}
+.prose .embed iframe {
+	opacity: 0;
+	color-scheme: normal;
+	transition: opacity 0.4s;
+}
+.prose .embed.is-ready iframe {
+	opacity: 1;
+}
+.prose .embed > a {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template: 100% / 100%;
+	place-items: center;
+	text-decoration: none;
+	font: 540 0.875rem/1 var(--ui);
+	color: var(--muted);
+}
+.prose .embed.is-ready > a {
+	visibility: hidden;
+}
+.prose .embed > a > * {
+	grid-area: 1 / 1;
+}
+.prose .embed > a img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 0;
+	transition: scale 0.7s var(--ease);
+}
+.prose .embed--video > a:hover img {
+	scale: 1.03;
+}
+.prose .embed--video > a span {
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	padding: 0.875rem 1.25rem 0.875rem 1.125rem;
+	border-radius: 99px;
+	background: rgb(0 0 0 / 0.62);
+	backdrop-filter: blur(14px) saturate(1.5);
+	color: #fff;
+	transition: scale 0.35s var(--spring), background-color 0.2s;
+}
+.prose .embed--video > a span::before {
+	content: '';
+	width: 0.9375rem;
+	height: 0.9375rem;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15a1 1 0 0 0 1.5.9l12.4-7.5a1 1 0 0 0 0-1.8L8.5 3.6A1 1 0 0 0 7 4.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.prose .embed--video > a:hover span {
+	scale: 1.05;
+	background: rgb(0 0 0 / 0.78);
+}
+
+/* ── A link with its picture ────────────────────────────────────────────── */
+.prose .link-card {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	overflow: hidden;
+	border-radius: 1.25rem;
+	background: var(--surf);
+	text-decoration: none;
+	font-family: var(--ui);
+	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A hairline over everything, so that a dark picture still has an edge. */
+.prose .link-card::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+	border-radius: inherit;
+	pointer-events: none;
+	transition: border-color 0.3s;
+}
+.prose .link-card:hover::after {
+	border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+.prose .link-card:active {
+	transform: scale(0.985);
+}
+/* The picture again, out of focus: the card stands in its colours. */
+.prose .link-card > .link-card-glow {
+	position: absolute;
+	z-index: -1;
+	inset: -30%;
+	width: 160%;
+	height: 160%;
+	max-width: none;
+	margin: 0;
+	object-fit: cover;
+	filter: blur(48px) saturate(1.5);
+	/* On paper only the hue is taken, or a dark picture would leave a stain. */
+	mix-blend-mode: color;
+	opacity: 0.5;
+	transition: opacity 0.5s;
+}
+.prose .link-card:hover > .link-card-glow {
+	opacity: 0.8;
+}
+.dark .prose .link-card > .link-card-glow {
+	mix-blend-mode: normal;
+	opacity: 0.3;
+}
+.dark .prose .link-card:hover > .link-card-glow {
+	opacity: 0.46;
+}
+.prose .link-card > span {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.375rem;
+	min-width: 0;
+	padding: 1.125rem 1.25rem;
+}
+.prose .link-card b {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	font: 450 1.25rem/1.2 var(--title);
+	letter-spacing: -0.012em;
+	text-wrap: balance;
+}
+.prose .link-card span span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--muted);
+}
+.prose .link-card small {
+	overflow: hidden;
+	margin-top: 0.125rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--hint);
+}
+.prose .link-card > img:not(.link-card-glow) {
+	flex: none;
+	align-self: center;
+	width: 45%;
+	height: auto;
+	aspect-ratio: 1200 / 630;
+	margin: 0.5rem 0.5rem 0.5rem 0;
+	object-fit: cover;
+	border-radius: 0.8125rem;
+	cursor: inherit;
+}
+.prose .link-card--book {
+	flex-direction: row-reverse;
+}
+.prose .link-card--book > img:not(.link-card-glow) {
+	width: 4.5rem;
+	aspect-ratio: 2 / 3;
+	margin: 1rem 0 1rem 1.25rem;
+	border-radius: 0.25rem;
+	box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.32);
+	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.prose .link-card--book:hover > img:not(.link-card-glow) {
+	transform: perspective(30rem) rotateY(-14deg) scale(1.03);
+	transform-origin: left;
+}
+@media (max-width: 35rem) {
+	.prose .link-card--pictured {
+		flex-direction: column-reverse;
+	}
+	.prose .link-card--pictured > img:not(.link-card-glow) {
+		align-self: stretch;
+		width: auto;
+		margin: 0.5rem 0.5rem 0;
+	}
+	.prose .link-card--pictured > span {
+		padding: 0.875rem 1.125rem 1.125rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.prose .link-card,
+	.prose .link-card--book > img:not(.link-card-glow) {
+		transition: none;
+	}
+	.prose .link-card--book:hover > img:not(.link-card-glow) {
+		transform: none;
+	}
+}
+.is-waiting .link-card {
+	animation: breathe 1.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+	to {
+		opacity: 0.5;
+	}
+}
+
+/* ── Words to be uncovered ──────────────────────────────────────────────── */
+.spoiler {
+	padding: 0.02em 0.2em;
+	border-radius: 0.3em;
+	background: color-mix(in srgb, var(--ink) 30%, var(--bg));
+	color: transparent;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 0.35s, color 0.35s;
+}
+.spoiler:not(.is-open) * {
+	color: transparent !important;
+	background: none !important;
+	text-decoration-color: transparent !important;
+}
+.spoiler:not(.is-open):hover {
+	background: color-mix(in srgb, var(--ink) 42%, var(--bg));
+}
+.spoiler.is-open {
+	background: var(--surf);
+	color: inherit;
+	cursor: auto;
+	user-select: auto;
+}
+/* While writing, it has to be read. */
+.spoiler-text {
+	padding: 0.02em 0.2em;
+	border-radius: 0.3em;
+	background: color-mix(in srgb, var(--ink) 18%, transparent);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+@media print {
+	.prose .embed {
+		height: auto;
+		aspect-ratio: auto;
+		padding: 1rem;
+	}
+	.prose .embed > a {
+		position: static;
+	}
+	.spoiler {
+		background: none;
+		color: inherit;
+	}
 }
 
 /* Syntax colours drawn from the page palette rather than an editor theme. */

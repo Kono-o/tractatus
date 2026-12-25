@@ -8,7 +8,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl, getAuthor, resizeCover } from '$lib/api/books';
-	import { count } from '$lib/format';
+	import { count, stamp } from '$lib/format';
+	import { flip } from 'svelte/animate';
 	import { authorHref, bookHref, searchHref } from '$lib/links';
 	import { resource } from '$lib/resource.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
@@ -18,7 +19,7 @@
 	import BookPreview from '$lib/components/BookPreview.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Meta from '$lib/components/Meta.svelte';
-	import RatingFan from '$lib/components/RatingFan.svelte';
+	import Ratings from '$lib/components/Ratings.svelte';
 	import ReadingCard from '$lib/components/ReadingCard.svelte';
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
 	import ShelfButton from '$lib/components/ShelfButton.svelte';
@@ -76,7 +77,7 @@
 <Meta
 	title={book.author ? `${book.title} by ${book.author}` : book.title}
 	description={book.description || `${count(data.community.reviewCount, 'review')} of ${book.title} on Tractatus.`}
-	image="/api/og/book/{book.olid}?v={data.community.reviewCount}"
+	image="/api/og/book/{book.olid}?v={stamp(data.community.reviewCount, data.community.reviews.map((review) => review.rating))}"
 	imageAlt="{book.title}, book cover"
 	type="book"
 	schema={{
@@ -126,7 +127,7 @@
 	<div class="body">
 		{#if book.description}
 			{const long = $derived(book.description.length > 420)}
-			<p class={['description', { clamped: long && !expanded }]}>{book.description}</p>
+			<p class={['description', { long, expanded }]}>{book.description}</p>
 			{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}</button>{/if}
 		{/if}
 		{#if book.subjects.length}
@@ -142,7 +143,7 @@
 		{#if stats && (stats.ratings || stats.reading || stats.onShelves)}
 			<div class="stats">
 				{#if stats.ratings > 2}
-					{#key book.olid}<RatingFan {stats} />{/key}
+					{#key book.olid}<Ratings {stats} />{/key}
 				{/if}
 				<p>
 					{#if stats.ratings && stats.ratings <= 2}<span><b>{average.toFixed(1)}</b> from {count(stats.ratings, 'rating')}</span>{/if}
@@ -153,7 +154,7 @@
 		{/if}
 		<div class="rows">
 			{#each shown as review (review.id)}
-				<ReviewRow log={{ ...review, bookId: book.olid }} author={review.author} showBook={false} />
+				<div animate:flip={{ duration: 350 }}><ReviewRow log={{ ...review, bookId: book.olid }} author={review.author} showBook={false} /></div>
 			{:else}
 				<p class="none">Nobody here has logged this one yet. {#if !mine}<button type="button" class="link" onclick={() => log()}>Be the first</button>{/if}</p>
 			{/each}
@@ -166,37 +167,45 @@
 				{/each}
 			</ul>
 		{/if}
-		<p class="source"><a href="https://openlibrary.org/works/{book.olid}" target="_blank" rel="noopener">Details from Open Library <ExternalLink size={11} /></a></p>
+		<p class="source"><a href="https://openlibrary.org/works/{book.olid}" target="_blank" rel="noopener">Details from Open Library <ExternalLink size={12} /></a></p>
 	</div>
 </div>
 
 <style>
 	.layout {
 		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr);
-		gap: 1.25rem;
-		padding-block: 1.5rem;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		gap: 1.5rem 1.375rem;
+		padding-block: 1.75rem;
+	}
+	.cover {
+		view-transition-name: jacket;
 	}
 	.head {
 		align-self: center;
 	}
 	h1 {
-		font-size: clamp(1.375rem, 1rem + 2vw, 2.5rem);
-		line-height: 1.12;
+		font-size: clamp(1.75rem, 1.1rem + 2.9vw, 3.25rem);
+		font-weight: 380;
+		line-height: 1.04;
+		letter-spacing: -0.028em;
 	}
 	.by {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
+		font-size: 1rem;
 		color: var(--muted);
 	}
 	.by a:hover {
 		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
 	}
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 0.875rem;
-		margin-top: 0.625rem;
-		font-size: 0.8125rem;
+		gap: 0.25rem 1rem;
+		margin-top: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.avg {
@@ -222,31 +231,32 @@
 		justify-content: center;
 		flex-wrap: wrap;
 	}
-	.minor .btn {
-		padding-inline: 0.75rem;
-	}
 	.yours {
 		align-self: center;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.original {
 		margin-top: 0.125rem;
-		font: italic 400 0.875rem var(--ss);
+		font: italic 400 1rem var(--text);
 		color: var(--hint);
 	}
 	.section-title select {
-		font: 500 0.6875rem var(--ui) !important;
+		appearance: none;
+		font: 450 0.8125rem var(--ui) !important;
 		letter-spacing: 0;
 		text-align: right;
+		color: var(--hint);
+		cursor: pointer;
 	}
+	.section-title select:hover { color: var(--ink); }
 	.others {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: 5.5rem;
+		grid-auto-columns: 6rem;
 		gap: 1rem;
 		margin-inline: calc(var(--pad) * -1);
-		padding: 1rem var(--pad);
+		padding: 0.25rem var(--pad) 1rem;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -256,81 +266,96 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-		margin-top: 0.5rem;
-		font: 400 0.8125rem/1.3 var(--dm);
+		margin-top: 0.625rem;
+		font: 430 0.9375rem/1.25 var(--title);
 	}
 	.source {
-		margin-top: 2rem;
-		font-size: 0.75rem;
+		margin-top: 2.5rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.source a {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.25rem;
+		gap: 0.3125rem;
 	}
 	.source a:hover {
 		color: var(--ink);
 	}
 	.description {
-		font: 400 1rem/1.7 var(--ss);
+		font: 400 1.125rem/1.6 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
-	.clamped {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 6;
-		line-clamp: 6;
+	/* A long blurb opens the rest of the way instead of appearing all at once. */
+	.long {
+		max-height: 10.8rem;
 		overflow: hidden;
+		mask-image: linear-gradient(#000 60%, transparent);
+		mask-size: 100% 100%;
+		transition: max-height 0.5s var(--ease), mask-size 0.5s;
+	}
+	.long.expanded {
+		max-height: 200rem;
+		mask-size: 100% 300%;
+		transition: max-height 1.4s ease-in, mask-size 0.5s;
 	}
 	.more {
 		margin-top: 0.5rem;
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
+	.more:hover { color: var(--ink); }
 	.subjects {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
-		margin-top: 1rem;
-		font-size: 0.75rem;
-		color: var(--hint);
+		gap: 0.375rem;
+		margin-top: 1.375rem;
+	}
+	.subjects a {
+		display: block;
+		padding: 0.25rem 0.6875rem;
+		border-radius: 99px;
+		background: var(--surf);
+		font: 480 0.8125rem/1.4 var(--ui);
+		color: var(--muted);
+		transition: background-color 0.2s, color 0.2s;
 	}
 	.subjects a:hover {
-		color: var(--ink);
+		background: var(--sky-tint);
+		color: var(--sky);
 	}
 	.section-title {
-		margin-top: 2.25rem;
-	}
-	.section-title a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
+		margin-top: 3rem;
+		font-size: 1.5rem;
 	}
 	.stats {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 0.875rem 2rem;
-		padding-block: 1.25rem;
+		align-items: end;
+		justify-content: space-between;
+		gap: 1rem 2.5rem;
+		padding-block: 0.5rem 1.5rem;
 		border-bottom: 1px solid var(--rule);
 	}
+	.stats > :global(.ratings) { flex: 1 1 18rem; }
 	.stats p:empty { display: none; }
 	.stats p {
-		display: grid;
-		font-size: 0.8125rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.stats b {
-		font-weight: 600;
+		font-weight: 560;
 		color: var(--ink);
 	}
 	.none {
-		padding-block: 1.5rem;
+		padding-block: 1rem;
 		color: var(--hint);
 	}
+	.none button { color: var(--ink); }
 	@media (max-width: 899px) {
 		.actions { display: contents; }
 		.primary.dock {
@@ -342,25 +367,27 @@
 			position: sticky;
 			bottom: calc(var(--tabbar-h) + var(--safe-bottom));
 			gap: 0.5rem;
-			padding: 0.5rem var(--pad);
+			padding: 0.625rem var(--pad);
 			margin-inline: calc(-1 * var(--pad));
 			border-top: 1px solid var(--rule);
-			background: var(--bg);
+			background: color-mix(in srgb, var(--bg) 84%, transparent);
+			backdrop-filter: blur(20px) saturate(1.6);
 		}
-		.primary.dock > :global(.btn) { flex: 1; min-height: 2.75rem; padding-inline: 0.5rem; }
-		.minor { justify-content: space-between; }
-		.minor .btn { padding-inline: 0.25rem; min-height: 2.75rem; }
+		.primary.dock > :global(.btn) { flex: 1; min-height: 2.875rem; padding-inline: 0.5rem; }
+		.minor { flex-wrap: nowrap; justify-content: space-between; }
+		.minor .btn { flex: 1; min-width: 0; padding-inline: 0.25rem; font-size: 0.8125rem; }
+		.minor .btn :global(svg) { width: 16px; }
 		:global(html:has(.primary.dock)) {
 			scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.5rem);
 		}
 	}
 	@media (min-width: 900px) {
 		.layout {
-			grid-template-columns: 15rem minmax(0, 1fr);
+			grid-template-columns: 16rem minmax(0, 1fr);
 			grid-template-rows: auto auto 1fr;
-			column-gap: 4rem;
-			max-width: 68rem;
-			padding-block: 3rem;
+			column-gap: clamp(3rem, 6vw, 5rem);
+			max-width: 70rem;
+			padding-block: 3.5rem;
 		}
 		.cover {
 			grid-row: 1 / 3;
@@ -383,12 +410,10 @@
 			position: sticky;
 			top: calc(var(--header-h) + 1.5rem);
 		}
+		.actions :global(.btn) { min-height: 2.625rem; }
 		.minor {
 			display: grid;
 			justify-content: stretch;
-		}
-		.minor .btn {
-			justify-content: flex-start;
 		}
 		.yours {
 			padding-block: 0.25rem;
@@ -399,6 +424,7 @@
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 			margin-inline: 0;
 			padding-inline: 0;
+			overflow: visible;
 		}
 		.body {
 			grid-row: 2 / 4;

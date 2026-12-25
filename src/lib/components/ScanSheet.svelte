@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
+	import { unfold } from '$lib/motion';
 
 	/** Reads the barcode on the back of a book. Offered only where the browser can do it. */
 	let { onfound, onclose }: { onfound: (isbn: string) => void; onclose: () => void } = $props();
@@ -35,7 +36,7 @@
 </script>
 
 <Sheet title="Scan a barcode" {onclose}>
-	{#if problem}<p class="alert" role="alert">{problem}</p>
+	{#if problem}<p class="alert" role="alert" transition:unfold>{problem}</p>
 	{:else}
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video {@attach watch} playsinline muted></video>
@@ -48,7 +49,7 @@
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
-		border-radius: 8px;
+		border-radius: 1.25rem;
 		background: var(--surf);
 	}
 </style>

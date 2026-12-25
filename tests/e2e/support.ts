@@ -18,13 +18,27 @@ export { expect };
 let n = 0;
 export const newName = (stem: string) => `${stem}${Date.now().toString(36).slice(-5)}${n++}`;
 
-export async function signUp(page: Page, name: string): Promise<void> {
+/** A new account, up to the first page of the welcome. */
+export async function join(page: Page, name: string): Promise<void> {
 	await page.goto('/settings');
 	await page.getByRole('tab', { name: 'Create account' }).click();
 	await page.getByLabel('Username').fill(name);
 	await page.getByLabel('Password', { exact: true }).fill('password1');
 	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page.getByRole('dialog', { name: 'Welcome' })).toBeVisible();
+}
+
+/** A new account with the welcome skipped, which still offers a recovery code. */
+export async function signUp(page: Page, name: string): Promise<void> {
+	await join(page, name);
+	await page.getByRole('button', { name: 'Skip setup' }).click();
 	await expect(page.getByRole('dialog', { name: 'Recovery code' })).toBeVisible();
+}
+
+export async function signOut(page: Page): Promise<void> {
+	await page.getByRole('button', { name: 'Your account' }).click();
+	await page.locator(':popover-open').getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL('/');
 }
 
 export async function signIn(page: Page, name: string, password = 'password'): Promise<void> {

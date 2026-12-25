@@ -3,29 +3,34 @@ import { coverUrl, normalizeOlid, openLibraryBook, resizeCover } from '$lib/api/
 import { getBookPage } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { count } from '$lib/format';
-import { box, card, clip, colors, cover, found, png, titleSize } from '$lib/server/og';
+import { box, card, clip, colors, found, heading, momentOf, passage, signature, standing, stars, titleSize, volume, words } from '$lib/server/og';
 import type { RequestHandler } from './$types';
 
+/** A book, standing in the colours of its own cover. */
 export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	const olid = normalizeOlid(params.olid) ?? error(404, 'Nothing here.');
 	const [book, community] = await Promise.all([openLibraryBook(fetch, olid).catch(() => null), found(getBookPage(publicRpc(fetch), olid))]);
 	const [review] = community.reviews;
-	const title = clip(book?.title ?? review?.title ?? error(404, 'Nothing here.'), 110);
+	const full = book?.title ?? review?.title ?? error(404, 'Nothing here.');
+	const title = clip(full, 110);
 	const author = book?.author ?? review?.bookAuthor;
-	return png(
-		card(
-			box(
-				{ alignItems: 'center', gap: 56, width: '100%' },
-				await cover(coverUrl(book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'), title, 340),
-				box(
-					{ flexDirection: 'column', gap: 20, flex: 1 },
-					box({ fontFamily: 'DM', fontSize: titleSize(title, 72), lineHeight: 1.1 }, title),
-					author ? box({ fontFamily: 'Serif', fontSize: 32, color: colors.muted }, clip(author, 60)) : null
-				)
-			),
-			community.reviewCount ? `Logged by ${count(community.reviewCount, 'reader')}` : 'Books on Tractatus',
-			book?.year ? String(book.year) : null
-		),
-		url.searchParams.has('v')
+	const art = await volume(full, coverUrl(book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'));
+	// Only when every review is in hand, or the mean would be of the newest ones.
+	const given = community.reviews.length >= community.reviewCount ? community.reviews.flatMap(({ rating }) => rating ?? []) : [];
+	const mean = given.length ? given.reduce((sum, n) => sum + n, 0) / given.length : 0;
+	return card(
+		{ mood: art.mood, moment: momentOf(olid), solids: [standing(art, 500, 925, 322)] },
+		words(620, [
+			heading(title, titleSize(title, 112, 620)),
+			author ? passage(clip(author, 60), 38, { marginTop: 18 }) : null,
+			mean
+				? box({ alignItems: 'center', gap: 20, marginTop: 34, fontFamily: 'Sans', fontSize: 29 }, stars(mean, 36), box({}, mean.toFixed(1)), box({ color: colors.hint }, `from ${count(given.length, 'reader')}`))
+				: community.reviewCount
+				? signature(null, `Logged by ${count(community.reviewCount, 'reader')}`)
+				: book?.year
+				? signature(null, null, `First published ${book.year}`)
+				: null
+		]),
+		{ versioned: url.searchParams.has('v'), missing: art.missing || !book }
 	);
 };
