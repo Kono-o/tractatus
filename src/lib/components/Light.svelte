@@ -110,6 +110,8 @@ void main() {
 			// Half the frames are plenty for something this slow, and a quarter when it is only drifting.
 			const settled = energy < 0.02 && light.swells === seen && !busy && now.every((v, i) => Math.abs(v - target[i]) < 0.01);
 			if (at - last < (settled ? 60 : 30)) return;
+			// The theme is known by the first frame, and there is nothing to come from yet.
+			if (!last) now = target.slice();
 			const passed = Math.min(0.1, (at - last) / 1000);
 			last = at;
 			if (light.swells !== seen) {
@@ -121,7 +123,9 @@ void main() {
 			energy += (wanted - energy) * (1 - Math.exp(-passed * (wanted > energy ? 3.5 : 1.1)));
 			time += passed * (1 + energy * 5);
 			const share = 1 - Math.exp(-passed * 2.6);
-			now = now.map((v, i) => v + (target[i] - v) * share);
+			// The page's own colour keeps up with the page, or the light would end in a line.
+			const quick = 1 - Math.exp(-passed * 14);
+			now = now.map((v, i) => (Math.abs(target[i] - v) < 0.002 ? target[i] : v + (target[i] - v) * (i > 14 && i < 18 ? quick : share)));
 			draw();
 		}
 		let swelling = 0;
