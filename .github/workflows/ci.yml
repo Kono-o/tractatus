@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Playwright 1.60 cannot install its browser on 26.04, which "latest" now means.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       # Never a real project: everything here runs against scripts/mock-supabase.ts.
