@@ -1,4 +1,5 @@
-#!/usr/bin/env fish
+#!/usr/bin/env -S fish --no-config
+# Without anyone's own fish settings: one that wraps `exit` made this run on and overwrite a good key.
 # Make the key that release APKs are signed with, once. If there is one already it is kept, because
 # Android refuses to update an app signed with another. --force throws it away and starts over.
 

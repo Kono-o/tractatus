@@ -1,4 +1,4 @@
-#!/usr/bin/env fish
+#!/usr/bin/env -S fish --no-config
 
 # scripts/dev-phone.fish — run the Vite dev server for phone testing
 #

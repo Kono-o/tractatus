@@ -1,4 +1,4 @@
-#!/usr/bin/env fish
+#!/usr/bin/env -S fish --no-config
 # Build a signed release APK to install by hand, not from the Play Store. See docs/deploying.md.
 
 set -l root (builtin realpath (dirname (status filename))/..)
