@@ -26,7 +26,7 @@
 		: 'That did not work'
 	);
 	// Shut while there is nothing, open when it is all here.
-	const awake = $derived({ offered: 0, fetching: updates.progress * 0.85, permission: 0.5, ready: 1, installing: 1, failed: 0 }[stage]);
+	const awake = $derived({ offered: 0, fetching: 0.35 + updates.progress * 0.5, permission: 0.5, ready: 1, installing: 1, failed: 0 }[stage]);
 </script>
 
 {#snippet notes(text: string)}
@@ -42,7 +42,7 @@
 {:else if found && updates.open && !writing}
 	<Sheet {title} onclose={() => updates.hide()}>
 		<!-- Opened by nobody's hand, so no button should look chosen. -->
-		<div class="top" tabindex="-1" data-autofocus><Waking open={awake} busy={stage === 'fetching' || stage === 'installing'} /></div>
+		<div class="top" tabindex="-1" data-autofocus><Waking open={awake} mood={stage === 'fetching' || stage === 'installing' ? 'reading' : 'still'} /></div>
 		{#key stage}
 			<div in:swap={{ duration: 320, y: 10 }}>
 				{#if stage === 'offered'}

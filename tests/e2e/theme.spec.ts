@@ -19,3 +19,22 @@ test('black theme uses white accents and preserves avatar geometry across themes
 	await expect(theme).toHaveAttribute('content', '#000000');
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
 });
+
+test('the light goes on behind the bar at the top until the page moves', async ({ page }) => {
+	await page.goto('/');
+	const pane = () => page.locator('header').first().evaluate((bar) => Number(getComputedStyle(bar, '::before').opacity));
+	expect(await pane()).toBe(0);
+	await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await page.locator('main article, main li').nth(5).waitFor();
+	await page.evaluate(() => scrollTo(0, 200));
+	await expect.poll(pane).toBe(1);
+});
+
+test('the eye on a password is shut until it can be read', async ({ page }) => {
+	await page.goto('/settings');
+	const eye = page.getByRole('button', { name: 'Show password' });
+	await expect(eye.locator('circle')).toHaveCount(0);
+	await eye.click();
+	await expect(eye.locator('circle')).toHaveCount(1);
+	await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+});

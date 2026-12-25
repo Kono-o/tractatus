@@ -1,14 +1,12 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
-	import Eye from '@lucide/svelte/icons/eye';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { auth } from '$lib/api/auth.svelte';
 	import { PASSWORD, USERNAME, normalizeUsername, passwordProblem, usernameProblem } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
 	import { swap, unfold } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import Eye from './Eye.svelte';
 
 	let { reason = '', ondone }: { reason?: string; ondone?: () => void } = $props();
 
@@ -19,6 +17,8 @@
 	let show = $state(false);
 	let busy = $state(false);
 	let error = $state('');
+	/** On the password: open while it can be read. */
+	let eye: Eye;
 	let availability = $state<'idle' | 'checking' | 'free' | 'taken'>('idle');
 
 	const name = $derived(normalizeUsername(username));
@@ -57,6 +57,7 @@
 			ondone?.();
 		} catch (e) {
 			error = errorMessage(e);
+			eye.react('alarmed');
 		} finally {
 			busy = false;
 		}
@@ -110,7 +111,7 @@
 					maxlength={PASSWORD.max}
 					bind:value={password}
 				/>
-				<button type="button" aria-pressed={show} aria-label="Show password" title={show ? 'Hide' : 'Show'} onclick={() => (show = !show)}>{#if show}<EyeOff size={18} />{:else}<Eye size={18} />{/if}</button>
+				<button type="button" aria-pressed={show} aria-label="Show password" title={show ? 'Hide' : 'Show'} onclick={() => (show = !show)}><Eye bind:this={eye} open={show ? 1 : 0} size={21} /></button>
 			</div>
 			{#if mode !== 'in'}
 				<p class="help">At least {PASSWORD.min} characters.</p>
@@ -118,7 +119,7 @@
 		</div>
 		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
 		<button class="btn btn--primary btn--block" disabled={busy || availability === 'taken'}>
-			{#if busy}<LoaderCircle class="spin" size={16} />{:else if availability === 'free'}<Check size={16} />{/if}
+			{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{:else if availability === 'free'}<Check size={16} />{/if}
 			{mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in'}
 		</button>
 		{#if mode === 'up'}

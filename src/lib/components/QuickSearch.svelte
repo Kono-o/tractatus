@@ -9,7 +9,6 @@
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import List from '@lucide/svelte/icons/list';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
-	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -33,6 +32,7 @@
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from './Avatar.svelte';
 	import BookLine from './BookLine.svelte';
+	import Eye from './Eye.svelte';
 
 	/** Jump to a book, an essay, a reader or a page, or start something, without leaving the keyboard. */
 	const lookup = bookLookup(5);
@@ -136,7 +136,7 @@
 				e.preventDefault();
 				close();
 			}} />
-			{#if lookup.busy}<LoaderCircle class="spin" size={16} />{/if}
+			{#if lookup.busy}<Eye open={1} from={0} mood="searching" size={18} />{/if}
 			<button class="close" type="button" aria-label="Close search" onclick={close}><kbd>esc</kbd></button>
 		</div>
 		<div class="results">

@@ -452,7 +452,10 @@
 		.dock {
 			position: sticky;
 			inset: var(--header-h) auto auto;
-			border-block: 1px solid var(--rule);
+			z-index: 13;
+			border: 0;
+			background: none;
+			backdrop-filter: none;
 		}
 		.page {
 			padding-top: 3rem;

@@ -5,6 +5,6 @@
 
 <Meta title="Offline" description="" noindex />
 <!-- Must work without JavaScript, which may not be cached: the form reloads whatever address this stands in for. -->
-<Empty title="You are offline" body="Pages you have opened before may still be here. Drafts you are writing are kept on this device.">
+<Empty eye="dozing" title="You are offline" body="Pages you have opened before may still be here. Drafts you are writing are kept on this device.">
 	<form><button class="btn">Try again</button></form>
 </Empty>

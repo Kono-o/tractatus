@@ -320,11 +320,21 @@
 	.month h2 {
 		position: sticky;
 		top: calc(var(--header-h) + var(--safe-top));
-		z-index: 2;
+		z-index: 21;
 		padding-block: 0.625rem;
-		background: var(--bg);
 		font-size: 1.5rem;
 		font-weight: 400;
+	}
+	/* Goes on from the pane of the header above it. */
+	.month h2::before {
+		content: '';
+		position: absolute;
+		inset: -0.75rem calc(-1 * var(--pad)) 0;
+		z-index: -1;
+		background: color-mix(in srgb, var(--bg) 80%, transparent);
+		backdrop-filter: blur(22px);
+		mask: linear-gradient(transparent, #000 0.75rem calc(100% - 0.75rem), transparent);
+		pointer-events: none;
 	}
 	.section-title span {
 		font: 400 0.875rem var(--ui);

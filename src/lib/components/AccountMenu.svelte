@@ -18,7 +18,7 @@
 
 	let menu = $state<HTMLElement>();
 
-	const close = () => menu?.hidePopover();
+	const close = () => menu?.hidePopover?.();
 
 	async function signOut() {
 		close();

@@ -1,13 +1,19 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Eye, { type Mood } from './Eye.svelte';
 	import Marble from './Marble.svelte';
 
-	/** Nothing here yet: a blank book in coloured boards, what would be in it, and how to begin. */
-	let { title, body, children }: { title: string; body?: string; children?: Snippet } = $props();
+	/**
+	 * Nothing here yet: a blank book in coloured boards, what would be in it, and how to begin.
+	 * Where something is wrong instead, `eye` puts the eye there: it hunts for a page that is not
+	 * anywhere, sleeps through being offline, and is startled by the rest.
+	 */
+	let { title, body, eye, children }: { title: string; body?: string; eye?: Mood; children?: Snippet } = $props();
 </script>
 
 <div class="empty">
-	<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} across={13} /></span></div>
+	{#if eye}<div class="eye"><Eye open={eye === 'dozing' ? 0 : 1} mood={eye} greet={eye === 'still' ? 'alarmed' : undefined} lively size={88} stroke={1.5} /></div>
+	{:else}<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} across={13} /></span></div>{/if}
 	<h2>{title}</h2>
 	{#if body}<p>{body}</p>{/if}
 	{#if children}<div class="actions">{@render children()}</div>{/if}
@@ -20,6 +26,12 @@
 		padding: clamp(2.5rem, 9vh, 5.5rem) 0;
 		text-align: center;
 		animation: rise-in 0.5s var(--ease) backwards;
+	}
+	.eye {
+		display: grid;
+		place-items: center;
+		height: 6.5rem;
+		margin-bottom: 1.25rem;
 	}
 	.book {
 		position: relative;
