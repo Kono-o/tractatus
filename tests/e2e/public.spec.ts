@@ -1,3 +1,5 @@
+import { createServer, request as forward } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, noSideways, test } from './support';
 
 const ESSAY = '/@ada/on-the-limits-of-language';
@@ -52,17 +54,39 @@ test('likes and comments can be read signed out, and ask for an account', async 
 
 test.describe('offline', () => {
 	test.use({ serviceWorkers: 'allow' });
-	test('a page seen before opens, and others say why not', async ({ page, context }) => {
-		await page.goto('/');
-		await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-		await page.waitForFunction(() => navigator.serviceWorker.controller);
-		await page.goto(ESSAY);
-		await page.waitForLoadState('networkidle');
-		await context.setOffline(true);
-		await page.goto(ESSAY);
-		await expect(page.getByRole('heading', { name: 'On the limits of language' })).toBeVisible();
-		await page.goto('/about');
-		await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
-		await context.setOffline(false);
+
+	// Playwright's offline switch does not reliably reach requests a service worker makes itself, so
+	// the site is visited through a proxy, and closing that takes the server away for real.
+	test('a page seen before opens, and others say why not', async ({ page, baseURL }) => {
+		const { hostname, port } = new URL(baseURL!);
+		const proxy = createServer((request, response) => {
+			const upstream = forward({ hostname, port, path: request.url, method: request.method, headers: request.headers }, (answer) => {
+				response.writeHead(answer.statusCode ?? 502, answer.headers);
+				answer.pipe(response);
+			});
+			upstream.on('error', () => response.destroy());
+			request.pipe(upstream);
+		});
+		await new Promise<void>((ready) => proxy.listen(0, '127.0.0.1', ready));
+		const site = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+		const unplug = () => {
+			proxy.close();
+			proxy.closeAllConnections();
+		};
+
+		try {
+			await page.goto(site);
+			await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+			await page.waitForFunction(() => navigator.serviceWorker.controller);
+			await page.goto(site + ESSAY);
+			await page.waitForLoadState('networkidle');
+			unplug();
+			await page.goto(site + ESSAY);
+			await expect(page.getByRole('heading', { name: 'On the limits of language' })).toBeVisible();
+			await page.goto(`${site}/about`);
+			await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+		} finally {
+			unplug();
+		}
 	});
 });
