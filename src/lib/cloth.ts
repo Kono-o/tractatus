@@ -13,7 +13,7 @@ const CLOTHS = [
 ];
 
 /** How large a title may be set, as a share of the cover's width, so that its longest word stays whole. */
-export const fit = (title: string) => Math.min(0.13, 1.42 / Math.max(...title.split(/[\s-]+/).map((word) => word.length)));
+export const fit = (title: string) => Math.min(0.13, 1.24 / Math.max(...title.split(/[\s-]+/).map((word) => word.length)));
 
 /** A title keeps its colour wherever it appears. */
 export function cloth(title: string): { paper: string; ink: string } {
