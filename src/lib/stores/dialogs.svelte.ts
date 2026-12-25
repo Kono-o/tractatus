@@ -54,6 +54,11 @@ class Dialogs {
 		return () => this.#open.delete(close);
 	}
 
+	/** Something is open over the page. */
+	get busy(): boolean {
+		return this.#open.size > 0;
+	}
+
 	closeTop(): boolean {
 		const top = [...this.#open].at(-1);
 		top?.();

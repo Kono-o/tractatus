@@ -394,8 +394,11 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	flex: none;
 	transition: transform 0.35s var(--spring);
 }
-.btn:hover:not(:disabled) {
-	background: var(--raised);
+/* A finger leaves its hover behind on what it tapped. */
+@media (hover: hover) {
+	.btn:hover:not(:disabled) {
+		background: var(--raised);
+	}
 }
 .btn:active:not(:disabled) {
 	scale: 0.965;

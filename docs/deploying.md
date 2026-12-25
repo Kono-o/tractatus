@@ -34,7 +34,9 @@ This draws the icons, finds or makes the signing key, builds the app and signs i
 > [!IMPORTANT]
 > The first run makes a key in `scripts/android-signing/`, which git ignores. Back it up. Android will not update an app that was signed with a different one.
 
-Attach the APK to a GitHub release, and installed apps will offer it.
+Attach the APK to a GitHub release tagged `v<version>`, and installed apps update themselves. Raise `version` in `package.json`, and `versionName` and `versionCode` in `android/app/build.gradle`, first.
+
+Phones look for a newer release when the app starts, and again when someone comes back to it after six hours. On Wi-Fi the APK is downloaded before the update is offered. The release notes are shown in the app, so write them for readers. Android asks once whether Tractatus may install apps; from Android 12 on, an update can then go in by itself after the app has been in the background for a minute. A draft or a pre-release is never offered.
 
 ## Moderation
 

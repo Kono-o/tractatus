@@ -61,4 +61,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To install its own updates, which come from GitHub and not from a shop. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- So that it only downloads them by itself where that is free. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
