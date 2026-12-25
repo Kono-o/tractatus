@@ -71,7 +71,7 @@
 <div class="shell library-page">
 	{#if mine}<LibraryNav />{/if}
 	<header>
-		<div class="paper"><Marble seed={profile.avatarSeed || profile.userId} ratio={6} across={9} /></div>
+		<div class="paper"><Marble seed={profile.avatarSeed || profile.userId} ratio={6} across={16} /></div>
 		<div class="face"><Avatar of={profile} size={104} eager /></div>
 		<div class="actions">
 			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" />

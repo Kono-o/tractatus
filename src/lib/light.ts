@@ -4,7 +4,7 @@ import { inks } from './marble';
 /**
  * The light behind a page: five colours from where it dies away into the page to where it is hottest.
  * Each part of the app has its own, a book's page takes it from the cover, and a reader's from the
- * paper that was marbled for them.
+ * sheet that was drawn for them.
  */
 export type Mood = readonly [string, string, string, string, string];
 

@@ -75,7 +75,7 @@ Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean
   </picture>
 </p>
 
-**3.5** &ensp; Nobody has to upload a face. Every reader gets a sheet of marbled paper, mixed for them out of a few inks.
+**3.5** &ensp; Nobody has to upload a face. Every reader gets a sheet of their own, petals or silk seen too close to be in focus, drawn from nothing but their id.
 
 <br>
 

@@ -17,12 +17,6 @@ const config: CapacitorConfig = {
 		...(devServerUrl ? { url: devServerUrl, cleartext: devServerUrl.startsWith('http://') } : {}),
 	},
 	plugins: {
-		SplashScreen: {
-			launchAutoHide: true,
-			backgroundColor: '#000000',
-			androidScaleType: 'CENTER_CROP',
-			showSpinner: false,
-		},
 		StatusBar: {
 			style: 'DARK',
 			backgroundColor: '#000000',

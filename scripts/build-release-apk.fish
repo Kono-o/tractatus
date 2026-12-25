@@ -12,7 +12,7 @@ set -l app_version (node -p "require('$root/package.json').version")
 set -l version_code (node -p "const v=require('$root/package.json').version.split('.').map(Number); v[0]*10000+v[1]*100+v[2]")
 echo "Building release APK for v$app_version (versionCode $version_code)..."
 
-./scripts/generate-android-icons.fish
+node scripts/icons.ts
 or exit 1
 
 set -l gradle "$root/android/app/build.gradle"

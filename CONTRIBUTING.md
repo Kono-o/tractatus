@@ -45,6 +45,17 @@ Migrations are never edited once they are on `master`. Add another.
 | `npm run cap:sync` | The Android app’s files, copied into `android/` |
 | `npm run build:apk:release` | A signed APK. See [Deploying](docs/deploying.md#android) |
 
+## The eye
+
+It is drawn once, in `src/lib/eye.ts`. The logo and the link cards read it from there. The icons are files, so after changing it:
+
+```bash
+node scripts/icons.ts          # the browser tab, the home screen and Android
+node scripts/readme/banner.ts  # the top of the README
+```
+
+and raise `DESIGN` in `src/lib/components/Meta.svelte`, or old link cards stay for a month.
+
 ## The pictures in the README
 
 They are the real app, driven by a script, with invented readers in it. After changing how something looks:

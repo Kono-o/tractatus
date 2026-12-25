@@ -36,7 +36,7 @@
 	--shadow: 0 1px 2px rgb(23 21 15 / 0.05), 0 18px 48px -16px rgb(23 21 15 / 0.24);
 	--veil: rgb(23 21 15 / 0.32);
 
-	/* The marbling inks. Each part of the app keeps one, so colour says where you are: books are sky,
+	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
 	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
 	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
 	--sky: #2f6592;
@@ -254,7 +254,8 @@ textarea {
 	to { --turn: 360deg; }
 }
 
-html.theme-transitioning * {
+/* All but the eye in the logo, which has its own way of opening and shutting. */
+html.theme-transitioning *:not(.mark, .mark *) {
 	transition:
 		background-color 0.25s ease,
 		color 0.25s ease,

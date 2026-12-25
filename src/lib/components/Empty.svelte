@@ -2,12 +2,12 @@
 	import type { Snippet } from 'svelte';
 	import Marble from './Marble.svelte';
 
-	/** Nothing here yet: a blank book in marbled boards, what would be in it, and how to begin. */
+	/** Nothing here yet: a blank book in coloured boards, what would be in it, and how to begin. */
 	let { title, body, children }: { title: string; body?: string; children?: Snippet } = $props();
 </script>
 
 <div class="empty">
-	<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} across={8} /></span></div>
+	<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} across={13} /></span></div>
 	<h2>{title}</h2>
 	{#if body}<p>{body}</p>{/if}
 	{#if children}<div class="actions">{@render children()}</div>{/if}

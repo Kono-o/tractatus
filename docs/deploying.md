@@ -29,7 +29,7 @@ Point a monitor at `/api/health`. It reads from the database, and answers 503 wh
 npm run build:apk:release
 ```
 
-This draws the icons, finds or makes the signing key, builds the app and signs it. It needs fish, ImageMagick, a JDK and the Android SDK, and leaves `tractatus-v<version>.apk` in `android/app/build/outputs/apk/release/`.
+This draws the icons, finds or makes the signing key, builds the app and signs it. It needs fish, a JDK and the Android SDK, and leaves `tractatus-v<version>.apk` in `android/app/build/outputs/apk/release/`.
 
 > [!IMPORTANT]
 > The first run makes a key in `scripts/android-signing/`, which git ignores. Back it up. Android will not update an app that was signed with a different one.
