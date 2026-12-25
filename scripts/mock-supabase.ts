@@ -1,0 +1,195 @@
+/**
+ * A throwaway Supabase on localhost: the real migrations in an in-memory Postgres, the RPC
+ * endpoint, and enough of the auth API to sign up and in. Nothing here can reach production.
+ *
+ *   npm run dev:mock        # this server, plus the app pointed at it
+ *
+ * Sign in as ada, bertrand or gottlob with the password "password".
+ */
+import { createServer, type IncomingMessage } from 'node:http';
+import { createDb } from '../tests/support/db.ts';
+
+const PORT = Number(process.env.MOCK_PORT ?? 54321);
+const db = await createDb();
+let queue: Promise<unknown> = Promise.resolve();
+/** PGlite is one connection. */
+const serial = <T>(run: () => Promise<T>): Promise<T> => {
+	const next = queue.then(run, run);
+	queue = next.catch(() => {});
+	return next;
+};
+
+const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const token = (id: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.mock`;
+const subject = (request: IncomingMessage): string | null => {
+	try {
+		return JSON.parse(Buffer.from(request.headers.authorization!.split('.')[1], 'base64url').toString()).sub ?? null;
+	} catch {
+		return null;
+	}
+};
+
+async function userBy(column: 'id' | 'email', value: string) {
+	const { rows } = await db.pg.query<{ id: string; email: string; created_at: Date }>(`select id, email, created_at from auth.users where ${column} = $1`, [value]);
+	const row = rows[0];
+	return row && { id: row.id, email: row.email, aud: 'authenticated', role: 'authenticated', created_at: row.created_at, app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{ id: row.id, provider: 'email' }] };
+}
+const session = (user: { id: string }) => ({ access_token: token(user.id), refresh_token: user.id, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+
+/** In the database, as Supabase does, because a recovery code changes it there. */
+const setPassword = (id: string, password: string) =>
+	db.pg.query(`update auth.users set encrypted_password = extensions.crypt($2, extensions.gen_salt('bf', 4)) where id = $1`, [id, password]);
+const passwordMatches = async (id: string, password: string) =>
+	(await db.pg.query<{ ok: boolean }>(`select encrypted_password = extensions.crypt($2, encrypted_password) as ok from auth.users where id = $1`, [id, password ?? ''])).rows[0]?.ok === true;
+
+async function seed() {
+	const people: Record<string, string> = {};
+	for (const name of ['ada', 'bertrand', 'gottlob']) {
+		people[name] = await db.user(name);
+		await setPassword(people[name], 'password');
+	}
+	const essay = (who: string, title: string, content: string, isPublic = true) =>
+		db.rpc(people[who], 'save_essay', { p_id: null, p_title: title, p_content: content, p_is_public: isPublic, p_expected_rev: null, p_client_id: crypto.randomUUID() });
+	const prose = (n: number) =>
+		Array.from({ length: n }, (_, i) => `Paragraph ${i + 1}. The world is everything that is the case, and what is the case is the existence of states of affairs. A picture is a fact, and a thought is a sentence with a sense.`).join('\n\n');
+	for (let i = 1; i <= 18; i++) await essay(i % 2 ? 'bertrand' : 'gottlob', `Notes on denoting, part ${i}`, prose(1 + (i % 5)));
+	await essay('ada', 'An unfinished thought', prose(2), false);
+	await essay(
+		'ada',
+		'On the limits of language',
+		`The limits of my language mean the limits of **my world**. What we *cannot* speak about we must pass over in silence.[^1]
+
+> Whereof one cannot speak, thereof one must be silent.
+
+## Pictures
+
+We picture facts to ourselves. ==A picture is a model of reality.== See [the text](https://www.gutenberg.org/ebooks/5740).
+
+- A name means an object
+- A proposition has a sense
+  - and only one
+
+${prose(3)}
+
+## Truth functions
+
+Inline $\\neg (p \\land q)$ and on its own line:
+
+$$
+[\\bar p, \\bar\\xi, N(\\bar\\xi)]
+$$
+
+\`\`\`js
+const nand = (p, q) => !(p && q);
+\`\`\`
+
+| p | q | p | 
+|---|---|---|
+| T | F | T |
+
+${prose(4)}
+
+## Silence
+
+- [x] Read the preface
+- [ ] Understand it
+
+${prose(3)}
+
+[^1]: Proposition 7, the last one.`
+	);
+	const books: [string, string, string, string | null, number][] = [
+		['OL1168007W', 'Animal Farm', 'George Orwell', 'https://covers.openlibrary.org/b/id/11261770-M.jpg', 4],
+		['OL1168083W', 'Nineteen Eighty-Four', 'George Orwell', 'https://covers.openlibrary.org/b/id/12919044-M.jpg', 4.5],
+		['OL66554W', 'Pride and Prejudice', 'Jane Austen', 'https://covers.openlibrary.org/b/id/14348537-M.jpg', 5],
+		['OL468431W', 'The Great Gatsby', 'F. Scott Fitzgerald', null, 3.5]
+	];
+	let month = 1;
+	for (const who of ['bertrand', 'ada']) {
+		for (const [id, title, author, cover, rating] of books) {
+			await db.rpc(people[who], 'save_reading_log', {
+				p_id: null, p_book_id: id, p_title: title, p_author: author, p_cover_url: cover, p_rating: rating, p_liked: rating > 4 || null, p_reread: month % 3 === 0,
+				p_review: month % 4 ? 'Shorter than I remembered and much angrier. The last page still lands exactly as it should, and I had forgotten how funny the middle is.' : '',
+				p_start_date: null, p_end_date: `${month % 5 === 0 ? 2025 : 2026}-0${1 + (month % 8)}-1${month % 9}`
+			});
+			month++;
+		}
+	}
+	for (const [id, title, author, cover, year] of [['OL45804W', 'Fantastic Mr Fox', 'Roald Dahl', 6498519, 1970], ['OL27448W', 'The Lord of the Rings', 'J.R.R. Tolkien', 14625765, 1954], ['OL102749W', 'Moby Dick', 'Herman Melville', null, 1851]] as const)
+		await db.rpc(people.ada, 'add_to_shelf', { p_book_id: id, p_title: title, p_author: author, p_cover_i: cover, p_first_publish_year: year });
+
+	// A little company.
+	const { rows: [essayRow] } = await db.pg.query<{ id: string }>(`select id from essays where slug = 'on-the-limits-of-language'`);
+	const { rows: [logRow] } = await db.pg.query<{ id: string }>(`select id from reading_logs where user_id = $1 limit 1`, [people.ada]);
+	await db.rpc(people.ada, 'save_profile', {
+		p_bio: 'Reads slowly. Writes about logic, language and the silence after both.', p_link: 'example.com/ada',
+		p_favorites: JSON.stringify(books.map(([bookId, title, bookAuthor, coverUrl]) => ({ bookId, title, bookAuthor, coverUrl })))
+	});
+	for (const [who, whom] of [['bertrand', 'ada'], ['gottlob', 'ada'], ['ada', 'bertrand']]) await db.rpc(people[who], 'set_follow', { p_username: whom, p_on: true });
+	for (const who of ['bertrand', 'gottlob']) await db.rpc(people[who], 'set_like', { p_kind: 'essay', p_id: essayRow.id, p_on: true });
+	await db.rpc(people.bertrand, 'set_like', { p_kind: 'log', p_id: logRow.id, p_on: true });
+	const { comment } = await db.rpc(people.bertrand, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_body: 'Is the last proposition itself one of the things we must pass over in silence?' });
+	await db.rpc(people.ada, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_parent_id: comment.id, p_body: 'Yes. You throw the ladder away after you have climbed it.' });
+	await db.rpc(people.gottlob, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_body: 'I am not sure I followed section two.' });
+
+	// What the newer pages show: tags, a book under way, lists, a goal, something saved, something to hide.
+	await db.rpc(people.ada, 'save_essay_details', { p_id: essayRow.id, p_tags: ['Philosophy', 'Language'], p_summary: '' });
+	const { rows: notes } = await db.pg.query<{ id: string; user_id: string }>(`select id, user_id from essays where is_public and id <> $1 order by created_at limit 8`, [essayRow.id]);
+	for (const [i, note] of notes.entries()) await db.rpc(note.user_id, 'save_essay_details', { p_id: note.id, p_tags: i % 2 ? ['logic', 'philosophy'] : ['logic'], p_summary: '' });
+	await db.rpc(people.ada, 'set_bookmark', { p_id: notes[0].id, p_on: true });
+	await db.rpc(people.ada, 'set_reading_goal', { p_year: new Date().getFullYear(), p_goal: 12 });
+	const log = (who: string, extra: object) =>
+		db.rpc(people[who], 'save_reading_log', { p_id: null, p_cover_url: null, p_rating: null, p_liked: null, p_reread: false, p_review: '', p_start_date: '2026-06-01', p_end_date: null, ...extra });
+	await log('ada', { p_book_id: 'OL20600W', p_title: "Gulliver's Travels", p_author: 'Jonathan Swift', p_page: 120, p_page_count: 306 });
+	await log('gottlob', { p_book_id: 'OL468431W', p_title: 'The Great Gatsby', p_author: 'F. Scott Fitzgerald', p_rating: 3, p_end_date: '2026-06-09', p_review: 'He does not get the girl, and somebody dies in a swimming pool.', p_spoilers: true });
+	const listed = books.map(([bookId, title, bookAuthor, coverUrl], i) => ({ bookId, title, bookAuthor, coverUrl, note: i ? '' : 'Start here. It is short.' }));
+	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Books that end well', p_description: 'Not happily. Well.', p_ranked: true, p_public: true, p_books: listed });
+	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'To lend out', p_description: '', p_ranked: false, p_public: false, p_books: listed.slice(0, 1) });
+}
+await seed();
+
+async function handle(request: IncomingMessage, body: Record<string, any>): Promise<[number, unknown]> {
+	const url = new URL(request.url!, 'http://mock');
+	const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1];
+	if (fn) {
+		try {
+			return [200, (await db.rpc(subject(request), fn, body)) ?? null];
+		} catch (e: any) {
+			console.error(fn, e.message);
+			return [e.code === '42501' ? 403 : 400, { code: e.code, message: e.message }];
+		}
+	}
+	const me = subject(request);
+	switch (`${request.method} ${url.pathname}`) {
+		case 'POST /auth/v1/signup': {
+			if (await userBy('email', body.email)) return [422, { code: 'user_already_exists', msg: 'User already registered' }];
+			const id = await db.user(body.data.username, body.email);
+			await setPassword(id, body.password);
+			return [200, session((await userBy('id', id))!)];
+		}
+		case 'POST /auth/v1/token': {
+			const user = body.refresh_token ? await userBy('id', body.refresh_token) : await userBy('email', body.email);
+			if (!user || (!body.refresh_token && !(await passwordMatches(user.id, body.password)))) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+			return [200, session(user)];
+		}
+		case 'GET /auth/v1/user':
+		case 'PUT /auth/v1/user': {
+			const user = me && (await userBy('id', me));
+			if (!user) return [401, { msg: 'invalid token' }];
+			if (body.password) await setPassword(user.id, body.password);
+			return [200, user];
+		}
+		case 'POST /auth/v1/logout':
+			return [204, null];
+	}
+	return [404, { message: `mock: no ${request.method} ${url.pathname}` }];
+}
+
+createServer(async (request, response) => {
+	const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization', 'access-control-allow-methods': '*' };
+	if (request.method === 'OPTIONS') return response.writeHead(204, cors).end();
+	let text = '';
+	for await (const chunk of request) text += chunk;
+	const [status, value] = await serial(() => handle(request, text ? JSON.parse(text) : {})).catch((e): [number, unknown] => [500, { message: String(e) }]);
+	response.writeHead(status, { ...cors, 'content-type': 'application/json' }).end(status === 204 ? undefined : JSON.stringify(value));
+}).listen(PORT, '127.0.0.1', () => console.log(`mock Supabase on http://127.0.0.1:${PORT}`));

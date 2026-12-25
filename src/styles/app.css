@@ -1,0 +1,511 @@
+@import '@fontsource/dm-serif-display/400.css';
+@import '@fontsource/source-serif-4/400.css';
+@import '@fontsource/source-serif-4/400-italic.css';
+@import '@fontsource/source-serif-4/600.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import './prose.css';
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+:root {
+	color-scheme: light;
+	--bg: #f8f4eb;
+	--card: #fffdf8;
+	--surf: #f1ede3;
+	--rule: #e0d8ca;
+	--feed-rule: #cac3b8;
+	--ink: #1f1a14;
+	--ink-hover: #4a4036;
+	--muted: #5c5346;
+	--hint: #706557;
+	--accent: #795322;
+	--mark: #b4c6d8;
+	--star: #b7791f;
+	--heart: #c93f3f;
+	--danger: #9b2f22;
+	--danger-bg: #f8e7e2;
+	--ok: #33513a;
+	--code-bg: #f1ede3;
+	--code-head: #e8e2d6;
+	--shadow: 0 1px 2px rgb(31 26 20 / 0.06), 0 12px 32px -12px rgb(31 26 20 / 0.22);
+	--veil: rgb(31 26 20 / 0.36);
+
+	--dm: 'DM Serif Display', Georgia, serif;
+	--ss: 'Source Serif 4', Georgia, serif;
+	--ui: 'Inter', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--pad: clamp(0.875rem, 4.8vw, 2rem);
+	--radius: 0.5rem;
+	--menu-top: calc(var(--header-h) + var(--safe-top) + 0.5rem);
+	--edge: max(var(--pad), calc((100vw - 76rem) / 2 + var(--pad)));
+	--header-h: 3.5rem;
+	--tabbar-h: 3.875rem;
+	--ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+	color-scheme: dark;
+	accent-color: var(--accent);
+	--bg: #000000;
+	--card: #101010;
+	--surf: #171717;
+	--rule: #262626;
+	--feed-rule: #333333;
+	--ink: #ffffff;
+	--ink-hover: #dcdcdc;
+	--muted: #bfbfbf;
+	--hint: #9b9b9b;
+	--accent: #ffffff;
+	--mark: #404040;
+	--star: #ffffff;
+	--heart: #e46a6a;
+	--danger: #f0a195;
+	--danger-bg: #35201c;
+	--ok: #9cc3a4;
+	--code-bg: #101010;
+	--code-head: #1c1c1c;
+	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+	--veil: rgb(0 0 0 / 0.6);
+}
+
+@media (min-width: 900px) {
+	:root {
+		--pad: 2rem;
+		--header-h: 4rem;
+		--tabbar-h: 0px;
+	}
+}
+
+/* ── Reset ──────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0 solid var(--rule);
+}
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 1rem);
+	scroll-padding-top: calc(var(--header-h) + var(--safe-top) + 1rem);
+	scrollbar-color: var(--feed-rule) transparent;
+	background: var(--bg);
+}
+body {
+	min-height: 100dvh;
+	font: 400 0.875rem/1.5 var(--ui);
+	color: var(--ink);
+	background: var(--bg);
+	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
+	overflow-wrap: break-word;
+}
+img,
+svg {
+	display: block;
+	max-width: 100%;
+}
+button,
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border-radius: 0;
+}
+button,
+label,
+summary {
+	cursor: pointer;
+}
+button:disabled {
+	cursor: default;
+}
+a {
+	color: inherit;
+	text-decoration: none;
+}
+ul,
+ol {
+	list-style: none;
+}
+h1,
+h2,
+h3 {
+	font: 400 1rem/1.25 var(--dm);
+	letter-spacing: -0.012em;
+	text-wrap: balance;
+}
+textarea {
+	resize: vertical;
+}
+::selection {
+	background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+::placeholder {
+	color: var(--hint);
+	opacity: 0.85;
+}
+:focus-visible {
+	outline: 1.5px solid var(--ink);
+	outline-offset: 2px;
+	border-radius: 3px;
+}
+[hidden] {
+	display: none !important;
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+/* iOS zooms the page when a focused field is under 16px. */
+@media (pointer: coarse) {
+	input,
+	textarea,
+	select {
+		font-size: 1rem !important;
+	}
+}
+
+html.theme-transitioning * {
+	transition:
+		background-color 0.25s ease,
+		color 0.25s ease,
+		border-color 0.25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* ── Page furniture ─────────────────────────────────────────────────────── */
+.shell {
+	width: 100%;
+	max-width: 76rem;
+	margin-inline: auto;
+	padding-inline: var(--pad);
+}
+.pagehead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.5rem;
+	padding-block: clamp(1.25rem, 3vw, 2rem) 1.25rem;
+}
+.pagehead h1 {
+	font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.375rem);
+	line-height: 1.12;
+}
+.pagehead p {
+	text-wrap: balance;
+	margin-top: 0.25rem;
+	font-size: 0.8125rem;
+	color: var(--hint);
+}
+/* The rooms of the library share a width, so moving between them moves nothing else. On a phone
+   the tab already names the page. */
+.library-page {
+	max-width: 68rem;
+}
+@media (max-width: 899px) {
+	.library-page .pagehead {
+		flex-wrap: nowrap;
+		padding-block: 0.75rem;
+	}
+	.library-page .pagehead h1 {
+		position: absolute;
+		overflow: hidden;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+	}
+	.library-page .pagehead p {
+		margin: 0;
+	}
+}
+.section-title {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--rule);
+	font: 600 0.6875rem/1.4 var(--ui);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--hint);
+}
+.section-title a {
+	font-size: 0.75rem;
+	letter-spacing: 0;
+	text-transform: none;
+	font-weight: 500;
+}
+.section-title a:hover {
+	color: var(--ink);
+}
+.rows > * + * {
+	border-top: 1px solid var(--feed-rule);
+}
+.link {
+	text-decoration: underline;
+	text-decoration-color: var(--feed-rule);
+	text-underline-offset: 0.2em;
+}
+.link:hover {
+	text-decoration-color: currentColor;
+}
+
+/* ── Controls ───────────────────────────────────────────────────────────── */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 2.25rem;
+	padding: 0.4rem 0.875rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+	background: var(--surf);
+	font: 500 0.8125rem/1.2 var(--ui);
+	white-space: nowrap;
+	transition:
+		background-color 0.15s,
+		border-color 0.15s,
+		color 0.15s,
+		opacity 0.15s;
+}
+.btn > svg {
+	flex: none;
+}
+.btn:hover:not(:disabled) {
+	border-color: var(--feed-rule);
+	background: var(--card);
+}
+.btn:disabled {
+	opacity: 0.5;
+}
+.btn--primary {
+	background: var(--ink);
+	border-color: var(--ink);
+	color: var(--bg);
+}
+.btn--primary:hover:not(:disabled) {
+	background: var(--ink-hover);
+	border-color: var(--ink-hover);
+}
+.btn--quiet {
+	background: none;
+	border-color: transparent;
+	color: var(--muted);
+}
+.btn--quiet:hover:not(:disabled) {
+	background: var(--surf);
+	border-color: transparent;
+	color: var(--ink);
+}
+.btn--danger {
+	background: none;
+	color: var(--danger);
+	border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.btn--danger:hover:not(:disabled) {
+	background: var(--danger-bg);
+	border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+.btn--block {
+	width: 100%;
+}
+.iconbtn {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius);
+	color: var(--hint);
+	transition:
+		color 0.15s,
+		background-color 0.15s;
+}
+.iconbtn:hover:not(:disabled) {
+	color: var(--ink);
+	background: var(--surf);
+}
+@media (pointer: coarse) {
+	.btn {
+		min-height: 2.75rem;
+	}
+	.iconbtn {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+}
+
+.field {
+	display: block;
+}
+.field > span:first-child,
+.label {
+	display: block;
+	margin-bottom: 0.375rem;
+	font: 500 0.75rem/1.4 var(--ui);
+	color: var(--muted);
+}
+.input {
+	display: block;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+	background: var(--surf);
+	font-size: 0.875rem;
+	transition: border-color 0.15s;
+}
+.input:hover {
+	border-color: var(--feed-rule);
+}
+.input:focus {
+	outline: none;
+	border-color: var(--hint);
+}
+.input[aria-invalid='true'] {
+	border-color: var(--danger);
+}
+.help {
+	margin-top: 0.375rem;
+	font-size: 0.75rem;
+	color: var(--hint);
+}
+.help--error {
+	color: var(--danger);
+}
+.help--ok {
+	color: var(--ok);
+}
+.alert {
+	padding: 0.625rem 0.75rem;
+	border-radius: var(--radius);
+	background: var(--danger-bg);
+	color: var(--danger);
+	font-size: 0.8125rem;
+}
+
+.tabs {
+	display: flex;
+	gap: 1.25rem;
+	border-bottom: 1px solid var(--rule);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tabs > * {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex: none;
+	padding: 0.625rem 0;
+	min-height: 2.75rem;
+	outline-offset: -2px;
+	border-bottom: 2px solid transparent;
+	font: 400 0.8125rem/1.4 var(--ui);
+	color: var(--hint);
+	transition: color 0.15s;
+}
+.tabs > *:hover {
+	color: var(--muted);
+}
+.tabs > [aria-current],
+.tabs > [aria-selected='true'] {
+	color: var(--ink);
+	border-color: var(--accent);
+	font-weight: 500;
+}
+.tabs small {
+	font-size: 0.6875rem;
+	color: var(--hint);
+}
+
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Shared account, create and contextual menus */
+.action-menu {
+	position: fixed;
+	inset: auto;
+	max-height: calc(100dvh - var(--menu-top) - var(--safe-bottom) - 1rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0.375rem;
+	border: 1px solid var(--feed-rule);
+	border-radius: 0.875rem;
+	background: var(--card);
+	color: var(--ink);
+	box-shadow: var(--shadow);
+}
+.action-menu > :is(a, button) {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--radius);
+	font: 500 0.8125rem/1.4 var(--ui);
+	text-align: left;
+}
+.action-menu > :is(a, button) > svg {
+	flex: none;
+	color: var(--hint);
+}
+.action-menu > :is(a, button):is(:hover, :focus-visible, [aria-current]) {
+	background: var(--surf);
+}
+.action-menu > .danger, .action-menu > .danger > svg {
+	color: var(--danger);
+}
+.action-menu > .danger:hover {
+	background: var(--danger-bg);
+}
+@media (pointer: coarse) {
+	.action-menu > :is(a, button) {
+		min-height: 2.875rem;
+		font-size: 0.875rem;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.bookmark > svg {
+		transform-origin: center top;
+		transition: transform 260ms var(--ease);
+	}
+	.bookmark:active > svg {
+		transform: perspective(80px) rotateX(-35deg) translateY(2px);
+		transition-duration: 80ms;
+	}
+}

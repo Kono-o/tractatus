@@ -1,0 +1,27 @@
+import { getEssay, getProfile, listEssays } from '$lib/api/queries';
+import { publicRpc } from '$lib/api/rpc';
+import { essayHref, profileHref } from '$lib/links';
+import { required, usernameParam } from '$lib/load';
+import { renderMarkdown } from '$lib/markdown/render';
+import { rss } from '$lib/server/rss';
+import type { RequestHandler } from './$types';
+
+/** One author's latest essays, in full. */
+export const GET: RequestHandler = async (event) => {
+	const username = usernameParam(event);
+	const call = publicRpc(event.fetch);
+	const [profile, list] = await Promise.all([
+		required(getProfile(call, username), `There is no reader called @${username}.`),
+		required(listEssays(call, username, { limit: 10 }), '')
+	]);
+	const items = await Promise.all(
+		list.items.map(async (e) => {
+			const full = await getEssay(call, username, e.slug).catch(() => null);
+			// Without KaTeX's stylesheet a formula reads better as its source, and nothing can be clicked.
+			const html = full ? renderMarkdown(full.content).html.replace(/<button[\s\S]*?<\/button>/g, '') : e.excerpt;
+			return { title: e.title, path: essayHref(username, e.slug), author: username, date: e.publishedAt, html };
+		})
+	);
+	const home = profileHref(username);
+	return rss(event.url.origin, `${home}/feed.xml`, { title: `${username} on Tractatus`, path: home, description: profile.bio || `Essays by ${username}.` }, items);
+};

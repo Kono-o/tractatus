@@ -1,0 +1,178 @@
+<script lang="ts">
+	import Link2 from '@lucide/svelte/icons/link-2';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import { auth } from '$lib/api/auth.svelte';
+	import { coverIndex, resizeCover } from '$lib/api/books';
+	import { count, shortDate } from '$lib/format';
+	import { bookHref, editListHref, listHref, profileHref } from '$lib/links';
+	import { share } from '$lib/share';
+	import { diary } from '$lib/stores/diary.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import Cover from '$lib/components/Cover.svelte';
+	import Empty from '$lib/components/Empty.svelte';
+	import Meta from '$lib/components/Meta.svelte';
+	import PersonMenu from '$lib/components/PersonMenu.svelte';
+	import ShelfButton from '$lib/components/ShelfButton.svelte';
+
+	let { data } = $props();
+	const list = $derived(data.list);
+	const author = $derived(list.author);
+	const mine = $derived(auth.userId === author.userId);
+	const read = $derived(list.books.filter((b) => diary.of(b.bookId)?.endDate).length);
+
+	$effect(() => void diary.need(auth.userId));
+</script>
+
+<Meta
+	title="{list.title}, a list by {author.username}"
+	description={list.description || list.books.slice(0, 8).map((b) => b.title).join(', ') || `A list by ${author.username}.`}
+	image="/api/og/{author.username}/list/{list.slug}?v={Date.parse(list.updatedAt)}"
+	imageAlt="{list.title}, a list of books by {author.username}"
+	schema={{
+		'@type': 'ItemList',
+		name: list.title,
+		numberOfItems: list.bookCount,
+		itemListElement: list.books.slice(0, 50).map((b, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Book', name: b.title, url: bookHref(b.bookId) } }))
+	}}
+/>
+
+<div class="shell page">
+	<header>
+		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={24} eager />{author.username}</a>
+		<h1>{list.title}</h1>
+		{#if list.description}<p class="about">{list.description}</p>{/if}
+		<div class="foot">
+			<p>{count(list.bookCount, 'book')} · updated {shortDate(list.updatedAt)}{read ? ` · you have read ${read}` : ''}</p>
+			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
+			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title)}><Link2 size={15} />Share</button>
+			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
+		</div>
+	</header>
+	{#if list.books.length}
+		<ol>
+			{#each list.books as book, i (book.bookId)}
+				<li>
+					{#if list.ranked}<span class="n">{i + 1}</span>{/if}
+					<a class="cover" href={bookHref(book.bookId)} tabindex="-1" aria-hidden="true"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} /></a>
+					<div>
+						<h2><a href={bookHref(book.bookId)}>{book.title}</a></h2>
+						{#if book.bookAuthor}<p>{book.bookAuthor}</p>{/if}
+						{#if book.note}<p class="note">{book.note}</p>{/if}
+					</div>
+					<span class="end">
+						{#if diary.of(book.bookId)}<small>{diary.of(book.bookId)?.endDate ? 'Read' : 'Reading'}</small>
+						{:else}<ShelfButton icon book={{ bookId: book.bookId, title: book.title, bookAuthor: book.bookAuthor, coverI: coverIndex(book.coverUrl), firstPublishYear: null }} />{/if}
+					</span>
+				</li>
+			{/each}
+		</ol>
+	{:else}<Empty title="Nothing on it yet" />{/if}
+</div>
+
+<style>
+	.page {
+		max-width: 44rem;
+		padding-block: 1.75rem 1rem;
+	}
+	.who {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.who:hover {
+		color: var(--ink);
+	}
+	h1 {
+		font-size: clamp(1.625rem, 1.2rem + 2vw, 2.5rem);
+		line-height: 1.12;
+	}
+	.about {
+		margin-top: 0.75rem;
+		font: 400 1.0625rem/1.65 var(--ss);
+		color: var(--muted);
+		white-space: pre-line;
+	}
+	.foot {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-block: 1.25rem 0.5rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	@media (max-width: 599px) {
+		.foot p {
+			flex-basis: 100%;
+		}
+	}
+	.foot p {
+		margin-right: auto;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	li {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding-block: 0.875rem;
+		border-bottom: 1px solid var(--rule);
+	}
+	li > div {
+		flex: 1;
+		min-width: 0;
+	}
+	.n {
+		width: 1.5rem;
+		font: 400 1.0625rem var(--dm);
+		text-align: right;
+		color: var(--hint);
+	}
+	.cover {
+		flex: none;
+		width: 3.25rem;
+	}
+	h2 {
+		font-size: 1.0625rem;
+	}
+	h2 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	li:hover h2 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	li p {
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	li .note {
+		margin-top: 0.375rem;
+		font: 400 0.9375rem/1.55 var(--ss);
+		color: var(--muted);
+	}
+	.end {
+		position: relative;
+		z-index: 1;
+	}
+	small {
+		font-size: 0.75rem;
+		color: var(--ok);
+	}
+	@media (min-width: 900px) {
+		.page {
+			padding-top: 3rem;
+		}
+		.cover {
+			width: 4rem;
+		}
+	}
+</style>

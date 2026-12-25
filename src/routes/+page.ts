@@ -1,12 +1,16 @@
-import { db } from '$lib/db';
-import type { ReadingLogWithAuthor } from '$lib/db';
+import { getFeed, getPopularTags } from '$lib/api/queries';
+import { publicRpc } from '$lib/api/rpc';
+import { cachePublicly, required } from '$lib/load';
 import type { PageLoad } from './$types';
 
-export const load: PageLoad = async (): Promise<{ publicReadingLogs: ReadingLogWithAuthor[] }> => {
-  try {
-    const publicReadingLogs = await db.listPublicReadingLogs();
-    return { publicReadingLogs };
-  } catch {
-    return { publicReadingLogs: [] };
-  }
+export const load: PageLoad = async (event) => {
+	const call = publicRpc(event.fetch);
+	const [feed, reviews, tags] = await Promise.all([
+		required(getFeed(call, { kind: 'essay', limit: 15 }), ''),
+		// The rail is a bonus; the page stands without it.
+		getFeed(call, { kind: 'log', limit: 7 }).catch(() => null),
+		getPopularTags(call, 10).catch(() => [])
+	]);
+	cachePublicly(event);
+	return { feed, reviews: reviews?.items ?? [], tags: tags.map((t) => t.tag) };
 };

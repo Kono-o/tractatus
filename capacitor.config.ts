@@ -27,7 +27,6 @@ const config: CapacitorConfig = {
 			style: 'DARK',
 			backgroundColor: '#000000',
 		},
-		// Updater plugin (auto-update from GitHub releases) is registered dynamically in src/lib/updater.ts
 	},
 };
 

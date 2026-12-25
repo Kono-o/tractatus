@@ -1,3 +1,5 @@
+> **History, not instructions.** How this project was split from its parent in 2026. The current setup is in [README.md](README.md); Tailwind, OAuth redirects and Capacitor Preferences are no longer used.
+
 # Tractatus Migration from Lift Tracker
 
 This document captures the setup and migration process from the original `lift-tracker` project.

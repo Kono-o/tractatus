@@ -1,0 +1,82 @@
+import { expect, newName, noSideways, signIn, signUp, test } from './support';
+
+const ESSAY = '/@ada/on-the-limits-of-language';
+
+test('follow, like, comment, reply, and hear about it', async ({ page, browser }) => {
+	const name = newName('fan');
+	await signUp(page, name);
+	await page.getByRole('button', { name: 'Not now' }).click();
+
+	await page.goto('/?feed=following');
+	await expect(page.getByText('Quiet in here')).toBeVisible();
+	await page.goto(ESSAY);
+	await page.getByRole('button', { name: 'Follow ada' }).click();
+	await expect(page.getByRole('button', { name: 'Following ada' })).toBeVisible();
+
+	const talk = page.getByRole('region', { name: 'Likes and comments' });
+	const like = talk.getByRole('button', { name: 'Like', exact: true });
+	const before = Number(await like.innerText());
+	await like.click();
+	await expect(like).toHaveAttribute('aria-pressed', 'true');
+	await expect(like).toHaveText(String(before + 1));
+	const words = `Climbed it twice, ${name}.`;
+	await talk.getByLabel('What did you think?').fill(words);
+	await talk.getByRole('button', { name: 'Comment', exact: true }).click();
+	await expect(talk.getByText(words)).toBeVisible();
+	await noSideways(page);
+	await page.reload();
+	await expect(like).toHaveAttribute('aria-pressed', 'true');
+	await expect(talk.getByText(words)).toBeVisible();
+
+	await page.goto('/?feed=following');
+	await expect(page.getByRole('link', { name: 'On the limits of language' })).toBeVisible();
+
+	const context = await browser.newContext({ serviceWorkers: 'block' });
+	const ada = await context.newPage();
+	await signIn(ada, 'ada');
+	await ada.getByRole('link', { name: /Notifications, \d+ new/ }).click();
+	await expect(ada.getByRole('link', { name: `${name} started following you` })).toBeVisible();
+	await ada.getByRole('link', { name: `${name} commented on On the limits of language` }).click();
+	await expect(ada).toHaveURL(ESSAY);
+	await expect(ada.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible();
+	const theirs = ada.locator('.comment', { hasText: words });
+	await theirs.getByRole('button', { name: 'Reply' }).click();
+	await ada.getByLabel(`Reply to ${name}`).fill(`And down again, ${name}?`);
+	await ada.getByRole('button', { name: 'Reply', exact: true }).last().click();
+	await expect(ada.getByText(`And down again, ${name}?`)).toBeVisible();
+
+	await page.goto('/notifications');
+	await expect(page.getByRole('link', { name: 'ada replied to you on On the limits of language' })).toBeVisible();
+	await noSideways(page);
+
+	// Deleting the parent leaves a place for the answer.
+	await page.goto(ESSAY);
+	await page.locator('.comment', { hasText: words }).getByRole('button', { name: 'Delete' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+	await expect(page.locator('.thread', { hasText: `And down again, ${name}?` }).getByText('This comment was deleted.')).toBeVisible();
+	await expect(page.getByText(`And down again, ${name}?`)).toBeVisible();
+	await context.close();
+});
+
+test('report and block', async ({ page }) => {
+	await signUp(page, newName('quiet'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.goto('/@bertrand');
+	await page.getByRole('button', { name: 'More about @bertrand' }).click();
+	await page.getByRole('button', { name: 'Report' }).click();
+	await page.getByLabel('Spam or advertising').check();
+	await page.getByRole('button', { name: 'Send report' }).click();
+	await expect(page.getByText('Someone will look at it')).toBeVisible();
+
+	await page.getByRole('button', { name: 'More about @bertrand' }).click();
+	await page.getByRole('button', { name: 'Block @bertrand' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Block' }).click();
+	await expect(page.getByText('You blocked @bertrand')).toBeVisible();
+	await page.goto('/');
+	await expect(page.locator('main article').first()).toBeVisible();
+	await expect(page.locator('main .rows').first().getByRole('link', { name: 'bertrand' })).toHaveCount(0);
+
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Unblock' }).click();
+	await expect(page.getByText('@bertrand is unblocked')).toBeVisible();
+});

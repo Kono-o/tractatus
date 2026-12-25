@@ -1,0 +1,196 @@
+<script lang="ts">
+	import Upload from '@lucide/svelte/icons/upload';
+	import { beforeNavigate } from '$app/navigation';
+	import { auth } from '$lib/api/auth.svelte';
+	import { searchBooks } from '$lib/api/books';
+	import { errorMessage } from '$lib/api/errors';
+	import { importLibrary, type ImportItem } from '$lib/api/mutations';
+	import { count } from '$lib/format';
+	import { findBook, readLibrary, type Reading, type Row } from '$lib/import';
+	import { searchHref } from '$lib/links';
+	import { diary } from '$lib/stores/diary.svelte';
+	import { shelf } from '$lib/stores/shelf.svelte';
+
+	let { ondone }: { ondone?: () => void } = $props();
+
+	let picker = $state<HTMLInputElement>();
+	let reading = $state.raw<Reading | null>(null);
+	let phase = $state<'idle' | 'ready' | 'working' | 'done'>('idle');
+	let error = $state('');
+	let looked = $state(0);
+	let lost = $state.raw<Row[]>([]);
+	let result = $state({ logs: 0, shelf: 0, skipped: 0 });
+	let stopped = false;
+
+	const tally = $derived.by(() => {
+		const of = (status: Row['status']) => reading?.rows.filter((r) => r.status === status).length ?? 0;
+		return { read: of('read'), reading: of('reading'), want: of('want') };
+	});
+
+	async function choose(file: File | undefined) {
+		if (!file) return;
+		error = '';
+		try {
+			if (file.size > 20_000_000) throw new Error('That file is too large.');
+			const found = readLibrary(await file.text());
+			if (!found.rows.length) throw new Error('There are no books in that file.');
+			reading = found;
+			phase = 'ready';
+		} catch (e) {
+			error = errorMessage(e);
+		}
+	}
+
+	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+	const search = async (query: string) => {
+		for (let attempt = 0; ; attempt++) {
+			try {
+				return (await searchBooks(fetch, query)).items;
+			} catch (e) {
+				if (attempt === 2 || stopped) throw e;
+				await pause(1500 * (attempt + 1));
+			}
+		}
+	};
+
+	async function start() {
+		if (!reading) return;
+		const rows = reading.rows;
+		phase = 'working';
+		error = '';
+		stopped = false;
+		[looked, lost] = [0, []];
+		result = { logs: 0, shelf: 0, skipped: 0 };
+		const ready: ImportItem[] = [];
+		let next = 0;
+		let misses = 0;
+
+		const send = async (least: number) => {
+			while (ready.length >= least && ready.length) {
+				const r = await importLibrary(ready.splice(0, 100));
+				if (!r.ok) throw new Error(r.message);
+				result = { logs: result.logs + r.logs, shelf: result.shelf + r.shelf, skipped: result.skipped + r.skipped };
+			}
+		};
+		// A few at a time: the catalogue is run by a charity.
+		const worker = async () => {
+			while (!stopped && next < rows.length) {
+				const { bookId, isbn, ...row } = rows[next++];
+				if (bookId) ready.push({ ...row, bookId, coverI: null });
+				else {
+					try {
+						const book = await findBook({ ...row, bookId, isbn }, search);
+						misses = 0;
+						if (book) ready.push({ ...row, bookId: book.olid, title: book.title, bookAuthor: book.author ?? row.bookAuthor, year: book.year ?? row.year, coverI: book.coverI });
+						else lost = [...lost, { ...row, bookId, isbn }];
+					} catch (e) {
+						lost = [...lost, { ...row, bookId, isbn }];
+						// One failure is bad luck; a run of them is an outage.
+						if (++misses >= 6) throw e;
+					}
+				}
+				looked++;
+				await send(100);
+			}
+		};
+		try {
+			await Promise.all([worker(), worker(), worker()]);
+			await send(1);
+		} catch (e) {
+			stopped = true;
+			await send(1).catch(() => {});
+			error = `${errorMessage(e)} What was found so far is saved. Choosing the same file again carries on without repeating anything.`;
+		}
+		phase = 'done';
+		if (auth.userId) {
+			void diary.need(auth.userId, true);
+			void shelf.load(auth.userId, true);
+		}
+		void auth.refreshProfile();
+		ondone?.();
+	}
+
+	beforeNavigate(({ cancel }) => {
+		if (phase === 'working' && !confirm('Your books are still being imported. Leave anyway?')) cancel();
+	});
+	$effect(() => () => void (stopped = true));
+</script>
+
+<div>
+	<input bind:this={picker} type="file" accept=".csv,text/csv" hidden aria-label="Library file" onchange={(e) => (void choose(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
+	{#if phase === 'idle'}
+		<p>Bring your books, ratings and reviews from Goodreads or StoryGraph.</p>
+		<button type="button" class="btn" onclick={() => picker?.click()}><Upload size={15} />Choose a CSV file</button>
+		<p class="help">On Goodreads: My Books, then Import and export, then Export library. On StoryGraph: Manage Account, then Export StoryGraph Library. Books already in your diary are left as they are.</p>
+	{:else if phase === 'ready' && reading}
+		<p><b>{count(reading.rows.length, 'book')} from {reading.source}</b>: {tally.read} read, {tally.reading} being read, {tally.want} to read.</p>
+		{#if reading.unfinished}<p class="help">{count(reading.unfinished, 'book')} on other shelves, or never finished, will be left out.</p>{/if}
+		<p class="help">Reviews will be public, like everything in your diary.</p>
+		<div class="buttons"><button type="button" class="btn btn--primary" onclick={start}>Import</button><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Cancel</button></div>
+	{:else if phase === 'working' && reading}
+		<p role="status">Finding your books: {looked} of {reading.rows.length}</p>
+		<progress max={reading.rows.length} value={looked} aria-label="Import"></progress>
+		<div class="buttons"><button type="button" class="btn btn--quiet" onclick={() => (stopped = true)}>Stop</button></div>
+		<p class="help">Keep this page open.</p>
+	{:else if phase === 'done'}
+		<p role="status"><b>{count(result.logs, 'book')} added to your diary, {result.shelf} to your shelf.</b>{result.skipped ? ` ${result.skipped} were already there.` : ''}</p>
+		{#if lost.length}
+			<details>
+				<summary>{count(lost.length, 'book')} could not be found</summary>
+				<ul>{#each lost as row, i (i)}<li><a class="link" href={searchHref(`${row.title} ${row.bookAuthor ?? ''}`.trim())}>{row.title}</a>{row.bookAuthor ? `, ${row.bookAuthor}` : ''}</li>{/each}</ul>
+			</details>
+		{/if}
+		<div class="buttons"><a class="btn" href="/diary">Open your diary</a><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Import another file</button></div>
+	{/if}
+	{#if error}<p class="alert" role="alert">{error}</p>{/if}
+</div>
+
+<style>
+	div {
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	p {
+		color: var(--muted);
+	}
+	.help {
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	progress {
+		appearance: none;
+		width: 100%;
+		height: 3px;
+		border: 0;
+		background: var(--rule);
+	}
+	progress::-webkit-progress-bar {
+		background: var(--rule);
+	}
+	progress::-webkit-progress-value {
+		background: var(--ink);
+		transition: inline-size 0.2s;
+	}
+	progress::-moz-progress-bar {
+		background: var(--ink);
+	}
+	summary {
+		cursor: pointer;
+		font-size: 0.875rem;
+	}
+	ul {
+		max-height: 16rem;
+		margin-top: 0.5rem;
+		overflow-y: auto;
+		font-size: 0.8125rem;
+	}
+	li {
+		padding-block: 0.25rem;
+	}
+</style>

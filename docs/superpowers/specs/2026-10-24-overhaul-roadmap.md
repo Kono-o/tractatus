@@ -110,7 +110,7 @@ being placed on one side of the line or the other:
 
 - **0002–0004 are additive** and deployable while the old client keeps running: derived
   columns, functions, RPCs, policies, indexes, and the realtime publication fix.
-- **0005 is the cutover** and is applied only after the new client is live: dropping
+- **0012 (written as 0005) is the cutover** and is applied only after the new client is live: dropping
   `essays.is_published` breaks the deployed autosave, and canonicalising `book_id` breaks the
   deployed shelf/log joins, so both are deferred.
 - Converting `read_date`, `start_date`, `end_date` from `text` to `date` does *not* break the
@@ -137,7 +137,7 @@ being placed on one side of the line or the other:
   and returns the server's current copy on conflict — that is the input to the save triage in
   §5. `consume_bucket` is deliberately *not* granted to `anon`/`authenticated`: a callable
   limiter is a button that lets a user lock themselves out of their own writes.
-- **0005** also converts `book_id` to the canonical `OL…W` form (after `normalize_book_id`
+- **0012** also converts `book_id` to the canonical `OL…W` form (after `normalize_book_id`
   matched writes dedupe both shapes), adds `reading_logs (user_id, book_id)` unique, and
   revokes `insert/update/delete` on all four data tables from `anon`/`authenticated`, leaving
   `select` so the invoker read RPCs keep working. Every read and write path in 0003/0004
@@ -162,7 +162,7 @@ overwriting a slug with `"untitled"`, and the stopword search hole above.
 Verified live after deploy: 11 RPCs present, `reading_logs.start_date` is `date`, policies down
 from 21 to 13, `reading_logs` in the realtime publication, `essays.search_vector` populated, and
 both an old-client direct table select and `rpc/get_feed` return 200 — so the deployed build is
-unaffected. **0005 stays unapplied until the new client ships.**
+unaffected. **0012 stays unapplied until the new client ships.**
 
 ### 2. Repository boundary
 
