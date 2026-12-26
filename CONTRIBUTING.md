@@ -66,8 +66,8 @@ MOCK_WORLD=scripts/readme/world.ts npm run dev:mock
 ```
 
 ```bash
-# Once the site is ready, capture all four scenes
+# Once the site is ready, capture all scenes in dark mode
 node scripts/readme/record.ts
 ```
 
-Pass `feed`, `book`, `phones` or `write` to refresh a single scene. The feed uses J. M. W. Turner’s [Norham Castle, Sunrise](https://commons.wikimedia.org/wiki/File:Jmw_turner,_norham_castle,_alba,_1845_ca.jpg). Allow network access for the painting and Open Library covers. Check the results in `.github/readme/` before committing. Stop the demo before running browser tests so they start with the usual accounts.
+Pass `feed`, `book`, `phones` or `write` to refresh a single scene. Use `gallery` for the banner and the three smaller GIFs. Each animation also generates a still image for readers who prefer reduced motion. The feed uses J. M. W. Turner’s [Norham Castle, Sunrise](https://commons.wikimedia.org/wiki/File:Jmw_turner,_norham_castle,_alba,_1845_ca.jpg). Allow network access for the painting and Open Library covers. Check the results in `.github/readme/` before committing. Stop the demo before running browser tests so they start with the usual accounts.
