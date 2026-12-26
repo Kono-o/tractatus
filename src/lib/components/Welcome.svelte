@@ -180,7 +180,7 @@
 	<div class="page" out:lift|global>
 		<!-- It lies a little further back than the words, and so moves less as they are turned. -->
 		<div class="paper" aria-hidden="true" style:--at={at}>
-			<div><Banner of={me} large from="50% 110%" /></div>
+			<div><Banner of={me} from="50% 110%" /></div>
 		</div>
 		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">

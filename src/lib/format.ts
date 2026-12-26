@@ -36,6 +36,9 @@ export function ago(iso: string): string {
 	return shortDate(iso);
 }
 
+/** "3 h ago", but "12 Dec". */
+export const since = (iso: string) => ago(iso).replace(/^\d+ (min|h|d)$/, '$& ago');
+
 /** Today in the reader's own zone, as the YYYY-MM-DD a date input and the database use. */
 export function today(): string {
 	const now = new Date();

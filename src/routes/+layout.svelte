@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { MAKER, SOURCE } from '$lib/maker';
 	import '../styles/app.css';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, goto, onNavigate, preloadCode, preloadData } from '$app/navigation';
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
@@ -12,7 +12,8 @@
 	import { profileHref } from '$lib/links';
 	import { isNativeApp, startNativeShell } from '$lib/native';
 	import { isNew, met } from '$lib/met';
-	import { hold, makeReady } from '$lib/paint';
+	import { hold, isStill, makeReady, wake } from '$lib/paint';
+	import { wakeSheets } from '$lib/sheets';
 	import { apiDocs } from '$lib/site';
 	import { forgetResources, refreshResources } from '$lib/resource.svelte';
 	import { leaving, startViews, type View } from '$lib/view.svelte';
@@ -20,9 +21,11 @@
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { light } from '$lib/stores/light.svelte';
+	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
+	import { tint } from '$lib/stores/tint.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Ahead, { type Hint } from '$lib/components/Ahead.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
@@ -56,6 +59,7 @@
 	const welcome = () => import('$lib/components/Welcome.svelte');
 	const shareSheet = () => import('$lib/components/ShareSheet.svelte');
 	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
+	const signOutSheet = () => import('$lib/components/SignOutSheet.svelte');
 	const intro = () => import('$lib/components/Intro.svelte');
 	let native = $state(false);
 	/** The app has just been opened. A website is simply there. */
@@ -81,17 +85,23 @@
 		const { title, cover, seed, picture } = hint;
 		return { ...(title && { book: { title, cover }, log: { title, coverUrl: cover } }), ...(seed && { profile: { avatarSeed: seed, avatarUrl: picture } }) };
 	});
-	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf));
+	const lit = $derived(tint.over(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf)));
 	// What glows elsewhere takes its colours from the same light.
 	$effect(() => void (light.colours = lit.mood.slice(1)));
+
+	// Whoever wants movement again should not have to scroll for it.
+	$effect(() => {
+		if (!isStill()) wake(), wakeSheets();
+	});
 
 	onMount(() => {
 		theme.start();
 		hour = new Date().getHours();
-		auth.start();
+		auth.start(lost);
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop());
 		startViews();
+		document.documentElement.classList.remove('tinted');
 		warmUp();
 		return social.watch();
 	});
@@ -115,6 +125,16 @@
 		if (view?.moved) void goto(view.moved, { replaceState: true });
 	});
 
+	/** Their session is over and they did not end it here. Said once they are looking. */
+	async function lost(): Promise<void> {
+		if (document.hidden) return document.addEventListener('visibilitychange', lost, { once: true });
+		await tick();
+		if (auth.signedIn) return;
+		// A page that belongs to somebody has the form on it already.
+		const action = document.querySelector('.gate') ? undefined : { label: 'Sign in', run: () => void (dialogs.signIn = { reason: 'Sign in again to go on where you were.' }) };
+		toasts.show('You were signed out', { mark: 'out', action });
+	}
+
 	/** While nobody is waiting for anything, what is most likely to be opened next is fetched. */
 	function warmUp() {
 		if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
@@ -125,7 +145,7 @@
 			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
 			diary.need(auth.userId);
 			// Panels that should be there the moment they are asked for.
-			void Promise.all([shareSheet(), moreSheet()]).catch(() => {});
+			void Promise.all([shareSheet(), moreSheet(), signOutSheet()]).catch(() => {});
 			if (isNativeApp()) void import('$lib/native/sharing').then(({ onPhone }) => onPhone.ask());
 		}, { timeout: 4000 });
 	}
@@ -147,9 +167,16 @@
 		if (meeting && auth.signedIn) (meeting = false), met();
 	});
 
+	let last: string | null = null;
 	$effect(() => {
 		const reader = auth.userId;
 		untrack(() => {
+			if (last && last !== reader) {
+				// Whoever is next at this computer need not know what was looked for.
+				recent.clear();
+				dialogs.forget();
+			}
+			last = reader;
 			forgetResources();
 			diary.follow(reader);
 			void shelf.load(reader);
@@ -269,6 +296,9 @@
 {/if}
 {#if dialogs.block && auth.signedIn}<BlockReader person={dialogs.block} />{/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
+{#if dialogs.signOut && auth.signedIn}
+	{#await signOutSheet() then { default: SignOutSheet }}<SignOutSheet />{/await}
+{/if}
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
 {#if dialogs.welcome && auth.signedIn}
 	{#await welcome() then { default: Welcome }}<Welcome />{/await}

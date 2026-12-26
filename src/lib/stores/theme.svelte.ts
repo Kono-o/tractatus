@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
+import type { IconId } from '$lib/icons';
 import { setLauncherIcon, syncChrome } from '$lib/native';
 import { snapSkies } from '$lib/sky';
 import { prefs } from './prefs.svelte';
@@ -24,6 +25,8 @@ class Theme {
 		}
 		// The light behind the page began with night, and should not be seen turning to day.
 		if (this.light) snapSkies();
+		// The phone may have changed over while the app was closed.
+		this.#wear(this.light);
 		matchMedia(PHONE).addEventListener('change', ({ matches }) => this.mode === 'auto' && this.#turn(matches));
 	}
 
@@ -68,7 +71,16 @@ class Theme {
 		}
 		// The phone's own bar lies next to the eye, which the change comes from by day and goes to by night.
 		setTimeout(() => void syncChrome(), light || prefersReducedMotion.current ? 0 : 380);
-		if (prefs.icon === 'match') void setLauncherIcon(light ? 'light' : 'dark');
+		this.#wear(light);
+	}
+
+	/** What the app looks like on the home screen while this theme is on. */
+	get icon(): IconId {
+		return prefs.icons[this.light ? 'light' : 'dark'];
+	}
+
+	#wear(light: boolean): void {
+		if (prefs.icons.dark !== prefs.icons.light) void setLauncherIcon(prefs.icons[light ? 'light' : 'dark']);
 	}
 
 	#paint(light: boolean): void {

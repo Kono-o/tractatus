@@ -23,7 +23,7 @@
 
 	/** The colour of the card, --card, which the light has to end in. */
 	const CARD = { dark: [14 / 255, 14 / 255, 16 / 255], light: [1, 1, 1] };
-	const glow = $derived(lit ?? { mood: pageSky.mood, strength: 0.42 });
+	const glow = $derived(lit ?? { ...pageSky.colours, strength: 0.42 });
 
 	/** What is in it is there from the start, and only trails a little behind the sheet. */
 	const follow = (body: HTMLElement) => queueMicrotask(() => come(body, { y: 14, gap: 22, duration: 520, seen: false, dim: 1 }));

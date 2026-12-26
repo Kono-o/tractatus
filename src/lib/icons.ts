@@ -24,8 +24,18 @@ export const ICONS = [
 	// Bound in cloth, and stamped.
 	{ id: 'oxblood', name: 'Oxblood' },
 	{ id: 'bottle', name: 'Bottle green' },
-	{ id: 'prussian', name: 'Prussian blue' }
+	{ id: 'prussian', name: 'Prussian blue' },
+	{ id: 'vellum', name: 'Vellum' }
 ] as const;
 
 export type IconId = (typeof ICONS)[number]['id'];
 export const isIcon = (id: unknown): id is IconId => ICONS.some((icon) => icon.id === id);
+
+/** One for each theme. */
+export type Icons = Record<'dark' | 'light', IconId>;
+
+/** Out of what was kept. Until 2.2 that was one for both, or `match` for Dusk by night and Dawn by day. */
+export function iconsFrom({ icon, icons }: { icon?: unknown; icons?: Partial<Record<keyof Icons, unknown>> | null }): Icons {
+	const both = isIcon(icon) ? icon : 'dark';
+	return { dark: isIcon(icons?.dark) ? icons.dark : both, light: isIcon(icons?.light) ? icons.light : icon === 'match' ? 'light' : both };
+}

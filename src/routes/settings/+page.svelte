@@ -4,8 +4,9 @@
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import LogOut from '@lucide/svelte/icons/log-out';
+	import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
+	import Palette from '@lucide/svelte/icons/palette';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -43,7 +44,9 @@
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
 	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
+	import Devices from '$lib/components/Devices.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
+	import LightPicker from '$lib/components/LightPicker.svelte';
 	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -72,7 +75,7 @@
 	let errors = $state<Record<string, string>>({});
 	let name = $state('');
 	let password = $state('');
-	let confirming = $state<'everywhere' | 'delete' | null>(null);
+	let deleting = $state(false);
 	let picker = $state<HTMLInputElement>();
 
 	$effect(() => {
@@ -170,12 +173,6 @@
 			blocks.reload();
 		});
 
-	async function signOutEverywhere() {
-		await auth.signOut('global');
-		toasts.show('Signed out everywhere', { mark: 'out' });
-		await goto('/');
-	}
-
 	async function deleteAccount() {
 		// The picture lives outside the database, and only this session may remove it.
 		if (auth.profile?.avatarUrl) await removeAvatar().catch(() => {});
@@ -203,6 +200,10 @@
 		{@render head(SlidersHorizontal, 'butter', 'This device', 'How it looks and feels here.')}
 		<div class="panel"><DeviceSettings /></div>
 	</section>
+	<section id="light" {@attach toHash}>
+		{@render head(Palette, 'lilac', 'Light', 'The colours behind every page.')}
+		<div class="panel"><LightPicker /></div>
+	</section>
 {/snippet}
 
 <SignInGate title="Your account" reason="Sign in to change your profile, password and data.">
@@ -220,7 +221,7 @@
 			{@render device()}
 
 			<section>
-				{@render head(CircleUserRound, 'lilac', 'Profile', 'What other readers see of you.')}
+				{@render head(CircleUserRound, 'apricot', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
 						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>
@@ -291,13 +292,6 @@
 						</div>
 						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{#if social.hasRecoveryCode}<RefreshCw size={15} />Replace it{:else}<KeyRound size={15} />Get a code{/if}</button>
 					</div>
-					<div class="line">
-						<div>
-							<h3>Other devices</h3>
-							<p>Lost a phone, or used a shared computer? End every session at once.</p>
-						</div>
-						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}><LogOut size={15} />Sign out everywhere</button>
-					</div>
 				</div>
 			</section>
 
@@ -321,7 +315,7 @@
 			{/if}
 
 			<section>
-				{@render head(PackageOpen, 'apricot', 'Your data', 'It is yours. Take it, or take it down.')}
+				{@render head(PackageOpen, 'butter', 'Your data', 'It is yours. Take it, or take it down.')}
 				<div class="panel">
 					<div class="line">
 						<div>
@@ -340,9 +334,14 @@
 							<h3>Delete account</h3>
 							<p>Removes your essays, diary, shelf, lists, comments and name. There is no way back.</p>
 						</div>
-						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete account</button>
+						<button type="button" class="btn btn--danger" onclick={() => (deleting = true)}><Trash2 size={15} />Delete account</button>
 					</div>
 				</div>
+			</section>
+
+			<section id="devices" {@attach toHash}>
+				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
+				<div class="panel"><Devices /></div>
 			</section>
 
 			<section id="about" {@attach toHash}>
@@ -351,10 +350,8 @@
 			</section>
 		</div>
 
-		{#if confirming === 'everywhere'}
-			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" icon={LogOut} onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
-		{:else if confirming === 'delete'}
-			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (confirming = null)} />
+		{#if deleting}
+			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (deleting = false)} />
 		{/if}
 	{/if}
 </SignInGate>

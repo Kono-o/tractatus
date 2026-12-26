@@ -191,6 +191,9 @@ export const reportContent = (kind: ReportKind, id: string, reason: ReportReason
 export const createApiKey = (name: string, canWrite: boolean, days: number | null = null) =>
 	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite, p_days: days });
 
+/** Signs another device out. */
+export const endSession = (id: string) => rpc<Result<object>>('end_session', { p_id: id });
+
 export const deleteApiKey = (id: string) => rpc<Result<{ id: string }>>('delete_api_key', { p_id: id });
 
 export const createRecoveryCode = () => rpc<Result<{ code: string }>>('create_recovery_code');

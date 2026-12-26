@@ -5,7 +5,7 @@
 </script>
 
 <Meta title="Privacy" image="/api/og?of=privacy" description="What Tractatus keeps about you, who can see it, and how to remove it." />
-<Paper title="Privacy" updated="25 December 2026">
+<Paper title="Privacy" updated="26 December 2026">
 	<p>In short: we keep what you write and what you do here, and nothing that says who you are elsewhere. There are no ads, no analytics and no trackers, and we do not sell data.</p>
 
 	<h2>What we keep</h2>
@@ -15,6 +15,7 @@
 		<li>Your essays and drafts, with up to fifty earlier versions of each, the pictures you add to them, your diary, shelf, lists, reading goals, profile text and picture.</li>
 		<li>Your follows, likes, saved essays, comments, blocks and reports.</li>
 		<li>If you make a recovery code, a scrambled form of it.</li>
+		<li>For each browser and phone you are signed in on, what it calls itself, its IP address, and when it was last used. You see them in the settings, and can sign them out there.</li>
 		<li>Technical logs kept by the companies that host the site. These include IP addresses. When a page breaks we also log the error, without your username.</li>
 	</ul>
 
@@ -25,7 +26,7 @@
 	<p>Those who run the site can reach the database, and read reported content in order to deal with it.</p>
 
 	<h2>On your device</h2>
-	<p>We set no cookies. Your browser stores your sign-in, your theme and text size, copies of drafts and reviews you are working on, your last few searches, and recently opened pages so they work offline. Signing out removes the sign-in.</p>
+	<p>We set no cookies. Your browser stores your sign-in, your theme and text size, copies of drafts and reviews you are working on, your last few searches, and recently opened pages so they work offline. Signing out removes the sign-in and your searches.</p>
 
 	<h2>Other companies</h2>
 	<ul>

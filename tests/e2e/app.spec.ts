@@ -1,5 +1,5 @@
 import { calls, native, phone } from './android';
-import { expect, signIn, test } from './support';
+import { expect, noSideways, signIn, test } from './support';
 
 test.use({ bypassCSP: true });
 // Nothing to update to, so that nothing is offered.
@@ -38,23 +38,49 @@ test('an essay is saved as a file through the phone', async ({ page }) => {
 	await expect(page.getByText('Saved', { exact: true }).last()).toBeVisible();
 });
 
-test('the icon changes without the app being told to close', async ({ page }) => {
+test('each theme has an icon of its own, and the app is not told to close for it', async ({ page }) => {
 	await phone(page, NEWEST);
+	const worn = () => native(page, (p) => p.icon);
 	await page.goto('/settings');
-	const icons = page.getByRole('radiogroup', { name: 'App icon' });
+	const screens = page.getByRole('radiogroup', { name: 'Theme of the icon' });
+	const icons = page.getByRole('radiogroup', { name: /^Icon for the/ });
+	await expect(screens.getByRole('radio', { name: 'Dark theme, Dusk' })).toBeChecked();
 	await expect(icons.getByRole('radio', { name: 'Dusk' })).toBeChecked();
-	expect(await icons.getByRole('radio').count()).toBeGreaterThan(15);
-	await icons.getByRole('radio', { name: 'Jade' }).click();
-	await expect.poll(() => calls(page)).toContain('setIcon');
-	await expect(page.getByText('Jade, once you leave the app')).toBeVisible();
-	await expect(icons.getByRole('radio', { checked: true })).toHaveCount(1);
+	await expect(icons.getByRole('radio')).toHaveCount(20);
+	await noSideways(page);
 	// All of them are there to be seen.
 	expect(await icons.locator('img').evaluateAll((all: HTMLImageElement[]) => Promise.all(all.map((img) => img.decode().then(() => img.naturalWidth))))).not.toContain(0);
-	// Changing the theme leaves it alone, unless it was asked to follow.
-	const before = (await calls(page)).filter((c) => c === 'setIcon').length;
-	await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' }).click();
+	// With the same for both there is nothing to change.
+	const theme = page.getByRole('radiogroup', { name: 'Theme', exact: true });
+	await theme.getByRole('radio', { name: 'Light' }).click();
 	await expect(page.locator('html')).not.toHaveClass(/dark/);
-	expect((await calls(page)).filter((c) => c === 'setIcon')).toHaveLength(before);
+	expect(await worn()).toBeNull();
+	await expect(screens.getByRole('radio', { name: 'Light theme, Dusk' })).toBeChecked();
+	await theme.getByRole('radio', { name: 'Dark' }).click();
+	await expect(page.locator('html')).toHaveClass(/dark/);
+
+	await icons.getByRole('radio', { name: 'Jade' }).click();
+	await expect(screens.getByRole('radio', { name: 'Dark theme, Jade' })).toBeChecked();
+	await expect.poll(worn).toBe('jade');
+	// The other one is not worn yet.
+	await screens.getByRole('radio', { name: 'Light theme, Dusk' }).click();
+	await expect(icons.getByRole('radio', { name: 'Dusk' })).toBeChecked();
+	await icons.getByRole('radio', { name: 'Vellum' }).click();
+	await expect(screens.getByRole('radio', { name: 'Light theme, Vellum' })).toBeChecked();
+	await expect(screens.getByRole('radio', { name: 'Dark theme, Jade' })).toBeVisible();
+	await expect(icons.getByRole('radio', { checked: true })).toHaveCount(1);
+	expect(await worn()).toBe('jade');
+	await theme.getByRole('radio', { name: 'Light' }).click();
+	await expect.poll(worn).toBe('vellum');
+
+	// The phone turns dark while the app is closed.
+	await theme.getByRole('radio', { name: 'Auto' }).click();
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect.poll(worn).toBe('jade');
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.reload();
+	await expect.poll(worn).toBe('vellum');
+	await expect(screens.getByRole('radio', { name: 'Light theme, Vellum' })).toBeChecked();
 });
 
 test('opened for the first time, it says what it is for, once', async ({ page }) => {

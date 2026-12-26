@@ -24,11 +24,22 @@ const STUBS = `
 		created_at timestamptz not null default now(),
 		updated_at timestamptz
 	);
-	create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade);
+	create table auth.sessions (
+		id uuid primary key default gen_random_uuid(),
+		user_id uuid not null references auth.users (id) on delete cascade,
+		created_at timestamptz default now(),
+		updated_at timestamptz default now(),
+		not_after timestamptz,
+		refreshed_at timestamp,
+		user_agent text,
+		ip inet
+	);
+	create function auth.jwt() returns jsonb language sql stable as
+		$$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
 	create function auth.uid() returns uuid language sql stable as
 		$$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 	grant usage on schema auth, public to anon, authenticated, service_role;
-	grant execute on function auth.uid() to anon, authenticated, service_role;
+	grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
 	-- Supabase's default privileges: the reason "revoke from public" alone is not enough.
 	alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 	alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
@@ -46,7 +57,7 @@ export interface Db {
 	/** Creates an account the way signup does and returns its id. */
 	user(username: string, email?: string): Promise<string>;
 	/** Calls an RPC through the API role a request would use. `as: null` is a signed-out visitor. */
-	rpc<T = any>(as: string | null, fn: string, args?: Record<string, unknown>): Promise<T>;
+	rpc<T = any>(as: string | null, fn: string, args?: Record<string, unknown>, session?: string | null): Promise<T>;
 	migrate(name: string): Promise<void>;
 }
 
@@ -71,11 +82,11 @@ export async function createDb(options: { through?: string } = {}): Promise<Db> 
 			);
 			return rows[0].id;
 		},
-		async rpc(as, fn, args = {}) {
+		async rpc(as, fn, args = {}, session = null) {
 			const names = Object.keys(args);
 			const call = names.map((n, i) => `${n} => $${i + 1}`).join(', ');
 			return pg.transaction(async (tx) => {
-				await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [as ?? '']);
+				await tx.query(`select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`, [as ?? '', JSON.stringify({ sub: as, session_id: session })]);
 				await tx.exec(`set local role ${as ? 'authenticated' : 'anon'}`);
 				const { rows } = await tx.query<{ r: any }>(
 					`select public.${fn}(${call}) as r`,

@@ -27,6 +27,7 @@ import type {
 	Page,
 	Profile,
 	ReaderHit,
+	Session,
 	ShelfItem
 } from './schema';
 import { rpc } from './supabase';
@@ -116,4 +117,5 @@ export const myEssays = (username: string, { limit = 50, cursor = null }: PageAr
 		p_include_drafts: true
 	});
 export const myApiKeys = () => rpc<ApiKey[]>('list_api_keys');
-export const dataUsage =() => rpc<DataUsage>('get_own_data_usage');
+export const mySessions = () => rpc<Session[]>('my_sessions');
+export const dataUsage = () => rpc<DataUsage>('get_own_data_usage');

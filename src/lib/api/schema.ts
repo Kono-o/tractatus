@@ -191,6 +191,18 @@ export interface MySocial {
 	hasRecoveryCode: boolean;
 }
 
+/** Somewhere the reader is signed in. */
+export interface Session {
+	id: string;
+	/** What the browser calls itself. `device.ts` makes something readable of it. */
+	agent: string;
+	createdAt: string;
+	/** When it last asked for a new token, which it does about once an hour while it is in use. */
+	seenAt: string;
+	/** The one that asks. */
+	current: boolean;
+}
+
 /** For a program of the reader's own. The key itself is only in the answer that made it. */
 export interface ApiKey {
 	id: string;

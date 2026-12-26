@@ -8,7 +8,7 @@
 	 * The paper behind somebody's face. It is folded the way only theirs is, in the colours of their
 	 * picture if they have one. When those change they run out over the old ones from where the face is, `from`.
 	 */
-	let { of, large, from = '4.5rem 100%' }: { of: Partial<AuthorRef>; large?: boolean; from?: string } = $props();
+	let { of, from = '4.5rem 100%' }: { of: Partial<AuthorRef>; from?: string } = $props();
 
 	const seed = $derived(of.avatarSeed || of.userId || 'default');
 	const dye = $derived(dyeOf(of.avatarUrl));
@@ -17,7 +17,7 @@
 </script>
 
 <span class="banner">
-	{#each sheets as { seed, dye, name } (name)}<span in:pour={{ duration: 1100, at: from }} out:stay={{ duration: 1100 }}><Marble {seed} {dye} {large} /></span>{/each}
+	{#each sheets as { seed, dye, name } (name)}<span in:pour={{ duration: 1100, at: from }} out:stay={{ duration: 1100 }}><Marble {seed} {dye} /></span>{/each}
 </span>
 
 <style>

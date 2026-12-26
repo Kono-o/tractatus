@@ -1,153 +1,97 @@
-<p><a href="https://tractatus-opal.vercel.app">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
-    <img src=".github/readme/banner-light.svg" width="100%" alt="Tractatus. Publish essays. Keep a diary of the books you read.">
-  </picture>
-</a></p>
+# Tractatus
 
-Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean on the one before. This page does the same, with less at stake.
+Tractatus is a reading diary and an essay publishing app for the web and Android. Keep track of what you’re reading, write a review when you finish, or develop an idea into an essay. Each book has a page where you can read other people’s reviews alongside your own.
 
-**[Open Tractatus](https://tractatus-opal.vercel.app)**, **[get the Android app](https://github.com/Kono-o/tractatus/releases/latest)**, or **[run your own](#6-it-runs-on-your-machine)**.
+[Open Tractatus](https://tractatus-opal.vercel.app) · [Download for Android](https://tractatus-opal.vercel.app/app) · [Run locally](#run-locally) · [API reference](https://tractatus-opal.vercel.app/developers)
 
-<br>
+![The desktop feed beside the same essay open on a phone. In “Looking at the duck twice”, Ines writes about the duck-rabbit in Wittgenstein’s Philosophical Investigations.](.github/readme/feed.webp)
 
-## 1. A book is not over when you close it.
+## Keeping a reading diary
 
-**1.1** &ensp; You argue with it on the walk home. You lend it to someone and forget who. A year later one sentence of it comes back, and you cannot say why.
+Find a book by title, author or ISBN, or scan its barcode. Book details come from [Open Library](https://openlibrary.org). Select the cover to flip through a description and readers’ reviews.
 
-**1.2** &ensp; Tractatus is a place for all of that: essays for what you think, a diary for what you read, and other readers to disagree with.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/book-still.webp">
+  <img src=".github/readme/book.webp" width="100%" alt="Opening Wittgenstein’s Tractatus Logico-Philosophicus and turning from the cover to the description and a reader’s review.">
+</picture>
 
-**1.3** &ensp; Nothing in it is ranked for you. The feed is in the order things were written.
+To start a diary entry from anywhere in the app, choose **Create → Start reading**. For a book you’ve already finished, choose **Log a book**.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/feed-dark.webp">
-    <img src=".github/readme/feed-light.webp" width="100%" alt="The feed on a desktop, led by an essay called What the ladder is for with a painting by Monet as its cover, and the same essay open on a phone.">
-  </picture>
-</p>
+- **Shelf** holds books you want to read. Only you can see the titles. Your profile shows the count.
+- **Diary** shows what you’re reading and what you’ve finished. Update your page as you go. You can add dates, mark a reread, rate the book in half stars or write a review. Diary entries are public.
+- **Lists** let you group books for a class, a reading group or a project. You can rank the books and choose which lists to share.
 
-<br>
+Open **Library → Diary → Stats** to set a yearly goal, see how your reading varies by month and look back at your ratings. If you already use Goodreads or StoryGraph, you can [import your CSV](https://tractatus-opal.vercel.app/settings#import) in Settings.
 
-## 2. The page should get out of the way.
+![Three views on a phone. The diary shows Kant in progress, Stats shows ten of twelve books finished, and the public profile displays four favourites.](.github/readme/phones.webp)
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/write-dark.webp">
-    <img src=".github/readme/write-light.webp" width="100%" alt="An essay being typed. A phrase between equals signs turns into a highlight, a line after an angle bracket into a quotation, and a slash opens a menu that inserts a callout.">
-  </picture>
-</p>
+## Writing and publishing
 
-**2.1** &ensp; Type, and markdown becomes what it means. `/` inserts anything, `[[` finds a book or an essay, `@` finds a reader, and a paragraph can be picked up by its grip and put somewhere better.
+Choose **Create → Write an essay**. You’ll find your drafts and published work under **Library → Essays**. The editor formats Markdown as you type. You can also use the toolbar or switch to the Markdown source.
 
-**2.11** &ensp; The address of a song, a film or a post, alone on a line, plays where it stands.
+| Type | To do this |
+| --- | --- |
+| `[[` | Find a book or essay to link |
+| `@` | Mention a reader |
+| `/` | Insert a table, callout, collapsible section or other block |
+| `==a passage==` | Highlight the passage |
+| A supported media URL on its own line | Embed a player or post |
 
-**2.12** &ensp; Footnotes, formulas, tables, highlighted code, callouts, folds, and spoilers for the considerate. [All of it is written down here](docs/writing.md).
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/write-still.webp">
+  <img src=".github/readme/write.gif" width="100%" alt="Drafting a note on proposition 6.54 of the Tractatus, highlighting a phrase and inserting a callout with the slash menu.">
+</picture>
 
-**2.2** &ensp; Drafts save themselves, on the device as well as the server. What you have published changes only when you say so.
+Drafts save automatically on your device and in your account. If you edit the same draft on two devices, you can choose which version to keep. You can also restore an earlier version.
 
-**2.21** &ensp; If two devices edit the same essay, you are asked which to keep. Nothing is quietly overwritten.
+Add a cover and tags, then choose **Publish** to review the address and confirm. You can keep editing privately while readers see the published version. Choose **Update** to share your changes, or return the essay to drafts to remove it from public view.
 
-**2.3** &ensp; Underneath it is plain markdown, and will still make sense when we are all gone.
+The [writing guide](docs/writing.md) covers footnotes, equations, code, spoilers, image layouts and embeds.
 
-<br>
+## Reading and following
 
-## 3. A book is an object.
+The feed shows essays in chronological order. Switch from **Everyone** to **Following** to see just the writers you follow. You can browse by topic, save an essay for later, or join the discussion under an essay or review.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/book-dark.webp">
-    <img src=".github/readme/book-light.webp" width="100%" alt="The page of the Tractatus Logico-Philosophicus by Ludwig Wittgenstein. The cover tilts as the pointer passes over it, then opens, and its pages turn to show the description and what readers wrote.">
-  </picture>
-</p>
+- **Essay reader.** Adjust the text size and use the contents menu to jump between sections in longer essays. You can revisit recently opened pages offline.
+- **Profiles and sharing.** Pick favourite books, add a bio and choose a picture or a generated avatar. Links to profiles, essays, books and reviews include a preview image.
+- **Appearance.** Choose a light or dark theme, or follow your system. In **Settings → Light**, pick a gradient or mix your own. On Android, you can choose a different launcher icon for each theme.
+- **RSS.** Subscribe to [all essays](https://tractatus-opal.vercel.app/feed.xml) or append `/feed.xml` to a writer’s profile URL.
 
-**3.1** &ensp; So it has a spine, it catches the light, and you can open it. Inside is what other readers made of it.
+## Account and data
 
-**3.2** &ensp; Find one by title, author, ISBN or the barcode on the back. The catalogue is [Open Library](https://openlibrary.org), which anyone can correct.
+**Save a recovery code when you sign up.** Tractatus uses a username and password. There’s no email reset. Go to **Settings → Signing in → Get a code** and keep it somewhere safe.
 
-**3.3** &ensp; Keep a shelf of what to read next, your page in what you are reading now, a goal for the year, and a diary of what you finished, with half stars for the books that nearly made it.
+[Settings](https://tractatus-opal.vercel.app/settings) also lists signed-in devices and lets you sign them out. Under **Your data**, download a ZIP with your essays and drafts in Markdown, your diary and shelf in CSV, and a JSON export. See [Privacy](https://tractatus-opal.vercel.app/privacy) for what’s public and what stays on your device.
 
-**3.4** &ensp; If you kept all this somewhere else, bring it. Libraries from Goodreads and StoryGraph come in whole.
+### Using the API
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phones-dark.webp">
-    <img src=".github/readme/phones-light.webp" width="100%" alt="Three phones: a reader's profile with their favourite books, a year of reading in figures, and the page of a book.">
-  </picture>
-</p>
-
-**3.5** &ensp; Nobody has to upload a face. Every reader gets a sheet of their own, petals or silk seen too close to be in focus, drawn from nothing but their id.
-
-<br>
-
-## 4. A link should look like where it goes.
-
-<p><img src=".github/readme/cards.webp" width="100%" alt="Four link previews, each with words on black at the left and a rounded panel at the right: a profile with four favourite books on its own marbled paper, an essay beside its painting, a five-star review beside the book, and an essay beside its own first page."></p>
-
-**4.1** &ensp; Send someone an essay and they see its picture, or its first page. Send a book and it lies there on paper in the colours of its own cover, with what readers made of it.
-
-**4.2** &ensp; Each is drawn when somebody first asks for it, and says who, when and how many. There is a square one too, for sending as a picture.
-
-**4.3** &ensp; Every writer also has an RSS feed, because some of us never left.
-
-<br>
-
-## 5. What you make here is yours.
-
-**5.1** &ensp; Download everything as ordinary files, whenever you like. Delete your account and what you wrote goes with it, straight away.
-
-**5.2** &ensp; Anything you can do with your library, a script can do too. Make a key on [its own page](https://tractatus-opal.vercel.app/keys), and:
+To fetch the books you’re currently reading, create a [key with read access](https://tractatus-opal.vercel.app/keys) and set it as `TRACTATUS_KEY` in your environment.
 
 ```bash
-curl https://tractatus-opal.vercel.app/api/v1/me/diary \
-  -H "Authorization: Bearer trt_…" \
-  -d '{ "book": "Beyond Good and Evil", "rating": 4.5 }'
+curl --fail --silent --show-error \
+  -H "Authorization: Bearer $TRACTATUS_KEY" \
+  'https://tractatus-opal.vercel.app/api/v1/me/diary?status=reading'
 ```
 
-**5.21** &ensp; [The documentation](https://tractatus-opal.vercel.app/developers) shows every call with what it takes and what comes back, and you can try it there. [Things to make](https://tractatus-opal.vercel.app/developers/examples) has scripts to copy: your diary in a spreadsheet, what you are reading on your own site, essays published with a push.
+The [API reference](https://tractatus-opal.vercel.app/developers) includes an interactive console, [example scripts](https://tractatus-opal.vercel.app/developers/examples) and an [OpenAPI specification](https://tractatus-opal.vercel.app/api/v1/openapi.json).
 
-**5.22** &ensp; Lists also come as `.csv` and essays as `.md`. For tools there is [`openapi.json`](https://tractatus-opal.vercel.app/api/v1/openapi.json), and for an AI assistant [all of the documentation in one file](https://tractatus-opal.vercel.app/developers.md).
+## Run locally
 
-<br>
-
-## 6. It runs on your machine.
-
-**6.1** &ensp; You need Node 22 or later. This starts the whole thing against a throwaway database in memory, with three readers already in it:
+Use Node.js 24 and npm. The local demo runs the database migrations in memory and starts with three sample accounts. It needs no Supabase credentials.
 
 ```bash
 git clone https://github.com/Kono-o/tractatus.git
 cd tractatus
-npm install
+npm ci
 npm run dev:mock
 ```
 
-Open [localhost:5173](http://localhost:5173) and sign in as `ada`, password `password`.
+Open [localhost:5173](http://localhost:5173) and sign in as `ada`, `bertrand` or `gottlob` with the password `password`. Stopping the mock server clears your changes.
 
-**6.2** &ensp; It is SvelteKit and Svelte 5 over Supabase, with Tiptap for the editor and Capacitor for Android. Two decisions explain most of the rest:
+Tractatus uses SvelteKit and Svelte 5, Tiptap for editing, Supabase Postgres for storage and Capacitor for Android.
 
-**6.21** &ensp; *The database keeps the rules.* Who may read, write or delete what is decided in Postgres, so the website, the Android app and the API cannot disagree about it.
-
-**6.22** &ensp; *Pages are made without knowing who asked.* Every public one is the same for everyone, so it can be served from a cache. What is yours is fetched afterwards, by your own browser.
-
-**6.3** &ensp; The rest is in its own place:
-
-| Read | To learn |
-| --- | --- |
-| [Writing](docs/writing.md) | What an essay can hold, and how to write it |
-| [How it is built](docs/architecture.md) | Where things live, and why |
-| [Deploying](docs/deploying.md) | How to run it for other people: Supabase, Vercel, Android, moderation |
-| [Contributing](CONTRIBUTING.md) | How to set up and test, and what a good change looks like |
-
-<br>
-
-## 7. What it does not have, it passes over in silence.
-
-No ads. No trackers. No cookies. No email address. No streaks.
-
-<br>
+[Architecture](docs/architecture.md) · [Deployment](docs/deploying.md) · [Contributing and tests](CONTRIBUTING.md) · [Report an issue](https://github.com/Kono-o/tractatus/issues)
 
 ---
 
-<a href="https://github.com/Kono-o"><img src="static/maker.webp" width="52" height="52" align="left" alt=""></a>
-
-Made by **[Arya](https://github.com/Kono-o)**.<br>
-Something wrong, or missing? [Say so](https://github.com/Kono-o/tractatus/issues).
+Created by [Arya](https://github.com/Kono-o). Named after Ludwig Wittgenstein’s *Tractatus Logico-Philosophicus*.

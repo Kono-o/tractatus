@@ -24,6 +24,7 @@
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { social } from '$lib/stores/social.svelte';
+	import { tint } from '$lib/stores/tint.svelte';
 	import { swap } from '$lib/motion';
 	import { buzz, spark } from '$lib/touch';
 	import Eye from './Eye.svelte';
@@ -68,7 +69,7 @@
 	let restored = $state(false);
 	let deleting = $state(false);
 	let formEl = $state<HTMLFormElement>();
-	const lit = $derived({ mood: fromTitle(book.title), cover: resizeCover(book.coverUrl, 'M') ?? undefined, strength: 0.6 });
+	const lit = $derived(tint.over({ mood: fromTitle(book.title), cover: resizeCover(book.coverUrl, 'M') ?? undefined, strength: 0.6, own: true }));
 	const along = $derived(form.page && form.pageCount ? Math.min(1, form.page / form.pageCount) : 0);
 	const reviewed = $derived(form.review.trim() !== (JSON.parse(pristine) as typeof form).review.trim());
 

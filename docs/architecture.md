@@ -26,6 +26,8 @@ An address belongs to one thing for good. An essay gets one when it is first pub
 
 The session is kept in the browser, and sent only with the few requests that need it, such as a picture upload. Public pages come out the same for everyone and are kept at the edge for 30 seconds; anything personal is fetched after the page has loaded.
 
+Settings lists every device the reader is signed in on, from `my_sessions`. Ending one deletes its session, so it is not given another token. The one it has works until it runs out, which takes up to an hour.
+
 ## Android is the same app
 
 `CAPACITOR=1` builds it without a server. It calls Supabase and Open Library itself, and offers updates from this repository’s releases.
@@ -57,13 +59,17 @@ Only transforms, opacity and clip paths are animated, and only what can be seen.
 
 ## Light and paper
 
-`paint.ts` draws the light behind every page and the paper everyone’s face is cut from, with two small shaders and one clock. `sky.ts` keeps one light for the page. A sheet that opens over it starts from the same colours at the same moment, and new colours spread from where the light comes in. A face and a banner are the same square of paper at the same moment, so someone looks alike wherever they appear. `server/sheet.ts` does the same sums without a graphics card, for the share images.
+`paint.ts` draws the light behind every page and `sheets.ts` the paper everyone’s face is cut from, with a small shader each and one clock. `sky.ts` keeps one light for the page. A sheet that opens over it starts from the same colours at the same moment, and new colours spread from where the light comes in. A face and a banner are the same square of paper at the same moment, so someone looks alike wherever they appear. `server/sheet.ts` does the same sums without a graphics card, for the share images.
+
+A reader can choose one light for all of the app. It is a ramp of two to five points (`ramps.ts`), ready made or their own, and `stores/tint.svelte.ts` puts it in place of what a page would have by itself. Its colours are shown as they were chosen, but never brighter on black or darker on paper than the words over them allow: `asChosen` in `light.ts` sees to that, whatever is picked.
+
+A page can have thirty faces on it, so the papers are not drawn on every frame. All that are in sight are drawn together five times a second, and each picture dissolves into the next in the time until the one after it. The dissolve is an animation of opacity that the browser runs by itself, so it moves with every frame of the screen, also while the page is busy.
 
 Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts what is in the picture by how much it draws the eye: colour before grey, the middle before the edge. The first of them is the field of the paper, and the others take the part their lightness fits. This is done once, on upload, and the five colours are kept at the end of the picture’s address (`…jpg?c=<30 hex digits>`), so every page has them from the start. For a picture older than that, `/api/avatar?of=avatars/…` works them out, and the answer is kept for good. The light behind a profile and its share image use the same five.
 
 ## App icons
 
-`src/lib/icons.ts` lists what the app can look like on a home screen, and `node scripts/icons.ts` draws all of it: the pictures and vectors for Android, the previews in Settings (`static/icons/`), and the icons of the website. Android has no way to change an icon as such, so every one has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. The script writes those into the manifest too. A new icon is a line in the list and a line under `LOOKS` in the script. The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
+`src/lib/icons.ts` lists what the app can look like on a home screen, and `node scripts/icons.ts` draws all of it: the pictures and vectors for Android, the previews in Settings (`static/icons/`), and the icons of the website. Android has no way to change an icon as such, so every one has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. Each theme has one of its own, and the app changes over when it is left. The script writes those into the manifest too. A new icon is a line in the list and a line under `LOOKS` in the script. The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
 
 ## Covers
 

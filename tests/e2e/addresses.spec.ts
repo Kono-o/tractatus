@@ -37,6 +37,8 @@ test('an essay gets a short address, another when asked, and the first keeps wor
 	await page.goto(`/@${name}/By-the-Sea.`);
 	await expect(page).toHaveURL(`/@${name}/by-the-sea`);
 	await page.goto('/about');
+	// Wait for hydration before inserting a link that isn't in the server HTML.
+	await expect(page.getByRole('button', { name: 'Your account' })).toBeVisible();
 	await page.evaluate((href) => document.querySelector('main')!.insertAdjacentHTML('afterbegin', `<a href="${href}">old link</a>`), `/@${name}/${first}`);
 	await page.getByRole('link', { name: 'old link' }).click();
 	await expect(page).toHaveURL(`/@${name}/by-the-sea`);

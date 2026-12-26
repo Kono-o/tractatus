@@ -28,6 +28,12 @@ function toHex({ l, a, b }: Lab): string {
 		if (share < 0.02 || rgb.every((v) => v > -0.002 && v < 1.002)) return `#${rgb.map((v) => Math.round(255 * gamma(Math.min(1, Math.max(0, v)))).toString(16).padStart(2, '0')).join('')}`;
 	}
 }
+/** So far on the way from one colour to another, without the grey that lies between most of them on a screen. */
+export function onTheWay(from: string, to: string, share: number): string {
+	const [p, q] = [from, to].map((hex) => toLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)));
+	const mix = (x: number, y: number) => x + (y - x) * share;
+	return toHex({ l: mix(p.l, q.l), a: mix(p.a, q.a), b: mix(p.b, q.b) });
+}
 const colour = ({ a, b }: Lab) => Math.hypot(a, b);
 /** Two shades of one colour are nearer to each other than two colours. */
 const apart = (p: Lab, q: Lab) => Math.hypot((p.l - q.l) * 0.7, p.a - q.a, p.b - q.b);

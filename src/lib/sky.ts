@@ -1,4 +1,4 @@
-import { MOODS, channels, type Lit, type Mood } from './light';
+import { MOODS, asChosen, channels, type Lit } from './light';
 import { animate, borrow, giveBack, hold, isStill, paint, type Values } from './paint';
 import { light } from './stores/light.svelte';
 import { theme } from './stores/theme.svelte';
@@ -35,7 +35,7 @@ export class Sky {
 	#width = 0;
 	#height = 0;
 	#panes = new Set<Pane>();
-	#lit: { mood: Mood; strength: number } = { mood: MOODS.night, strength: 0 };
+	#lit: Lit = { mood: MOODS.night, strength: 0 };
 	#goal: number[] = [];
 	#now: number[] = [];
 	#time = 20 + Math.random() * 200;
@@ -46,10 +46,11 @@ export class Sky {
 	/** `ground` is for a light on a card, whose colour is not the page's. One that comes `after` another goes on from where that is. */
 	constructor(private isLight: () => boolean, private ground?: () => readonly number[], private after?: Sky) {}
 
-	get mood(): Mood {
-		return this.#lit.mood;
+	/** The colours it stands in, for something else that wants the same. */
+	get colours(): Pick<Lit, 'mood' | 'chosen'> {
+		return { mood: this.#lit.mood, chosen: this.#lit.chosen };
 	}
-	turn(lit: Pick<Lit, 'strength'> & { mood: Mood }): void {
+	turn(lit: Lit): void {
 		const other = this.#lit.mood !== lit.mood && this.#now.length > 0;
 		this.#lit = lit;
 		this.#aim();
@@ -61,7 +62,7 @@ export class Sky {
 
 	#aim(): void {
 		const paper = this.isLight();
-		this.#goal = [...channels(this.#lit.mood, paper), ...(this.ground?.() ?? (paper ? PAPER : BLACK)), this.#lit.strength * (paper ? 1 : 0.88)];
+		this.#goal = [...(this.#lit.chosen ? asChosen : channels)(this.#lit.mood, paper), ...(this.ground?.() ?? (paper ? PAPER : BLACK)), this.#lit.strength * (paper ? 1 : 0.88)];
 		if (this.#now.length) return;
 		this.#now = this.#goal.slice();
 		const before = this.after;
@@ -127,7 +128,10 @@ export class Sky {
 		const wide = Math.max(0, Math.min(1, (this.#width - 390) / 700));
 		const values: Values = {
 			time: this.#time, wide, c: this.#now.slice(0, 15), page: this.#now.slice(15, 18),
-			strength: Math.min(1.5, this.#now[18] * (1 + this.#energy * 0.5))
+			// Brighter than this, paper is only white.
+			strength: Math.min(this.isLight() ? 1 : 1.5, this.#now[18] * (1 + this.#energy * 0.5)),
+			// How far its colours wander from what they are. A yellow that was asked for should not turn up orange.
+			sway: this.#lit.chosen ? 0.3 : 1
 		};
 		const scale = this.#width > 700 ? 1 : 1.5;
 		for (const pane of this.#panes) {

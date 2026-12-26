@@ -45,7 +45,7 @@ export function authErrorMessage(error: unknown): string {
 	if (has('same_password', 'different from the old')) return 'That is already your password.';
 	if (has('weak_password', 'weak password', 'pwned')) return 'That password is too easy to guess. Try a longer one.';
 	if (has('signup_disabled', 'signups not allowed')) return 'New accounts are closed right now.';
-	if (has('failed to fetch', 'network')) return 'You appear to be offline. Reconnect and try again.';
+	if (has('failed to fetch', 'network', 'load failed')) return 'You appear to be offline. Reconnect and try again.';
 	if (has('not authenticated', 'session')) return 'Your session expired. Sign in again.';
 	return 'That did not work. Try again in a moment.';
 }
