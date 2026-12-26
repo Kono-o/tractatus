@@ -8,22 +8,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import { gallery } from './gallery.ts';
 
 const APP = process.env.APP ?? 'http://127.0.0.1:5173';
 const OUT = fileURLToPath(new URL('../../.github/readme/', import.meta.url));
 const only = process.argv[2];
-type Theme = 'dark' | 'light';
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const QUIET = 'html{scrollbar-gutter:auto!important}*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
 
-async function open(browser: Browser, theme: Theme, size: { width: number; height: number }, options: { scale?: number; guest?: boolean } = {}): Promise<Page> {
+async function open(browser: Browser, size: { width: number; height: number }, options: { scale?: number; guest?: boolean } = {}): Promise<Page> {
 	const phone = size.width < 500;
-	const context = await browser.newContext({ viewport: size, deviceScaleFactor: options.scale ?? 2, colorScheme: theme, hasTouch: phone, isMobile: phone });
-	await context.addInitScript(([eye, css]) => {
-		localStorage.setItem('logoEyeOpen', eye);
+	const context = await browser.newContext({ viewport: size, deviceScaleFactor: options.scale ?? 2, colorScheme: 'dark', hasTouch: phone, isMobile: phone });
+	await context.addInitScript((css) => {
+		localStorage.setItem('logoEyeOpen', 'false');
 		addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: css })));
-	}, [String(theme === 'light'), QUIET]);
+	}, QUIET);
 	const page = await context.newPage();
 	page.setDefaultNavigationTimeout(90000);
 	if (!options.guest) {
@@ -96,8 +96,13 @@ async function type(page: Page, text: string, speed = 1) {
 }
 
 const scenes: Record<string, (browser: Browser) => Promise<void>> = {
+	async gallery(browser) {
+		const app = await open(browser, { width: 960, height: 820 }, { scale: 1 });
+		await gallery(browser, app, APP, OUT);
+		await app.context().close();
+	},
 	async write(browser) {
-		const page = await open(browser, 'light', { width: 1120, height: 700 }, { scale: 1.5 });
+		const page = await open(browser, { width: 1120, height: 700 }, { scale: 1.5 });
 		await visit(page, '/write/new');
 		await film(page, 'write', async () => {
 			const title = page.getByLabel('Title').first();
@@ -126,7 +131,7 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 	},
 
 	async book(browser) {
-		const page = await open(browser, 'dark', { width: 1120, height: 700 }, { scale: 1.5, guest: true });
+		const page = await open(browser, { width: 1120, height: 700 }, { scale: 1.5, guest: true });
 		await visit(page, '/book/OL1410381W');
 		await film(page, 'book', async () => {
 			const book = page.getByRole('button', { name: /^Preview/ });
@@ -152,12 +157,12 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 	},
 
 	async feed(browser) {
-		const desktop = await open(browser, 'dark', { width: 1280, height: 820 });
+		const desktop = await open(browser, { width: 1280, height: 820 });
 		await visit(desktop, '/');
 		await desktop.getByText('Looking at the duck twice').first().waitFor();
 		const a = await desktop.screenshot();
 		await desktop.context().close();
-		const phone = await open(browser, 'dark', { width: 390, height: 844 });
+		const phone = await open(browser, { width: 390, height: 844 });
 		await visit(phone, '/@ines/looking-at-the-duck-twice');
 		await phone.getByRole('heading', { name: 'Looking at the duck twice' }).waitFor();
 		const b = await phone.screenshot();
@@ -171,7 +176,7 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 	},
 
 	async phones(browser) {
-		const phone = await open(browser, 'light', { width: 390, height: 844 });
+		const phone = await open(browser, { width: 390, height: 844 });
 		const shots: Buffer[] = [];
 		for (const path of ['/diary', '/diary#stats', '/@ines']) {
 			await visit(phone, path);
@@ -183,7 +188,7 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 			shots.push(await phone.screenshot());
 		}
 		const page = await browser.newPage({ viewport: { width: 1200, height: 860 }, deviceScaleFactor: 1.6 });
-		const edge = '#dcd9d2';
+		const edge = '#303033';
 		await page.setContent(`<style>body{margin:0;display:flex;justify-content:space-between;padding:12px}img{width:376px;border-radius:44px;box-shadow:0 0 0 1px ${edge}}</style>${shots.map((shot) => `<img src="data:image/png;base64,${shot.toString('base64')}">`).join('')}`);
 		await still(page, 'phones');
 		await Promise.all([phone.context().close(), page.close()]);
