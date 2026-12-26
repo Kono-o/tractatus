@@ -29,7 +29,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 			if (!first) localStorage.setItem('tractatus:met', '1');
 			if (seen && !localStorage.getItem('tractatus:version')) localStorage.setItem('tractatus:version', seen);
 			const listeners: Record<string, ((data: unknown) => void)[]> = {};
-			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {}, saved: null as null | { name: string; type: string; data: string }, sent: null as null | Sent };
+			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {}, saved: null as null | { name: string; type: string; data: string }, sent: null as null | Sent, icon: null as null | string };
 			const plugin = (name: string, promises: string[]) => ({
 				name,
 				methods: [...promises.map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }]
@@ -49,6 +49,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 					fake.saved = options as typeof fake.saved;
 					return { saved: true };
 				}
+				if (method === 'setIcon') fake.icon = (options as { icon: string }).icon;
 				if (method === 'apps') return apps;
 				if (method === 'send') fake.sent = options as Sent;
 				if (method === 'install') {
@@ -84,6 +85,6 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 	);
 }
 
-export type Fake = { calls: string[]; canInstall: boolean; emit(name: string, data?: unknown): void; finish(): void; saved: { name: string; type: string; data: string } | null; sent: Sent | null };
+export type Fake = { calls: string[]; canInstall: boolean; emit(name: string, data?: unknown): void; finish(): void; saved: { name: string; type: string; data: string } | null; sent: Sent | null; icon: string | null };
 export const native = <T>(page: Page, run: (fake: Fake) => T) => page.evaluate(`(${run})(window.phone)`) as Promise<T>;
 export const calls = (page: Page) => native(page, (p) => p.calls);

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ICONS, isIcon } from '../src/lib/icons';
+import { ICONS, iconsFrom, isIcon } from '../src/lib/icons';
 
 const res = 'android/app/src/main/res';
 const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
@@ -33,5 +33,14 @@ describe('the app’s icons', () => {
 	it('are known by their names', () => {
 		expect(new Set(ICONS.map(({ name }) => name)).size).toBe(ICONS.length);
 		expect([isIcon('dark'), isIcon('jade'), isIcon('match'), isIcon('../x'), isIcon(null)]).toEqual([true, true, false, false, false]);
+	});
+	it('are kept for each theme, also from when there was one for both', () => {
+		expect(iconsFrom({})).toEqual({ dark: 'dark', light: 'dark' });
+		expect(iconsFrom({ icon: 'jade' })).toEqual({ dark: 'jade', light: 'jade' });
+		expect(iconsFrom({ icon: 'match' })).toEqual({ dark: 'dark', light: 'light' });
+		expect(iconsFrom({ icon: 'jade', icons: { dark: 'ember', light: 'sand' } })).toEqual({ dark: 'ember', light: 'sand' });
+		// Nothing that is no longer there, or never was.
+		expect(iconsFrom({ icons: { dark: '../x', light: 'sand' } })).toEqual({ dark: 'dark', light: 'sand' });
+		expect(iconsFrom({ icon: 7, icons: null })).toEqual({ dark: 'dark', light: 'dark' });
 	});
 });

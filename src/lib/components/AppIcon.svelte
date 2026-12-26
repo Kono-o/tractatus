@@ -1,11 +1,10 @@
 <script lang="ts">
 	import type { IconId } from '$lib/icons';
-	import { prefs } from '$lib/stores/prefs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 
-	/** The app as it is on a home screen. The very picture, so that it is known again there: the one that was chosen, or else `icon`. */
+	/** The app as it is on a home screen. The very picture, so that it is known again there: the one chosen for this theme, or else `icon`. */
 	let { icon, size = '2.75rem' }: { icon?: IconId; size?: string } = $props();
-	const shown = $derived(icon ?? (prefs.icon !== 'match' ? prefs.icon : theme.light ? 'light' : 'dark'));
+	const shown = $derived(icon ?? theme.icon);
 </script>
 
 <img src="/icons/{shown}.jpg" alt="" width="168" height="168" draggable="false" style:width={size} />

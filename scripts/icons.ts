@@ -22,7 +22,7 @@ const SPARE = 25;
 /** How wide the eye is, of those 100. In a browser's tab the whole icon is sixteen dots across, so there it is a little more. */
 const [EYE, TAB_EYE] = [28, 40];
 
-const [WHITE, INK, GILT, SILVER] = ['#fff', '#1d1a17', '#e9c98c', '#d5deea'];
+const [WHITE, INK, GILT, SILVER, MADDER] = ['#fff', '#1d1a17', '#e9c98c', '#d5deea', '#7d2a1e'];
 interface Look {
 	open?: boolean;
 	ink: string;
@@ -46,11 +46,11 @@ const marbled = (seed: string, mood: Mood): Look => {
 };
 
 /** The weave of a binding, and what is stamped on it around the eye. */
-const bound = (cloth: string, ink: string, stamp: string): Look => ({
+const bound = (cloth: string, ink: string, stamp: string, shade = '#000'): Look => ({
 	ink,
 	ground: `${flat(cloth)}
 <pattern id="weave" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 .4h1.6" stroke="#fff" stroke-opacity=".09" stroke-width=".5"/><path d="M.4 0v1.6" stroke="#000" stroke-opacity=".16" stroke-width=".5"/></pattern><path fill="url(#weave)" d="M-${SPARE} -${SPARE}h150v150h-150z"/>
-<radialGradient id="lit" cx=".5" cy=".28" r=".75"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient><path fill="url(#lit)" d="M-${SPARE} -${SPARE}h150v150h-150z"/>
+<radialGradient id="lit" cx=".5" cy=".28" r=".75"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="${shade}" stop-opacity=".34"/></radialGradient><path fill="url(#lit)" d="M-${SPARE} -${SPARE}h150v150h-150z"/>
 <g fill="none" stroke="${ink}" stroke-linecap="round">${stamp}</g>`
 });
 const ring = (r: number, width: number, more = '') => `<circle cx="50" cy="50" r="${r}" stroke-width="${width}" ${more}/>`;
@@ -75,7 +75,8 @@ const LOOKS: Record<IconId, () => Look> = {
 	amber: () => marbled('hobbes', ['#c22a10', '#f56a10', '#ffa94d', '#ff7f7f', '#ffd98a']),
 	oxblood: () => bound('#7a1420', GILT, `${ring(31, 0.9)}${ring(28.6, 0.4)}${around(24, () => '<path d="M50 23.6v-2.2" stroke-width=".7"/>')}`),
 	bottle: () => bound('#0f4a30', GILT, around(32, (i) => `<path d="M50 ${i % 2 ? 26 : 28}V${i % 2 ? 20.5 : 16}" stroke-width=".9"/>`)),
-	prussian: () => bound('#123a66', SILVER, `${ring(26, 0.8)}${around(8, () => '<path d="M50 15.2l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" stroke="none" fill="#d5deea"/>')}`)
+	prussian: () => bound('#123a66', SILVER, `${ring(26, 0.8)}${around(8, () => '<path d="M50 15.2l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" stroke="none" fill="#d5deea"/>')}`),
+	vellum: () => ({ ...bound('#f3e8d0', MADDER, `${[0, 45].map((turn) => `<path d="M29 29h42v42h-42z" stroke-width=".8" stroke-linejoin="round" transform="rotate(${turn} 50 50)"/>`).join('')}${ring(33.4, 0.4)}`, '#b06a1c'), open: true })
 };
 
 /** The eye in the middle of the square, so wide. Shut, its own middle is a little low. */

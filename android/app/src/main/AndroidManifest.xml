@@ -336,6 +336,21 @@
 
         </activity-alias>
 
+        <activity-alias
+            android:name=".IconVellum"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vellum"
+            android:label="@string/app_name"
+            android:targetActivity=".EntryActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity-alias>
+
         <!-- To here. -->
 
         <provider
