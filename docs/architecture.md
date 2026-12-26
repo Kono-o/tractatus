@@ -55,6 +55,22 @@ Keys are stored as hashes. None can change a password, a username or other keys,
 
 Only transforms, opacity and clip paths are animated, and only what can be seen. Whoever asked their device for less movement gets none.
 
+## Light and paper
+
+`paint.ts` draws the light behind every page and the paper everyone’s face is cut from, with two small shaders and one clock. `sky.ts` keeps one light for the page. A sheet that opens over it starts from the same colours at the same moment, and new colours spread from where the light comes in. A face and a banner are the same square of paper at the same moment, so someone looks alike wherever they appear. `server/sheet.ts` does the same sums without a graphics card, for the share images.
+
+Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts what is in the picture by how much it draws the eye: colour before grey, the middle before the edge. The first of them is the field of the paper, and the others take the part their lightness fits. This is done once, on upload, and the five colours are kept at the end of the picture’s address (`…jpg?c=<30 hex digits>`), so every page has them from the start. For a picture older than that, `/api/avatar?of=avatars/…` works them out, and the answer is kept for good. The light behind a profile and its share image use the same five.
+
+## App icons
+
+`src/lib/icons.ts` lists what the app can look like on a home screen, and `node scripts/icons.ts` draws all of it: the pictures and vectors for Android, the previews in Settings (`static/icons/`), and the icons of the website. Android has no way to change an icon as such, so every one has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. The script writes those into the manifest too. A new icon is a line in the list and a line under `LOOKS` in the script. The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
+
+## Covers
+
+Book covers come from Open Library, through `/api/cover/<number>-M.jpg`. Open Library answers after two redirects and a few seconds, and lets nobody keep a picture for more than three hours. Our copy stays at the edge for good, since a number always means the same picture. When it cannot be had, `Cover.svelte` asks Open Library itself.
+
+`covers.ts` remembers what this browser has shown. A cover seen before is there at once, and in another size it stands in until the right one has come. A book’s page keeps the cover that was pressed. Opened by its address, it takes the one most readers here have.
+
 ## Share images
 
-Every card is built the same way, by `card()` in `src/lib/server/og.ts`: our name and a word for what it is, the title and what follows from it, a line of facts at the foot, and beside them a sheet of paper with the thing itself on it. A route only says what goes where. The words are set as large as there is room for, and smaller when they would run into each other. satori lays it out, and `scene.ts` draws the light behind it. With `?shape=square` the sheet is above the words. They come out as JPEG in about a second and are then cached. Pictures are fetched only from our own storage and from Open Library, never from an address somebody typed.
+Every card is built the same way, by `card()` in `src/lib/server/og.ts`: our name and a word for what it is, the title and what follows from it, a line of facts at the foot, and beside them a sheet of paper with the thing itself on it. A route only says what goes where. The words are set as large as there is room for, and smaller when they would run into each other. satori lays it out, and `scene.ts` and `sheet.ts` draw the light behind it and the paper. With `?shape=square` the sheet is above the words. They come out as JPEG in under a second and are then cached. The share panel fetches its picture before it is opened, once its button has been in sight for a moment (`cards.ts`). Pictures are fetched only from our own storage and from Open Library, never from an address somebody typed.

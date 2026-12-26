@@ -34,3 +34,32 @@ test('reduced motion keeps the preview usable and spoilers stay hidden', async (
 	await expect(next).toBeDisabled();
 	await expect(preview).not.toContainText('Russell writes him');
 });
+
+test('a book keeps its cover from the list to its page and into the preview', async ({ page }) => {
+	const PRESSED = /\/api\/cover\/14444933-[SML]\.jpg$/;
+	await page.goto('/books');
+	const listed = page.locator('main a[href="/book/OL98174W"] span.cover').first();
+	await expect(listed.locator('img')).toHaveAttribute('src', PRESSED);
+	await listed.click();
+	const cover = page.getByRole('button', { name: /^Preview / });
+	await expect(cover.locator('img').last()).toHaveAttribute('src', PRESSED);
+	await cover.click();
+	const preview = page.getByRole('dialog', { name: 'Book preview' });
+	await expect(preview.locator('img').first()).toHaveAttribute('src', PRESSED);
+	await page.keyboard.press('Escape');
+	await expect(preview).toHaveCount(0);
+	await expect(cover).toBeFocused();
+	await expect(cover.locator('img').last()).toBeVisible();
+});
+
+test('a review that gives things away says so where it is hidden', async ({ page }) => {
+	await page.goto('/@gottlob/book/OL608737W');
+	const words = page.getByText('says this review gives things away');
+	await expect(words).toBeVisible();
+	// It once had the colour of a hidden word, on that same colour.
+	const [ink, ground] = await words.evaluate((p) => [getComputedStyle(p).color, getComputedStyle(p.parentElement!).backgroundColor]);
+	expect(ink).not.toBe('rgba(0, 0, 0, 0)');
+	expect(ink).not.toBe(ground);
+	await page.getByRole('button', { name: 'Show it' }).click();
+	await expect(page.getByText('Russell writes him')).toBeVisible();
+});

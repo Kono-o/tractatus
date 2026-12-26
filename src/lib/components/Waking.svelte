@@ -1,18 +1,31 @@
 <script lang="ts">
 	import { STROKE } from '$lib/eye';
+	import { MOODS } from '$lib/light';
 	import Eye, { type Mood, type Reaction } from './Eye.svelte';
+	import Light from './Light.svelte';
 	import Pieces from './Pieces.svelte';
 
-	/** The eye in the app's own light, which comes in as far as it is open. `pieces` is how much of something has been fetched. */
-	let { open, mood = 'still', pieces }: { open: number; mood?: Mood; pieces?: number } = $props();
+	/**
+	 * The app's icon, awake: the eye in the light, which comes in as far as it is open. `pieces` is how
+	 * much of something has been fetched. The eye can be `watching` something under it, 0 at the left
+	 * and 1 at the right.
+	 */
+	let { open, mood = 'still', pieces, watching }: { open: number; mood?: Mood; pieces?: number; watching?: number } = $props();
 	let eye: Eye;
 	export const react = (reaction: Reaction): void => eye.react(reaction);
+
+	/** To the sides it is further away, so there the eye turns down less. */
+	const look = $derived.by(() => {
+		if (watching === undefined) return;
+		const x = watching * 2 - 1;
+		return { x: x * 3, y: 1.75 - 0.6 * x * x };
+	});
 </script>
 
-<div class="waking" style:--wide={open} aria-hidden="true">
-	<i></i><i></i><i></i>
+<div class="waking" aria-hidden="true">
+	<Light night lit={{ mood: MOODS.dusk, strength: 0.55 + 0.6 * open }} busy={pieces !== undefined && pieces > 0 && pieces < 1} />
 	{#if pieces !== undefined}<Pieces done={pieces} />{/if}
-	<div class="eye"><Eye bind:this={eye} {open} from={0} {mood} lively={open === 1} size={104} stroke={STROKE * 0.8} /></div>
+	<div class="eye"><Eye bind:this={eye} {open} from={0} {mood} {look} lively={look !== undefined || open === 1} size={104} stroke={STROKE * 0.8} /></div>
 </div>
 
 <style>
@@ -27,47 +40,10 @@
 		background: #000;
 		color: #fff;
 	}
+	.waking > :global(.light) {
+		height: 100%;
+	}
 	.eye {
 		position: relative;
-	}
-	/* The app's own light, coming in from the top as far as the eye is open. */
-	i {
-		position: absolute;
-		z-index: -1;
-		inset: -70% -15% auto;
-		height: 150%;
-		border-radius: 50%;
-		filter: blur(26px);
-		opacity: calc(0.35 + 0.65 * var(--wide));
-		translate: 0 calc((1 - var(--wide)) * -46%);
-		transition: opacity 0.9s var(--ease), translate 0.9s var(--ease);
-	}
-	i:nth-child(1) {
-		background: radial-gradient(closest-side, #2450e0 55%, transparent);
-	}
-	i:nth-child(2) {
-		inset-inline: 8% -12%;
-		height: 122%;
-		background: radial-gradient(closest-side, #a45fd8 50%, transparent);
-		animation: sway 9s ease-in-out infinite alternate;
-	}
-	i:nth-child(3) {
-		inset-inline: 26% -4%;
-		height: 96%;
-		background: radial-gradient(closest-side, #f58a5c 45%, transparent);
-		animation: sway 7s -3s ease-in-out infinite alternate-reverse;
-	}
-	.waking::after {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		inset: 0;
-		background: var(--grain);
-		mix-blend-mode: overlay;
-		opacity: 0.28;
-	}
-	@keyframes sway {
-		from { transform: translateX(-7%); }
-		to { transform: translateX(7%); }
 	}
 </style>

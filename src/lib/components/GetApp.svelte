@@ -6,33 +6,26 @@
 	import { fly } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
-	import Eye from './Eye.svelte';
+	import AppIcon from './AppIcon.svelte';
 
 	/**
-	 * Tells whoever reads on an Android phone that there is an app, once they have looked around a
-	 * little. Closed, it does not come back.
+	 * Tells whoever reads on an Android phone that there is an app, whether or not they have an account.
+	 * It waits until the first page can be read, and once answered it keeps quiet for a while.
 	 */
 	const KEY = 'tractatus:app-offer';
-	/** How many pages someone sees before they are asked for anything. */
-	const PAGES = 3;
+	const DAY = 86_400_000;
 
-	let phone = $state(false);
-	let seen = 0;
 	let due = $state(false);
 	const shown = $derived(due && page.url.pathname !== '/app' && !dialogs.busy);
 
 	onMount(() => {
+		if (!/android/i.test(navigator.userAgent)) return;
 		try {
-			phone = /android/i.test(navigator.userAgent) && !localStorage.getItem(KEY);
+			if (Number(localStorage.getItem(KEY)) > Date.now()) return;
 		} catch {
-			/* it could not be told to stay away, so it does not begin */
+			return; // it could not be told to stay away, so it does not begin
 		}
-	});
-	$effect(() => {
-		void page.url.pathname;
-		if (!phone || due || ++seen < PAGES) return;
-		// Not while the page they asked for is still coming in.
-		const timer = setTimeout(() => (due = true), 1200);
+		const timer = setTimeout(() => (due = true), 2200);
 		return () => clearTimeout(timer);
 	});
 
@@ -43,10 +36,11 @@
 		return () => document.documentElement.style.removeProperty('--offer');
 	});
 
-	function enough() {
-		phone = due = false;
+	/** Nothing more about it for so many days. */
+	function quiet(days: number) {
+		due = false;
 		try {
-			localStorage.setItem(KEY, 'seen');
+			localStorage.setItem(KEY, String(Date.now() + days * DAY));
 		} catch {
 			/* see above */
 		}
@@ -55,12 +49,12 @@
 
 {#if shown}
 	<aside aria-label="Tractatus for Android" transition:fly={{ y: 28, duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut }}>
-		<a href="/app" onclick={enough}>
-			<i><Eye open={1} from={0} lively size={24} /></i>
+		<a href="/app" onclick={() => quiet(30)}>
+			<AppIcon />
 			<span><b>There is an app</b><small>Updates by itself</small></span>
 			<em class="btn btn--primary">Get it</em>
 		</a>
-		<button type="button" class="iconbtn" aria-label="No, thanks" onclick={enough}><X size={17} /></button>
+		<button type="button" class="iconbtn" aria-label="No, thanks" onclick={() => quiet(14)}><X size={17} /></button>
 	</aside>
 {/if}
 
@@ -86,17 +80,6 @@
 		align-items: center;
 		gap: 0.75rem;
 		min-width: 0;
-	}
-	/* The app's own picture, as it will be on the home screen. */
-	i {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
-		border-radius: 0.875rem;
-		background: radial-gradient(circle at 50% -10%, #4a5ff0, #6a3fb0 34%, #000 72%);
-		color: #fff;
 	}
 	span {
 		flex: 1;

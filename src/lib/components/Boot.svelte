@@ -13,7 +13,7 @@
 	 */
 	let { ready, onend }: { ready: boolean; onend: () => void } = $props();
 
-	/** As large as the icon on the phone's own screen. See ic_launcher_dark_foreground. */
+	/** As large as on the phone's own screen. See splash_eye.xml, which scripts/icons.ts draws. */
 	const SIZE = 137.5;
 	const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 	let open = $state(0);

@@ -17,6 +17,13 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 			}
 		})
 	);
+	// Pictures come from the website, which for a test is the one it has just built.
+	await page.route('https://tractatus-opal.vercel.app/api/**', async (route) => {
+		const { pathname, search } = new URL(route.request().url());
+		const response = await route.fetch({ url: `http://localhost:4173${pathname}${search}` }).catch(() => null);
+		// The page may have gone by the time a cover has come.
+		await (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
+	});
 	await page.addInitScript(
 		({ canInstall, metered, here, fail, seen, first, size, apps }) => {
 			if (!first) localStorage.setItem('tractatus:met', '1');

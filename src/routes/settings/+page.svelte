@@ -7,6 +7,7 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Upload from '@lucide/svelte/icons/upload';
 	import UserRoundX from '@lucide/svelte/icons/user-round-x';
@@ -38,6 +39,7 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import Banner from '$lib/components/Banner.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
 	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
@@ -107,10 +109,12 @@
 		}
 	}
 
+	let sending = $state(false);
 	const upload = (file: File | undefined) =>
 		file &&
 		run('avatar', async () => {
-			auth.patchProfile({ avatarUrl: await uploadAvatar(file) });
+			sending = true;
+			auth.patchProfile({ avatarUrl: await uploadAvatar(file).finally(() => (sending = false)) });
 		});
 
 	const shuffle = () =>
@@ -219,15 +223,14 @@
 				{@render head(CircleUserRound, 'lilac', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
-						<Avatar of={profile} size={64} eager />
-						<div>
-							<div class="buttons">
-								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
-								<button type="button" class="btn" disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{busy === 'avatar' ? 'Working…' : 'Upload'}</button>
-								{#if profile.avatarUrl}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={15} />Remove</button>
-								{:else}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={shuffle}><RefreshCw size={15} />New pattern</button>{/if}
-							</div>
+						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>
+						<Avatar of={profile} size={80} eager />
+						<div class="buttons">
+							<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
+							{#if profile.avatarUrl}<button type="button" class="iconbtn" aria-label="Remove photo" title="Remove photo" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={16} /></button>{/if}
+							<button type="button" class="btn" aria-label={sending ? undefined : profile.avatarUrl ? 'Change photo' : 'Use a photo'} disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{sending ? 'Uploading…' : profile.avatarUrl ? 'Change' : 'Use a photo'}</button>
 						</div>
+						<button type="button" class="iconbtn" aria-label="New pattern" title="New pattern" disabled={busy === 'avatar'} onclick={shuffle}><Shuffle size={16} /></button>
 						<Note of={errors.avatar} top="0.75rem" />
 					</div>
 					{#if card.data}
@@ -446,22 +449,46 @@
 	.picture {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
-		align-items: center;
-		gap: 0 1.125rem;
+		gap: 0 0.75rem;
+		position: relative;
+	}
+	/* As it is on the profile itself: the face lies over the edge of its paper. */
+	.paper {
+		grid-column: 1 / -1;
+		height: 6rem;
+		border-radius: 0.875rem;
+		overflow: hidden;
+	}
+	.picture > :global(.avatar) {
+		position: relative;
+		margin: -2.25rem 0 0 0.875rem;
+		box-shadow: 0 0 0 4px var(--surf);
+	}
+	.picture > .iconbtn {
+		position: absolute;
+		top: 1.375rem;
+		right: 0.5rem;
+		background: var(--bg);
+		color: var(--ink);
+	}
+	.picture > .iconbtn:active :global(svg) {
+		rotate: 180deg;
+	}
+	.picture > .iconbtn :global(svg) {
+		transition: rotate 0.4s var(--spring);
 	}
 	.picture > :global(.note) {
 		grid-column: 1 / -1;
 	}
 	.buttons {
 		display: flex;
-		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
 		gap: 0.25rem;
+		padding-top: 0.75rem;
 	}
 	.buttons .btn {
 		padding-inline: 0.875rem;
-	}
-	.buttons .btn--quiet {
-		padding-inline: 0.625rem;
 	}
 	.row .handle {
 		flex: 1;

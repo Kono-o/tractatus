@@ -20,10 +20,10 @@
 	import { bathed } from '$lib/stores/light.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import Banner from '$lib/components/Banner.svelte';
 	import Digits from '$lib/components/Digits.svelte';
-	import Marble from '$lib/components/Marble.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import EssayRow from '$lib/components/EssayRow.svelte';
@@ -59,6 +59,7 @@
 	let counted = $state.raw<{ of: unknown; n: number } | null>(null);
 	const followers = $derived(counted?.of === data.profile ? counted.n : profile.followerCount);
 	const base = $derived(profileHref(profile.username));
+	const sharing = (): Sharing => [base, `@${profile.username}`, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites];
 	/** Your own books are better looked after in the diary. */
 	const books = $derived(mine ? '/diary' : `${base}?tab=books`);
 	const reviews = $derived(logs.items.filter((l) => l.review?.trim()).slice(0, 3));
@@ -76,11 +77,11 @@
 
 <div class="shell library-page">
 	<header>
-		<div class="paper"><Marble seed={profile.avatarSeed || profile.userId} ratio={6} across={16} /></div>
+		<div class="paper"><Banner of={profile} /></div>
 		<div class="face" {@attach bathed}><Avatar of={profile} size={104} eager /></div>
 		<div class="actions">
 			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" />
-			<button type="button" class="btn" onclick={() => share(base, `@${profile.username}`, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)} aria-label="Share"><Share2 size={15} /><span>Share</span></button>
+			<button type="button" class="btn" onclick={() => share(...sharing())} {@attach readyToShare(sharing)} aria-label="Share"><Share2 size={15} /><span>Share</span></button>
 			{#if mine}<a class="btn" href="/settings"><PenLine size={15} />Edit</a>{/if}
 			<FollowButton person={profile} onchange={(n) => (counted = { of: data.profile, n })} />
 		</div>

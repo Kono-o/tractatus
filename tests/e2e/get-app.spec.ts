@@ -44,24 +44,37 @@ test.describe('on an Android phone', () => {
 	test.use({ userAgent: ANDROID });
 	const offer = 'Tractatus for Android';
 
-	test('the app is offered after a look around, once', async ({ page, isMobile }) => {
+	test('the app is offered on the first page, without an account, and not again for a while', async ({ page, isMobile }) => {
 		test.skip(!isMobile, 'phones only');
+		const card = page.getByRole('complementary', { name: offer });
 		await page.goto('/');
-		const bar = (name: string) => page.locator('nav').getByRole('link', { name, exact: true }).last().click();
-		await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
-		await expect(page.getByRole('complementary', { name: offer })).toHaveCount(0);
-		await bar('Books');
-		await expect(page).toHaveURL(/\/books$/);
-		await bar('Search');
-		await expect(page.getByRole('complementary', { name: offer })).toBeVisible();
+		await expect(card).toBeVisible();
 		await page.getByRole('button', { name: 'No, thanks' }).click();
-		await expect(page.getByRole('complementary', { name: offer })).toHaveCount(0);
+		await expect(card).toHaveCount(0);
 
 		await page.reload();
-		await bar('Feed');
-		await bar('Books');
-		await expect(page).toHaveURL(/\/books$/);
-		await page.waitForTimeout(1800);
-		await expect(page.getByRole('complementary', { name: offer })).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+		await page.waitForTimeout(3000);
+		await expect(card).toHaveCount(0);
+
+		// The answer is kept for two weeks, not for good.
+		await page.evaluate(() => localStorage.setItem('tractatus:app-offer', String(Date.now() - 1)));
+		await page.reload();
+		await card.getByRole('link').click();
+		await expect(page.getByRole('heading', { name: 'Tractatus for Android' })).toBeVisible();
+		await expect(card).toHaveCount(0);
 	});
+});
+
+test('on a computer nobody is told of it', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'computers only');
+	await page.goto('/');
+	await page.waitForTimeout(3000);
+	await expect(page.getByRole('complementary', { name: 'Tractatus for Android' })).toHaveCount(0);
+});
+
+test('the page has the icon the app has', async ({ page, request }) => {
+	await page.goto('/about');
+	const icon = await page.locator('#favicon').getAttribute('href');
+	for (const path of [icon!, '/favicon.ico', '/icon-192.png']) expect((await request.get(path)).status(), path).toBe(200);
 });

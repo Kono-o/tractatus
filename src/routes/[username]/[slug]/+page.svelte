@@ -6,7 +6,7 @@
 	import { longDate, readTime, shortDate } from '$lib/format';
 	import { essayHref, profileHref } from '$lib/links';
 	import { alive } from '$lib/markdown/alive';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
@@ -28,7 +28,8 @@
 	const toc = $derived(data.rendered.toc.length > 2 ? data.rendered.toc : []);
 	const top = $derived(Math.min(...toc.map((t) => t.depth)));
 
-	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title || 'Untitled', essay.rev, essay.cover);
+	const sharing = (): Sharing => [essayHref(author.username, essay.slug), essay.title || 'Untitled', essay.rev, essay.cover];
+	const shareIt = () => share(...sharing());
 
 	let article = $state<HTMLElement>();
 	let bar = $state<HTMLElement>();
@@ -48,11 +49,11 @@
 		observer.observe(node);
 		return () => observer.disconnect();
 	}
-	let picture = $state.raw<{ src: string; alt: string } | null>(null);
+	let picture = $state.raw<{ src: string; alt: string; from: HTMLElement } | null>(null);
 
 	function onclick(event: MouseEvent) {
 		const image = event.target;
-		if (image instanceof HTMLImageElement && !image.closest('a, .embed') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt };
+		if (image instanceof HTMLImageElement && !image.closest('a, .embed') && image.naturalWidth) picture = { src: image.currentSrc || image.src, alt: image.alt, from: image };
 	}
 
 	/** One listener for both the progress line and the current section. */
@@ -128,7 +129,7 @@
 				</div>
 				<span class="tools">
 					<ReadingTools />
-					<button type="button" class="iconbtn" aria-label="Share" title="Share" onclick={shareIt}><Share2 size={18} strokeWidth={1.75} /></button>
+					<button type="button" class="iconbtn" aria-label="Share" title="Share" onclick={shareIt} {@attach readyToShare(sharing)}><Share2 size={18} strokeWidth={1.75} /></button>
 					<button type="button" class="iconbtn" aria-label="More" title="More" onclick={() => (dialogs.more = { kind: 'essay', item: essay, author })}><Ellipsis size={18} strokeWidth={1.75} /></button>
 				</span>
 			</div>

@@ -6,16 +6,18 @@
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
+	import { faceOf, setFace } from '$lib/covers';
 	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
 	import { profileHref } from '$lib/links';
 	import { isNativeApp, startNativeShell } from '$lib/native';
 	import { isNew, met } from '$lib/met';
-	import { hold } from '$lib/paint';
+	import { hold, makeReady } from '$lib/paint';
 	import { apiDocs } from '$lib/site';
 	import { forgetResources, refreshResources } from '$lib/resource.svelte';
 	import { leaving, startViews, type View } from '$lib/view.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
@@ -71,8 +73,15 @@
 
 	/** The server cannot know the hour where the reader is. */
 	let hour = $state(18);
-	const known = $derived(view?.ready ? view.value : waiting && hint.title ? { book: { title: hint.title, cover: hint.cover }, log: { title: hint.title, coverUrl: hint.cover } } : {});
-	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour));
+	const face = $derived(view?.ready && view.value.book?.olid ? faceOf(view.value.book.olid) : undefined);
+	/** What the light is made of. Before the page is there, what its link gave away is enough. */
+	const known = $derived.by<Record<string, any>>(() => {
+		if (view?.ready) return face ? { ...view.value, book: { ...view.value.book, cover: face } } : view.value;
+		if (!waiting) return {};
+		const { title, cover, seed, picture } = hint;
+		return { ...(title && { book: { title, cover }, log: { title, coverUrl: cover } }), ...(seed && { profile: { avatarSeed: seed, avatarUrl: picture } }) };
+	});
+	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf));
 	// What glows elsewhere takes its colours from the same light.
 	$effect(() => void (light.colours = lit.mood.slice(1)));
 
@@ -110,12 +119,14 @@
 	function warmUp() {
 		if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
 		const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
+		idle(makeReady, { timeout: 2500 });
 		idle(() => {
 			for (const path of ['/', '/books', '/diary', '/search', '/book/OL1W', '/@reader', '/@reader/essay', '/settings']) void preloadCode(path).catch(() => {});
 			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
 			diary.need(auth.userId);
 			// Panels that should be there the moment they are asked for.
 			void Promise.all([shareSheet(), moreSheet()]).catch(() => {});
+			if (isNativeApp()) void import('$lib/native/sharing').then(({ onPhone }) => onPhone.ask());
 		}, { timeout: 4000 });
 	}
 
@@ -159,12 +170,14 @@
 		const [here, there] = [from?.url.pathname, to?.url.pathname];
 		// Typing in search rewrites the address; that is not a page change.
 		if (!here || !there || here === there) return;
-		hold(450);
+		// Long enough for the new page to be put together.
+		hold(90);
 		const back = type === 'popstate';
 		const pressed = type === 'link' ? ((navigation as { event?: Event }).event?.target as Element | null) : null;
 		hint = hintFrom(pressed);
 		// A cover that was pressed is carried to its place on the book's page, and on the way back returned to its own.
 		const opening = isBook(to?.route.id) && !isBook(from?.route.id);
+		if (to?.route.id === '/book/[olid]') setFace(to.params?.olid, hint.cover);
 		const carried = opening ? pick(pressed?.closest('a, article, li')?.querySelector<HTMLElement>('span.cover'))
 			: back && isBook(from?.route.id) ? pick(stage?.querySelector<HTMLElement>('.jacket span.cover')) : null;
 		const part = stage?.querySelector('[data-stage]');

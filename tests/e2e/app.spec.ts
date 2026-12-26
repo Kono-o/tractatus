@@ -42,9 +42,14 @@ test('the icon changes without the app being told to close', async ({ page }) =>
 	await phone(page, NEWEST);
 	await page.goto('/settings');
 	const icons = page.getByRole('radiogroup', { name: 'App icon' });
-	await expect(icons.getByRole('radio', { name: 'Dark' })).toBeChecked();
-	await icons.getByRole('radio', { name: 'Light', exact: true }).click();
+	await expect(icons.getByRole('radio', { name: 'Dusk' })).toBeChecked();
+	expect(await icons.getByRole('radio').count()).toBeGreaterThan(15);
+	await icons.getByRole('radio', { name: 'Jade' }).click();
 	await expect.poll(() => calls(page)).toContain('setIcon');
+	await expect(page.getByText('Jade, once you leave the app')).toBeVisible();
+	await expect(icons.getByRole('radio', { checked: true })).toHaveCount(1);
+	// All of them are there to be seen.
+	expect(await icons.locator('img').evaluateAll((all: HTMLImageElement[]) => Promise.all(all.map((img) => img.decode().then(() => img.naturalWidth))))).not.toContain(0);
 	// Changing the theme leaves it alone, unless it was asked to follow.
 	const before = (await calls(page)).filter((c) => c === 'setIcon').length;
 	await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' }).click();

@@ -24,12 +24,12 @@ export function direction(from: string, to: string, back: boolean, mine?: string
 
 /** The new page, a piece at a time from the top. Going back is quicker: all of it has been seen before. */
 export function arrive(stage: Element, { x, y }: { x: number; y: number }): void {
-	come(stage, { x, y, gap: y < 0 ? 14 : 34, duration: y < 0 ? 300 : 440 });
+	come(stage, { x, y, gap: y < 0 ? 10 : 20, duration: y < 0 ? 300 : 420, dim: 0.3 });
 }
 
 /** What was a placeholder a moment ago is the page itself. The name and the picture that were known stay where they are, and the rest comes in around them. */
 export function bloom(stage: Element, known: boolean): void {
-	come(stage, { y: 8, gap: 20, duration: 320, but: known ? 'h1, .hero, .jacket' : '' });
+	come(stage, { y: 8, gap: 14, duration: 320, dim: 0.3, but: known ? 'h1, .hero, .jacket' : '' });
 }
 
 /** Reads off a pressed link what the page behind it will need. */

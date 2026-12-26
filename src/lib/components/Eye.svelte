@@ -21,6 +21,7 @@
 		from = open,
 		mood = 'still',
 		lively = false,
+		look,
 		greet,
 		size = 24,
 		stroke = STROKE
@@ -32,6 +33,8 @@
 		mood?: Mood;
 		/** Blinks now and then, and watches the pointer. */
 		lively?: boolean;
+		/** Where something is going on that it keeps an eye on, from the middle of its own 24 by 24. */
+		look?: { x: number; y: number };
 		/** Done once as it appears. */
 		greet?: Reaction;
 		size?: number;
@@ -75,13 +78,30 @@
 		lashes.target = open < 0.1 ? 1 : 0;
 		pupil.target = 1;
 		lift.target = 0;
-		gaze.target = { x: 0, y: 0 };
+		gaze.target = look ?? { x: 0, y: 0 };
 		void smile.set(0);
+	}
+
+	/** Up from what it follows for a moment, at whoever else is watching it. */
+	let glancing = false;
+	async function watch(on: () => boolean) {
+		await pause(2400 + Math.random() * 2600);
+		if (!on() || document.hidden) return;
+		if (Math.random() < 0.4) {
+			glancing = true;
+			gaze.target = { x: 0, y: -0.3 };
+			await pause(620);
+			glancing = false;
+			if (!on()) return;
+			if (look) gaze.target = look;
+		}
+		await shutFor();
 	}
 
 	/** One round of a mood. `on` turns false when something else has begun. */
 	const ROUNDS: Record<Mood, (on: () => boolean) => Promise<void>> = {
 		async still(on) {
+			if (look) return watch(on);
 			await pause(open > 0.5 ? 4500 + Math.random() * 7000 : 14_000 + Math.random() * 16_000);
 			if (!on() || !lively || document.hidden) return;
 			if (open > 0.5) {
@@ -178,9 +198,13 @@
 	let greeted = false;
 	$effect(() => {
 		void [mood, lively, calm()];
-		void live(untrack(() => (greeted ? undefined : greet)));
+		untrack(() => void live(greeted ? undefined : greet));
 		greeted = true;
 		return () => void turn++;
+	});
+	$effect(() => {
+		const at = look ?? { x: 0, y: 0 };
+		if (!glancing) void gaze.set(at, { instant: calm() });
 	});
 	// Opening and shutting does not interrupt what it is doing.
 	$effect(() => {
@@ -193,7 +217,7 @@
 	onMount(() => {
 		if (!lively || !matchMedia('(hover: hover)').matches) return;
 		const follow = ({ clientX, clientY, pointerType }: PointerEvent) => {
-			if (pointerType !== 'mouse' || mood !== 'still' || !wide || calm()) return;
+			if (pointerType !== 'mouse' || mood !== 'still' || look || !wide || calm()) return;
 			const box = drawing.getBoundingClientRect();
 			const [x, y] = [clientX - box.x - box.width / 2, clientY - box.y - box.height / 2];
 			// The further away, the further it turns, up to where the iris would leave the eye.

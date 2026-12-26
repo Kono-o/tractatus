@@ -75,7 +75,7 @@ class Theme {
 		this.light = light;
 		document.documentElement.classList.toggle('dark', !light);
 		document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = light ? '#fbfaf7' : '#000000';
-		document.querySelector<HTMLLinkElement>('#favicon')!.href = light ? '/icon-light.svg' : '/icon-dark.svg';
+		document.querySelector<HTMLLinkElement>('#favicon')!.href = light ? '/tab-light.svg' : '/tab-dark.svg';
 		flushSync();
 		snapSkies();
 	}

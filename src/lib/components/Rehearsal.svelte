@@ -12,9 +12,12 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { onMount } from 'svelte';
+	import { MOODS } from '$lib/light';
 	import { swap } from '$lib/motion';
+	import AppIcon from './AppIcon.svelte';
 	import Cover from './Cover.svelte';
 	import Eye from './Eye.svelte';
+	import Light from './Light.svelte';
 	import Marble from './Marble.svelte';
 	import Stars from './Stars.svelte';
 
@@ -39,13 +42,13 @@
 					<time>{now}</time>
 					<div class="icons">
 						{#each { length: 7 }, i (i)}<i></i>{/each}
-						<b class="slot">{#if act === 'install'}<span>{@render mark(28)}</span>{/if}</b>
+						<b class="slot">{#if act === 'install'}<span><AppIcon size="100%" /></span>{/if}</b>
 					</div>
 				</div>
 
 				{#if act === 'fetch'}
 					<div class="notice">
-						<b class="icon">{@render mark(20)}</b>
+						<AppIcon size="2rem" />
 						<div><strong>tractatus.apk</strong><span class="first">Downloading</span><span class="then">Tap to open</span><u></u></div>
 						<em><Check size={12} strokeWidth={3} /></em>
 						<s class="tap"></s>
@@ -53,7 +56,7 @@
 				{:else if act === 'open'}
 					<div class="scrim"></div>
 					<div class="ask">
-						<b class="icon">{@render mark(24)}</b>
+						<AppIcon size="2.5rem" />
 						<strong>Tractatus</strong>
 						<p>Do you want to install this app?</p>
 						<div><span>Cancel</span><span class="yes">Install<s class="tap"></s></span></div>
@@ -64,11 +67,11 @@
 
 				{#if act === 'app' || act === 'install'}
 					<div class="app">
-						<i class="light"></i>
-						<header>{@render mark(17)}<strong>Tractatus</strong><b class="me"><Marble seed="ada" across={8} alive={false} /></b></header>
+						<Light night lit={{ mood: MOODS.dusk, strength: 0.95 }} />
+						<header>{@render mark(17)}<strong>Tractatus</strong><b class="me"><Marble seed="ada" /></b></header>
 						<div class="under"><div class="feed">
 							<article>
-								<div class="art"><Marble seed="on the limits of language" ratio={1.9} across={14} alive={false} /></div>
+								<div class="art"><Marble seed="on the limits of language" large={false} /></div>
 								<h4>On the limits of language</h4>
 								<i style:width="94%"></i><i style:width="70%"></i>
 							</article>
@@ -155,19 +158,8 @@
 	.icons i {
 		background: rgb(255 255 255 / 0.1);
 	}
-	.icon,
 	.slot span {
-		display: grid;
-		flex: none;
-		place-items: center;
-		background: radial-gradient(circle at 50% -10%, #4a5ff0, #6a3fb0 34%, #000 72%);
-		color: #fff;
-	}
-	.slot span {
-		width: 100%;
-		height: 100%;
-		border-radius: inherit;
-		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+		display: block;
 		animation: drop 0.75s 0.35s var(--spring) backwards;
 	}
 	@keyframes drop {
@@ -210,11 +202,6 @@
 	}
 	@keyframes press {
 		50% { scale: 0.96; }
-	}
-	.notice .icon {
-		width: 2rem;
-		height: 2rem;
-		border-radius: 0.625rem;
 	}
 	.notice div {
 		position: relative;
@@ -283,11 +270,8 @@
 	@keyframes ask {
 		from { opacity: 0; translate: 0 2rem; scale: 0.94; }
 	}
-	.ask .icon {
-		width: 2.5rem;
-		height: 2.5rem;
-		margin-bottom: 0.5rem;
-		border-radius: 0.8125rem;
+	.ask strong {
+		margin-top: 0.5rem;
 	}
 	.ask p {
 		margin: 0.125rem 0 0.875rem;
@@ -328,6 +312,7 @@
 	}
 	.app {
 		--at: 0s;
+		isolation: isolate;
 		overflow: hidden;
 		border-radius: inherit;
 		background: #000;
@@ -356,24 +341,12 @@
 	@keyframes home {
 		to { translate: -4.25rem -10.75rem; scale: 0.24; }
 	}
-	.app .light {
-		position: absolute;
-		inset: -35% -30% auto;
-		height: 70%;
-		border-radius: 50%;
-		background:
-			radial-gradient(40% 42% at 66% 46%, #c4552f, transparent),
-			radial-gradient(48% 50% at 42% 44%, #7a3f9c, transparent),
-			radial-gradient(60% 56% at 40% 40%, #1f3fc0, transparent);
-		opacity: 0.8;
-		animation: rise 1.4s calc(var(--at) + 1.5s) var(--ease) backwards, sway 8s ease-in-out infinite alternate;
+	.app > :global(.light) {
+		height: 62%;
+		animation: rise 1.4s calc(var(--at) + 1.5s) var(--ease) backwards;
 	}
 	@keyframes rise {
 		from { opacity: 0; translate: 0 -30%; }
-	}
-	@keyframes sway {
-		from { transform: translateX(-6%); }
-		to { transform: translateX(6%) scale(1.06); }
 	}
 	header {
 		position: relative;

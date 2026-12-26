@@ -69,7 +69,7 @@
 		<p class="sum"><b><Digits of={done} /></b> of {count(goal, 'book')} in {year}</p>
 		<button type="button" class="change" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}><Pencil size={13} />Change</button>
 		<div class="line"><GoalLine {done} {goal} /></div>
-		<p class={['pace', { met: done >= goal }]}><Sign size={15} />{pace}</p>
+		<p class={['pace', { met: done >= goal, late: Sign === TrendingDown }]}><Sign size={15} />{pace}</p>
 	</div>
 {:else}
 	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}><Target size={15} />Set a goal</button></p>
@@ -119,6 +119,9 @@
 	}
 	.pace :global(svg) {
 		color: var(--sage);
+	}
+	.late :global(svg) {
+		color: var(--hint);
 	}
 	.met {
 		color: var(--ink);

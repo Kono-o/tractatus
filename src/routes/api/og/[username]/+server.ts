@@ -3,8 +3,7 @@ import { resizeCover } from '$lib/api/books';
 import { getProfile, listEssays, listLogs } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { monthYear, readTime } from '$lib/format';
-import { fromSeed } from '$lib/light';
-import { avatar, box, brief, card, facts, found, heading, passage, photograph, roomOf, seedOf, sheet, shelf, sizeOf, slips, volume, watching } from '$lib/server/og';
+import { avatar, box, brief, card, facts, found, heading, huesOf, passage, photograph, roomOf, seedOf, sheet, shelf, sizeOf, slips, volume, watching } from '$lib/server/og';
 import type { RequestHandler } from './$types';
 
 /** A reader, with the books they stand by, or else what they last read or wrote. */
@@ -24,13 +23,13 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	// The face goes beside the name when there is room for both, and above it when there is not.
 	const large = Math.min(100, Math.round((room.words * 1.9) / name.length));
 	const together = Math.min(100, Math.round(((room.words - 116) * 1.9) / name.length));
-	const face = photo ? null : await avatar(profile, 92);
+	const [face, { mood, paper }] = await Promise.all([photo ? null : avatar(profile, 92), huesOf(profile)]);
 	const thing = photo ? null : (shelf(room, books) ?? (essays.length ? slips(room, essays.map((essay) => ({ title: essay.title || 'Untitled', note: `${readTime(essay.wordCount).replace(/~|s$/g, '')} read` }))) : watching(room)));
 	return card(size, {
 		kind: 'Reader',
-		mood: fromSeed(seed),
+		mood,
 		moment: profile.userId,
-		beside: [photo ?? sheet(room, seed), thing],
+		beside: [photo ?? sheet(room, seed, paper), thing],
 		body: [
 			...(face && together >= 66 ? [box({ alignItems: 'center', gap: 24 }, face, heading(name, together))] : [face, heading(name, large, face ? { marginTop: 22 } : {})]),
 			profile.bio ? passage(brief(profile.bio, 120), 31) : null

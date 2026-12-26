@@ -12,15 +12,15 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Never a real project: everything here runs against scripts/mock-supabase.ts.
+  PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  PUBLIC_SUPABASE_ANON_KEY: mock
+
 jobs:
   check:
-    # Playwright 1.60 cannot install its browser on 26.04, which "latest" now means.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      # Never a real project: everything here runs against scripts/mock-supabase.ts.
-      PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      PUBLIC_SUPABASE_ANON_KEY: mock
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,13 +31,31 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
       - name: The Android app still builds
         run: npm run build:capacitor
+
+  # The tests share one in-memory database, so they run one at a time. A machine for each screen halves the wait.
+  browser:
+    # Playwright 1.60 cannot install its browser on 26.04, which "latest" now means.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [desktop, phone]
+    name: browser (${{ matrix.screen }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=${{ matrix.screen }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.screen }}
           path: playwright-report
           retention-days: 7

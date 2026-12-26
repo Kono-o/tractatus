@@ -8,7 +8,7 @@
 	import { swap, unfold } from '$lib/motion';
 	import { APP_CODE } from '$lib/site';
 	import { buzz, toss } from '$lib/touch';
-	import Eye from '$lib/components/Eye.svelte';
+	import AppIcon from '$lib/components/AppIcon.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import Rehearsal, { type Act } from '$lib/components/Rehearsal.svelte';
 	import type { Release } from './+page';
@@ -128,7 +128,7 @@
 		{/if}
 	{/await}
 </div>
-<div class="tossed" bind:this={icon} aria-hidden="true"><Eye open={1} size={28} /></div>
+<div class="tossed" bind:this={icon} aria-hidden="true"><AppIcon size="3.5rem" /></div>
 
 <style>
 	.page {
@@ -292,15 +292,9 @@
 		position: fixed;
 		z-index: 60;
 		inset: 0 auto auto 0;
-		display: grid;
 		visibility: hidden;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		border-radius: 1.0625rem;
-		background: radial-gradient(circle at 50% -10%, #4a5ff0, #6a3fb0 34%, #000 72%);
+		border-radius: 0.77rem;
 		box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.5);
-		color: #fff;
 		pointer-events: none;
 	}
 	figure {

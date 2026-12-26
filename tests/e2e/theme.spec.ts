@@ -1,6 +1,8 @@
 import { expect, test } from './support';
 
 test('it starts out black with a white accent, and the sheets stay the same in the light', async ({ page }) => {
+	// They move, so two pictures of one are only alike while it has been asked to keep still.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	const theme = page.locator('meta[name="theme-color"]');
@@ -19,6 +21,22 @@ test('it starts out black with a white accent, and the sheets stay the same in t
 	await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
 	await expect(theme).toHaveAttribute('content', '#000000');
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+});
+
+test('faces move, and keep still for whoever wants that', async ({ page }) => {
+	const face = page.locator('main .avatar canvas').filter({ visible: true }).first();
+	const drawing = () => face.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+	await page.goto('/');
+	await expect(face).toBeVisible();
+	const first = await drawing();
+	await expect.poll(async () => (await drawing()) === first).toBe(false);
+
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.reload();
+	await expect(page.locator('main .avatar .drawn').first()).toBeVisible();
+	const still = await drawing();
+	await page.waitForTimeout(600);
+	expect(await drawing()).toBe(still);
 });
 
 test('the light goes on behind the bar at the top until the page moves', async ({ page }) => {

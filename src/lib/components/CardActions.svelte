@@ -2,7 +2,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { essayHref, reviewHref } from '$lib/links';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs, type About } from '$lib/stores/dialogs.svelte';
 	import { buzz } from '$lib/touch';
 
@@ -10,14 +10,14 @@
 	let { about, size = 18 }: { about: About; size?: number } = $props();
 	const title = $derived(about.item.title || 'Untitled');
 
-	function send() {
-		buzz('tap');
-		if (about.kind === 'essay') share(essayHref(about.author.username, about.item.slug), title, about.item.excerpt, about.item.cover);
-		else share(reviewHref(about.author.username, about.item.bookId), `${title}, reviewed by @${about.author.username}`, about.item.rating, about.item.review, about.item.endDate);
-	}
+	const it = (): Sharing =>
+		about.kind === 'essay'
+			? [essayHref(about.author.username, about.item.slug), title, about.item.excerpt, about.item.cover]
+			: [reviewHref(about.author.username, about.item.bookId), `${title}, reviewed by @${about.author.username}`, about.item.rating, about.item.review, about.item.endDate];
+	const send = () => (buzz('tap'), share(...it()));
 </script>
 
-<span>
+<span {@attach readyToShare(it)}>
 	<button type="button" class="iconbtn" aria-label="Share {title}" title="Share" onclick={send}><Share2 {size} strokeWidth={1.75} /></button>
 	<button type="button" class="iconbtn" aria-label="More about {title}" title="More" onclick={() => (buzz('tick'), (dialogs.more = { ...about }))}><Ellipsis {size} strokeWidth={1.75} /></button>
 </span>

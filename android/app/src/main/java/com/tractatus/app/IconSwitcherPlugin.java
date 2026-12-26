@@ -7,6 +7,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -17,17 +19,24 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** What the phone shows around the page, which follows the theme chosen inside the app. */
 @CapacitorPlugin(name = "IconSwitcher")
 public class IconSwitcherPlugin extends Plugin {
 
-    /** The entries in the launcher. The second is the dark one of 2.0, for phones that have it on their home screen. */
+    /**
+     * The entries in the launcher that go by names of their own. All the others are called after their
+     * icon. The second is the dark one of 2.0, for phones that have it on their home screen.
+     */
     private static final String DARK_ENTRY = "com.tractatus.app.MainActivity";
     private static final String OLD_DARK_ENTRY = "com.tractatus.app.MainActivityDark";
     private static final String LIGHT_ENTRY = "com.tractatus.app.LauncherLight";
     private static final String PREFS = "icon";
+    private static final String CHOSEN = "chosen";
+    /** How it was kept while there were only two. */
     private static final String LIGHT = "light";
 
     private int background = Color.BLACK;
@@ -105,19 +114,41 @@ public class IconSwitcherPlugin extends Plugin {
      */
     @PluginMethod
     public void setIcon(PluginCall call) {
-        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(LIGHT, "light".equals(call.getString("icon"))).apply();
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(CHOSEN, call.getString("icon", "dark")).apply();
         call.resolve();
     }
 
     @Override
     protected void handleOnStop() {
         super.handleOnStop();
-        String wanted = DARK_ENTRY;
-        if (getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(LIGHT, false)) wanted = LIGHT_ENTRY;
-        else if (isOn(OLD_DARK_ENTRY)) wanted = OLD_DARK_ENTRY;
+        SharedPreferences kept = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        List<String> entries = entries();
+        String wanted = entryOf(kept.getString(CHOSEN, kept.getBoolean(LIGHT, false) ? "light" : "dark"));
+        if (!entries.contains(wanted)) wanted = DARK_ENTRY;
+        if (wanted.equals(DARK_ENTRY) && isOn(OLD_DARK_ENTRY)) wanted = OLD_DARK_ENTRY;
         // The new one first, so that there is never a moment without any.
         turn(wanted, true);
-        for (String entry : new String[] { DARK_ENTRY, OLD_DARK_ENTRY, LIGHT_ENTRY }) if (!entry.equals(wanted)) turn(entry, false);
+        for (String entry : entries) if (!entry.equals(wanted)) turn(entry, false);
+    }
+
+    private static String entryOf(String icon) {
+        if (icon.isEmpty() || icon.equals("dark")) return DARK_ENTRY;
+        if (icon.equals("light")) return LIGHT_ENTRY;
+        return "com.tractatus.app.Icon" + icon.substring(0, 1).toUpperCase(Locale.ROOT) + icon.substring(1);
+    }
+
+    /** All there are in the manifest, on or off. */
+    private List<String> entries() {
+        List<String> found = new ArrayList<>();
+        try {
+            int flags = PackageManager.GET_ACTIVITIES | PackageManager.MATCH_DISABLED_COMPONENTS;
+            for (ActivityInfo activity : getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), flags).activities) {
+                if (EntryActivity.class.getName().equals(activity.targetActivity)) found.add(activity.name);
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            // This is the app asking about itself.
+        }
+        return found;
     }
 
     private boolean isOn(String entry) {

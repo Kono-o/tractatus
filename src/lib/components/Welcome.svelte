@@ -18,20 +18,21 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { uuid } from '$lib/id';
 	import { buzz } from '$lib/touch';
-	import { MOODS, fromSeed, type Mood } from '$lib/light';
+	import { MOODS, fromDye, fromSeed, type Mood } from '$lib/light';
 	import { pick, setDown } from '$lib/journey';
-	import { come, glide, pour, stay, swap } from '$lib/motion';
+	import { come, glide, swap } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { modal } from '$lib/modal';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import Avatar from './Avatar.svelte';
+	import Banner from './Banner.svelte';
 	import Cover from './Cover.svelte';
 	import FavoritesPicker from './FavoritesPicker.svelte';
 	import FollowButton from './FollowButton.svelte';
 	import Light from './Light.svelte';
-	import Marble from './Marble.svelte';
 	import Note from './Note.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
 	import Skeleton from './Skeleton.svelte';
@@ -53,7 +54,8 @@
 
 	let seed = $state(auth.profile?.avatarSeed || auth.userId || 'reader');
 	let bio = $state('');
-	const mood = $derived<Mood>({ you: fromSeed(seed), books: MOODS.books, goal: MOODS.diary, people: MOODS.people, recovery: MOODS.dawn }[step]);
+	const dye = $derived(dyeOf(auth.profile?.avatarUrl));
+	const mood = $derived<Mood>({ you: dye ? fromDye(dye) : fromSeed(seed), books: MOODS.books, goal: MOODS.diary, people: MOODS.people, recovery: MOODS.dawn }[step]);
 	let favorites = $state<Favorite[]>([]);
 	let goal = $state(12);
 	let code = $state('');
@@ -113,7 +115,7 @@
 
 	/** Each step keeps what it asked for as you leave it, so stopping halfway loses nothing. */
 	async function keep() {
-		if (step === 'you' && shuffled && !me.avatarUrl) {
+		if (step === 'you' && shuffled) {
 			const result = await saveAvatarSeed(seed);
 			if (!result.ok) throw new Error(result.message);
 			auth.patchProfile({ avatarSeed: result.avatarSeed });
@@ -178,7 +180,7 @@
 	<div class="page" out:lift|global>
 		<!-- It lies a little further back than the words, and so moves less as they are turned. -->
 		<div class="paper" aria-hidden="true" style:--at={at}>
-			{#key seed}<div in:pour={{ duration: 1100, at: '50% 110%' }} out:stay={{ duration: 1100 }}><Marble {seed} ratio={2} alive /></div>{/key}
+			<div><Banner of={me} large from="50% 110%" /></div>
 		</div>
 		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">
@@ -187,7 +189,7 @@
 				<div class="step" {@attach enter} out:glide={{ by: -70 * way, duration: 260 }}>
 					{#if step === 'you'}
 						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, @${auth.username}` : ''}</h2>
-						<p>This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.</p>
+						<p>{me.avatarUrl ? 'This paper is yours, in the colours of your picture. It lies behind you on your profile.' : 'This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.'}</p>
 						<div class="face">
 							{#key seed}<span in:pop><Avatar of={me} size={92} eager /></span>{/key}
 							<div>
@@ -262,7 +264,7 @@
 		max-height: none;
 		background: none;
 		color: var(--ink);
-		overflow: hidden;
+		overflow: clip;
 	}
 	.page {
 		position: relative;

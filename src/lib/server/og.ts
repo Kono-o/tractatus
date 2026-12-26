@@ -18,13 +18,14 @@ import { ApiError } from '$lib/api/errors';
 import { cloth, fit } from '$lib/cloth';
 import { count } from '$lib/format';
 import { LASHES, SHUT, STROKE } from '$lib/eye';
-import { fromPixels, fromTitle, type Mood } from '$lib/light';
+import { fromDye, fromPixels, fromSeed, fromTitle, type Mood } from '$lib/light';
 import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
-import { marble } from '$lib/marble';
-import { matrix } from '$lib/matrix';
 import stamps from '$lib/stamps.css?raw';
+import { COVER, nearCover } from './covers';
+import { dyeBehind, measure } from './faces';
 import { publicBase } from './r2';
-import { SQUARE, WIDE, compose, raster, rasterPng, type Pixels, type Size } from './scene';
+import { SQUARE, WIDE, compose, encode, raster, type Paper, type Pixels, type Size } from './scene';
+import { sheetOf } from './sheet';
 
 const C = { ink: '#ffffff', muted: '#d6d3d0', hint: '#a5a2a8', faint: 'rgba(255,255,255,0.2)', paper: '#f8f4ec', print: '#1d1a17', faded: '#7b746a' };
 
@@ -61,7 +62,13 @@ const DEGRADED = 'data-degraded';
  */
 async function picture(url: string | null | undefined): Promise<{ src: string; ratio: number } | null> {
 	const base = publicBase();
-	if (!url || !((base && url.startsWith(`${base}/`)) || url.startsWith('https://covers.openlibrary.org/'))) return null;
+	if (!url) return null;
+	const [, cover] = /^https:\/\/covers\.openlibrary\.org\/b\/id\/([^/?]+)$/.exec(url) ?? [];
+	if (cover && COVER.test(cover)) {
+		const data = await nearCover(cover).catch(() => null);
+		return data && { src: `data:image/jpeg;base64,${data.toString('base64')}`, ratio: shape(data) };
+	}
+	if (!((base && url.startsWith(`${base}/`)) || url.startsWith('https://covers.openlibrary.org/'))) return null;
 	try {
 		const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
 		const type = response.headers.get('content-type') ?? '';
@@ -75,15 +82,10 @@ async function picture(url: string | null | undefined): Promise<{ src: string; r
 	}
 }
 
-/** Width over height, from the file's own header. */
+/** Width over height. */
 function shape(data: Buffer): number {
-	if (data[0] === 0x89) return data.readUInt32BE(16) / data.readUInt32BE(20);
-	for (let at = 2; at + 9 < data.length; at += 2 + data.readUInt16BE(at + 2)) {
-		if (data[at] !== 0xff) break;
-		const kind = data[at + 1];
-		if (kind >= 0xc0 && kind <= 0xcf && kind !== 0xc4 && kind !== 0xc8 && kind !== 0xcc) return data.readUInt16BE(at + 7) / data.readUInt16BE(at + 5);
-	}
-	return 2 / 3;
+	const found = measure(data);
+	return found ? found.width / found.height : 2 / 3;
 }
 
 const image = (src: string, width: number, height: number, style: Style = {}, extra = {}): Node => el('img', { src, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
@@ -119,8 +121,12 @@ export const titleSize = (text: string, largest: number, width: number) =>
 /** Only a word that could never fit may be broken: satori would also break at an apostrophe. */
 const whole = (text: string): Style => (/\S{27}/.test(text) ? { wordBreak: 'break-word' } : {});
 
-export const heading = (text: string, size: number, style: Style = {}) =>
-	box({ fontFamily: 'Title', fontSize: size, lineHeight: 1.04, letterSpacing: '-0.032em', textWrap: 'balance', ...whole(text), ...style }, text);
+export const heading = (text: string, size: number, style: Style = {}) => {
+	const set = { fontFamily: 'Title', fontSize: size, lineHeight: 1.04, letterSpacing: '-0.032em', textWrap: 'balance', ...whole(text), ...style };
+	if (text[0] !== '@') return box(set, text);
+	// As in app.css: the title face's own @ is as large as a capital.
+	return box({ ...set, alignItems: 'flex-end' }, box({ fontFamily: 'Sans', fontSize: size * 0.72, marginRight: size * 0.03, marginBottom: size * 0.1 }, '@'), text.slice(1));
+};
 export const passage = (text: string, size = 30, style: Style = {}) =>
 	box({ marginTop: 20, fontFamily: 'Text', fontSize: size, lineHeight: 1.36, letterSpacing: '-0.005em', color: C.muted, ...whole(text), ...style }, text);
 export const small = (text: string, size = 24, style: Style = {}) => box({ fontFamily: 'Sans', fontSize: size, lineHeight: 1.25, color: C.hint, ...style }, text);
@@ -172,6 +178,8 @@ export const sizeOf = (url: URL): Size => (url.searchParams.get('shape') === 'sq
 
 /** How far the sheet is from the edge of the card. */
 const [EDGE, SQUARE_EDGE] = [28, 48];
+/** What is above it on a square card: our name, and the room around that. */
+const [SQUARE_TOP, MASTHEAD, SQUARE_GAP] = [44, 46, 34];
 
 /** The sheet of paper on a card, and how much width that leaves for words. A photograph gets a wider one. */
 export function roomOf(size: Size, photograph = false) {
@@ -182,26 +190,11 @@ export function roomOf(size: Size, photograph = false) {
 export type Room = ReturnType<typeof roomOf>;
 const broad = (room: Room) => room.width > room.height * 1.5;
 
-/** What Marble.svelte draws, for where there is no stylesheet. A tall sheet is a wide one on its side. */
-function marbled(seed: string, width: number, height: number, across: number, mood?: Mood): string {
-	const tall = height > width;
-	const ratio = Math.max(width, height) / Math.min(width, height);
-	const { ground, draw } = marble(seed, { ratio, dye: mood && [mood[1], mood[0], mood[2], mood[3], mood[4]] });
-	const cells = matrix(seed, { ratio, across });
-	const [w, h] = [100 * ratio, 100];
-	const cell = 'style="mix-blend-mode:overlay"';
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tall ? `${h} ${w}` : `${w} ${h}`}" width="${width}" height="${height}">
-<filter id="soft" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.2"/></filter>
-<filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${0.85 * (Math.min(width, height) / 100)}" numOctaves="2"/><feColorMatrix values="1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1"/></filter>
-<g${tall ? ' transform="translate(100 0) rotate(90)"' : ''}><rect width="${w}" height="${h}" fill="${ground}"/>
-<g filter="url(#soft)" transform="translate(${-0.06 * w} -6) scale(1.12)"><rect x="${-w}" y="-100" width="${3 * w}" height="300" fill="${ground}"/>${draw('i')}</g>
-<g ${cell}>${cells.draw('m')}</g>
-<rect width="${w}" height="${h}" filter="url(#grain)" opacity=".16" ${cell}/></g></svg>`;
-	return `data:image/png;base64,${rasterPng(svg).toString('base64')}`;
-}
-
-/** The paper everything lies on, in a reader's own colours or in the ones given. */
-export const sheet = (room: Room, seed: string, mood?: Mood): Node => image(marbled(seed, room.width, room.height, 22, mood), room.width, room.height, { position: 'absolute', left: 0, top: 0 });
+/**
+ * The paper everything lies on, in a reader's own colours or in the ones given. It is only a mark: the
+ * paper is laid under the rest when that is drawn, which is quicker than putting a picture in a drawing.
+ */
+export const sheet = (_room: Room, seed: string, mood?: Mood): Node => ({ type: 'paper', props: { seed, mood } });
 
 /** A picture instead of paper, cropped around what its author chose. Null when it cannot be drawn here. */
 export async function photograph(room: Room, { url, x, y }: Pick<EssayCover, 'url' | 'x' | 'y'>): Promise<Node | null> {
@@ -211,12 +204,20 @@ export async function photograph(room: Room, { url, x, y }: Pick<EssayCover, 'ur
 
 export const seedOf = (of: AuthorRef) => of.avatarSeed || of.userId;
 
+/** Somebody's light, and their paper: in the colours of their picture, or in the ones they were given. */
+export async function huesOf(of: AuthorRef): Promise<{ mood: Mood; paper?: Mood }> {
+	const dye = await dyeBehind(of.avatarUrl);
+	if (!dye) return { mood: fromSeed(seedOf(of)) };
+	const [field, shade, ...rest] = dye;
+	return { mood: fromDye(dye), paper: [shade, field, ...rest] };
+}
+
 export async function avatar(of: AuthorRef, size: number, style: Style = {}): Promise<Node> {
 	const found = await picture(of.avatarUrl);
 	const frame = { borderRadius: size / 2, ...style };
 	if (found) return image(found.src, size, size, { ...frame, objectFit: 'cover' });
-	const drawn = size > 200 ? size : size * 2;
-	return image(marbled(seedOf(of), drawn, drawn, size < 80 ? 9 : 18), size, size, frame, of.avatarUrl ? { [DEGRADED]: '1' } : {});
+	const drawn = `data:image/jpeg;base64,${Buffer.from(encode(sheetOf(seedOf(of), size * 2, size * 2), 94)).toString('base64')}`;
+	return image(drawn, size, size, frame, of.avatarUrl ? { [DEGRADED]: '1' } : {});
 }
 
 export interface Volume {
@@ -412,13 +413,23 @@ export async function card(size: Size, { kind, mood, moment, beside, body, foot,
 	const { width, height, words } = roomOf(size, photograph);
 	const square = size === SQUARE;
 	const borderRadius = 34;
-	const masthead = box({ alignItems: 'center', justifyContent: 'space-between', width: words }, box({ alignItems: 'center', gap: 14, fontFamily: 'Title', fontSize: 42, lineHeight: 1, letterSpacing: '-0.035em' }, eye(46), 'Tractatus'), small(kind, 25, { color: C.muted }));
-	const panel = box({ position: 'relative', width, height, borderRadius, overflow: 'hidden', background: '#0e0e10' }, ...beside, box({ position: 'absolute', left: 0, top: 0, width, height, borderRadius, border: '1px solid rgba(255,255,255,0.14)' }));
+	const masthead = box({ alignItems: 'center', justifyContent: 'space-between', width: words, height: MASTHEAD }, box({ alignItems: 'center', gap: 14, fontFamily: 'Title', fontSize: 42, lineHeight: 1, letterSpacing: '-0.035em' }, eye(46), 'Tractatus'), small(kind, 25, { color: C.muted }));
+	const mark = beside.find((child): child is Node => Boolean(child) && typeof child === 'object' && child !== null && child.type === 'paper');
+	const panel = box({ position: 'relative', width, height, borderRadius, overflow: 'hidden', ...(mark ? {} : { background: '#0e0e10' }) }, ...beside.filter((child) => child !== mark), box({ position: 'absolute', left: 0, top: 0, width, height, borderRadius, border: '1px solid rgba(255,255,255,0.14)' }));
 	const said = await fitted(body, words, square ? (foot ? 258 : 340) : foot ? 320 : 400);
 	const node = square
-		? box({ ...size, padding: `44px ${SQUARE_EDGE}px 56px`, flexDirection: 'column', alignItems: 'center', gap: 34, color: C.ink }, masthead, panel, box({ flexDirection: 'column', flexGrow: 1, justifyContent: 'center', width: words }, said), foot ? box({ width: words }, foot) : null)
+		? box({ ...size, padding: `${SQUARE_TOP}px ${SQUARE_EDGE}px 56px`, flexDirection: 'column', alignItems: 'center', gap: SQUARE_GAP, color: C.ink }, masthead, panel, box({ flexDirection: 'column', flexGrow: 1, justifyContent: 'center', width: words }, said), foot ? box({ width: words }, foot) : null)
 		: box({ ...size, padding: `${EDGE}px ${EDGE}px ${EDGE}px 60px`, justifyContent: 'space-between', color: C.ink }, box({ flexDirection: 'column', justifyContent: 'space-between', height, padding: '24px 0 26px' }, masthead, said, foot ?? box({ height: 46 })), panel);
-	const picture = compose({ mood, moment: momentOf(moment), source: square ? 0.5 : 0.68, fall: square ? 0.6 : 0.78 }, await flat(node, size));
+	const over = await flat(node, size);
+	const { seed, mood: dye } = (mark?.props ?? {}) as { seed: string; mood?: Mood };
+	const paper: Paper | undefined = mark && {
+		// Shrunk to a phone's width, three dots of the picture are one of the screen.
+		pixels: sheetOf(seed, width, height, { mood: dye, dense: 3 }),
+		left: square ? SQUARE_EDGE : size.width - EDGE - width,
+		top: square ? SQUARE_TOP + MASTHEAD + SQUARE_GAP : EDGE,
+		radius: borderRadius
+	};
+	const picture = encode(compose({ mood, moment: momentOf(moment), source: square ? 0.5 : 0.68, fall: square ? 0.6 : 0.78 }, over, paper), 88);
 	const complete = !missing && !JSON.stringify(node).includes(DEGRADED);
 	return new Response(new Uint8Array(picture), {
 		headers: {

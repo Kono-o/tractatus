@@ -84,6 +84,17 @@ export function coverIndex(url: string | null | undefined): number | null {
 	return match ? Number(match[1]) : null;
 }
 
+/** The cover most readers here know a book by. The catalogue may well put that of another edition first. */
+export function usualCover(logs: readonly { coverUrl: string | null }[]): number | null {
+	const times = new Map<number, number>();
+	for (const { coverUrl } of logs) {
+		const id = coverIndex(coverUrl);
+		if (id) times.set(id, (times.get(id) ?? 0) + 1);
+	}
+	// The first of the most frequent ones, as sorting keeps the order of equals.
+	return [...times].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 interface Doc {
 	key?: string;
 	title?: string;

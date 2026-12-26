@@ -1,13 +1,13 @@
 /**
  * The sheet that stands in for a picture: petals, or folds of silk, seen so close that they are out of
- * focus. It is drawn from a seed, so everyone has their own, and the same one dresses their profile and
- * their link cards. Whoever draws it has only to blur it.
+ * focus. It is drawn from a seed, so everyone has their own. There is one square of it, and everything
+ * that shows it, a face, a banner, a link card, is cut from that same square.
  */
 type Point = [number, number];
 
 export interface Sheet {
 	ground: string;
-	/** SVG on a square 100 high and `100 * ratio` wide. `id` keeps its gradients apart from others on the page. */
+	/** SVG, 100 by 100. `id` keeps its gradients apart from others on the page. */
 	draw: (id: string) => string;
 	/** The same in the same measure on a canvas, going on for `spare` beyond every edge. */
 	paint: (ctx: CanvasRenderingContext2D, spare: number) => void;
@@ -51,8 +51,8 @@ const stop = ([at, colour, opacity]: Stops[number]) => `<stop offset="${at}" sto
 const sheets = new Map<string, Sheet>();
 
 /** `dye` is for a sheet that has to be in given colours, in the order of INKS. */
-export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?: readonly string[] } = {}): Sheet {
-	const key = `${ratio}/${dye ?? ''}/${seed}`;
+export function marble(seed: string, dye?: readonly string[]): Sheet {
+	const key = `${dye ?? ''}/${seed}`;
 	const known = sheets.get(key);
 	if (known) return known;
 
@@ -60,9 +60,6 @@ export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?:
 	const between = (low: number, high: number) => low + random() * (high - low);
 	const own = INKS[Math.floor(random() * INKS.length)];
 	const [ground, shade, light, tint, warm] = dye ?? own;
-	const width = 100 * ratio;
-	// A long sheet is only a small part of a long bed, so things in it are larger.
-	const scale = ratio > 1.5 ? 1.75 : 1;
 	const parts: ((id: string) => string)[] = [];
 	const strokes: ((ctx: CanvasRenderingContext2D) => void)[] = [];
 	const washes: string[] = [];
@@ -71,8 +68,8 @@ export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?:
 	const glow = ([x, y]: Point, reach: number, colour: string, opacity: number) => {
 		const i = parts.length;
 		// CSS measures such a circle by the corner farthest from its centre.
-		const corner = Math.hypot(Math.max(x, width - x), Math.max(y, 100 - y));
-		washes.unshift(`radial-gradient(circle at ${n(x / ratio)}% ${n(y)}%,${colour}${hex(opacity * 0.9)},${colour}00 ${n((reach / corner) * 100)}%)`);
+		const corner = Math.hypot(Math.max(x, 100 - x), Math.max(y, 100 - y));
+		washes.unshift(`radial-gradient(circle at ${n(x)}% ${n(y)}%,${colour}${hex(opacity * 0.9)},${colour}00 ${n((reach / corner) * 100)}%)`);
 		strokes.push((ctx) => {
 			const fill = ctx.createRadialGradient(x, y, 0, x, y, reach);
 			for (const [at, strength] of [[0, opacity], [0.5, opacity * 0.45], [1, 0]]) fill.addColorStop(at, colour + hex(strength));
@@ -98,37 +95,33 @@ export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?:
 
 	// The field is never one flat colour: it is deep at one end and lit at the other.
 	const side = random() < 0.5 ? -1 : 1;
-	for (let x = 50; x < width + 40; x += 110) {
-		glow([x + side * between(20, 45), between(70, 105)], between(70, 95), shade, 0.95);
-		glow([x - side * between(20, 45), between(-10, 25)], between(50, 70), light, 0.5);
-	}
+	glow([50 + side * between(20, 45), between(70, 105)], between(70, 95), shade, 0.95);
+	glow([50 - side * between(20, 45), between(-10, 25)], between(50, 70), light, 0.5);
 
 	if (random() < 0.6) {
-		// Flowers: a few hearts, each with its petals fanned to one side of it.
-		const hearts = Math.max(2, Math.round(ratio * 0.75));
+		// Flowers: two hearts, each with its petals fanned to one side of it.
 		const up = random() < 0.5;
-		for (let h = 0; h < hearts; h++) {
-			const heart: Point = [((h + between(0.2, 0.8)) / hearts) * width, (h % 2 === 0) === up ? between(66, 104) : between(-4, 32)];
+		for (let h = 0; h < 2; h++) {
+			const heart: Point = [(h + between(0.2, 0.8)) * 50, (h === 0) === up ? between(66, 104) : between(-4, 32)];
 			// They open inwards, or a sheet could be left with nothing in the middle of it.
-			const middle = Math.atan2(50 - heart[1], (width / 2 - heart[0]) / ratio) + between(-0.45, 0.45);
+			const middle = Math.atan2(50 - heart[1], 50 - heart[0]) + between(-0.45, 0.45);
 			const count = 3 + Math.floor(random() * 2);
 			for (let i = 0; i < count; i++) {
 				const angle = middle + (i - (count - 1) / 2) * between(0.5, 0.75);
-				petal(heart, angle, between(50, 84) * scale, between(22, 34) * scale, between(-16, 16) * scale, [[0, warm, 1], [0.2, random() < 0.6 ? warm : tint, 0.85], [0.42, tint, 0.7], [0.72, light, 0.62], [1, light, 0.08]]);
+				petal(heart, angle, between(50, 84), between(22, 34), between(-16, 16), [[0, warm, 1], [0.2, random() < 0.6 ? warm : tint, 0.85], [0.42, tint, 0.7], [0.72, light, 0.62], [1, light, 0.08]]);
 			}
-			glow(heart, between(15, 24) * scale, warm, 0.9);
+			glow(heart, between(15, 24), warm, 0.9);
 		}
 	} else {
 		// Silk: long folds that all run one way, the warm ones on one side.
-		const angle = side * (ratio > 1.5 ? between(0.22, 0.42) : between(0.45, 0.95));
-		const folds = Math.round(3.5 + ratio * 1.3);
+		const angle = side * between(0.45, 0.95);
 		const start = Math.floor(random() * 3);
-		glow([side > 0 ? 0 : width, between(5, 45)], between(70, 100), warm, 0.95);
-		for (let i = 0; i < folds; i++) {
+		glow([side > 0 ? 0 : 100, between(5, 45)], between(70, 100), warm, 0.95);
+		for (let i = 0; i < 5; i++) {
 			const colour = [tint, warm, light][(i + start) % 3];
-			const length = between(100, 150) * scale;
-			const [x, y] = [((i + between(0.2, 0.8)) / folds) * width, between(12, 88)];
-			petal([x - (Math.cos(angle) * length) / 2, y - (Math.sin(angle) * length) / 2], angle, length, between(18, 36) * (scale > 1 ? 1.25 : 1), between(-22, 22), [[0, colour, 0], [0.3, colour, 0.85], [0.62, i % 2 ? tint : light, 0.7], [1, colour, 0]]);
+			const length = between(100, 150);
+			const [x, y] = [(i + between(0.2, 0.8)) * 20, between(12, 88)];
+			petal([x - (Math.cos(angle) * length) / 2, y - (Math.sin(angle) * length) / 2], angle, length, between(18, 36), between(-22, 22), [[0, colour, 0], [0.3, colour, 0.85], [0.62, i % 2 ? tint : light, 0.7], [1, colour, 0]]);
 			if (i % 2) petal([x - (Math.cos(angle) * length) / 2 + 16, y - (Math.sin(angle) * length) / 2], angle, length, between(10, 16), between(-10, 10), [[0, shade, 0], [0.5, shade, 0.55], [1, shade, 0]]);
 		}
 	}
@@ -138,7 +131,7 @@ export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?:
 		draw: (id) => parts.map((part) => part(id)).join(''),
 		paint(ctx, spare) {
 			ctx.fillStyle = ground;
-			ctx.fillRect(-spare, -spare, width + spare * 2, 100 + spare * 2);
+			ctx.fillRect(-spare, -spare, 100 + spare * 2, 100 + spare * 2);
 			for (const stroke of strokes) stroke(ctx);
 		},
 		wash: [...washes, ground].join(',')
@@ -147,3 +140,9 @@ export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?:
 	sheets.set(key, sheet);
 	return sheet;
 }
+
+/** A number from 0 to 1 that keeps one sheet out of step with the next. */
+export const phaseOf = (seed: string): number => [...seed].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) / 9973;
+
+/** How large its cells are, in CSS pixels, on a sheet so many high: as many on every face, but never dust. */
+export const cellOf = (height: number): number => Math.min(6.2, Math.max(2.8, height / 18));

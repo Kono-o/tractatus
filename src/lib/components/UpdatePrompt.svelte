@@ -12,7 +12,7 @@
 	import { swap } from '$lib/motion';
 	import { updates } from '$lib/native/updates.svelte';
 	import { spark } from '$lib/touch';
-	import Eye from './Eye.svelte';
+	import AppIcon from './AppIcon.svelte';
 	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
 	import Waking from './Waking.svelte';
@@ -33,8 +33,8 @@
 		: stage === 'installing' ? 'Almost there'
 		: 'That did not work'
 	);
-	// Shut while there is nothing, open when it is all here.
-	const awake = $derived({ offered: 0, fetching: 0.35 + updates.progress * 0.5, permission: 0.5, ready: 1, installing: 1, failed: 0 }[stage]);
+	// Shut while there is nothing, wide open when it is all here.
+	const awake = $derived({ offered: 0, fetching: 0.72 + updates.progress * 0.2, permission: 0.92, ready: 1, installing: 1, failed: 0 }[stage]);
 
 	/** How much of it is here, as it is shown: what arrives in lumps is seen to flow in, and out again if it failed. */
 	const here = new Tween(0, { easing: cubicOut });
@@ -69,7 +69,7 @@
 {:else if found && updates.open && !writing}
 	<Sheet {title} onclose={() => updates.hide()}>
 		<!-- Opened by nobody's hand, so no button should look chosen. -->
-		<div class="top" tabindex="-1" data-autofocus bind:this={top}><Waking bind:this={eye} open={awake} mood={stage === 'fetching' || stage === 'installing' ? 'reading' : 'still'} pieces={here.current} /></div>
+		<div class="top" tabindex="-1" data-autofocus bind:this={top}><Waking bind:this={eye} open={awake} mood={stage === 'installing' ? 'reading' : 'still'} watching={stage === 'fetching' ? here.current : stage === 'permission' ? 0.9 : undefined} pieces={here.current} /></div>
 		{#key stage}
 			<div in:swap={{ duration: 320, y: 10 }}>
 				{#if stage === 'offered'}
@@ -83,7 +83,7 @@
 					<p class="say">{updates.silent && updates.auto ? 'The app closes for a moment. Or leave it, and it goes in by itself while you are away.' : 'The app closes for a moment while Android puts it in.'}</p>
 				{:else if stage === 'permission'}
 					<!-- What to look for over there. -->
-					<div class="allow" aria-hidden="true"><i><Eye open={1} size={22} /></i><span><b>Tractatus</b>Allow from this source</span><em></em></div>
+					<div class="allow" aria-hidden="true"><AppIcon icon="dark" size="2.5rem" /><span><b>Tractatus</b>Allow from this source</span><em></em></div>
 					<p class="say">Android wants your word before an app may update itself. Allow it for Tractatus on the next screen, then come back here. It asks only once.</p>
 				{:else if stage === 'installing'}
 					<div class="bar" aria-hidden="true"><i class="flow"></i></div>
@@ -188,15 +188,6 @@
 		background: var(--btn);
 		font: 400 0.8125rem/1.35 var(--ui);
 		color: var(--hint);
-	}
-	.allow i {
-		display: grid;
-		place-items: center;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 0.8125rem;
-		background: radial-gradient(circle at 50% -10%, #4a5ff0, #6a3fb0 34%, #000 72%);
-		color: #fff;
 	}
 	.allow b {
 		display: block;

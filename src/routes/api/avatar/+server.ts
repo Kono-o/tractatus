@@ -1,5 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { MyProfile, Result } from '$lib/api/schema';
+import { packed, withDye } from '$lib/dye';
+import { FACE, dyeAt, dyeOf } from '$lib/server/faces';
 import { publicBase, put, remove, storageConfigured } from '$lib/server/r2';
 import { headers, identify, refuse, sniff } from '$lib/server/uploads';
 import type { RequestHandler } from './$types';
@@ -16,6 +18,22 @@ function ownKey(url: string | null | undefined, userId: string): string | null {
 
 export const OPTIONS: RequestHandler = () => new Response(null, { status: 204, headers });
 
+/**
+ * `?of=avatars/…`: the colours of a picture that has none in its address, as five in a row. The picture
+ * behind a key never changes, so neither does the answer.
+ */
+export const GET: RequestHandler = async ({ url }) => {
+	const anyone = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
+	const key = url.searchParams.get('of') ?? '';
+	if (!publicBase() || !FACE.test(key)) return json({ c: null }, { status: 404, headers: { ...anyone, 'cache-control': 'public, max-age=3600' } });
+	try {
+		const dye = await dyeAt(key);
+		return json({ c: dye && packed(dye) }, { headers: { ...anyone, 'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable' } });
+	} catch {
+		return json({ c: null }, { status: 502, headers: { ...anyone, 'cache-control': 'no-store' } });
+	}
+};
+
 export const POST: RequestHandler = async ({ request, fetch }) => {
 	if (!storageConfigured()) return refuse(501, 'Picture uploads are not set up on this site.');
 	if (Number(request.headers.get('content-length')) > MAX_BYTES) return refuse(413, 'That picture is larger than 2 MB.');
@@ -29,7 +47,8 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 
 	const before = await user.rpc<MyProfile | null>('my_profile');
 	const key = `avatars/${user.id}/${Date.now()}.${kind.ext}`;
-	const url = await put(key, bytes, kind.type);
+	// Its colours go with its address, so that whoever has the one has the other.
+	const url = withDye(await put(key, bytes, kind.type), dyeOf(Buffer.from(bytes)));
 	const saved = await user.rpc<Result<{ avatarUrl: string }>>('save_avatar_url', { p_url: url }).catch(() => null);
 	if (!saved?.ok) {
 		await remove(key);

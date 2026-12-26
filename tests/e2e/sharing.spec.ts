@@ -88,12 +88,6 @@ test.describe('in the app', () => {
 	test('only what is on the phone is shown', async ({ page, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await phone(page, { latest: '0.1.0', apps: { words: ['com.whatsapp', 'com.discord'], pictures: ['com.whatsapp', 'com.instagram.android'] } });
-		// The app asks the website for the picture.
-		await page.route('https://*.vercel.app/api/og/**', async (route) => {
-			const { pathname, search } = new URL(route.request().url());
-			const { status, headers, body } = await page.request.get(pathname + search).then(async (r) => ({ status: r.status(), headers: r.headers(), body: await r.body() }));
-			await route.fulfill({ status, headers, body });
-		});
 		await page.goto(PATH);
 		const open = page.getByRole('main').getByRole('button', { name: /^Share/ }).first();
 		await open.click();

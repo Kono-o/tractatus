@@ -5,13 +5,15 @@
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import Mail from '@lucide/svelte/icons/mail';
 	import Share2 from '@lucide/svelte/icons/share-2';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { errorMessage } from '$lib/api/errors';
 	import { APPS, type App } from '$lib/apps';
+	import { card as fetched, cardAt } from '$lib/cards';
 	import { base64, saveFile } from '$lib/download';
-	import { focus } from '$lib/motion';
+	import { STROKE } from '$lib/eye';
 	import { isNativeApp } from '$lib/native';
-	import { sharing } from '$lib/native/sharing';
+	import { onPhone, sharing } from '$lib/native/sharing';
 	import type { Shared } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -24,22 +26,19 @@
 
 	const native = isNativeApp();
 	const hand = matchMedia('(pointer: coarse)').matches;
-	/** Known at once on a website. In the app the phone is asked what is on it. */
-	let able = $state.raw(native ? null : { words: APPS.filter((app) => app.href && (app.id !== 'sms' || hand)).map((app) => app.id), pictures: [] as string[] });
+	/** Known at once on a website. In the app the phone is asked what is on it, and what it said last time holds until then. */
+	let able = $state.raw(native ? onPhone.last : { words: APPS.filter((app) => app.href && (app.id !== 'sms' || hand)).map((app) => app.id), pictures: [] as string[] });
 	const apps = $derived(APPS.filter((app) => able?.words.includes(app.id) || able?.pictures.includes(app.id)));
 
-	let picture = $state.raw<Blob | null>(null);
-	let shown = $state('');
+	/** Nearly always it was fetched before anyone came here. */
+	const had = untrack(() => cardAt(card));
+	let drawn = $state.raw(had);
+	const picture = $derived(drawn?.blob ?? null);
 	let failed = $state(false);
 
 	onMount(() => {
-		if (native) void sharing().then(({ it }) => it.apps({ among: APPS.map((app) => app.id) })).then((found) => (able = found), () => (able = { words: [], pictures: [] }));
-		const stop = new AbortController();
-		fetch(card, { signal: stop.signal })
-			.then((response) => (response.ok ? response.blob() : Promise.reject()))
-			.then((blob) => ((picture = blob), (shown = URL.createObjectURL(blob))))
-			.catch(() => (failed = !stop.signal.aborted));
-		return () => (stop.abort(), URL.revokeObjectURL(shown));
+		if (native) void onPhone.ask().then((found) => (able = found));
+		if (!had) fetched(card).then((found) => (drawn = found), () => (failed = true));
 	});
 
 	const close = () => (dialogs.share = null);
@@ -98,23 +97,28 @@
 
 <Sheet title="Share" onclose={close}>
 	<div class="card">
-		{#if shown}<img src={shown} alt="A picture of “{title}”" in:focus />
-		{:else}
-			<div class="meanwhile"><Eye open={failed ? 0 : 1} from={0} mood={failed ? 'still' : 'reading'} size={44} />{#if failed}<b>{title}</b>{/if}</div>
+		{#if !had}
+			<!-- Laid out as the picture will be, which then only has to fill it in. -->
+			<div class="meanwhile">
+				<span><Eye open={0} size={15} stroke={STROKE} />Tractatus</span>
+				<div class={{ skeleton: !failed }}><Eye open={failed ? 0 : 1} from={0} mood={failed ? 'still' : 'reading'} size={40} /></div>
+				<b>{title}</b>
+			</div>
 		{/if}
+		{#if drawn}<img src={drawn.src} alt="A picture of “{title}”" decoding="sync" in:fade={{ duration: had ? 0 : 320 }} />{/if}
 	</div>
 
 	{#if !able || apps.length}
 		<ul class="apps" aria-label="Send with">
-			{#each apps as app, i (app.id)}
-				<li style:--i={i}>
+			{#each apps as app (app.id)}
+				<li>
 					{#if native}<button type="button" onclick={() => send(app)}><i style:background={app.back}><svg viewBox="0 0 24 24" width="24" height="24" fill={app.ink} aria-hidden="true"><path d={app.icon} /></svg></i>{app.name}</button>
 					{:else}<a href={app.href!({ words: title, url })} target={app.id === 'sms' ? undefined : '_blank'} rel="noopener noreferrer" onclick={() => (buzz('tap'), setTimeout(close, 60))}><i style:background={app.back}><svg viewBox="0 0 24 24" width="24" height="24" fill={app.ink} aria-hidden="true"><path d={app.icon} /></svg></i>{app.name}</a>{/if}
 				</li>
 			{:else}
 				{#each { length: 5 }}<li aria-hidden="true"><i class="skeleton"></i></li>{/each}
 			{/each}
-			{#if !native}<li style:--i={apps.length}><a href="mailto:?subject={encodeURIComponent(title)}&body={encodeURIComponent(url)}" onclick={() => setTimeout(close, 60)}><i><Mail size={21} strokeWidth={1.75} /></i>Email</a></li>{/if}
+			{#if !native}<li><a href="mailto:?subject={encodeURIComponent(title)}&body={encodeURIComponent(url)}" onclick={() => setTimeout(close, 60)}><i><Mail size={21} strokeWidth={1.75} /></i>Email</a></li>{/if}
 		</ul>
 	{/if}
 
@@ -138,21 +142,33 @@
 		box-shadow: 0 0 0 1px var(--rule);
 	}
 	img {
-		display: block;
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 	}
 	.meanwhile {
 		display: grid;
-		place-items: center;
-		align-content: center;
-		gap: 0.75rem;
+		grid-template: auto 47% minmax(0, 1fr) / 100%;
+		gap: 3%;
 		height: 100%;
-		padding: 1.5rem;
-		text-align: center;
+		padding: 4% 4.4%;
 		color: #fff;
 	}
+	.meanwhile span {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font: 400 0.75rem/1 var(--title);
+	}
+	.meanwhile div {
+		display: grid;
+		place-items: center;
+		border-radius: 0.5rem;
+		background-color: #17171b;
+	}
 	b {
+		align-self: center;
 		font: 400 1.25rem/1.15 var(--title);
 		text-wrap: balance;
 	}
@@ -204,19 +220,6 @@
 		}
 		li > :is(a, button):hover:not(:disabled) i {
 			scale: 1.07;
-		}
-	}
-	/* They come in one after the other, from the side they can be pushed to. */
-	@media (prefers-reduced-motion: no-preference) {
-		.apps li:not([aria-hidden]) {
-			animation: come 0.45s var(--ease) backwards;
-			animation-delay: calc(min(var(--i), 7) * 28ms + 60ms);
-		}
-	}
-	@keyframes come {
-		from {
-			opacity: 0;
-			transform: translateX(18px);
 		}
 	}
 	@media (max-width: 639px) {

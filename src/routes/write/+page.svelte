@@ -17,7 +17,7 @@
 	import { editHref, essayHref } from '$lib/links';
 	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Empty from '$lib/components/Empty.svelte';
@@ -38,6 +38,8 @@
 	let unsentVersion = $state(0);
 
 	const items = $derived(essays.data?.items ?? []);
+	/** The same as on its own page, so that one picture does for both. */
+	const sharing = (href: string, essay: OwnEssayCard): Sharing => [href, essay.title || 'Untitled', essay.rev, essay.cover];
 	const shown = $derived(items.filter((e) => tab === 'all' || e.isPublic === (tab === 'published')));
 	const unsent = $derived.by(() => {
 		void unsentVersion;
@@ -127,7 +129,7 @@
 							<Menu label="Actions for {essay.title || 'Untitled'}">
 								{#if essay.isPublic}
 									<a {href}><ExternalLink size={15} />View</a>
-									<button type="button" onclick={() => share(href, essay.title || 'Untitled', essay.rev)}><Share2 size={15} />Share</button>
+									<button type="button" onclick={() => share(...sharing(href, essay))} {@attach readyToShare(() => sharing(href, essay))}><Share2 size={15} />Share</button>
 									<button type="button" onclick={() => setPublic(essay, false)}><EyeOff size={15} />Unpublish</button>
 								{:else}
 									<button type="button" onclick={() => setPublic(essay, true)}><Eye size={15} />Publish</button>

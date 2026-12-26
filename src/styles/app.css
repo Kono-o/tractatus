@@ -5,6 +5,16 @@
 @import './prose.css';
 @import './icons.css';
 
+/* The title face draws an @ as large as a capital, and in a name it drowns the name. This has nothing in it but another one, from the face of the buttons, no larger than a small letter. */
+@font-face {
+	font-family: 'At';
+	font-weight: 400 700;
+	font-display: swap;
+	src: url('@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+40;
+	size-adjust: 72%;
+}
+
 /* What is left on a clock, so that it can be animated. */
 @property --left {
 	syntax: '<angle>';
@@ -39,7 +49,7 @@
 	--heart-tint: #ffe1e6;
 	--danger: #c4162f;
 	--danger-bg: #fbe8ea;
-	--ok: #35603c;
+	--ok: #0b7a35;
 	--code-bg: #f4f2ec;
 	--code-head: #e9e6df;
 	/* Only for what floats over the page: menus, dialogs, messages. */
@@ -58,18 +68,18 @@
 	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
 	--sky: #2f6592;
 	--lilac: #5f51ad;
-	--sage: #3f7047;
+	--sage: #0b7a35;
 	--apricot: #a45428;
 	--butter: #7d6415;
 	--rose: #b2476a;
 	--sky-tint: #dcebf8;
 	--lilac-tint: #e8e2fb;
-	--sage-tint: #dfeedd;
+	--sage-tint: #d3f7de;
 	--apricot-tint: #fce6d6;
 	--butter-tint: #f8efcb;
 	--rose-tint: #fbe2e8;
 
-	--title: 'Newsreader Variable', Georgia, serif;
+	--title: 'At', 'Newsreader Variable', Georgia, serif;
 	--text: 'Newsreader Variable', Georgia, serif;
 	--ui: 'Instrument Sans Variable', system-ui, sans-serif;
 	--mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
@@ -110,7 +120,7 @@
 	--heart-tint: #380f1a;
 	--danger: #ff6b74;
 	--danger-bg: #38151a;
-	--ok: #b2d6b3;
+	--ok: #2fd36b;
 	--code-bg: #151517;
 	--code-head: #1f1f22;
 	--shadow: 0 12px 36px -14px rgb(0 0 0 / 0.7);
@@ -122,13 +132,13 @@
 	--knob: #b9b6bd;
 	--sky: #b7d5ee;
 	--lilac: #cfc5f3;
-	--sage: #c0dcc0;
+	--sage: #3adb78;
 	--apricot: #f6cfb3;
 	--butter: #f0e2ac;
 	--rose: #f3c1cb;
 	--sky-tint: #16222d;
 	--lilac-tint: #211d33;
-	--sage-tint: #182419;
+	--sage-tint: #0b2c18;
 	--apricot-tint: #2d1f16;
 	--butter-tint: #282311;
 	--rose-tint: #2d1a20;
@@ -293,7 +303,7 @@ textarea {
 	inset: 0;
 	width: 200%;
 	background: linear-gradient(90deg, var(--from), var(--to), var(--from), var(--to), var(--from));
-	animation: flow 6s linear infinite;
+	animation: flow 3.2s linear infinite;
 }
 @keyframes flow {
 	from { transform: translateX(-50%); }
@@ -933,6 +943,10 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 	margin: 0;
 	pointer-events: none;
 	box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.45);
+}
+/* A picture that is being looked at on its own has left its place. See Lightbox.svelte. */
+.lifted {
+	visibility: hidden;
 }
 /* The theme changes from the eye outwards as it opens, and back into it as it shuts. */
 html.revealing::view-transition {

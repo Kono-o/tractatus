@@ -1,40 +1,39 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
+	import type { Dye } from '$lib/dye';
 	import { marble } from '$lib/marble';
 	import { animate, borrow, giveBack, isStill, paintSheet, printSheet, roomForMore } from '$lib/paint';
 
 	/**
 	 * Someone's sheet, filling whatever it is put in: petals or silk, out of focus, with a breath of
-	 * grain and a faint field of cells. `ratio` is width over height; `across` is how many cells that
-	 * height holds, fewer the smaller it is shown. Large ones move; the small ones in a list keep still.
+	 * grain and a faint field of cells. A face and a banner are cut from the same square, and all of them
+	 * are at the same moment. Large ones have a canvas of their own; small ones are drawn many at a time.
+	 * `dye` is for colours that are not the seed's own.
 	 */
-	let { seed, ratio = 1, across = 18, alive }: { seed: string; ratio?: number; across?: number; alive?: boolean } = $props();
-	const wash = $derived(marble(seed, { ratio }).wash);
+	let { seed, dye, large }: { seed: string; dye?: Dye | null; large?: boolean } = $props();
+	/** As words, which are the same whenever the colours are. */
+	const inks = $derived(dye?.join());
+	const wash = $derived(marble(seed, inks?.split(',')).wash);
 	let drawn = $state(false);
 
 	const hung: Attachment<HTMLElement> = (frame) => {
-		const sheet = { seed, ratio, across };
-		const moving = alive;
-		const still = isStill();
+		const of = { seed, dye: inks?.split(',') };
 		let takeDown: (() => void) | undefined;
 		let [width, height] = [0, 0];
 		function hang() {
 			takeDown?.();
-			if (still || !(moving ?? Math.min(width, height) >= 52) || !roomForMore()) {
-				const print = frame.appendChild(document.createElement('canvas'));
-				takeDown = () => print.remove();
-				return printSheet(print, sheet, width, height, () => (drawn = true));
+			if ((large ?? Math.min(width, height) >= 52) && !isStill() && roomForMore()) {
+				const canvas = frame.appendChild(borrow());
+				const stop = animate(frame, 32, () => paintSheet(canvas, of, width, height) && (drawn = true));
+				takeDown = () => (stop(), giveBack(canvas));
+				return;
 			}
-			const canvas = frame.appendChild(borrow());
-			let time = 0;
-			const stop = animate(frame, width * height < 4000 ? 70 : 32, (passed) => {
-				time += passed;
-				if (paintSheet(canvas, sheet, width, height, time)) drawn = true;
-			});
-			takeDown = () => {
-				stop();
-				giveBack(canvas);
-			};
+			const canvas = frame.appendChild(document.createElement('canvas'));
+			canvas.className = 'small';
+			let bare = true;
+			const done = () => ((bare = false), (drawn = true));
+			const stop = animate(frame, 66, () => printSheet({ canvas, ...of, width, height, done, bare }), true);
+			takeDown = () => (stop(), canvas.remove());
 		}
 		const sizing = new ResizeObserver(([{ contentRect: box }]) => {
 			const [w, h] = [Math.round(box.width), Math.round(box.height)];
@@ -65,6 +64,10 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
+	}
+	/* By itself in the graphics card, so that nothing around it has to be drawn again with it. */
+	.sheet :global(.small) {
+		will-change: transform;
 	}
 	/* Nothing of the stand-in is left to show at the edge of a round frame. */
 	.drawn {

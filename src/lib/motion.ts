@@ -18,6 +18,9 @@ export function swap(_node: Element, { duration = 200, y = 6 } = {}): Transition
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};transform:translateY(${u * y}px)` };
 }
 
+/** A digit taking another's place, from just below the line. */
+export const rise = (_node: Element, { delay = 0 } = {}): TransitionConfig => ({ duration: ms(520), delay: ms(delay), easing: cubicOut, css: (t, u) => `opacity:${t};top:${u * 0.42}em` });
+
 /** One panel after another: in from the side one is going to, out the other way. Lay them over each other. */
 export function glide(_node: Element, { by = 40, duration = 380, delay = 0 } = {}): TransitionConfig {
 	return { duration: ms(duration), delay: ms(delay), easing: cubicOut, css: (t, u) => `opacity:${t * t};transform:translateX(${u * by}px)` };
@@ -47,13 +50,14 @@ function blocks(parts: ArrayLike<Element>, seen: boolean, most = 9): Element[] {
 /**
  * Brings the parts of something in, one a little after the other. Only what can be seen, and only by
  * moving it, which costs a phone little. A part that holds one of `but` was there already, and stays.
+ * `dim` is how much of it is to be seen from the first moment, so that there is never an empty page.
  */
-export function come(what: Element | Element[], { x = 0, y = 0, gap = 32, duration = 420, delay = 0, seen = true, but = '' } = {}): void {
+export function come(what: Element | Element[], { x = 0, y = 0, gap = 32, duration = 420, delay = 0, seen = true, but = '', dim = 0 } = {}): void {
 	if (prefersReducedMotion.current) return;
-	const from = { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0)` };
+	const from = { opacity: dim, transform: `translate3d(${x}px, ${y}px, 0)` };
 	blocks(Array.isArray(what) ? what : what.children, seen)
 		.filter((part) => !but || !(part.matches(but) || part.querySelector(but)))
-		.forEach((part, i) => part.animate([from, { opacity: 1, transform: 'none' }], { duration, delay: delay + i * gap, easing: EASE, fill: 'backwards' }));
+		.forEach((part, i) => part.animate([from, { opacity: 1, offset: 0.75 }, { opacity: 1, transform: 'none' }], { duration, delay: delay + i * gap, easing: EASE, fill: 'backwards' }));
 }
 
 /** On a placeholder: what takes its place comes in, rather than being there all at once. */
@@ -88,6 +92,27 @@ export const stay = (_node: Element, { duration = 1000 } = {}): TransitionConfig
 /** Words that were hidden come into focus. */
 export function focus(_node: Element, { duration = 520 } = {}): TransitionConfig {
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };
+}
+
+/**
+ * Something that grows out of its place on the page and goes back there, `turn` degrees askew. When that
+ * place cannot be seen it comes from close by. What was cut off there is uncovered on the way.
+ */
+export function outOf(node: HTMLElement, { place, turn = 0, duration = 460 }: { place: () => Element | null | undefined; turn?: number; duration?: number }): TransitionConfig {
+	return {
+		duration: ms(duration),
+		easing: cubicOut,
+		css: (t, u) => {
+			const from = place()?.getBoundingClientRect();
+			const [w, h] = [node.offsetWidth, node.offsetHeight];
+			if (!from?.width || !w || from.bottom < 0 || from.top > innerHeight) return `opacity:${t};transform:scale(${1 - u * 0.08})`;
+			const scale = Math.max(from.width / w, from.height / h);
+			const x = from.x + from.width / 2 - (node.offsetLeft + w / 2);
+			const y = from.y + from.height / 2 - (node.offsetTop + h / 2);
+			const cut = [h - from.height / scale, w - from.width / scale].map((over) => `${Math.max(0, (over / 2) * u).toFixed(1)}px`).join(' ');
+			return `transform:translate(${x * u}px,${y * u}px) scale(${1 + (scale - 1) * u})${turn ? ` perspective(1600px) rotateY(${turn * u}deg)` : ''};${turn ? '' : `clip-path:inset(${cut} round ${8 * u}px)`}`;
+		}
+	};
 }
 
 /** How a sheet goes: down off a phone, back into the page on a wide screen. */
