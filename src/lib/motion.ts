@@ -81,9 +81,10 @@ export function turned(at: () => number | string | boolean): Attachment<HTMLElem
 	};
 }
 
-/** Colour poured out over what was there, from a point in it. */
-export function pour(_node: Element, { duration = 1000, at = '50% 100%' } = {}): TransitionConfig {
-	return { duration: ms(duration), easing: cubicOut, css: (t) => `clip-path:circle(${(t * 130).toFixed(1)}% at ${at})` };
+/** Something soft was poked, and gives. */
+export function squash(node: Element | null | undefined): void {
+	if (prefersReducedMotion.current) return;
+	node?.animate([{ transform: 'none' }, { transform: 'scale(0.92)', offset: 0.22 }, { transform: 'scale(1.045)', offset: 0.56 }, { transform: 'scale(0.992)', offset: 0.8 }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' });
 }
 
 /** Holds still until whatever is laid over it has covered it. */

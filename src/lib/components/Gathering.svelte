@@ -11,7 +11,8 @@
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
 	import { cloth } from '$lib/cloth';
 	import type { Mood } from '$lib/light';
-	import { swap } from '$lib/motion';
+	import { squash, swap } from '$lib/motion';
+	import { readyToStir } from '$lib/sheets';
 	import Avatar from './Avatar.svelte';
 	import Banner from './Banner.svelte';
 	import Cover from './Cover.svelte';
@@ -167,13 +168,14 @@
 	/** Something came to it. */
 	export function stir(): void {
 		if (calm() || !begun) return;
-		disc?.animate([{ transform: 'none' }, { transform: 'scale(0.93)', offset: 0.25 }, { transform: 'scale(1.035)', offset: 0.6 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' });
+		squash(disc);
 		wave?.animate([{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'scale(1.75)' }], { duration: 950, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
 	}
 	/** Where the last book chosen lies, for one that is on its way there. */
 	export const landing = (): HTMLElement | undefined => [...(whole?.querySelectorAll<HTMLElement>('.slot span.cover') ?? [])].at(-1);
 
 	onMount(() => void wake().catch(() => settle()));
+	onMount(readyToStir);
 
 	/* It leans towards the pointer, a little. */
 	const lean = new Spring({ x: 0, y: 0 }, { stiffness: 0.06, damping: 0.55 });
@@ -224,7 +226,7 @@
 					<i class="wave" bind:this={wave}></i>
 					<!-- It can be pressed as well, but the button that says so is beside it. -->
 					<button type="button" class={['disc', { bare: !begun && act !== 'flood' }]} tabindex="-1" aria-hidden="true" disabled={at !== 'you' || Boolean(me.avatarUrl) || !begun} bind:this={disc} onclick={onshuffle}>
-						{#if me.avatarUrl}<Avatar of={me} {size} eager />{:else}<Banner of={me} from="50% 100%" />{/if}
+						{#if me.avatarUrl}<Avatar of={me} {size} eager />{:else}<Banner of={me} from="50% 50%" />{/if}
 						<span class={['shade', { on: !begun || at === 'recovery' }]}></span>
 					</button>
 					<span class={['eye', { on: !begun || at === 'recovery', white: act === 'flood' || begun }]} aria-hidden="true">
@@ -269,7 +271,19 @@
 </div>
 
 <style>
+	/* Told what they are, so that they can go from one colour to the next. */
+	@property --glow {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: transparent;
+	}
+	@property --glow-2 {
+		syntax: '<color>';
+		inherits: true;
+		initial-value: transparent;
+	}
 	.gathering {
+		transition: --glow 1.1s, --glow-2 1.1s;
 		--cast: rgb(0 0 0 / 0.2);
 		position: relative;
 		display: grid;

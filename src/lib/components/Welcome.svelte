@@ -68,6 +68,8 @@
 	let goal = $state(12);
 	let code = $state('');
 	let shuffled = false;
+	/** How often, since the arrows on the button go round once for each. */
+	let turns = $state(0);
 	let busy = $state(false);
 	let error = $state('');
 	let picker = $state<HTMLInputElement>();
@@ -80,6 +82,7 @@
 		past = [seed, ...past.filter((one) => one !== next)].slice(0, 5);
 		seed = next;
 		shuffled = true;
+		turns++;
 		buzz('tick');
 		scene?.stir();
 	}
@@ -259,7 +262,7 @@
 							<p>{me.avatarUrl ? 'Your profile takes its colours from this photo.' : 'This pattern was made for you. It is your profile picture until you add a photo.'}</p>
 							<div class="row">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
-								{#if !me.avatarUrl}<button type="button" class="btn shuffle" onclick={() => wear(uuid())}><Shuffle size={16} />Another pattern</button>{/if}
+								{#if !me.avatarUrl}<button type="button" class="btn" onclick={() => wear(uuid())}><span class="arrows" style:rotate="{turns * 180}deg"><Shuffle size={16} /></span>Another pattern</button>{/if}
 								<button type="button" class="btn" disabled={busy} onclick={() => picker?.click()}><Upload size={16} />{me.avatarUrl ? 'Change photo' : 'Use a photo'}</button>
 							</div>
 							<label class="field">
@@ -425,11 +428,9 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
-	.shuffle :global(svg) {
-		transition: transform 0.4s var(--spring);
-	}
-	.shuffle:active :global(svg) {
-		transform: rotate(180deg);
+	.arrows {
+		display: grid;
+		transition: rotate 0.8s var(--spring);
 	}
 	h3 {
 		font: 500 0.875rem/1.3 var(--ui);
