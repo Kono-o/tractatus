@@ -1,8 +1,16 @@
 <script lang="ts">
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Target from '@lucide/svelte/icons/target';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import TrendingDown from '@lucide/svelte/icons/trending-down';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import Digits from './Digits.svelte';
 	import GoalLine from './GoalLine.svelte';
+	import Note from './Note.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { count } from '$lib/format';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { social } from '$lib/stores/social.svelte';
 
 	/** How the year is going against the number you set yourself. */
@@ -22,6 +30,8 @@
 		if (done > expected) return `${count(done - expected, 'book')} ahead of pace`;
 		return done === expected ? 'Right on pace' : `${count(expected - done, 'book')} behind pace`;
 	});
+
+	const Sign = $derived(!goal ? Target : done >= goal ? Trophy : pace.includes('ahead') ? TrendingUp : pace.includes('behind') ? TrendingDown : Gauge);
 
 	async function save(goal: number | null) {
 		busy = true;
@@ -52,17 +62,17 @@
 				{#if goal}<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => save(null)}>Remove goal</button>{/if}
 			</span>
 		</form>
-		{#if error}<p class="help help--error" role="alert" transition:unfold>{error}</p>{/if}
+		<Note slim of={error} />
 	</div>
 {:else if goal}
 	<div class="goal" in:swap>
-		<p class="sum"><b>{done}</b> of {count(goal, 'book')} in {year}</p>
-		<button type="button" class="change" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}>Change</button>
+		<p class="sum"><b><Digits of={done} /></b> of {count(goal, 'book')} in {year}</p>
+		<button type="button" class="change" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}><Pencil size={13} />Change</button>
 		<div class="line"><GoalLine {done} {goal} /></div>
-		<p class="pace">{pace}</p>
+		<p class={['pace', { met: done >= goal }]}><Sign size={15} />{pace}</p>
 	</div>
 {:else}
-	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}>Set a goal</button></p>
+	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}><Target size={15} />Set a goal</button></p>
 {/if}
 
 <style>
@@ -86,6 +96,9 @@
 		color: var(--ink);
 	}
 	.change {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
 		min-height: 2.75rem;
 		font-size: 0.875rem;
 		color: var(--hint);
@@ -99,7 +112,20 @@
 		margin-block: 0.875rem 0.625rem;
 	}
 	.pace {
+		display: flex;
+		align-items: center;
+		gap: 0.4375rem;
 		font-size: 0.875rem;
+	}
+	.pace :global(svg) {
+		color: var(--sage);
+	}
+	.met {
+		color: var(--ink);
+	}
+	.met :global(svg) {
+		color: var(--butter);
+		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--butter) 60%, transparent));
 	}
 	form {
 		display: flex;

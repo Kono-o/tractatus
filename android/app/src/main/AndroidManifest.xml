@@ -64,4 +64,6 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- So that it only downloads them by itself where that is free. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The small knock a star, a heart or a finished book gives. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

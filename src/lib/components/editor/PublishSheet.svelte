@@ -1,10 +1,12 @@
 <script lang="ts">
+	import Feather from '@lucide/svelte/icons/feather';
 	import { errorMessage } from '$lib/api/errors';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import type { EssaySession } from '$lib/editor/session.svelte';
 	import { count, readTime } from '$lib/format';
-	import { unfold } from '$lib/motion';
 	import EssayCover from '../EssayCover.svelte';
+	import Eye from '../Eye.svelte';
+	import Note from '../Note.svelte';
 	import Sheet from '../Sheet.svelte';
 	import TagInput from './TagInput.svelte';
 
@@ -68,11 +70,11 @@
 			<textarea class="input" rows="3" maxlength="300" placeholder="Leave empty to use the opening lines" bind:value={summary}></textarea>
 			<small>Shown in feeds and wherever the link is shared.{summary.length > 220 ? ` ${300 - summary.length} characters left.` : ''}</small>
 		</label>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 	</form>
 	{#snippet footer()}
 		<button type="button" class="btn" onclick={onclose}>{live ? 'Cancel' : 'Not yet'}</button>
-		<button type="submit" form="publish-form" class="btn btn--primary" disabled={busy}>{busy ? 'Working…' : live ? 'Save' : 'Publish now'}</button>
+		<button type="submit" form="publish-form" class="btn btn--primary" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{:else if !live}<Feather size={15} />{/if}{busy ? 'Working…' : live ? 'Save' : 'Publish now'}</button>
 	{/snippet}
 </Sheet>
 

@@ -22,4 +22,5 @@
 	.marks { display: flex; align-items: center; gap: 0.375rem; color: var(--hint); }
 	.compact { gap: 0.25rem; min-height: 0.75rem; }
 	.marks > :global(svg) { flex: none; }
+	.marks > :global(.lucide-heart) { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--heart) 50%, transparent)); }
 </style>

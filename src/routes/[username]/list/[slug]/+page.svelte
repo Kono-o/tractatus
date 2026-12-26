@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Check from '@lucide/svelte/icons/check';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverIndex, resizeCover } from '$lib/api/books';
 	import { count, shortDate } from '$lib/format';
@@ -43,6 +45,7 @@
 		{#if list.description}<p class="about">{list.description}</p>{/if}
 		<div class="foot">
 			<p>{count(list.bookCount, 'book')}, updated {shortDate(list.updatedAt)}{read ? `. You have read ${read}.` : ''}</p>
+			{#if read}<span class={['through', { all: read === list.bookCount }]} style:--far={read / list.bookCount} aria-hidden="true"><i></i></span>{/if}
 			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
 			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title)}><Link2 size={15} />Share</button>
 			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
@@ -60,7 +63,7 @@
 						{#if book.note}<p class="note">{book.note}</p>{/if}
 					</div>
 					<span class="end">
-						{#if diary.of(book.bookId)}<small>{diary.of(book.bookId)?.endDate ? 'Read' : 'Reading'}</small>
+						{#if diary.of(book.bookId)}<small>{#if diary.of(book.bookId)?.endDate}<Check size={13} strokeWidth={2.25} />Read{:else}<BookOpen size={13} />Reading{/if}</small>
 						{:else}<ShelfButton icon book={{ bookId: book.bookId, title: book.title, bookAuthor: book.bookAuthor, coverI: coverIndex(book.coverUrl), firstPublishYear: null }} />{/if}
 					</span>
 				</li>
@@ -95,6 +98,7 @@
 		white-space: pre-line;
 	}
 	.foot {
+		position: relative;
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
@@ -107,6 +111,27 @@
 		.foot p {
 			flex-basis: 100%;
 		}
+	}
+	/* How far through the list the reader is, along the rule under it. */
+	.through {
+		position: absolute;
+		inset: auto 0 -2px;
+		height: 3px;
+	}
+	.through i {
+		display: block;
+		width: calc(var(--far) * 100%);
+		height: 100%;
+		border-radius: 3px;
+		background: linear-gradient(90deg, var(--apricot), var(--butter));
+		box-shadow: 0 0 12px color-mix(in srgb, var(--apricot) 55%, transparent);
+		animation: far 1.1s var(--ease) 0.2s backwards;
+	}
+	.through.all i {
+		background: linear-gradient(90deg, var(--apricot), var(--butter), var(--sage));
+	}
+	@keyframes far {
+		from { width: 0; }
 	}
 	.foot p {
 		margin-right: auto;
@@ -163,6 +188,9 @@
 		z-index: 1;
 	}
 	small {
+		display: flex;
+		align-items: center;
+		gap: 0.3125rem;
 		font-size: 0.8125rem;
 		color: var(--ok);
 	}

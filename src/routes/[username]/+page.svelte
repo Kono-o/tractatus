@@ -5,6 +5,9 @@
 	import Ratings from '$lib/components/Ratings.svelte';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import PenLine from '@lucide/svelte/icons/pen-line';
+	import ListPlus from '@lucide/svelte/icons/list-plus';
+	import Search from '@lucide/svelte/icons/search';
+	import Trophy from '@lucide/svelte/icons/trophy';
 	import { page } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { listEssays, listLists, listLogs } from '$lib/api/queries';
@@ -18,6 +21,7 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { share } from '$lib/share';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import Digits from '$lib/components/Digits.svelte';
 	import Marble from '$lib/components/Marble.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -94,10 +98,10 @@
 			</p>
 		</div>
 		<dl>
-			<div><dt>Books</dt><dd><a href={books} data-sveltekit-noscroll={!mine}>{profile.logCount}</a></dd></div>
-			<div><dt>This year</dt><dd>{profile.finishedThisYear}</dd></div>
-			<div><dt>Essays</dt><dd><a href="{base}?tab=essays" data-sveltekit-noscroll>{profile.essayCount}</a></dd></div>
-			<div><dt>On shelf</dt><dd>{#if mine}<a href="/shelf">{profile.shelfCount}</a>{:else}{profile.shelfCount}{/if}</dd></div>
+			<div><dt>Books</dt><dd><a href={books} data-sveltekit-noscroll={!mine}><Digits of={profile.logCount} /></a></dd></div>
+			<div><dt>This year</dt><dd><Digits of={profile.finishedThisYear} /></dd></div>
+			<div><dt>Essays</dt><dd><a href="{base}?tab=essays" data-sveltekit-noscroll><Digits of={profile.essayCount} /></a></dd></div>
+			<div><dt>On shelf</dt><dd>{#if mine}<a href="/shelf"><Digits of={profile.shelfCount} /></a>{:else}<Digits of={profile.shelfCount} />{/if}</dd></div>
 		</dl>
 	</header>
 
@@ -122,7 +126,7 @@
 			{:else}
 				<div class="lists">
 					{#each lists.data as list (list.id)}<ListCard {list} byline={false} />
-					{:else}<Empty title="No lists yet" body={mine ? 'Gather books that belong together.' : undefined}>{#if mine}<a class="btn" href="/lists/new">Make a list</a>{/if}</Empty>{/each}
+					{:else}<Empty title="No lists yet" body={mine ? 'Gather books that belong together.' : undefined}>{#if mine}<a class="btn" href="/lists/new"><ListPlus size={15} />Make a list</a>{/if}</Empty>{/each}
 				</div>
 			{/if}
 		{:else if tab === 'overview'}
@@ -131,8 +135,8 @@
 					{#if profile.favorites.length}
 						<h2 class="section-title">Favourite books</h2>
 						<ul class="favorites">
-							{#each profile.favorites as book (book.bookId)}
-								<li><a href={bookHref(book.bookId)} aria-label={book.title} title={book.title}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></a></li>
+							{#each profile.favorites as book, i (book.bookId)}
+								<li class="arrive" style:--i={i * 2}><a href={bookHref(book.bookId)} aria-label={book.title} title={book.title}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></a></li>
 							{/each}
 						</ul>
 					{/if}
@@ -151,7 +155,7 @@
 						</ul>
 					{:else if !profile.favorites.length && !essays.items.length}
 						<Empty title="No activity yet" body={mine ? 'Log a book or publish an essay to get started.' : undefined}>
-							{#if mine}<a class="btn" href="/search">Find a book</a>{/if}
+							{#if mine}<a class="btn" href="/search"><Search size={15} />Find a book</a>{/if}
 						</Empty>
 					{/if}
 					{#if !logs.items.length && !profile.favorites.length && essays.items.length}
@@ -171,7 +175,7 @@
 					{#if profile.goal}
 						<h2 class="section-title">{new Date().getFullYear()} reading goal</h2>
 						<div class="figure">
-							<p><strong>{profile.finishedThisYear}</strong> of {count(profile.goal, 'book')}{profile.finishedThisYear >= profile.goal ? ', goal met' : ''}</p>
+							<p><strong>{profile.finishedThisYear}</strong> of {count(profile.goal, 'book')}{#if profile.finishedThisYear >= profile.goal}, goal met <Trophy size={15} />{/if}</p>
 							<GoalLine done={profile.finishedThisYear} goal={profile.goal} />
 						</div>
 					{/if}
@@ -192,7 +196,7 @@
 					<ReviewRow {log} author={profile} byline={false} />
 				{:else}
 					<Empty title="No books logged yet" body={mine ? 'Finish something? Search for it and say what you thought.' : undefined}>
-						{#if mine}<a class="btn" href="/search">Find a book</a>{/if}
+						{#if mine}<a class="btn" href="/search"><Search size={15} />Find a book</a>{/if}
 					</Empty>
 				{/each}
 			</div>
@@ -203,7 +207,7 @@
 					<EssayRow {essay} author={profile} byline={false} />
 				{:else}
 					<Empty title="Nothing published yet" body={mine ? 'Drafts stay with you until you publish them.' : undefined}>
-						{#if mine}<a class="btn" href="/write">Your drafts</a>{/if}
+						{#if mine}<a class="btn" href="/write"><PenLine size={15} />Your drafts</a>{/if}
 					</Empty>
 				{/each}
 			</div>
@@ -227,10 +231,42 @@
 		overflow: hidden;
 	}
 	.face {
+		position: relative;
+		place-self: start;
 		margin: -3.25rem 0 0 1.125rem;
 		border-radius: 50%;
 		box-shadow: 0 0 0 5px var(--bg);
 		z-index: 1;
+		transition: scale 0.5s var(--spring);
+	}
+	/* The light of the page catches its edge. */
+	.face::before {
+		content: '';
+		position: absolute;
+		inset: -8px;
+		z-index: -2;
+		border-radius: 50%;
+		background: conic-gradient(var(--lit-2, transparent), var(--lit-3, transparent), var(--lit-4, transparent), var(--lit-2, transparent));
+		filter: blur(16px);
+		opacity: 0.55;
+		pointer-events: none;
+	}
+	.face::after {
+		content: '';
+		position: absolute;
+		inset: -5px;
+		z-index: -1;
+		border-radius: 50%;
+		background: var(--bg);
+	}
+	.face:hover {
+		scale: 1.04;
+	}
+	.figure :global(.lucide-trophy) {
+		display: inline;
+		vertical-align: -0.125em;
+		color: var(--butter);
+		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--butter) 60%, transparent));
 	}
 	.actions {
 		display: flex;

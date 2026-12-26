@@ -13,7 +13,7 @@
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
 	import { uuid } from '$lib/id';
 	import { MOODS, fromSeed, type Mood } from '$lib/light';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { modal } from '$lib/modal';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -24,6 +24,7 @@
 	import GoalLine from './GoalLine.svelte';
 	import Light from './Light.svelte';
 	import Marble from './Marble.svelte';
+	import Note from './Note.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
 	import Skeleton from './Skeleton.svelte';
 
@@ -177,7 +178,7 @@
 						<h2 tabindex="-1" {@attach heading}>A way back in</h2>
 						<RecoveryCode bind:code />
 					{/if}
-					{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+					<Note of={error} />
 				</div>
 			{/key}
 			<footer>
@@ -259,7 +260,7 @@
 		outline: none;
 		overflow-wrap: anywhere;
 	}
-	p:not(.alert) {
+	p {
 		color: var(--muted);
 	}
 	.face {

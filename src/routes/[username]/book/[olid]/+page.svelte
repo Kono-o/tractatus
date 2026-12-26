@@ -2,11 +2,15 @@
 	import Heart from '@lucide/svelte/icons/heart';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
 	import { invalidateAll } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverIndex, resizeCover } from '$lib/api/books';
 	import { longDate } from '$lib/format';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
+	import { focus } from '$lib/motion';
 	import { share } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -70,12 +74,12 @@
 	</div>
 	<div class="body">
 		{#if hidden && log.review}
-			<div class="spoiler"><p>{author.username} says this review gives things away.</p><button type="button" class="btn" onclick={() => (revealed = log.id)}>Show it</button></div>
-		{:else if log.review}<p class="review">{log.review}</p>{:else}<p class="none">No written review.</p>{/if}
+			<div class="spoiler"><p><EyeOff size={16} />{author.username} says this review gives things away.</p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
+		{:else if log.review}<p class="review" in:focus>{log.review}</p>{:else}<p class="none">No written review.</p>{/if}
 		<div class="actions">
 			{#if mine}<button type="button" class="btn" onclick={() => dialogs.editLog(log, log)}><Pencil size={15} />Edit</button>
 			{:else}<ShelfButton book={{ bookId: log.bookId, title: log.title, bookAuthor: log.bookAuthor, coverI: coverIndex(log.coverUrl), firstPublishYear: null }} />{/if}
-			<a class="btn btn--quiet" href={bookHref(log.bookId)}>All reviews</a>
+			<a class="btn btn--quiet" href={bookHref(log.bookId)}><MessageSquareText size={15} />All reviews</a>
 			<PersonMenu person={author} kind="log" id={log.id} what="this review" />
 		</div>
 		<div class="after">{#key log.id}<Discussion kind="log" id={log.id} owner={author.userId} onshare={shareIt} />{/key}</div>

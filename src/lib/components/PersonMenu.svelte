@@ -35,6 +35,7 @@
 			title="Block @{person.username}?"
 			body="You will not see what they write, and neither of you can follow, like or comment on the other. They are not told. Your profile stays public."
 			action="Block"
+			icon={Ban}
 			onconfirm={() => social.setBlock(person, true)}
 			onclose={() => (confirming = false)}
 		/>

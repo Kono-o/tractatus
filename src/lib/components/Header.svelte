@@ -31,7 +31,7 @@
 			<a class="search" href="/search" aria-current={page.url.pathname === '/search' ? 'page' : undefined} aria-label="Search" onclick={openSearch}><Search size={20} strokeWidth={1.75} /><span>Search</span><kbd>/</kbd></a>
 			{#if auth.signedIn}
 				<a class="bell" href="/notifications" aria-label={social.unread ? `Notifications, ${social.unread} new` : 'Notifications'} aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}>
-					<Bell size={20} strokeWidth={1.75} />{#if social.unread}<i aria-hidden="true"></i>{/if}
+					{#key social.unread > 0}<Bell size={20} strokeWidth={1.75} />{/key}{#if social.unread}<i aria-hidden="true"></i>{/if}
 				</a>
 			{/if}
 			<CreateMenu />
@@ -84,9 +84,6 @@
 	.bell:hover {
 		background: var(--surf);
 	}
-	.bell :global(svg) {
-		transform-origin: 50% 10%;
-	}
 	.bell i {
 		position: absolute;
 		top: 0.5rem;
@@ -95,6 +92,7 @@
 		height: 0.5625rem;
 		border-radius: 50%;
 		background: var(--heart);
+		box-shadow: 0 0 10px color-mix(in srgb, var(--heart) 70%, transparent);
 		animation: land 0.5s var(--spring);
 	}
 	@keyframes land {
@@ -105,15 +103,22 @@
 	.search :is(span, kbd) {
 		display: none;
 	}
+	/* It rings when there is news, and the dot goes on glowing until it is read. */
 	@media (prefers-reduced-motion: no-preference) {
-		.bell:hover :global(svg) {
-			animation: ring 0.7s var(--ease);
+		.bell:has(i) :global(svg) {
+			animation: do-ring 0.8s 0.6s var(--ease);
+		}
+		.bell i::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: 50%;
+			background: inherit;
+			animation: call 3s 1.4s ease-out infinite;
 		}
 	}
-	@keyframes ring {
-		20% { rotate: 14deg; }
-		45% { rotate: -11deg; }
-		70% { rotate: 6deg; }
+	@keyframes call {
+		40%, to { scale: 2.6; opacity: 0; }
 	}
 	@media (min-width: 900px) {
 		nav {

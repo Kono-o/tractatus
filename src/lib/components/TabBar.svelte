@@ -47,7 +47,22 @@
 		/* Not on the bar itself: a named element cannot blur what is behind it. */
 		view-transition-name: tabbar;
 	}
-	button { display: grid; place-items: center; }
+	button { position: relative; display: grid; place-items: center; }
+	/* The light of the page gathers under it. */
+	button::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 50%;
+		background: conic-gradient(var(--lit-2, #9a5fd0), var(--lit-3, #ee6f6a), var(--lit-4, #f08a3c), var(--lit-1, #2450e0), var(--lit-2, #9a5fd0));
+		filter: blur(11px);
+		opacity: 0.42;
+		transition: opacity 0.35s, scale 0.5s var(--spring);
+	}
+	button:active::before,
+	:global(body:has(#create-menu:popover-open)) button::before { opacity: 0.85; scale: 1.18; }
 	button :global(svg) {
 		width: 2.75rem;
 		height: 2.75rem;
@@ -71,6 +86,15 @@
 	a :global(svg) { transition: scale 0.3s var(--spring); }
 	a:active :global(svg) { scale: 0.85; }
 	a[aria-current] { color: var(--ink); }
+	/* The one that was chosen does its trick on arrival. */
+	@media (prefers-reduced-motion: no-preference) {
+		a[aria-current] :global(svg) { animation: var(--does, do-hop) 0.65s 0.1s var(--ease); }
+		a[aria-current] :global(.lucide-library-big > :last-child) { transform-origin: 18px 20px; animation: tip 0.9s 0.1s var(--ease); }
+	}
+	@keyframes tip {
+		30% { transform: rotate(18deg); }
+		60% { transform: rotate(-7deg); }
+	}
 	/* A pill behind the current place, which slides to the next one. */
 	@supports (left: anchor(left)) and (anchor-scope: --here) {
 		a[aria-current] :global(svg) { anchor-name: --here; }
@@ -84,7 +108,7 @@
 			width: 50px;
 			height: 30px;
 			border-radius: 99px;
-			background: var(--raised);
+			background: linear-gradient(color-mix(in srgb, var(--lit-3, var(--raised)) 16%, var(--raised)), var(--raised));
 			transition: left 0.45s var(--spring);
 		}
 	}

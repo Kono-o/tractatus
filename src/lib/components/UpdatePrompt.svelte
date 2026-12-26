@@ -1,11 +1,15 @@
 <script lang="ts">
+	import Download from '@lucide/svelte/icons/download';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Settings from '@lucide/svelte/icons/settings';
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { bytes } from '$lib/format';
 	import { renderLead } from '$lib/markdown/lead';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { updates } from '$lib/native/updates.svelte';
+	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
 	import Waking from './Waking.svelte';
 
@@ -59,7 +63,7 @@
 				{:else if stage === 'installing'}
 					<p class="say">The app will close when it is done. Open it again and you have the new one.</p>
 				{:else}
-					<p class="alert" role="alert" transition:unfold>{updates.error}</p>
+					<Note of={updates.error} top="1.25rem" />
 				{/if}
 			</div>
 		{/key}
@@ -67,9 +71,10 @@
 			{#if stage === 'offered'}<small>{bytes(found.size)}</small>{/if}
 			{#if stage !== 'installing'}<button type="button" class="btn btn--quiet" onclick={() => updates.hide()}>{stage === 'fetching' ? 'Hide' : 'Later'}</button>{/if}
 			{#if stage === 'permission'}
-				<button type="button" class="btn btn--primary" onclick={() => updates.allow()}>Open settings</button>
+				<button type="button" class="btn btn--primary" onclick={() => updates.allow()}><Settings size={15} />Open settings</button>
 			{:else}
 				<button type="button" class="btn btn--primary" disabled={stage === 'fetching' || stage === 'installing'} onclick={() => updates.update()}>
+					{#if stage === 'failed'}<RotateCcw size={15} />{:else if stage === 'offered' || stage === 'ready'}<Download size={15} />{/if}
 					{stage === 'failed' ? 'Try again' : stage === 'fetching' ? 'Fetching…' : stage === 'installing' ? 'Installing…' : 'Update now'}
 				</button>
 			{/if}
@@ -106,9 +111,6 @@
 		font-size: 0.9375rem;
 		color: var(--hint);
 		text-wrap: pretty;
-	}
-	.alert {
-		margin-top: 1.25rem;
 	}
 	.percent {
 		margin-top: 1.25rem;

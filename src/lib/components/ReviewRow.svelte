@@ -1,11 +1,12 @@
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { resizeCover } from '$lib/api/books';
 	import { auth } from '$lib/api/auth.svelte';
 	import type { AuthorRef, LogCard } from '$lib/api/schema';
 	import { shortDate } from '$lib/format';
-	import { unfold } from '$lib/motion';
+	import { focus } from '$lib/motion';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
 	import Counts from './Counts.svelte';
@@ -53,8 +54,8 @@
 			{#if !compact}<Counts of={log} />{/if}
 		</div>
 		{#if !compact && log.review}
-			{#if hidden}<p class="spoiler">This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
-			{:else}<p class="review" in:unfold>{log.review}</p>{/if}
+			{#if hidden}<p class="spoiler"><EyeOff size={14} />This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
+			{:else}<p class="review" in:focus>{log.review}</p>{/if}
 		{/if}
 	</div>
 </article>
@@ -129,6 +130,9 @@
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
+	.marks > :global(.lucide-heart) {
+		filter: drop-shadow(0 0 4px color-mix(in srgb, var(--heart) 50%, transparent));
+	}
 	.review {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -140,6 +144,10 @@
 		color: var(--muted);
 	}
 	.spoiler {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem;
 		margin-top: 0.5625rem;
 		font-size: 0.875rem;
 		color: var(--hint);

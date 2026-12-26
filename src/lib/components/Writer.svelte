@@ -2,19 +2,25 @@
 	import { scrollY } from 'svelte/reactivity/window';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Code from '@lucide/svelte/icons/code';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Feather from '@lucide/svelte/icons/feather';
 	import FileInput from '@lucide/svelte/icons/file-input';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import Link2 from '@lucide/svelte/icons/link-2';
+	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Tag from '@lucide/svelte/icons/tag';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
@@ -76,6 +82,9 @@
 		}
 	});
 
+	/** The same, as a picture. */
+	const Sign = $derived({ offline: WifiOff, error: CircleAlert, conflict: TriangleAlert, dirty: PenLine }[session.status as string] ?? Check);
+
 	async function save(options: { isPublic?: boolean } = {}): Promise<boolean> {
 		editor?.flush();
 		return session.save(options);
@@ -98,10 +107,10 @@
 		announce('Updated');
 	}
 
-	function announce(news: string) {
+	function announce(news: string, first = false) {
 		light.swell();
 		void auth.refreshProfile();
-		toasts.show(news, href ? { label: 'View', run: () => void goto(href) } : undefined);
+		toasts.show(news, { mark: first ? 'published' : 'pen', spark: first ? 'ink' : undefined, action: href ? { label: 'View', run: () => void goto(href) } : undefined });
 	}
 
 	/** Tags belong to a saved essay, so a first publish saves, describes, and only then goes out. */
@@ -116,7 +125,7 @@
 			session.summary = result.summary;
 		}
 		if (first && !(await save({ isPublic: true }))) throw failed();
-		announce(first ? 'Published' : 'Saved');
+		announce(first ? 'Published' : 'Saved', first);
 	}
 
 	function chooseCover(first: string | true = true) {
@@ -126,7 +135,7 @@
 	function removeCover() {
 		const before = session.cover;
 		session.setCover(null).then(
-			() => toasts.show('Cover removed', { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) }),
+			() => toasts.show('Cover removed', { mark: 'gone', action: { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) } }),
 			(e) => toasts.error(errorMessage(e))
 		);
 	}
@@ -134,7 +143,7 @@
 	function restore(title: string, content: string) {
 		const before = { title: session.title, content: session.content };
 		session.replace({ title, content });
-		toasts.show(session.isPublic ? 'Brought back. Press Update to publish it' : 'Brought back', { label: 'Undo', run: () => session.replace(before) });
+		toasts.show(session.isPublic ? 'Brought back. Press Update to publish it' : 'Brought back', { mark: 'back', action: { label: 'Undo', run: () => session.replace(before) } });
 	}
 
 	async function importFile(file: File | undefined) {
@@ -146,12 +155,12 @@
 		const wasEmpty = !session.content.trim();
 		if (wasEmpty || raw || !editor) session.replace({ title: session.title.trim() ? session.title : title, content: wasEmpty ? content : `${session.content.trimEnd()}\n\n${content}` });
 		else editor.insertMarkdown(content);
-		toasts.show(`Added ${file.name}`);
+		toasts.show(`Added ${file.name}`, { mark: 'file' });
 	}
 
 	const asMarkdown = () => (editor?.flush(), `${session.title.trim() ? `# ${session.title.trim()}\n\n` : ''}${session.content.trim()}\n`);
-	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').then(() => toasts.show('Downloaded'), () => toasts.error('It could not be saved to this device.'));
-	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.show('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
+	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').then(() => toasts.show('Downloaded', { mark: 'file' }), () => toasts.error('It could not be saved to this device.'));
+	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.show('Copied as markdown', { mark: 'copied' }), () => toasts.error('Your browser did not allow copying.'));
 
 	function toggleRaw() {
 		editor?.flush();
@@ -165,7 +174,7 @@
 	async function unpublish() {
 		if (!(await save({ isPublic: false }))) throw new Error(session.message ?? 'It could not be unpublished. Try again.');
 		void auth.refreshProfile();
-		toasts.show('Back in your drafts');
+		toasts.show('Back in your drafts', { mark: 'back' });
 	}
 
 	async function remove() {
@@ -176,7 +185,7 @@
 		deleted = true;
 		session.discard();
 		void auth.refreshProfile();
-		toasts.show('Deleted');
+		toasts.show('Deleted', { mark: 'gone' });
 		await goto('/write', { replaceState: true });
 	}
 
@@ -195,7 +204,7 @@
 	beforeNavigate(({ willUnload }) => {
 		if (deleted || willUnload) return;
 		editor?.flush();
-		if (session.isPublic && session.dirty) toasts.show('Your changes are kept on this device until you press Update');
+		if (session.isPublic && session.dirty) toasts.show('Your changes are kept on this device until you press Update', { mark: 'kept' });
 	});
 
 	onMount(() => {
@@ -226,7 +235,7 @@
 <div class="writer">
 	<header class="frost" style:--gathered={gathered(scrollY.current)}>
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
-		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{status}</span>{/key}</span>
+		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{#if session.status === 'saving'}<Eye open={1} mood="reading" size={15} />{:else if session.exists || session.status !== 'saved'}<Sign size={14} strokeWidth={2.25} />{/if}{status}</span>{/key}</span>
 		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
@@ -234,7 +243,7 @@
 			</button>
 		{:else}
 			<button type="button" class="btn btn--primary" disabled={publishing || session.empty || !!session.conflict} onclick={publish}>
-				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{/if}Publish
+				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Feather size={15} />{/if}Publish
 			</button>
 		{/if}
 		<button type="button" class="iconbtn" popovertarget="writer-menu" aria-label="More"><Ellipsis size={19} /></button>
@@ -260,6 +269,7 @@
 
 	{#if session.conflict}
 		<div class="notice" role="alert" transition:unfold>
+			<i><TriangleAlert size={18} /></i>
 			<p><b>This essay was changed somewhere else.</b> The other version is “{session.conflict.serverTitle || 'Untitled'}”, saved {shortDate(session.conflict.serverUpdatedAt)}. Keep one.</p>
 			<div>
 				<button type="button" class="btn" onclick={() => session.resolve('theirs')}>Use the other version</button>
@@ -267,7 +277,8 @@
 			</div>
 		</div>
 	{:else if session.recovered}
-		<div class="notice" role="status" transition:unfold>
+		<div class="notice kept" role="status" transition:unfold>
+			<i><History size={18} /></i>
 			{#if session.dirty}
 				<p>These are unsaved changes from this device.</p>
 				<div>
@@ -284,6 +295,7 @@
 		</div>
 	{:else if session.status === 'error' && session.message}
 		<div class="notice" role="alert" transition:unfold>
+			<i><CircleAlert size={18} /></i>
 			<p>{session.message}</p>
 			<div><button type="button" class="btn" onclick={() => (session.isPublic ? publish() : save())}>Try again</button></div>
 		</div>
@@ -360,7 +372,7 @@
 {#if confirming === 'delete'}
 	<Confirm title="Delete this essay?" body={session.isPublic ? 'It will disappear for everyone, and its link will stop working. This cannot be undone.' : 'This cannot be undone.'} action="Delete" onconfirm={remove} onclose={() => (confirming = null)} />
 {:else if confirming === 'unpublish'}
-	<Confirm title="Unpublish?" body="Only you will be able to see it. The link will stop working until you publish again." action="Unpublish" onconfirm={unpublish} onclose={() => (confirming = null)} />
+	<Confirm title="Unpublish?" body="Only you will be able to see it. The link will stop working until you publish again." action="Unpublish" icon={EyeOff} onconfirm={unpublish} onclose={() => (confirming = null)} />
 {/if}
 
 <style>
@@ -393,7 +405,12 @@
 		color: var(--danger);
 	}
 	.status > span {
-		display: inline-block;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+	.status > span > :global(svg) {
+		flex: none;
 	}
 	.words {
 		display: none;
@@ -422,12 +439,24 @@
 		margin: 0.75rem auto 0;
 		padding: 0.875rem 1.125rem;
 		border-radius: 1.25rem;
-		background: var(--butter-tint);
+		background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 10%, var(--tint)), var(--tint) 45%);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 16%, transparent);
 		font-size: 0.875rem;
 		color: var(--ink);
+		--hue: var(--apricot);
+		--tint: var(--apricot-tint);
+	}
+	.kept {
+		--hue: var(--butter);
+		--tint: var(--butter-tint);
+	}
+	.notice i {
+		align-self: start;
+		color: var(--hue);
+		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hue) 45%, transparent));
 	}
 	.notice p {
-		flex: 1 1 16rem;
+		flex: 1 1 14rem;
 	}
 	.notice div {
 		display: flex;

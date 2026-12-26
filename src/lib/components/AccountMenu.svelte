@@ -6,6 +6,8 @@
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import User from '@lucide/svelte/icons/user';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
@@ -19,11 +21,13 @@
 	let menu = $state<HTMLElement>();
 
 	const close = () => menu?.hidePopover?.();
+	/** One goes down as the other comes up. */
+	const turn = (_: Element) => ({ duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (t: number, u: number) => `opacity:${t};transform:translateY(${u * 12}px) rotate(${u * -80}deg)` });
 
 	async function signOut() {
 		close();
 		await auth.signOut();
-		toasts.show('Signed out');
+		toasts.show('Signed out', { mark: 'out' });
 		await goto('/');
 	}
 </script>
@@ -42,10 +46,10 @@
 			</a>
 		{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
-		<a href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
-		<button type="button" onclick={() => theme.toggle()}><span class="tile">{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
-		<a href="/about" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
-		<button type="button" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
+		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
+		<button type="button" data-hue="butter" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
+		<a href="/about" data-hue="rose" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
+		<button type="button" data-hue="apricot" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
 	</div>
 {:else}
 	<button
@@ -73,6 +77,16 @@
 	.trigger:active {
 		scale: 0.94;
 	}
+	/* Rows follow the paper down. */
+	@media (prefers-reduced-motion: no-preference) {
+		[popover]:popover-open > :global(*) { animation: rise-in 0.4s var(--ease) backwards; }
+		[popover]:popover-open > :global(:nth-child(3)) { animation-delay: 30ms; }
+		[popover]:popover-open > :global(:nth-child(4)) { animation-delay: 60ms; }
+		[popover]:popover-open > :global(:nth-child(5)) { animation-delay: 90ms; }
+		[popover]:popover-open > :global(:nth-child(6)) { animation-delay: 120ms; }
+	}
+	.tile { overflow: hidden; }
+	.tile i { display: grid; }
 	/* a 44px target around a 34px button */
 	.trigger::after {
 		content: '';

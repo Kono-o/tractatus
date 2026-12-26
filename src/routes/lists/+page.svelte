@@ -1,6 +1,7 @@
 <script lang="ts">
 	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
+	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import { auth } from '$lib/api/auth.svelte';
 	import { listLists } from '$lib/api/queries';
 	import { rpc } from '$lib/api/supabase';
@@ -35,7 +36,7 @@
 		{#if lists.error}<LoadError message={lists.error} retry={lists.reload} />
 		{:else if !lists.data}<Skeleton kind="lists" rows={6} />
 		{:else if !lists.data.length}
-			<Empty title="No lists yet" body="Favourites of the year, books for a long train ride, everything about whales."><a class="btn btn--primary" href="/lists/new">Make a list</a></Empty>
+			<Empty title="No lists yet" body="Favourites of the year, books for a long train ride, everything about whales."><a class="btn btn--primary" href="/lists/new"><ListPlus size={16} />Make a list</a></Empty>
 		{:else}
 			<div class="grid">
 				{#each lists.data as list (list.id)}<ListCard {list} byline={false} href={list.isPublic ? undefined : editListHref(list.slug)} />{/each}

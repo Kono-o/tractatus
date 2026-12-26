@@ -61,7 +61,7 @@
 			const result = await setEssayVisibility(essay.id, isPublic);
 			if (!result.ok) throw new Error(result.message);
 			patch(essay.id, { isPublic: result.isPublic, slug: result.slug, publishedAt: result.publishedAt, rev: result.rev });
-			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) });
+			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { mark: isPublic ? 'published' : 'back', spark: isPublic ? 'ink' : undefined, action: { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) } });
 		} catch (e) {
 			toasts.error(errorMessage(e));
 		}
@@ -76,7 +76,7 @@
 		}
 		localCopies(auth.userId!).clear(id);
 		unsentVersion++;
-		toasts.show('Deleted');
+		toasts.show('Deleted', { mark: 'gone' });
 	}
 </script>
 

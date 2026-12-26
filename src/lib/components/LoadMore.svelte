@@ -1,7 +1,8 @@
 <script lang="ts">
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { errorMessage } from '$lib/api/errors';
-	import { unfold } from '$lib/motion';
 	import Eye from './Eye.svelte';
+	import Note from './Note.svelte';
 
 	/** Loads the next page as the end of the list approaches, with a button when that is not enough. */
 	let { more, load }: { more: boolean; load: () => Promise<void> } = $props();
@@ -34,9 +35,9 @@
 
 {#if more}
 	<div class="more" {@attach watch}>
-		{#if error}<p role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 		<button type="button" class="btn btn--quiet" onclick={run} disabled={busy}>
-			{#if busy}<Eye open={1} from={0} mood="reading" size={18} /> Loading{:else}{error ? 'Try again' : 'Load more'}{/if}
+			{#if busy}<Eye open={1} from={0} mood="reading" size={18} /> Loading{:else}{#if error}<RotateCcw size={15} />Try again{:else}Load more{/if}{/if}
 		</button>
 	</div>
 {/if}

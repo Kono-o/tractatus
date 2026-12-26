@@ -16,6 +16,7 @@
 	import { embedOf } from '$lib/markdown/embeds';
 	import { safeImage } from '$lib/markdown/grammar';
 	import { unfold } from '$lib/motion';
+	import Note from '../Note.svelte';
 	import Sheet from '../Sheet.svelte';
 
 	/** For what cannot be typed straight into the page. */
@@ -118,7 +119,7 @@
 				{#if preview.html}{@html preview.html}{:else if preview.error}<small>{preview.error}</small>{/if}
 			</div>
 		{/if}
-		{#if problem}<p class="alert" role="alert" transition:unfold>{problem}</p>{/if}
+		<Note of={problem} />
 	</form>
 	{#snippet footer()}
 		{#if !isNew && (form.kind === 'link' || form.kind === 'math')}<button type="button" class="btn btn--danger first" onclick={remove}>{form.kind === 'link' ? 'Remove link' : 'Remove'}</button>{/if}

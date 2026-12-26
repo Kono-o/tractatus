@@ -4,10 +4,19 @@
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Upload from '@lucide/svelte/icons/upload';
 	import UserRoundX from '@lucide/svelte/icons/user-round-x';
+	import Check from '@lucide/svelte/icons/check';
+	import Download from '@lucide/svelte/icons/download';
+	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import User from '@lucide/svelte/icons/user';
+	import UserRoundCheck from '@lucide/svelte/icons/user-round-check';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { removeAvatar, uploadAvatar } from '$lib/api/avatar';
@@ -31,8 +40,10 @@
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
+	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
+	import Note from '$lib/components/Note.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
 
 	/** The page fills in after it loads, when the browser has given up looking for the #. */
@@ -144,7 +155,7 @@
 
 	async function signOutEverywhere() {
 		await auth.signOut('global');
-		toasts.show('Signed out everywhere');
+		toasts.show('Signed out everywhere', { mark: 'out' });
 		await goto('/');
 	}
 
@@ -154,7 +165,7 @@
 		const result = await deleteOwnAccount(auth.username!);
 		if (!result.ok) throw new Error(result.message);
 		await auth.forget();
-		toasts.show('Your account is gone');
+		toasts.show('Your account is gone', { mark: 'gone' });
 		await goto('/');
 	}
 </script>
@@ -178,7 +189,7 @@
 					<h1>Settings</h1>
 					<p>Member since {monthYear(profile.joinedAt)}</p>
 				</div>
-				<a class="btn" href={profileHref(auth.username)}>View profile</a>
+				<a class="btn" href={profileHref(auth.username)}><User size={15} />View profile</a>
 			</header>
 
 			<section>
@@ -191,11 +202,11 @@
 							<div class="buttons">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 								<button type="button" class="btn" disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{busy === 'avatar' ? 'Working…' : 'Upload'}</button>
-								{#if profile.avatarUrl}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={clearPicture}>Remove</button>
+								{#if profile.avatarUrl}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={15} />Remove</button>
 								{:else}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={shuffle}><RefreshCw size={15} />New pattern</button>{/if}
 							</div>
 						</div>
-						{#if errors.avatar}<p class="alert" role="alert" transition:unfold>{errors.avatar}</p>{/if}
+						<Note of={errors.avatar} top="0.75rem" />
 					</div>
 					{#if card.data}
 						<form class="about" onsubmit={saveAbout}>
@@ -211,8 +222,8 @@
 								<span class="label">Favourite books</span>
 								<FavoritesPicker bind:value={about.favorites} />
 							</div>
-							{#if errors.about}<p class="alert" role="alert" transition:unfold>{errors.about}</p>{/if}
-							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{busy === 'about' ? 'Saving…' : 'Save profile'}</button></div>
+							<Note of={errors.about} top="0.75rem" />
+							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{#if busy === 'about'}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />Save profile{/if}</button></div>
 						</form>
 					{:else if card.error}<p>{card.error}</p>
 					{:else}<div class="wait" aria-label="Loading"></div>{/if}
@@ -226,10 +237,10 @@
 						<label class="label" for="set-name">Username</label>
 						<div class="row">
 							<input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max} bind:value={name} />
-							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}>Rename</button>
+							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
 						</div>
 						<p class="help">You sign in with this name, and it is part of your links. Old links stop working.</p>
-						{#if errors.name}<p class="alert" role="alert" transition:unfold>{errors.name}</p>{/if}
+						<Note of={errors.name} top="0.75rem" />
 					</form>
 
 					{#if hasPassword(auth.user)}
@@ -238,10 +249,10 @@
 							<label class="label" for="set-password">New password</label>
 							<div class="row">
 								<input id="set-password" class="input" type="password" autocomplete="new-password" minlength={PASSWORD.min} maxlength={PASSWORD.max} bind:value={password} />
-								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}>Change</button>
+								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}><LockKeyhole size={15} />Change</button>
 							</div>
 							<p class="help">At least {PASSWORD.min} characters.</p>
-							{#if errors.password}<p class="alert" role="alert" transition:unfold>{errors.password}</p>{/if}
+							<Note of={errors.password} top="0.75rem" />
 						</form>
 					{/if}
 
@@ -250,17 +261,17 @@
 							<h3>Recovery code</h3>
 							<p>
 								{#if social.hasRecoveryCode}You have one. It resets your password once if you forget it.
-								{:else}There is no email on your account, so without a recovery code a forgotten password means a lost account.{/if}
+								{:else}<TriangleAlert size={14} />There is no email on your account, so without a recovery code a forgotten password means a lost account.{/if}
 							</p>
 						</div>
-						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{social.hasRecoveryCode ? 'Replace it' : 'Get a code'}</button>
+						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{#if social.hasRecoveryCode}<RefreshCw size={15} />Replace it{:else}<KeyRound size={15} />Get a code{/if}</button>
 					</div>
 					<div class="line">
 						<div>
 							<h3>Other devices</h3>
 							<p>Lost a phone, or used a shared computer? End every session at once.</p>
 						</div>
-						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}>Sign out everywhere</button>
+						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}><LogOut size={15} />Sign out everywhere</button>
 					</div>
 				</div>
 			</section>
@@ -281,10 +292,10 @@
 					<div class="panel">
 						<ul>
 							{#each blocks.data as person (person.userId)}
-								<li out:unfold><Avatar of={person} size={36} /><span>{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}>Unblock</button></li>
+								<li out:unfold><Avatar of={person} size={36} /><span>{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
 							{/each}
 						</ul>
-						{#if errors.blocks}<p class="alert" role="alert" transition:unfold>{errors.blocks}</p>{/if}
+						<Note of={errors.blocks} top="0.75rem" />
 					</div>
 				</section>
 			{/if}
@@ -300,16 +311,16 @@
 								{:else}{usage.error || 'Counting…'}{/if}
 								Essays come as markdown, your diary and shelf as spreadsheets, the rest as JSON.
 							</p>
-							{#if errors.export}<p class="alert" role="alert" transition:unfold>{errors.export}</p>{/if}
+							<Note of={errors.export} top="0.75rem" />
 						</div>
-						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{busy === 'export' ? 'Packing…' : 'Download'}</button>
+						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{#if busy === 'export'}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else}<Download size={15} />Download{/if}</button>
 					</div>
 					<div class="line">
 						<div>
 							<h3>Delete account</h3>
 							<p>Removes your essays, diary, shelf, lists, comments and name. There is no way back.</p>
 						</div>
-						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}>Delete account</button>
+						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete account</button>
 					</div>
 				</div>
 			</section>
@@ -321,7 +332,7 @@
 		</div>
 
 		{#if confirming === 'everywhere'}
-			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
+			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" icon={LogOut} onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
 		{:else if confirming === 'delete'}
 			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase={auth.username} onconfirm={deleteAccount} onclose={() => (confirming = null)} />
 		{/if}
@@ -351,6 +362,18 @@
 		grid-row: span 2;
 		width: 2.625rem;
 		height: 2.625rem;
+		transition: box-shadow 0.5s, scale 0.4s var(--spring);
+	}
+	/* The part you are in has its lamp on. */
+	section:is(:hover, :focus-within) .tile {
+		scale: 1.05;
+		box-shadow: 0 0 30px -4px color-mix(in srgb, var(--hue) 55%, transparent);
+	}
+	.line p > :global(svg) {
+		display: inline;
+		margin-right: 0.375rem;
+		vertical-align: -0.15em;
+		color: var(--apricot);
 	}
 	h2 {
 		font-size: 1.375rem;
@@ -377,10 +400,6 @@
 		font-size: 0.875rem;
 		color: var(--hint);
 		text-wrap: pretty;
-	}
-	section .alert {
-		margin-top: 0.75rem;
-		color: var(--danger);
 	}
 	.line {
 		display: flex;
@@ -409,7 +428,7 @@
 		align-items: center;
 		gap: 0 1.125rem;
 	}
-	.picture .alert {
+	.picture > :global(.note) {
 		grid-column: 1 / -1;
 	}
 	.buttons {

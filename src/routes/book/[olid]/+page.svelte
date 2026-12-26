@@ -5,6 +5,10 @@
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import { invalidateAll } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl, getAuthor, resizeCover } from '$lib/api/books';
@@ -99,8 +103,8 @@
 		{#if book.author}<p class="by"><a href={book.authorId ? authorHref(book.authorId) : searchHref(book.author)}>{book.author}</a></p>{/if}
 		{#if book.originalTitle}<p class="original" lang="">{book.originalTitle}</p>{/if}
 		<p class="facts">
-			{#if book.year}<span>{book.year}</span>{/if}
-			{#if book.pages}<span>{count(book.pages, 'page')}</span>{/if}
+			{#if book.year}<span><CalendarDays size={14} />{book.year}</span>{/if}
+			{#if book.pages}<span><FileText size={14} />{count(book.pages, 'page')}</span>{/if}
 			{#if average}<span class="avg"><Stars value={Math.round(average * 2) / 2} size={14} />{average.toFixed(1)}</span>{/if}
 		</p>
 	</div>
@@ -128,7 +132,7 @@
 		{#if book.description}
 			{const long = $derived(book.description.length > 420)}
 			<p class={['description', { long, expanded }]}>{book.description}</p>
-			{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}</button>{/if}
+			{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}<ChevronDown size={14} /></button>{/if}
 		{/if}
 		{#if book.subjects.length}
 			<ul class="subjects">{#each book.subjects as subject (subject)}<li><a href={searchHref(subject)}>{subject}</a></li>{/each}</ul>
@@ -147,8 +151,8 @@
 				{/if}
 				<p>
 					{#if stats.ratings && stats.ratings <= 2}<span><b>{average.toFixed(1)}</b> from {count(stats.ratings, 'rating')}</span>{/if}
-					{#if stats.reading}<span><b>{stats.reading}</b> reading now</span>{/if}
-					{#if stats.onShelves}<span><b>{stats.onShelves}</b> {stats.onShelves === 1 ? 'wants' : 'want'} to read it</span>{/if}
+					{#if stats.reading}<span class="now"><BookOpen size={14} /><b>{stats.reading}</b> reading now</span>{/if}
+					{#if stats.onShelves}<span><Bookmark size={14} /><b>{stats.onShelves}</b> {stats.onShelves === 1 ? 'wants' : 'want'} to read it</span>{/if}
 				</p>
 			</div>
 		{/if}
@@ -208,10 +212,22 @@
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
-	.avg {
+	.facts span,
+	.stats span {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
+	}
+	/* Somebody is at it at this moment. */
+	.now :global(svg) {
+		color: var(--sky);
+		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sky) 60%, transparent));
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.now :global(svg) { animation: breathe 3s ease-in-out infinite; }
+	}
+	@keyframes breathe {
+		50% { opacity: 0.45; }
 	}
 	.actions,
 	.body {
@@ -301,6 +317,9 @@
 		transition: max-height 1.4s ease-in, mask-size 0.5s;
 	}
 	.more {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
 		margin-top: 0.5rem;
 		font-size: 0.875rem;
 		color: var(--hint);
@@ -378,6 +397,7 @@
 		.minor .btn { flex: 1; min-width: 0; padding-inline: 0.25rem; font-size: 0.8125rem; }
 		.minor .btn :global(svg) { width: 16px; }
 		:global(html:has(.primary.dock)) {
+			--dock: 3.875rem;
 			scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.5rem);
 		}
 	}

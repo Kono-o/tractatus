@@ -113,7 +113,7 @@ class Social {
 		if (!result.ok) throw new Error(result.message);
 		this.#blocked = toggled(this.#blocked, person.userId, on);
 		if (on) this.#following = toggled(this.#following, person.userId, false);
-		toasts.show(on ? `@${person.username} is blocked` : `@${person.username} is unblocked`);
+		toasts.show(on ? `@${person.username} is blocked` : `@${person.username} is unblocked`, { mark: on ? 'blocked' : 'person' });
 	}
 }
 

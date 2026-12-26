@@ -104,6 +104,15 @@
 			display: none;
 		}
 	}
+	/* A gloss goes across it as it turns to whoever picked it up. */
+	.cover::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.32) 49%, rgb(255 255 255 / 0.08) 56%, transparent 66%) 130% 0 / 260% 100% no-repeat;
+		opacity: 0;
+		pointer-events: none;
+	}
 	/* Move the jacket, leaving the link and its hit area in place. */
 	@media (prefers-reduced-motion: no-preference) {
 		:global(a) > .cover {
@@ -112,6 +121,11 @@
 		}
 		:global(a:focus-visible) > .cover {
 			transform: perspective(700px) translateY(-3px) rotateY(-8deg);
+		}
+		:global(a:is(:hover, :active, :focus-visible)) > .cover::after {
+			opacity: 1;
+			background-position: -30% 0;
+			transition: background-position 0.9s var(--ease) 0.05s;
 		}
 		@media (hover: hover) and (pointer: fine) {
 			:global(a:hover) > .cover {

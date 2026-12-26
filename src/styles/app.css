@@ -3,7 +3,14 @@
 @import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import './prose.css';
+@import './icons.css';
 
+/* What is left on a clock, so that it can be animated. */
+@property --left {
+	syntax: '<angle>';
+	inherits: true;
+	initial-value: 360deg;
+}
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
 /* Film grain, to be laid over soft colour. */
 :root {
@@ -27,6 +34,8 @@
 	--accent: #17150f;
 	--mark: #dcd3fb;
 	--star: #17150f;
+	/* What a star gives off. */
+	--shine: #d9a521;
 	--heart: #cc4663;
 	--danger: #a5303f;
 	--danger-bg: #fbe8ea;
@@ -87,6 +96,7 @@
 	--accent: #ffffff;
 	--mark: #4a4180;
 	--star: #ffffff;
+	--shine: #fff1c9;
 	--heart: #f495a9;
 	--danger: #f5a3a8;
 	--danger-bg: #33191d;
@@ -544,18 +554,20 @@ input[type='checkbox']:not(.prose *):checked::before {
 	font-size: 0.8125rem;
 	color: var(--hint);
 }
+.help:has(> svg:first-child) {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+.help > svg:first-child {
+	flex: none;
+	animation: rise-in 0.35s var(--ease);
+}
 .help--error {
 	color: var(--danger);
 }
 .help--ok {
 	color: var(--ok);
-}
-.alert {
-	padding: 0.75rem 0.875rem;
-	border-radius: var(--radius);
-	background: var(--danger-bg);
-	color: var(--danger);
-	font-size: 0.875rem;
 }
 
 .tabs {
@@ -747,6 +759,60 @@ input[type='checkbox']:not(.prose *):checked::before {
 	from {
 		opacity: 0;
 	}
+}
+/* Sparks, and a book on its way to the shelf. See touch.ts. */
+.sparks {
+	position: fixed;
+	z-index: 70;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.sparks > svg {
+	position: absolute;
+	/* Its parent has no width for it to be all of. */
+	max-width: none;
+	translate: 0 0;
+	margin: -5px 0 0 -5px;
+	fill: currentColor;
+	filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 55%, transparent));
+}
+.sparks > i {
+	position: absolute;
+	inset: -34px;
+	border: 1.5px solid var(--heart);
+	border-radius: 50%;
+}
+.flier.flier {
+	position: fixed;
+	z-index: 70;
+	margin: 0;
+	pointer-events: none;
+	box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.55);
+}
+/* The theme changes from the eye outwards as it opens, and back into it as it shuts. */
+html.revealing * {
+	view-transition-name: none !important;
+}
+html.revealing::view-transition {
+	pointer-events: none;
+}
+html.revealing::view-transition-group(root),
+html.revealing::view-transition-old(root),
+html.revealing::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html.revealing:not(.dark)::view-transition-new(root) {
+	animation: eye-opens 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+html.revealing.dark::view-transition-old(root) {
+	z-index: 1;
+	animation: eye-opens 0.6s cubic-bezier(0.6, 0, 0.3, 1) reverse both;
+}
+@keyframes eye-opens {
+	from { clip-path: circle(0 at var(--eye-at)); }
+	to { clip-path: circle(var(--eye-reach) at var(--eye-at)); }
 }
 /* Anything that arrives after the page: rows loaded from the network, an opened panel. */
 .arrive {

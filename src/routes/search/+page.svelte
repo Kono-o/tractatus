@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Clock from '@lucide/svelte/icons/clock';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
+	import Newspaper from '@lucide/svelte/icons/newspaper';
+	import Star from '@lucide/svelte/icons/star';
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
@@ -127,21 +132,21 @@
 			{:else}
 				{#if data.scope === 'books'}
 					{#if !popular.data?.length}<Empty title="Find a book" body="Search Open Library by title, author or ISBN. A few words are enough.">
-						<a class="btn" href="/books">Browse books</a>
-						{#if auth.signedIn}<a class="btn" href="/shelf">Your shelf</a>{/if}
+						<a class="btn" href="/books"><BookOpen size={15} />Browse books</a>
+						{#if auth.signedIn}<a class="btn" href="/shelf"><LibraryBig size={15} />Your shelf</a>{/if}
 					</Empty>{/if}
 				{:else if data.scope === 'reviews'}
 					<Empty title="Find a review" body="Try a book title or a few words from a review.">
-						<a class="btn" href="/books#reviews">Latest reviews</a>
+						<a class="btn" href="/books#reviews"><Star size={15} />Latest reviews</a>
 					</Empty>
 				{:else if data.scope === 'essays'}
 					<Empty title="Find an essay" body="Search by title or enter # followed by a topic and press Enter.">
-						<a class="btn" href="/">Browse essays</a>
-						{#if auth.signedIn}<a class="btn" href="/saved">Saved essays</a>{/if}
+						<a class="btn" href="/"><Newspaper size={15} />Browse essays</a>
+						{#if auth.signedIn}<a class="btn" href="/saved"><Bookmark size={15} />Saved essays</a>{/if}
 					</Empty>
 				{:else}
 					<Empty title="Find a reader" body="Enter a username to find their profile, essays and reviews.">
-						<a class="btn" href="/">Explore the feed</a>
+						<a class="btn" href="/"><Newspaper size={15} />Explore the feed</a>
 					</Empty>
 				{/if}
 			{/if}

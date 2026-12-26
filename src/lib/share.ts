@@ -15,7 +15,7 @@ export async function share(path: string, title: string): Promise<void> {
 	}
 	try {
 		await navigator.clipboard.writeText(url);
-		toasts.show('Link copied');
+		toasts.show('Link copied', { mark: 'link' });
 	} catch {
 		toasts.error(`Could not copy. The link is ${url}`);
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Newspaper from '@lucide/svelte/icons/newspaper';
 	import { listFollows } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Follower, Page } from '$lib/api/schema';
@@ -35,7 +36,7 @@
 	</ul>
 	{#if !people.data.items.length}
 		<Empty title={kind === 'followers' ? 'No followers yet' : 'Not following anyone yet'} body={mine && kind === 'following' ? 'Follow a reader and their essays and reviews gather in your feed.' : undefined}>
-			{#if mine && kind === 'following'}<a class="btn" href="/">Find someone to read</a>{/if}
+			{#if mine && kind === 'following'}<a class="btn" href="/"><Newspaper size={15} />Find someone to read</a>{/if}
 		</Empty>
 	{/if}
 	<LoadMore more={people.data.hasMore} load={more} />

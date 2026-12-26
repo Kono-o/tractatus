@@ -13,6 +13,7 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import BookLine from './BookLine.svelte';
+	import Note from './Note.svelte';
 	import SearchField from './SearchField.svelte';
 
 	/** Finds a book without leaving the page: the first few drop down under the box as it is typed in. */
@@ -69,8 +70,8 @@
 	/>
 	{#if shown}
 		<div class="drop" transition:swap={{ duration: 180, y: -8 }}>
-			{#if lookup.error}<p role="alert">{lookup.error}</p>
-			{:else if lookup.none}<p>Nothing found. Try only the title, or only the author.</p>
+			{#if lookup.error}<Note of={lookup.error} />
+			{:else if lookup.none}<Note tone="info" of="Nothing found. Try only the title, or only the author." />
 			{:else if lookup.near && lookup.items.length}<p>Nothing matches exactly. The nearest:</p>{/if}
 			{#if lookup.items.length}
 				<ul class={{ stale: lookup.busy }}>

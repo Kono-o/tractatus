@@ -73,8 +73,8 @@
 			<ul class="rows">
 				{#each notices.data.items as n, i (n.id)}
 					{const { icon: Icon, hue } = $derived(SIGNS[n.kind])}
-					<li class={['arrive', { fresh: !n.read }]} style:--i={i}>
-						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true"><Avatar of={n.actor} size={44} /><i data-hue={hue}><Icon size={12} strokeWidth={2.25} /></i></a>
+					<li class={['arrive', { fresh: !n.read }]} style:--i={i} data-hue={hue}>
+						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true"><Avatar of={n.actor} size={44} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
 								<a class="to" href={href(n)}><b>{n.actor.username}</b> {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
@@ -125,6 +125,27 @@
 		color: var(--bg);
 		box-shadow: 0 0 0 2.5px var(--bg);
 	}
+	/* News has a light on behind it, in the colour of what it is. */
+	.fresh::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 -3rem;
+		z-index: -1;
+		background: radial-gradient(70% 50% at 4.375rem 50%, color-mix(in srgb, var(--hue) 19%, transparent), transparent);
+		mask: linear-gradient(90deg, transparent, #000 4.375rem);
+	}
+	.fresh .face i {
+		box-shadow: 0 0 0 2.5px var(--bg), 0 0 16px 2px color-mix(in srgb, var(--hue) 65%, transparent);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fresh .face i {
+			animation: stamp 0.55s var(--spring) backwards;
+			animation-delay: calc(min(var(--i, 0), 10) * 60ms + 220ms);
+		}
+	}
+	@keyframes stamp {
+		from { scale: 0; rotate: -50deg; }
+	}
 	.to::after {
 		content: '';
 		position: absolute;
@@ -167,6 +188,7 @@
 		margin-left: 0.5rem;
 		border-radius: 50%;
 		background: var(--heart);
+		box-shadow: 0 0 9px color-mix(in srgb, var(--heart) 75%, transparent);
 		vertical-align: 0.0625rem;
 	}
 </style>

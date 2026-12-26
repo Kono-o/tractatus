@@ -311,6 +311,13 @@
 		outline: none;
 		background: var(--surf);
 	}
+	/* The one that Enter would open has its lamp on. */
+	.item .tile {
+		transition: box-shadow 0.3s, scale 0.3s var(--spring), rotate 0.3s var(--spring);
+	}
+	:is(.item:hover, .item:focus, .results:not(:has(.item:focus)) .item:first-child) .tile {
+		box-shadow: 0 0 22px -3px color-mix(in srgb, var(--hue, var(--ink)) 50%, transparent);
+	}
 	.book {
 		padding-block: 0.375rem;
 	}

@@ -10,7 +10,7 @@ export async function saveFile(name: string, content: string | Uint8Array<ArrayB
 			directory: Directory.Documents,
 			...(typeof content === 'string' ? { data: content, encoding: Encoding.UTF8 } : { data: base64(content) })
 		});
-		toasts.show(`Saved to Documents as ${name}`);
+		toasts.show(`Saved to Documents as ${name}`, { mark: 'file' });
 		return;
 	}
 	const url = URL.createObjectURL(new Blob([content], { type }));

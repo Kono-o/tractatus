@@ -16,6 +16,11 @@ export function swap(_node: Element, { duration = 200, y = 6 } = {}): Transition
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};transform:translateY(${u * y}px)` };
 }
 
+/** Words that were hidden come into focus. */
+export function focus(_node: Element, { duration = 520 } = {}): TransitionConfig {
+	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };
+}
+
 /** How a sheet goes: down off a phone, back into the page on a wide screen. */
 export function leave(_node: Element): TransitionConfig {
 	const phone = innerWidth < 640;

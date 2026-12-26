@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import BookCheck from '@lucide/svelte/icons/book-check';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Heart from '@lucide/svelte/icons/heart';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -18,9 +20,13 @@
 	import { light } from '$lib/stores/light.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { social } from '$lib/stores/social.svelte';
 	import { swap, unfold } from '$lib/motion';
+	import { buzz, spark } from '$lib/touch';
+	import Eye from './Eye.svelte';
 	import Confirm from './Confirm.svelte';
 	import Cover from './Cover.svelte';
+	import Note from './Note.svelte';
 	import RatingInput from './RatingInput.svelte';
 	import Sheet from './Sheet.svelte';
 
@@ -92,7 +98,7 @@
 		const user = auth.userId;
 		const kept = reviewed && form.review.trim();
 		close();
-		if (kept) toasts.show('Your review is kept on this device', { label: 'Discard', run: () => keepReviewDraft(user, bookId, null) });
+		if (kept) toasts.show('Your review is kept on this device', { mark: 'kept', action: { label: 'Discard', run: () => keepReviewDraft(user, bookId, null) } });
 	}
 
 	function startOver() {
@@ -125,6 +131,7 @@
 			});
 			if (result.ok) {
 				const { offShelf, ...log } = result;
+				const before = diary.of(bookId);
 				diary.put(log);
 				dialogs.logsRevision++;
 				light.swell();
@@ -133,8 +140,13 @@
 				keepReviewDraft(user, bookId, null);
 				if (offShelf) shelf.took(bookId);
 				const path = auth.username && reviewHref(auth.username, bookId);
-				if (offShelf) toasts.show('Saved to your diary, and off your shelf', { label: 'Put it back', run: () => void shelf.add(offShelf) });
-				else toasts.show('Saved to your diary', path ? { label: 'Share', run: () => void share(path, title) } : undefined);
+				const finished = Boolean(log.endDate && !before?.endDate);
+				const year = log.endDate?.slice(0, 4) ?? '';
+				const read = diary.items.filter((l) => l.endDate?.startsWith(year)).length;
+				const shared = path ? { label: 'Share', run: () => void share(path, title) } : undefined;
+				if (finished && diary.status === 'ready' && social.goals[Number(year)] === read) toasts.show(`That makes ${read}. You met your goal for ${year}.`, { mark: 'goal', spark: 'scraps', action: shared });
+				else if (offShelf) toasts.show('Saved to your diary, and off your shelf', { mark: 'book', spark: finished ? 'glints' : undefined, action: { label: 'Put it back', run: () => void shelf.add(offShelf) } });
+				else toasts.show('Saved to your diary', { mark: 'book', spark: finished ? 'glints' : undefined, action: shared });
 				return;
 			}
 			if (result.error === 'exists') {
@@ -168,7 +180,7 @@
 		void auth.refreshProfile();
 		close();
 		keepReviewDraft(user, bookId, null);
-		toasts.show('Removed from your diary');
+		toasts.show('Removed from your diary', { mark: 'gone' });
 	}
 </script>
 
@@ -195,13 +207,13 @@
 				<RatingInput bind:value={form.rating} />
 			</div>
 		</div>
-		{#if restored}
-			<p class="notice" role="status" transition:unfold>This is the review you had not saved. <button type="button" class="link" onclick={startOver}>Start over</button></p>
-		{:else if notice}<p class="notice" role="status" transition:unfold>{notice}</p>{/if}
+		<Note tone={restored ? 'warn' : 'info'} of={restored ? 'This is the review you had not saved.' : notice}>
+			{#if restored}<button type="button" class="link" onclick={startOver}>Start over</button>{/if}
+		</Note>
 
 		<div class={['state', { reading: form.reading }]} role="radiogroup" aria-label="Where you are with it">
-			<label><input type="radio" name="state" checked={!form.reading} onchange={() => (form.reading = false)} />Finished</label>
-			<label><input type="radio" name="state" checked={form.reading} onchange={() => (form.reading = true)} />Still reading</label>
+			<label><input type="radio" name="state" checked={!form.reading} onchange={() => (form.reading = false)} /><BookCheck size={15} />Finished</label>
+			<label><input type="radio" name="state" checked={form.reading} onchange={() => (form.reading = true)} /><BookOpen size={15} />Still reading</label>
 		</div>
 
 		<div class="dates">
@@ -239,7 +251,11 @@
 		</label>
 
 		<div class="toggles">
-			<button type="button" class="btn" data-hue="rose" aria-pressed={form.liked === true} onclick={() => (form.liked = form.liked ? null : true)}>
+			<button type="button" class="btn" data-hue="rose" aria-pressed={form.liked === true} onclick={(e) => {
+				form.liked = form.liked ? null : true;
+				buzz(form.liked ? 'tap' : 'tick');
+				if (form.liked) spark(e.currentTarget.querySelector('svg'), 'hearts');
+			}}>
 				<Heart size={15} fill={form.liked ? 'var(--heart)' : 'none'} color={form.liked ? 'var(--heart)' : 'currentColor'} />Loved it
 			</button>
 			<button type="button" class="btn" data-hue="sky" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
@@ -247,14 +263,14 @@
 			</button>
 			{#if form.review.trim()}<button type="button" class="btn" data-hue="apricot" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Contains spoilers</button>{/if}
 		</div>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 	</form>
 	{#snippet footer()}
 		{#if form.id}
 			<button type="button" class="btn btn--quiet remove" onclick={() => (deleting = true)}><Trash2 size={15} />Delete</button>
 		{/if}
 		<button type="button" class="btn" onclick={dismiss}>Cancel</button>
-		<button type="submit" form="log-form" class="btn btn--primary" title="Ctrl+Enter" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+		<button type="submit" form="log-form" class="btn btn--primary" title="Ctrl+Enter" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{/if}{busy ? 'Saving…' : 'Save'}</button>
 	{/snippet}
 </Sheet>
 
@@ -282,13 +298,6 @@
 		font-size: 1.4375rem;
 		line-height: 1.15;
 	}
-	.notice {
-		padding: 0.75rem 0.9375rem;
-		border-radius: var(--radius);
-		background: var(--butter-tint);
-		font-size: 0.875rem;
-		color: var(--ink);
-	}
 	.toggles {
 		display: flex;
 		flex-wrap: wrap;
@@ -303,6 +312,7 @@
 	}
 	.toggles [aria-pressed='true'] :global(svg) {
 		scale: 1.1;
+		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue) 55%, transparent));
 	}
 	.toggles :global(svg) {
 		transition: scale 0.35s var(--spring);
@@ -333,8 +343,10 @@
 	}
 	.state label {
 		position: relative;
-		display: grid;
-		place-items: center;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4375rem;
 		min-height: 2.25rem;
 		border-radius: 99px;
 		font: 520 0.875rem var(--ui);

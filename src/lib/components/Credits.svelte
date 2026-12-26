@@ -1,11 +1,13 @@
 <script lang="ts">
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import MessageSquareWarning from '@lucide/svelte/icons/message-square-warning';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import { MAKER, SOURCE, reportHref } from '$lib/maker';
 	import { errorMessage } from '$lib/api/errors';
 	import { APP_VERSION, isNativeApp } from '$lib/native';
 	import { updates } from '$lib/native/updates.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import Eye from './Eye.svelte';
 
 	/** Who made this, what it is made of, and where to say that something is wrong. */
 	const native = isNativeApp();
@@ -40,7 +42,7 @@
 	{#if native}
 		<div class="updates">
 			<label><span>Update by itself<small>Downloads on Wi-Fi{updates.silent ? ', and goes in while you are away' : ''}</small></span><input type="checkbox" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} /></label>
-			<button type="button" class="btn" disabled={updates.checking} onclick={look}>{updates.checking ? 'Looking…' : 'Look for a new version'}</button>
+			<button type="button" class="btn" disabled={updates.checking} onclick={look}>{#if updates.checking}<Eye open={1} from={0} mood="searching" size={16} />Looking…{:else}<RefreshCw size={15} />Look for a new version{/if}</button>
 		</div>
 	{/if}
 	<p><b>Tractatus {APP_VERSION}</b>Books and covers come from Open Library. The words are set in Newsreader and Instrument Sans.</p>

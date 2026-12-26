@@ -12,6 +12,7 @@
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
+	import { toasts } from '$lib/stores/toasts.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
 	import Header from '$lib/components/Header.svelte';
 	import Light from '$lib/components/Light.svelte';
@@ -101,7 +102,11 @@
 	}
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+	{onkeydown}
+	onoffline={() => toasts.show('You are offline. What you write is kept on this device', { mark: 'offline' })}
+	ononline={() => toasts.show('Back online', { mark: 'online' })}
+/>
 <svelte:head>
 	<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />

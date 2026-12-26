@@ -6,15 +6,23 @@
 	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
+	import AlignLeft from '@lucide/svelte/icons/align-left';
+	import BookDown from '@lucide/svelte/icons/book-down';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Heart from '@lucide/svelte/icons/heart';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import X from '@lucide/svelte/icons/x';
 	import { auth } from '$lib/api/auth.svelte';
 	import { fold, resizeCover } from '$lib/api/books';
 	import type { OwnLog } from '$lib/api/schema';
 	import { count, monthYear } from '$lib/format';
 	import { bookHref } from '$lib/links';
-	import { swap, unfold } from '$lib/motion';
+	import { unfold } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import Digits from '$lib/components/Digits.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import GoalCard from '$lib/components/GoalCard.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
@@ -104,7 +112,7 @@
 			{#if log.bookAuthor}<p>{log.bookAuthor}</p>{/if}
 			<LogMarks {log} />
 		</div>
-		<p class="review">{log.spoilers ? 'Contains spoilers' : log.review ?? ''}</p>
+		<p class="review">{#if log.spoilers}<EyeOff size={14} />Contains spoilers{:else}{log.review ?? ''}{/if}</p>
 	</li>
 {/snippet}
 
@@ -121,8 +129,8 @@
 			<Skeleton kind="reviews" rows={6} />
 		{:else if !all.length}
 			<Empty title="No entries yet" body="Finished something? Find it, rate it, and it goes here.">
-				<button type="button" class="btn" onclick={() => dialogs.pickAndLog(true, true)}>Start reading</button>
-				<a class="btn btn--quiet" href="/settings#import">Import from Goodreads</a>
+				<button type="button" class="btn" onclick={() => dialogs.pickAndLog(true, true)}><BookOpen size={15} />Start reading</button>
+				<a class="btn btn--quiet" href="/settings#import"><BookDown size={15} />Import from Goodreads</a>
 			</Empty>
 		{:else}
 			{#if diary.reading.length}
@@ -153,7 +161,7 @@
 						<input class="input" type="search" placeholder="Title, author or review" aria-label="Filter your diary" bind:value={filter} />
 						<div class="chips" role="group" aria-label="Entry type">
 							{#each ['All', 'Loved', 'Reviewed', 'Rereads'] as option (option)}
-								<button type="button" aria-pressed={kind === option} onclick={() => (kind = option)}>{option}</button>
+								<button type="button" aria-pressed={kind === option} onclick={() => (kind = option)}>{#if option === 'Loved'}<Heart size={13} />{:else if option === 'Reviewed'}<AlignLeft size={13} />{:else if option === 'Rereads'}<RotateCcw size={13} />{/if}{option}</button>
 							{/each}
 						</div>
 					</div>
@@ -161,7 +169,7 @@
 				{#if narrowed || (monthFilter && !showStats)}
 					<div class="results" transition:unfold>
 						<span aria-live="polite">{count(shown.length, 'book')}{kind !== 'All' ? `, ${kind.toLowerCase()}` : ''}{filter.trim() ? ` matching “${filter.trim()}”` : ''}</span>
-						<button type="button" class="link" onclick={() => { clearFilters(); monthFilter = 0; }}>Clear filters</button>
+						<button type="button" class="link" onclick={() => { clearFilters(); monthFilter = 0; }}><X size={13} />Clear filters</button>
 					</div>
 				{/if}
 			{/if}
@@ -176,7 +184,7 @@
 					<section class="panel wide" aria-label="Months"><YearPiles logs={inYear} bind:month={monthFilter} /></section>
 					<section class="panel" aria-label="Figures">
 						<dl>
-							{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd>{#key value}<span in:swap>{value}</span>{/key}</dd></div>{/each}
+							{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd><Digits of={value} /></dd></div>{/each}
 						</dl>
 					</section>
 					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
@@ -260,6 +268,9 @@
 		gap: 0.25rem;
 	}
 	.chips button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
 		min-height: 2.375rem;
 		padding-inline: 0.875rem;
 		border-radius: 99px;
@@ -279,7 +290,7 @@
 		color: var(--hint);
 	}
 	.results span { overflow-wrap: anywhere; }
-	.results button { flex: none; color: var(--ink); }
+	.results button { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ink); }
 
 	/* ── Statistics ── */
 	.panel {
@@ -313,7 +324,6 @@
 		letter-spacing: -0.035em;
 		font-variant-numeric: lining-nums;
 	}
-	dd span { display: inline-block; }
 
 	/* ── Entries ── */
 	.month { padding-top: 1.75rem; }
@@ -387,7 +397,8 @@
 		color: var(--hint);
 		transition: color 0.2s;
 	}
-	.rows li:hover .day { color: var(--butter); }
+	.rows li:hover .day { color: var(--butter); text-shadow: 0 0 18px color-mix(in srgb, var(--butter) 45%, transparent); }
+	.review :global(svg) { display: inline; margin-right: 0.375rem; vertical-align: -0.15em; }
 	h3 { font-size: 1.1875rem; }
 	h3 button {
 		text-align: left;

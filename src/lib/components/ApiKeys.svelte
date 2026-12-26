@@ -1,4 +1,6 @@
 <script lang="ts">
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { createApiKey, deleteApiKey } from '$lib/api/mutations';
@@ -10,6 +12,8 @@
 	import { apiKey } from '$lib/stores/apikey.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Confirm from './Confirm.svelte';
+	import Eye from './Eye.svelte';
+	import Note from './Note.svelte';
 	import Snippet from './Snippet.svelte';
 
 	const keys = resource(() => auth.userId, myApiKeys);
@@ -48,7 +52,7 @@
 		if (apiKey.value.endsWith(gone.hint)) apiKey.value = '';
 		deleting = null;
 		keys.reload();
-		toasts.show('Key deleted');
+		toasts.show('Key deleted', { mark: 'gone' });
 	}
 </script>
 
@@ -57,14 +61,14 @@
 		<label class="label" for="key-name">New key</label>
 		<div class="row">
 			<input id="key-name" class="input" maxlength="60" autocomplete="off" placeholder="What will use it?" bind:value={name} />
-			<button type="submit" class="btn btn--primary" disabled={busy}>{busy ? 'Making…' : 'Create key'}</button>
+			<button type="submit" class="btn btn--primary" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Making…{:else}<KeyRound size={15} />Create key{/if}</button>
 		</div>
 		<label class="may"><input type="checkbox" bind:checked={canWrite} /><span>It may change things, not only read them</span></label>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} top="0.75rem" />
 		{#if made}
 			<div class="made" role="status" transition:unfold>
 				<h3>Copy your key now</h3>
-				<p>This is the only time it is shown. Treat it like a password.</p>
+				<Note tone="warn" of="This is the only time it is shown. Treat it like a password." />
 				<Snippet text={made.key} label="Copy the key" wrap />
 				<p><a class="link" href="/developers">See what it can do</a></p>
 			</div>
@@ -84,11 +88,11 @@
 							{#if key.expiresAt}Until {longDate(key.expiresAt)}.{/if}
 						</p>
 					</div>
-					<button type="button" class="btn btn--quiet" aria-label="Delete {key.name}" onclick={() => (deleting = key)}>Delete</button>
+					<button type="button" class="btn btn--quiet" aria-label="Delete {key.name}" onclick={() => (deleting = key)}><Trash2 size={15} />Delete</button>
 				</li>
 			{/each}
 		</ul>
-	{:else if keys.error}<p>{keys.error}</p>{/if}
+	{:else if keys.error}<Note of={keys.error} />{/if}
 </div>
 
 {#if deleting}
@@ -130,10 +134,6 @@
 		margin-top: 0.875rem;
 		font-size: 0.875rem;
 		color: var(--muted);
-	}
-	.alert {
-		margin-top: 0.75rem;
-		color: var(--danger);
 	}
 	.made {
 		display: grid;

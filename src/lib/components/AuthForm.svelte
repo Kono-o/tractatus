@@ -1,12 +1,15 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import { auth } from '$lib/api/auth.svelte';
 	import { PASSWORD, USERNAME, normalizeUsername, passwordProblem, usernameProblem } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Eye from './Eye.svelte';
+	import Note from './Note.svelte';
 
 	let { reason = '', ondone }: { reason?: string; ondone?: () => void } = $props();
 
@@ -52,7 +55,7 @@
 			// The code is spent, or never existed. Either way this is the moment to keep a new one.
 			if (mode === 'up') dialogs.welcome = true;
 			else if (mode === 'reset') dialogs.recovery = true;
-			if (mode === 'reset') toasts.show('Password changed');
+			if (mode === 'reset') toasts.show('Password changed', { mark: 'key' });
 			password = '';
 			ondone?.();
 		} catch (e) {
@@ -88,9 +91,10 @@
 				aria-invalid={Boolean(nameProblem) || availability === 'taken'}
 				bind:value={username}
 			/>
-			{#if nameProblem}<p class="help help--error">{nameProblem}</p>
-			{:else if availability === 'taken'}<p class="help help--error">@{name} is not available.</p>
-			{:else if availability === 'free'}<p class="help help--ok">@{name} is yours if you want it.</p>
+			{#if nameProblem}<p class="help help--error"><CircleAlert size={14} />{nameProblem}</p>
+			{:else if availability === 'taken'}<p class="help help--error"><CircleAlert size={14} />@{name} is not available.</p>
+			{:else if availability === 'free'}<p class="help help--ok"><CircleCheck size={14} />@{name} is yours if you want it.</p>
+			{:else if availability === 'checking'}<p class="help"><Eye open={1} from={0} mood="searching" size={14} />Looking whether it is free</p>
 			{:else if mode === 'up'}<p class="help">Letters, numbers, hyphens. It becomes your address.</p>{/if}
 		</label>
 		{#if mode === 'reset'}
@@ -117,7 +121,7 @@
 				<p class="help">At least {PASSWORD.min} characters.</p>
 			{/if}
 		</div>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 		<button class="btn btn--primary btn--block" disabled={busy || availability === 'taken'}>
 			{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{:else if availability === 'free'}<Check size={16} />{/if}
 			{mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in'}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PenLine from '@lucide/svelte/icons/pen-line';
 	import { page } from '$app/state';
 	import { getFeed } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
@@ -53,7 +54,7 @@
 		{#each feed.items as item, i (item.id)}
 			{#if item.kind === 'essay' && !social.blocks(item.author.userId)}<EssayRow essay={item} author={item.author} featured={i === 0} />{/if}
 		{:else}
-			<Empty title="Nothing published yet" body="The first essay could be yours."><a class="btn btn--primary" href="/write/new">Write</a></Empty>
+			<Empty title="Nothing published yet" body="The first essay could be yours."><a class="btn btn--primary" href="/write/new"><PenLine size={15} />Write</a></Empty>
 		{/each}
 		<LoadMore more={feed.more} load={feed.load} />
 	</div>

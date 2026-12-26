@@ -8,9 +8,11 @@
 	import { editHref, essayHref, profileHref } from '$lib/links';
 	import { alive } from '$lib/markdown/alive';
 	import { share } from '$lib/share';
+	import { light } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
+	import Eye from '$lib/components/Eye.svelte';
 	import EssayCover from '$lib/components/EssayCover.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
@@ -33,6 +35,19 @@
 	let active = $state('');
 
 	let scale = $state('1');
+	let done = $state(false);
+	function finish(node: HTMLElement) {
+		void data.essay.id;
+		done = false;
+		// Only at the middle of the screen, where it is seen.
+		const observer = new IntersectionObserver(([seen]) => {
+			if (!seen.isIntersecting) return;
+			observer.disconnect();
+			setTimeout(() => ((done = true), light.swell()), 500);
+		}, { rootMargin: '0px 0px -25% 0px', threshold: 1 });
+		observer.observe(node);
+		return () => observer.disconnect();
+	}
 	let picture = $state.raw<{ src: string; alt: string } | null>(null);
 
 	function onclick(event: MouseEvent) {
@@ -131,6 +146,8 @@
 		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
+		<!-- It has been open all along, and shuts when there is no more to read. -->
+		<div class={['end', { done }]} {@attach finish} aria-hidden="true"><Eye open={done ? 0 : 1} size={34} stroke={1.5} /></div>
 
 		<footer>
 			{#if essay.tags?.length}<div class="topics"><Tags tags={essay.tags} /></div>{/if}
@@ -166,9 +183,21 @@
 		left: 0;
 		width: 100%;
 		height: 2px;
-		background: var(--lilac);
+		background: linear-gradient(90deg, var(--sky), var(--lilac) 45%, var(--rose));
+		box-shadow: 0 0 12px color-mix(in srgb, var(--lilac) 60%, transparent);
 		transform-origin: left;
 		scale: 0 1;
+	}
+	.end {
+		display: grid;
+		place-items: center;
+		margin-top: 2.75rem;
+		color: var(--hint);
+		transition: color 0.8s, filter 0.8s;
+	}
+	.end.done {
+		color: var(--ink);
+		filter: drop-shadow(0 0 12px color-mix(in srgb, var(--lilac) 65%, transparent));
 	}
 	.toc {
 		display: none;
