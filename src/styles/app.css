@@ -997,6 +997,10 @@ html.carrying .jacket span.cover {
 html {
 	scrollbar-gutter: stable;
 }
+/* Something that takes the whole screen takes the strip beside it as well. */
+html.held:has(dialog.whole[open]) {
+	scrollbar-gutter: auto;
+}
 html.held {
 	overflow: hidden;
 }

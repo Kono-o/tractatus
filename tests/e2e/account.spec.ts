@@ -36,11 +36,22 @@ test('the welcome sets up a profile, a goal, company and a way back in', async (
 	const welcome = page.getByRole('dialog', { name: 'Welcome' });
 	const next = welcome.getByRole('button', { name: 'Continue' });
 	await expect(welcome.getByRole('heading', { name: `Welcome, @${name}` })).toBeFocused();
-	await welcome.getByRole('button', { name: 'Another paper' }).click();
+	await welcome.getByRole('button', { name: 'Another pattern' }).click();
+	// The one before is not lost: it can be had back, and then the new one is.
+	await welcome.getByRole('button', { name: 'Go back to earlier pattern 1' }).click();
+	await expect(welcome.getByRole('button', { name: /^Go back to earlier pattern/ })).toHaveCount(1);
 	await welcome.getByLabel('A line about you').fill('Reads on trains.');
 	await noSideways(page);
 	await next.click();
 	await expect(welcome.getByRole('heading', { name: 'Four books you love' })).toBeVisible();
+	const chosen = welcome.getByRole('button', { name: /^Remove / });
+	await welcome.getByRole('button', { name: /^Choose / }).first().click();
+	await expect(chosen).toHaveCount(1);
+	const title = (await chosen.getAttribute('aria-label'))!.replace('Remove ', '');
+	await welcome.getByRole('button', { name: /^Choose / }).first().click();
+	await expect(chosen).toHaveCount(2);
+	await chosen.last().click();
+	await expect(chosen).toHaveCount(1);
 	await next.click();
 	await welcome.getByRole('button', { name: 'One more' }).click();
 	await next.click();
@@ -55,6 +66,7 @@ test('the welcome sets up a profile, a goal, company and a way back in', async (
 
 	await page.goto(`/@${name}`);
 	await expect(page.getByText('Reads on trains.')).toBeVisible();
+	await expect(page.locator(`.cover[data-title="${title}"]`).first()).toBeVisible();
 	await expect(page.getByRole('progressbar', { name: 'Reading goal' })).toHaveAttribute('aria-valuemax', '13');
 	await expect(page.getByRole('main').getByText(/^\s*1\s*following/)).toBeVisible();
 });
@@ -133,5 +145,14 @@ test('the form looks away from a password, and knows a name with or without its 
 	await password.fill('password');
 	await password.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Diary', level: 1 })).toBeVisible();
+	await noSideways(page);
+});
+
+test('the welcome is there at once for somebody who wants no movement', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await join(page, newName('calm'));
+	const welcome = page.getByRole('dialog', { name: 'Welcome' });
+	await expect(welcome.getByRole('heading', { name: /^Welcome/ })).toBeVisible({ timeout: 1000 });
+	await expect(welcome.locator('.gathering')).not.toHaveClass(/over/);
 	await noSideways(page);
 });

@@ -2,6 +2,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
+	import Search from '@lucide/svelte/icons/search';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -14,7 +15,7 @@
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
 	import { flip } from 'svelte/animate';
-	import { backOut, cubicInOut } from 'svelte/easing';
+	import { cubicInOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { uuid } from '$lib/id';
 	import { buzz } from '$lib/touch';
@@ -28,20 +29,27 @@
 	import { social } from '$lib/stores/social.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import Avatar from './Avatar.svelte';
-	import Banner from './Banner.svelte';
+	import BookPicker from './BookPicker.svelte';
 	import Cover from './Cover.svelte';
-	import FavoritesPicker from './FavoritesPicker.svelte';
 	import FollowButton from './FollowButton.svelte';
+	import Gathering, { type Step } from './Gathering.svelte';
 	import Light from './Light.svelte';
 	import Note from './Note.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
+	import Sheet from './Sheet.svelte';
 	import Skeleton from './Skeleton.svelte';
-	import Spines from './Spines.svelte';
+	import Words from './Words.svelte';
 
-	/** The first few minutes of an account: a face, four books, a goal, company, and a way back in. */
+	/**
+	 * The first few minutes of an account: a face, four books, a goal, company, and a way back in. The
+	 * words are on this side, and what they ask for gathers in the picture beside them.
+	 */
 	const year = new Date().getFullYear();
 	// A goal for a year with days left in it is no goal.
-	const STEPS = ['you', 'books', ...(new Date().getMonth() < 11 ? (['goal'] as const) : []), 'people', 'recovery'] as const;
+	const STEPS: Step[] = ['you', 'books', ...(new Date().getMonth() < 11 ? (['goal'] as const) : []), 'people', 'recovery'];
+	let scene = $state<Gathering>();
+	/** The picture has opened, and there is something to say. */
+	let ready = $state(false);
 	let at = $state(0);
 	/** Which way it was turned last: on, or back. */
 	let way = $state(1);
@@ -63,7 +71,18 @@
 	let busy = $state(false);
 	let error = $state('');
 	let picker = $state<HTMLInputElement>();
+	let finding = $state(false);
 	const me = $derived({ avatarSeed: seed, avatarUrl: auth.profile?.avatarUrl ?? null });
+
+	/** Papers that were theirs a moment ago. The next one is not always better. */
+	let past = $state<string[]>([]);
+	function wear(next: string) {
+		past = [seed, ...past.filter((one) => one !== next)].slice(0, 5);
+		seed = next;
+		shuffled = true;
+		buzz('tick');
+		scene?.stir();
+	}
 
 	/** Whoever has written or read something lately. */
 	const people = resource(
@@ -78,25 +97,40 @@
 			return [...seen.values()].slice(0, 6);
 		}
 	);
+	const readers = $derived((people.data ?? []).map(({ person }) => ({ person, followed: social.follows(person.userId) })));
+	const followed = $derived(readers.filter((one) => one.followed).length);
+	let before = 0;
+	$effect(() => {
+		if (followed > before && step === 'people') scene?.stir();
+		before = followed;
+	});
+	$effect(() => {
+		if (code) scene?.stir(), buzz('done');
+	});
 
 	/** Four are quicker to point at than to look up. The ones already chosen are gone from the row. */
 	const popular = resource(() => auth.userId, () => getPopularBooks(publicRpc(fetch)), 'popular/');
 	const offered = $derived((popular.data ?? []).filter((book) => !favorites.some((f) => f.bookId === book.bookId)));
-	let slots = $state<HTMLElement>();
 	async function choose(event: MouseEvent, { bookId, title, bookAuthor, coverUrl }: Favorite) {
 		if (favorites.length >= 4) return;
 		const carried = pick((event.currentTarget as Element).querySelector<HTMLElement>('span.cover'));
 		favorites = [...favorites, { bookId, title, bookAuthor, coverUrl }];
 		buzz('tick');
 		await tick();
-		if (carried) setDown(carried, () => [...(slots?.querySelectorAll<HTMLElement>('.slot span.cover') ?? [])].at(-1));
+		if (carried) setDown(carried, () => scene?.landing());
+		scene?.stir();
+	}
+	function found(book: Favorite) {
+		favorites = [...favorites, book].slice(0, 4);
+		finding = false;
+		scene?.stir();
 	}
 
 	/** What the goal comes to, for whoever cannot tell whether twelve is many. */
 	const pace = $derived.by(() => {
 		const left = Math.ceil((new Date(year + 1, 0, 1).getTime() - Date.now()) / 86_400_000);
 		const days = left / Math.max(1, goal || 1);
-		return days >= 12 ? `One every ${Math.round(days / 7) === 1 ? 'week' : `${Math.round(days / 7)} weeks`} from here on.`
+		return Math.abs(days - 7) < 1 ? 'One a week from here on.' : days >= 12 ? `One every ${Math.round(days / 7) === 1 ? 'week' : `${Math.round(days / 7)} weeks`} from here on.`
 			: days >= 1.5 ? `One every ${Math.round(days)} days from here on.` : 'More than one every other day. Short ones count.';
 	});
 	let figure = $state<HTMLInputElement>();
@@ -105,6 +139,36 @@
 		buzz('tick');
 		if (!prefersReducedMotion.current) figure?.animate([{ opacity: 0.2, transform: `translateY(${by * 0.22}em)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
 	}
+
+	/** Kept down, it goes on counting, faster the longer it is held. */
+	function held(by: number) {
+		return (button: HTMLButtonElement) => {
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			let ran = false;
+			const stop = () => clearTimeout(timer);
+			const again = (wait: number) => {
+				ran = true;
+				// One that can go no further never hears that it was let go.
+				if (button.disabled) return;
+				count(by);
+				timer = setTimeout(() => again(Math.max(45, wait * 0.88)), wait);
+			};
+			const press = (e: PointerEvent) => {
+				if (e.button) return;
+				stop();
+				ran = false;
+				timer = setTimeout(() => again(170), 420);
+			};
+			const click = () => (ran ? (ran = false) : count(by));
+			const events = [['pointerdown', press], ['pointerup', stop], ['pointerleave', stop], ['pointercancel', stop], ['click', click]] as [string, EventListener][];
+			for (const [name, run] of events) button.addEventListener(name, run);
+			return () => {
+				stop();
+				for (const [name, run] of events) button.removeEventListener(name, run);
+			};
+		};
+	}
+	const GOALS = [6, 12, 24, 52];
 
 	function done() {
 		light.swell();
@@ -136,6 +200,7 @@
 			if (save) await keep();
 			if (at < STEPS.length - 1) turn(at + 1);
 			else {
+				if (code) await scene?.leave();
 				done();
 				if (code) void goto('/');
 			}
@@ -160,15 +225,20 @@
 	}
 
 	const calm = (n: number) => (prefersReducedMotion.current ? 0 : n);
-	const pop = (_: Element) => ({ duration: calm(520), easing: backOut, css: (t: number, u: number) => `opacity:${Math.min(1, t * 2)};transform:scale(${1 - u * 0.35}) rotate(${u * -24}deg)` });
 	/** All of it is taken up like a sheet of paper, and there is the app. */
 	const lift = (_: Element) => ({ duration: calm(520), easing: cubicInOut, css: (t: number, u: number) => `opacity:${Math.min(1, t * 1.6)};transform:translateY(${u * -9}%) scale(${1 + u * 0.05})` });
 	const heading = (node: HTMLElement) => node.focus({ preventScroll: true });
-	/** What is on a step comes in one thing after the other, from the side it was turned to. */
-	const enter = (node: HTMLElement) => queueMicrotask(() => come(node, { x: 60 * way, gap: 48, delay: 60, duration: 520 }));
+	let turnedOnce = false;
+	/** What is on a step comes in one thing after the other, from the side it was turned to. The heading says itself. */
+	const enter = (node: HTMLElement) => {
+		const from = turnedOnce ? { x: 48 * way } : { y: 26 };
+		turnedOnce = true;
+		queueMicrotask(() => come(node, { ...from, gap: 60, delay: 160, duration: 620, but: 'h2' }));
+	};
 </script>
 
 <dialog
+	class="whole"
 	{@attach modal(() => done())}
 	aria-label="Welcome"
 	oncancel={(e) => {
@@ -178,80 +248,83 @@
 	}}
 >
 	<div class="page" out:lift|global>
-		<!-- It lies a little further back than the words, and so moves less as they are turned. -->
-		<div class="paper" aria-hidden="true" style:--at={at}>
-			<div><Banner of={me} from="50% 110%" /></div>
-		</div>
-		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
-		<div class="side">
-			<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
-			<div class="stage">{#key step}
-				<div class="step" {@attach enter} out:glide={{ by: -70 * way, duration: 260 }}>
-					{#if step === 'you'}
-						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, @${auth.username}` : ''}</h2>
-						<p>{me.avatarUrl ? 'This paper is yours, in the colours of your picture. It lies behind you on your profile.' : 'This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.'}</p>
-						<div class="face">
-							{#key seed}<span in:pop><Avatar of={me} size={92} eager /></span>{/key}
-							<div>
+		<Light lit={{ mood, strength: 1 }} {busy} />
+		{#if ready}
+			<div class="side">
+				<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
+				<div class="stage">{#key step}
+					<div class="step" {@attach enter} out:glide={{ by: -48 * way, duration: 240 }}>
+						{#if step === 'you'}
+							<h2 tabindex="-1" {@attach heading}><Words text="Welcome{auth.username ? `, @${auth.username}` : ''}" /></h2>
+							<p>{me.avatarUrl ? 'Your profile takes its colours from this photo.' : 'This pattern was made for you. It is your profile picture until you add a photo.'}</p>
+							<div class="row">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
-								<button type="button" class="btn shuffle" onclick={() => ((seed = uuid()), (shuffled = true))}><Shuffle size={16} />Another paper</button>
-								<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => picker?.click()}><Upload size={16} />Use a photo</button>
+								{#if !me.avatarUrl}<button type="button" class="btn shuffle" onclick={() => wear(uuid())}><Shuffle size={16} />Another pattern</button>{/if}
+								<button type="button" class="btn" disabled={busy} onclick={() => picker?.click()}><Upload size={16} />{me.avatarUrl ? 'Change photo' : 'Use a photo'}</button>
 							</div>
-						</div>
-						<label class="field">
-							<span>A line about you</span>
-							<textarea class="input" rows="2" maxlength="300" placeholder="Reads slowly. Writes about logic and silence." bind:value={bio}></textarea>
-						</label>
-					{:else if step === 'books'}
-						<h2 tabindex="-1" {@attach heading}>Four books you love</h2>
-						<p>They sit at the top of your profile and say more than a biography would.</p>
-						<div class="books" bind:this={slots}><FavoritesPicker bind:value={favorites} /></div>
-						{#if offered.length && favorites.length < 4}
-							<div class="offered" transition:swap>
-								<h3>Read here lately</h3>
+							<label class="field">
+								<span>A line about you</span>
+								<textarea class="input" rows="2" maxlength="300" placeholder="Reads slowly. Writes about logic and silence." bind:value={bio}></textarea>
+							</label>
+						{:else if step === 'books'}
+							<h2 tabindex="-1" {@attach heading}><Words text="Four books you love" /></h2>
+							<p>They go at the top of your profile. You can change them whenever you like.</p>
+							<div class="row"><button type="button" class="btn" disabled={favorites.length >= 4} onclick={() => (finding = true)}><Search size={16} />Find a book</button></div>
+							{#if offered.length && favorites.length < 4}
+								<div class="offered" transition:swap>
+									<h3>Read here lately</h3>
+									<ul>
+										{#each offered as book, i (book.bookId)}
+											<li class="arrive" style:--i={i} animate:flip={{ duration: 320 }}><button type="button" aria-label="Choose {book.title}" title={book.title} onclick={(e) => choose(e, book)}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></button></li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+						{:else if step === 'goal'}
+							<h2 tabindex="-1" {@attach heading}><Words text="A goal for {year}" /></h2>
+							<p>How many books do you want to finish this year?</p>
+							<div class="goal">
+								<button type="button" class="btn" aria-label="One fewer" disabled={goal <= 1} {@attach held(-1)}><Minus size={18} /></button>
+								<label><input type="number" inputmode="numeric" min="1" max="1000" aria-label="Books this year" bind:this={figure} bind:value={goal} /><span>{goal === 1 ? 'book' : 'books'}</span></label>
+								<button type="button" class="btn" aria-label="One more" disabled={goal >= 1000} {@attach held(1)}><Plus size={18} /></button>
+							</div>
+							<div class="goals">{#each GOALS as many (many)}<button type="button" class="btn" aria-pressed={goal === many} aria-label="{many} books" onclick={() => count(many - (goal || 0))}>{many}</button>{/each}</div>
+							<p class="pace">{pace}</p>
+						{:else if step === 'people'}
+							<h2 tabindex="-1" {@attach heading}><Words text="Readers to follow" /></h2>
+							<p>What they write and finish shows up in your feed.</p>
+							{#if people.data}
 								<ul>
-									{#each offered as book, i (book.bookId)}
-										<li class="arrive" style:--i={i} animate:flip={{ duration: 320 }}><button type="button" aria-label="Choose {book.title}" title={book.title} onclick={(e) => choose(e, book)}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></button></li>
-									{/each}
+									{#each people.data as { person, note }, i (person.userId)}
+										<li class="arrive person" style:--i={i}><Avatar of={person} size={44} /><span><b>@{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
+									{:else}<li class="person">You are among the first here.</li>{/each}
 								</ul>
-							</div>
+							{:else if people.error}<p class="help">{people.error}</p>
+							{:else}<Skeleton kind="people" rows={4} />{/if}
+						{:else}
+							<h2 tabindex="-1" {@attach heading}><Words text="Your recovery code" /></h2>
+							<RecoveryCode bind:code />
 						{/if}
-					{:else if step === 'goal'}
-						<h2 tabindex="-1" {@attach heading}>A goal for {year}</h2>
-						<p>How many books would make it a good year? You can change your mind whenever you like.</p>
-						<div class="goal">
-							<button type="button" class="btn" aria-label="One fewer" disabled={goal <= 1} onclick={() => count(-1)}><Minus size={18} /></button>
-							<label><input type="number" inputmode="numeric" min="1" max="1000" aria-label="Books this year" bind:this={figure} bind:value={goal} /><span>{goal === 1 ? 'book' : 'books'}</span></label>
-							<button type="button" class="btn" aria-label="One more" disabled={goal >= 1000} onclick={() => count(1)}><Plus size={18} /></button>
-						</div>
-						<Spines many={goal || 0} />
-						<p class="pace">{pace}</p>
-					{:else if step === 'people'}
-						<h2 tabindex="-1" {@attach heading}>Some company</h2>
-						<p>Follow a few readers, and what they write and finish gathers in your feed.</p>
-						{#if people.data}
-							<ul>
-								{#each people.data as { person, note }, i (person.userId)}
-									<li class="arrive person" style:--i={i}><Avatar of={person} size={44} /><span><b>@{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
-								{:else}<li class="person">You are among the first here.</li>{/each}
-							</ul>
-						{:else if people.error}<p class="help">{people.error}</p>
-						{:else}<Skeleton kind="people" rows={4} />{/if}
-					{:else}
-						<h2 tabindex="-1" {@attach heading}>A way back in</h2>
-						<RecoveryCode bind:code />
-					{/if}
-					<Note of={error} />
-				</div>
-			{/key}</div>
-			<footer>
-				{#if at}<button type="button" class="btn btn--quiet" onclick={() => turn(at - 1)}>Back</button>
-				{:else}<button type="button" class="btn btn--quiet" onclick={done}>Skip setup</button>{/if}
-				{#if error && at < STEPS.length - 1}<button type="button" class="btn btn--quiet" onclick={() => next(false)}>Skip this step</button>{/if}
-				<button type="button" class="btn btn--primary" disabled={busy} onclick={() => next(true)}>{at < STEPS.length - 1 ? 'Continue' : code ? 'Start reading' : 'Finish'}</button>
-			</footer>
-		</div>
+						<Note of={error} />
+					</div>
+				{/key}</div>
+				<footer>
+					{#if at}<button type="button" class="btn btn--quiet" onclick={() => turn(at - 1)}>Back</button>
+					{:else}<button type="button" class="btn btn--quiet" onclick={done}>Skip setup</button>{/if}
+					{#if error && at < STEPS.length - 1}<button type="button" class="btn btn--quiet" onclick={() => next(false)}>Skip this step</button>{/if}
+					<button type="button" class="btn btn--primary" disabled={busy} onclick={() => next(true)}>{at < STEPS.length - 1 ? 'Continue' : code ? 'Start reading' : 'Finish'}</button>
+				</footer>
+			</div>
+		{/if}
+		<!-- After the words, so that they are read first, and beside or above them all the same. -->
+		<Gathering bind:this={scene} at={step} {me} {past} line={bio} books={favorites} {goal} {readers} safe={Boolean(code)} {mood}
+			onready={() => (ready = true)} onshuffle={() => wear(uuid())} onback={wear} onadd={() => (finding = true)} onremove={(book) => (favorites = favorites.filter((one) => one !== book))} />
 	</div>
+	{#if finding}
+		<Sheet title="Find a book" onclose={() => (finding = false)} wide>
+			<BookPicker onpick={found} taken={favorites.map((one) => one.bookId)} />
+		</Sheet>
+	{/if}
 </dialog>
 
 <style>
@@ -270,37 +343,27 @@
 		position: relative;
 		isolation: isolate;
 		display: grid;
-		grid-template: clamp(4.5rem, 15vh, 10rem) minmax(0, 1fr) / minmax(0, 1fr);
+		grid-template: auto clamp(12rem, 39dvh, 24rem) minmax(0, 1fr) auto / minmax(0, 1fr);
 		height: 100%;
+		padding-top: var(--safe-top);
 		background: var(--bg);
-		animation: fade-in 0.5s;
+		animation: fade-in 0.4s;
 	}
-	.paper {
-		position: relative;
-		overflow: hidden;
-		mask-image: linear-gradient(#000 45%, transparent);
-	}
-	.paper div {
-		position: absolute;
-		inset: 0 -14% 0 0;
-		translate: calc(var(--at) * -3%) 0;
-		transition: translate 0.9s var(--ease);
+	.page > :global(.gathering) {
+		grid-area: 2 / 1;
 	}
 	.side {
-		display: grid;
-		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-		width: 100%;
-		max-width: 34rem;
-		margin-inline: auto;
+		display: contents;
 	}
 	.steps {
+		grid-area: 1 / 1;
 		display: flex;
 		gap: 0.375rem;
-		padding: 1rem var(--pad) 0;
+		padding: 0.875rem var(--pad) 0;
+		animation: fade-in 0.6s;
 	}
 	.steps i {
 		flex: 1;
-		max-width: 3rem;
 		height: 3px;
 		border-radius: 99px;
 		background: var(--btn);
@@ -314,13 +377,14 @@
 		background: var(--accent);
 		scale: 0 1;
 		transform-origin: 0;
-		transition: scale 0.5s var(--ease);
+		transition: scale 0.7s var(--ease);
 	}
 	.steps .on::before {
 		scale: 1;
 	}
 	/* The one that leaves and the one that comes lie over each other. */
 	.stage {
+		grid-area: 3 / 1;
 		display: grid;
 		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		overflow: clip;
@@ -331,44 +395,41 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: 1rem;
+		width: 100%;
+		max-width: 34rem;
+		margin-inline: auto;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: clamp(1rem, 3vh, 2.5rem) var(--pad) 1.25rem;
+		scrollbar-width: none;
+		padding: 0.75rem var(--pad) 1.25rem;
 	}
 	h2 {
 		margin-bottom: -0.5rem;
-		font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem);
-		font-weight: 380;
-		line-height: 1.05;
-		letter-spacing: -0.028em;
+		font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.5rem);
+		font-weight: 370;
+		line-height: 1.04;
+		letter-spacing: -0.032em;
 		outline: none;
 		overflow-wrap: anywhere;
+		text-wrap: balance;
 	}
 	p {
 		color: var(--muted);
+		text-wrap: pretty;
 	}
-	.face {
-		display: flex;
-		align-items: center;
-		gap: 1.25rem;
+	.step > p {
+		font: 400 1.125rem/1.45 var(--text);
 	}
-	.face > div {
+	.row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 	.shuffle :global(svg) {
 		transition: transform 0.4s var(--spring);
 	}
 	.shuffle:active :global(svg) {
 		transform: rotate(180deg);
-	}
-	.face span {
-		display: block;
-		border-radius: 50%;
-	}
-	.books {
-		padding-top: 0.75rem;
 	}
 	h3 {
 		font: 500 0.875rem/1.3 var(--ui);
@@ -393,7 +454,7 @@
 	}
 	.offered li {
 		flex: none;
-		width: 4.25rem;
+		width: 4.75rem;
 		scroll-snap-align: start;
 	}
 	.offered button {
@@ -407,19 +468,19 @@
 	.offered button:active {
 		scale: 0.94;
 	}
-	.pace {
-		font-size: 0.9375rem;
-		text-align: center;
-	}
 	.goal {
+		margin-top: 0.5rem;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 	}
 	.goal .btn {
-		width: 3.25rem;
-		height: 3.25rem;
+		width: 3.5rem;
+		height: 3.5rem;
 		padding: 0;
+		border-radius: 50%;
+		touch-action: manipulation;
+		user-select: none;
 	}
 	.goal label {
 		display: grid;
@@ -428,7 +489,7 @@
 	}
 	.goal input {
 		width: 12rem;
-		font: 330 6rem/1 var(--title) !important;
+		font: 330 clamp(5rem, 12vh, 7rem) / 0.95 var(--title) !important;
 		letter-spacing: -0.05em;
 		font-variant-numeric: lining-nums;
 		text-align: center;
@@ -439,15 +500,26 @@
 	.goal input::-webkit-inner-spin-button {
 		display: none;
 	}
+	.goals {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+	.goals .btn {
+		padding-inline: 0;
+		font-variant-numeric: lining-nums tabular-nums;
+	}
+	.goals [aria-pressed='true'] {
+		background: var(--chosen);
+	}
+	.pace {
+		text-align: center;
+	}
 	.person {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
 		padding-block: 0.5rem;
-	}
-	.person + .person {
-		border-top: 1px solid;
-		border-image: var(--hair);
 	}
 	.person > span {
 		flex: 1;
@@ -468,33 +540,67 @@
 		color: var(--hint);
 	}
 	footer {
+		grid-area: 4 / 1;
 		display: flex;
 		justify-content: space-between;
 		gap: 0.5rem;
+		width: 100%;
+		max-width: 34rem;
+		margin-inline: auto;
 		padding: 0.625rem var(--pad) calc(0.875rem + var(--safe-bottom));
+		animation: fade-in 0.6s 0.3s backwards;
+	}
+	footer .btn {
+		min-height: 3rem;
 	}
 	footer .btn--quiet {
 		margin-left: -1rem;
 	}
 	footer .btn--primary {
-		min-width: 8rem;
+		min-width: 9rem;
+	}
+	/* With the keyboard up there is only room for what is being filled in. */
+	@media (max-height: 30rem) and (max-width: 899px) {
+		.page {
+			grid-template-rows: auto 0 minmax(0, 1fr) auto;
+		}
+		.page > :global(.gathering) {
+			display: none;
+		}
 	}
 	@media (min-width: 900px) {
 		.page {
-			grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
+			grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr);
+			column-gap: 2rem;
+			max-width: none;
+		}
+		.page > :global(.gathering) {
+			grid-area: 1 / 2;
 		}
 		.side {
-			grid-template-rows: auto auto auto;
+			grid-area: 1 / 1;
+			display: grid;
+			grid-template: auto auto auto / minmax(0, 1fr);
 			align-content: center;
-			max-width: 32rem;
+			justify-self: end;
+			width: 100%;
+			max-width: 34rem;
+			padding-left: var(--pad);
 		}
-		.paper {
-			mask-image: linear-gradient(90deg, #000 70%, transparent);
+		.steps i {
+			max-width: 3rem;
+		}
+		.stage {
+			grid-area: 2 / 1;
 		}
 		.step {
-			min-height: 26rem;
-			max-height: calc(100dvh - 10rem);
-			scrollbar-width: none;
+			align-content: center;
+			gap: 1.25rem;
+			height: min(34rem, calc(100dvh - 9rem));
+			padding-block: 1.5rem;
+		}
+		footer {
+			grid-area: 3 / 1;
 		}
 	}
 </style>
