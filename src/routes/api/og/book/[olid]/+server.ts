@@ -3,11 +3,12 @@ import { coverUrl, normalizeOlid, openLibraryBook, resizeCover } from '$lib/api/
 import { getBookPage } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { count } from '$lib/format';
-import { box, card, clip, colors, found, heading, momentOf, passage, signature, standing, stars, titleSize, volume, words } from '$lib/server/og';
+import { box, card, clip, colors, found, heading, momentOf, passage, signature, sizeOf, standing, stars, titleSize, volume, words } from '$lib/server/og';
 import type { RequestHandler } from './$types';
 
 /** A book, standing in the colours of its own cover. */
 export const GET: RequestHandler = async ({ params, url, fetch }) => {
+	const size = sizeOf(url);
 	const olid = normalizeOlid(params.olid) ?? error(404, 'Nothing here.');
 	const [book, community] = await Promise.all([openLibraryBook(fetch, olid).catch(() => null), found(getBookPage(publicRpc(fetch), olid))]);
 	const [review] = community.reviews;
@@ -19,8 +20,9 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	const given = community.reviews.length >= community.reviewCount ? community.reviews.flatMap(({ rating }) => rating ?? []) : [];
 	const mean = given.length ? given.reduce((sum, n) => sum + n, 0) / given.length : 0;
 	return card(
+		size,
 		{ mood: art.mood, moment: momentOf(olid), solids: [standing(art, 500, 925, 322)] },
-		words(620, [
+		words(size, 620, [
 			heading(title, titleSize(title, 112, 620)),
 			author ? passage(clip(author, 60), 38, { marginTop: 18 }) : null,
 			mean

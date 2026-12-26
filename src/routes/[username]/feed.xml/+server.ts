@@ -1,7 +1,7 @@
 import { getEssay, getProfile, listEssays } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { essayHref, profileHref } from '$lib/links';
-import { required, usernameParam } from '$lib/load';
+import { required, settle, usernameParam } from '$lib/load';
 import { renderMarkdown } from '$lib/markdown/render';
 import { rss } from '$lib/server/rss';
 import type { RequestHandler } from './$types';
@@ -14,6 +14,7 @@ export const GET: RequestHandler = async (event) => {
 		required(getProfile(call, username), `There is no reader called @${username}.`),
 		required(listEssays(call, username, { limit: 10 }), '')
 	]);
+	settle(event, profile.username, `${profileHref(profile.username)}/feed.xml`);
 	const items = await Promise.all(
 		list.items.map(async (e) => {
 			const full = await getEssay(call, username, e.slug).catch(() => null);

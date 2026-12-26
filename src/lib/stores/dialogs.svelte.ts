@@ -1,4 +1,5 @@
-import type { LogCard, ReportKind } from '$lib/api/schema';
+import type { AuthorRef, EssayCard, LogCard, ReportKind } from '$lib/api/schema';
+import type { Shared } from '$lib/share';
 
 export interface LogTarget {
 	bookId: string;
@@ -6,6 +7,8 @@ export interface LogTarget {
 	bookAuthor: string | null;
 	coverUrl: string | null;
 }
+
+export type About = { author: AuthorRef } & ({ kind: 'essay'; item: EssayCard } | { kind: 'log'; item: LogCard });
 
 /** Sheets that any page can open. The layout renders one of each. */
 class Dialogs {
@@ -18,6 +21,12 @@ class Dialogs {
 	lists = $state<LogTarget | null>(null);
 	/** The jump-to-anything box. */
 	search = $state(false);
+	/** Sending a page to somebody. Opened by `share`. */
+	share = $state.raw<Shared | null>(null);
+	/** Everything else that can be done with an essay or a review. */
+	more = $state.raw<About | null>(null);
+	/** Whom the reader is about to block. */
+	block = $state.raw<AuthorRef | null>(null);
 	report = $state<{ kind: ReportKind; id: string; what: string } | null>(null);
 	/** The first few minutes of an account. */
 	welcome = $state(false);

@@ -11,6 +11,7 @@
 	<h2>What we keep</h2>
 	<ul>
 		<li>Your username and a scrambled form of your password. We do not ask for your name, email address or phone number.</li>
+		<li>The last five usernames you had before, so that links with them still lead to you.</li>
 		<li>Your essays and drafts, with up to fifty earlier versions of each, the pictures you add to them, your diary, shelf, lists, reading goals, profile text and picture.</li>
 		<li>Your follows, likes, saved essays, comments, blocks and reports.</li>
 		<li>If you make a recovery code, a scrambled form of it.</li>

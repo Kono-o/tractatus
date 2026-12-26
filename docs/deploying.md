@@ -38,6 +38,8 @@ Attach the APK to a GitHub release tagged `v<version>`, and installed apps updat
 
 Phones look for a newer release when the app starts, and again when someone comes back to it after six hours. On Wi-Fi the APK is downloaded before the update is offered. The release notes are shown in the app, so write them for readers. Android asks once whether Tractatus may install apps; from Android 12 on, an update can then go in by itself after the app has been in the background for a minute. A draft or a pre-release is never offered.
 
+On the website, `/app` leads people to the newest release. It asks GitHub every ten minutes at most, so a new version shows there by itself.
+
 ## Moderation
 
 Reports wait in the SQL editor:

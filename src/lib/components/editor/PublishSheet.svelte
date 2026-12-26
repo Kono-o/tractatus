@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Feather from '@lucide/svelte/icons/feather';
+	import { dashed, isAddress, LONGEST, shortAddress } from '$lib/address';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import type { EssaySession } from '$lib/editor/session.svelte';
@@ -22,7 +24,7 @@
 		words: number;
 		oncover: () => void;
 		/** Throw to keep the sheet open with the reason. */
-		onsubmit: (tags: string[], summary: string) => Promise<void>;
+		onsubmit: (tags: string[], summary: string, address: string) => Promise<void>;
 		onclose: () => void;
 	} = $props();
 
@@ -30,6 +32,8 @@
 	let tags = $state([...session.tags]);
 	// svelte-ignore state_referenced_locally
 	let summary = $state(session.summary);
+	// svelte-ignore state_referenced_locally
+	let address = $state(isAddress(session.slug) ? session.slug : '');
 	let input = $state<TagInput>();
 	let busy = $state(false);
 	let error = $state('');
@@ -42,7 +46,7 @@
 		busy = true;
 		error = '';
 		try {
-			await onsubmit(tags, summary.trim());
+			await onsubmit(tags, summary.trim(), dashed(address));
 			onclose();
 		} catch (e) {
 			error = errorMessage(e);
@@ -69,6 +73,27 @@
 			<span>Summary</span>
 			<textarea class="input" rows="3" maxlength="300" placeholder="Leave empty to use the opening lines" bind:value={summary}></textarea>
 			<small>Shown in feeds and wherever the link is shared.{summary.length > 220 ? ` ${300 - summary.length} characters left.` : ''}</small>
+		</label>
+		<label class="field">
+			<span>Address</span>
+			<span class="input address">
+				<span>/@{auth.username}/</span>
+				<input
+					maxlength={LONGEST}
+					placeholder={shortAddress(session.title) || 'a short code'}
+					autocapitalize="none"
+					autocomplete="off"
+					spellcheck="false"
+					value={address}
+					oninput={(e) => {
+						const box = e.currentTarget;
+						// A dash at the end is one on its way to the next word.
+						address = dashed(box.value) + (/[^a-z0-9]$/i.test(box.value) && dashed(box.value) ? '-' : '');
+						if (box.value !== address) box.value = address;
+					}}
+				/>
+			</span>
+			<small>{live ? 'Links with the one before it keep working.' : 'Leave empty to make it from the title.'}</small>
 		</label>
 		<Note of={error} />
 	</form>
@@ -124,6 +149,40 @@
 	.card b {
 		font: 400 1.25rem/1.25 var(--title);
 		overflow-wrap: anywhere;
+	}
+	.address {
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+	}
+	.address:focus-within {
+		background: var(--card);
+		border-color: var(--lilac);
+		box-shadow: 0 0 0 4px var(--lilac-tint);
+	}
+	/* The size a field has under a finger, so that both halves stand on one line. */
+	@media (pointer: coarse) {
+		.address {
+			font-size: 1rem;
+		}
+	}
+	.address span {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--hint);
+	}
+	.address input {
+		flex: 1 1 8rem;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
+		outline: none;
 	}
 	small {
 		font-size: 0.75rem;

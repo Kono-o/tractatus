@@ -20,6 +20,8 @@ tests/e2e/             the built app in a browser, on a desktop and a phone
 
 Clients call Postgres functions and never touch tables. Ownership, validation and rate limits live in those functions, so the website, the Android app and the API obey the same ones. Each answers `{ "ok": true, … }`, or `{ "ok": false, "error", "message" }` with words fit to show.
 
+An address belongs to one thing for good. An essay gets one when it is first published, short and out of its title, unless its author chose it. The addresses it had before and the names its author used before still lead to it, and are never given to anything else.
+
 ## Pages are made without knowing who asked
 
 The session is kept in the browser, and sent only with the few requests that need it, such as a picture upload. Public pages come out the same for everyone and are kept at the edge for 30 seconds; anything personal is fetched after the page has loaded.

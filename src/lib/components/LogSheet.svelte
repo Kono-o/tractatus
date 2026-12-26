@@ -149,7 +149,7 @@
 				const finished = Boolean(log.endDate && !before?.endDate);
 				const year = log.endDate?.slice(0, 4) ?? '';
 				const read = diary.items.filter((l) => l.endDate?.startsWith(year)).length;
-				const shared = path ? { label: 'Share', run: () => void share(path, title) } : undefined;
+				const shared = path ? { label: 'Share', run: () => share(path, title, Date.now()) } : undefined;
 				if (finished && diary.status === 'ready' && social.goals[Number(year)] === read) toasts.show(`That makes ${read}. You met your goal for ${year}.`, { mark: 'goal', spark: 'scraps', action: shared });
 				else if (offShelf) toasts.show('Saved to your diary, and off your shelf', { mark: 'book', spark: finished ? 'glints' : undefined, action: { label: 'Put it back', run: () => void shelf.add(offShelf) } });
 				else toasts.show('Saved to your diary', { mark: 'book', spark: finished ? 'glints' : undefined, action: shared });
@@ -252,7 +252,7 @@
 			<textarea rows="3" maxlength={REVIEW_MAX} aria-label={form.reading ? 'Notes so far' : 'Review'} placeholder={form.reading ? 'First impressions' : 'What stayed with you?'} bind:value={form.review}></textarea>
 			{#if form.review.length > REVIEW_MAX * 0.8}<p class="left">{(REVIEW_MAX - form.review.length).toLocaleString('en-GB')} characters left</p>{/if}
 			<div class="toggles">
-				<button type="button" data-hue="rose" aria-pressed={form.liked === true} onclick={(e) => {
+				<button type="button" data-hue="heart" aria-pressed={form.liked === true} onclick={(e) => {
 					form.liked = form.liked ? null : true;
 					buzz(form.liked ? 'tap' : 'tick');
 					if (form.liked) spark(e.currentTarget.querySelector('svg'), 'hearts');
@@ -488,6 +488,9 @@
 	.toggles [aria-pressed='true'] {
 		background: var(--tint);
 		color: var(--hue);
+	}
+	.toggles [data-hue='heart'][aria-pressed='true'] {
+		color: var(--ink);
 	}
 	.toggles :global(svg) {
 		transition: scale 0.35s var(--spring);

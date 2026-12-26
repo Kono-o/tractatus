@@ -4,7 +4,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
@@ -124,7 +124,7 @@
 							<Menu label="Actions for {essay.title || 'Untitled'}">
 								{#if essay.isPublic}
 									<a {href}><ExternalLink size={15} />View</a>
-									<button type="button" onclick={() => share(href, essay.title)}><Link2 size={15} />Share</button>
+									<button type="button" onclick={() => share(href, essay.title || 'Untitled', essay.rev)}><Share2 size={15} />Share</button>
 									<button type="button" onclick={() => setPublic(essay, false)}><EyeOff size={15} />Unpublish</button>
 								{:else}
 									<button type="button" onclick={() => setPublic(essay, true)}><Eye size={15} />Publish</button>

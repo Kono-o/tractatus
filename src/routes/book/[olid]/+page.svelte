@@ -2,7 +2,7 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
@@ -125,7 +125,7 @@
 		<div class="minor">
 			{#if !mine}<button type="button" class="btn btn--quiet" onclick={() => log(true)}><BookOpen size={15} />Start reading</button>{/if}
 			<button type="button" class="btn btn--quiet" onclick={addToList}><ListPlus size={15} />Add to list</button>
-			<button type="button" class="btn btn--quiet" onclick={() => share(bookHref(book.olid), book.title)}><Link2 size={15} />Share</button>
+			<button type="button" class="btn btn--quiet" onclick={() => share(bookHref(book.olid), book.title, data.community.reviewCount)}><Share2 size={15} />Share</button>
 		</div>
 	</div>
 

@@ -25,16 +25,22 @@
 
         </activity>
 
-        <!-- The faces of the app in the launcher, one of them on at a time. The activity itself is not
-             among them, because switching off what is running closes it. The dark one goes by the names
-             it had until 2.0, or it would vanish from the home screens it is on. -->
+        <activity
+            android:name=".EntryActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:relinquishTaskIdentity="true"
+            android:exported="false" />
+
+        <!-- The faces of the app in the launcher, one of them on at a time. The dark one goes by the
+             names it had until 2.0, or it would vanish from the home screens it is on. -->
         <activity-alias
             android:name=".MainActivity"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
             android:label="@string/app_name"
-            android:targetActivity=".HomeActivity">
+            android:targetActivity=".EntryActivity">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -49,7 +55,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
             android:label="@string/app_name"
-            android:targetActivity=".HomeActivity">
+            android:targetActivity=".EntryActivity">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -64,7 +70,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_light"
             android:label="@string/app_name"
-            android:targetActivity=".HomeActivity">
+            android:targetActivity=".EntryActivity">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -83,6 +89,14 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
     </application>
+
+    <!-- To know which apps on this phone something can be shared to. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
 
     <!-- Permissions -->
 

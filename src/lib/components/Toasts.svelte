@@ -107,7 +107,7 @@
 		z-index: 60;
 		left: 50%;
 		translate: -50%;
-		bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--dock, 0px) + 1rem);
+		bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--dock, 0px) + var(--offer, 0px) + 1rem);
 		display: grid;
 		justify-items: center;
 		gap: 0.5rem;

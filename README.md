@@ -7,7 +7,7 @@
 
 Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean on the one before. This page does the same, with less at stake.
 
-**[Open Tractatus](https://tractatus-opal.vercel.app)**, or **[run your own](#6-it-runs-on-your-machine)**.
+**[Open Tractatus](https://tractatus-opal.vercel.app)**, **[get the Android app](https://github.com/Kono-o/tractatus/releases/latest)**, or **[run your own](#6-it-runs-on-your-machine)**.
 
 <br>
 

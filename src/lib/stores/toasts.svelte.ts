@@ -32,6 +32,11 @@ class Toasts {
 		this.#push({ id: nextId++, message, tone: 'info', mark, action, spark, lasts: action || spark ? 7000 : 3500 });
 	}
 
+	/** Something is on the clipboard. Since version 13 Android shows that by itself, picture and all. */
+	copied(message: string, mark: Mark = 'copied'): void {
+		if (!(Number(/Android (\d+)/.exec(navigator.userAgent)?.[1]) >= 13)) this.show(message, { mark });
+	}
+
 	error(message: string): void {
 		buzz('wrong');
 		const tone = toneOf(message);

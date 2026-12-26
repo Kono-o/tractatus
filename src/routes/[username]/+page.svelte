@@ -2,7 +2,7 @@
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import GoalLine from '$lib/components/GoalLine.svelte';
 	import Ratings from '$lib/components/Ratings.svelte';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import Search from '@lucide/svelte/icons/search';
@@ -68,7 +68,7 @@
 	feed="{base}/feed.xml"
 	schema={{ '@type': 'ProfilePage', mainEntity: { '@type': 'Person', name: profile.username, ...(profile.bio ? { description: profile.bio } : {}), url: base } }}
 	description={profile.bio || `${count(profile.essayCount, 'essay')} and ${count(profile.logCount, 'book')} by ${profile.username} on Tractatus.`}
-	image="/api/og/{profile.username}?v={stamp(profile.essayCount, profile.logCount, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)}"
+	image="/api/og/@{profile.username}?v={stamp(profile.essayCount, profile.logCount, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)}"
 	imageAlt="{profile.username} on Tractatus"
 	type="profile"
 />
@@ -79,7 +79,7 @@
 		<div class="face" {@attach bathed}><Avatar of={profile} size={104} eager /></div>
 		<div class="actions">
 			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" />
-			<button type="button" class="btn" onclick={() => share(base, `@${profile.username}`)} aria-label="Share"><Link2 size={15} /><span>Share</span></button>
+			<button type="button" class="btn" onclick={() => share(base, `@${profile.username}`, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)} aria-label="Share"><Share2 size={15} /><span>Share</span></button>
 			{#if mine}<a class="btn" href="/settings"><PenLine size={15} />Edit</a>{/if}
 			<FollowButton person={profile} onchange={(n) => (counted = { of: data.profile, n })} />
 		</div>

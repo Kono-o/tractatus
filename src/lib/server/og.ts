@@ -1,6 +1,7 @@
 /**
  * Link preview cards, 1200×630. Every one stands in the light of the page it leads to, with the thing
- * itself in it (the book, the essay's first page, the shelf), our name above and theirs below.
+ * itself in it (the book, the essay's first page, the shelf), our name above and theirs below. With
+ * `?shape=square` the same card has the thing above the words, for sending as a picture.
  */
 import { error } from '@sveltejs/kit';
 import { read } from '$app/server';
@@ -20,7 +21,7 @@ import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
 import { marble } from '$lib/marble';
 import { matrix } from '$lib/matrix';
 import { publicBase } from './r2';
-import { HEIGHT, WIDTH, compose, raster, rasterPng, type Pixels, type Scene, type Solid } from './scene';
+import { SQUARE, WIDE, compose, raster, rasterPng, type Pixels, type Scene, type Size, type Solid } from './scene';
 
 export const colors = { ink: '#ffffff', muted: '#d2cfca', hint: '#b3b0b5', paper: '#f7f2e8', print: '#1d1a17', faded: '#7b746a' };
 const C = colors;
@@ -86,13 +87,16 @@ function shape(data: Buffer): number {
 const drawing = (svg: string, width: number, height: number, style: Style = {}, extra = {}): Node =>
 	el('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
 
+/** The shape a card was asked for in. */
+export const sizeOf = (url: URL): Size => (url.searchParams.get('shape') === 'square' ? SQUARE : WIDE);
+
 /** A picture over the whole card, going dark where the words are. Null when it cannot be drawn here. */
-export async function backdrop({ url, x, y }: EssayCover): Promise<Node[] | null> {
+export async function backdrop({ url, x, y }: EssayCover, { width, height }: Size): Promise<Node[] | null> {
 	const found = await picture(url);
-	const whole = { position: 'absolute', left: 0, top: 0, width: WIDTH, height: HEIGHT };
+	const whole = { position: 'absolute', left: 0, top: 0, width, height };
 	return (
 		found && [
-			el('img', { src: found.src, width: WIDTH, height: HEIGHT, style: { ...whole, objectFit: 'cover', objectPosition: `${x}% ${y}%` } }, []),
+			el('img', { src: found.src, width, height, style: { ...whole, objectFit: 'cover', objectPosition: `${x}% ${y}%` } }, []),
 			box({ ...whole, background: 'linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.78) 34%, rgba(0,0,0,0.24) 68%, rgba(0,0,0,0.42) 100%)' })
 		]
 	);
@@ -259,20 +263,40 @@ const wordmark = box({ alignItems: 'center', gap: 13, fontFamily: 'Title', fontS
 export const signature = (face: Child, name: Child, ...notes: Child[]) =>
 	box({ alignItems: 'center', gap: 18, marginTop: 34, fontFamily: 'Sans', fontSize: 29, color: C.hint }, face, name ? box({ color: C.ink }, name) : null, ...notes.map((note) => (note ? box({}, note) : null)));
 
-/** The words: our name at the top, and everything else gathered at the bottom, `width` wide. */
-export const words = (width: number, body: Child[], behind: Child[] = []) =>
+/**
+ * The words: our name at the top, and everything else gathered at the bottom, `width` wide. On a
+ * square card they have the whole width, and it goes dark behind them.
+ */
+export const words = (size: Size, width: number, body: Child[], behind: Child[] = []) =>
 	box(
-		{ position: 'relative', width: WIDTH, height: HEIGHT, color: C.ink },
+		{ position: 'relative', ...size, color: C.ink },
 		...behind,
-		box({ position: 'absolute', left: 0, top: 0, flexDirection: 'column', justifyContent: 'space-between', width: WIDTH, height: HEIGHT, padding: '50px 64px 56px' }, wordmark, box({ flexDirection: 'column', width }, ...body))
+		size === SQUARE && !behind.length ? box({ position: 'absolute', left: 0, top: 480, width: size.width, height: size.height - 480, background: 'linear-gradient(to top, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.9) 46%, rgba(0,0,0,0) 100%)' }) : null,
+		box({ position: 'absolute', left: 0, top: 0, flexDirection: 'column', justifyContent: 'space-between', ...size, padding: size === SQUARE ? '58px 68px 64px' : '50px 64px 56px' }, wordmark, box({ flexDirection: 'column', width: size === SQUARE ? 944 : width }, ...body))
 	);
 
-export async function card(scene: Scene, node: Node, { versioned = false, missing = false } = {}): Promise<Response> {
-	const image = compose(scene, await flat(node, WIDTH, HEIGHT));
+/** What stood beside the words, now above them: in the middle, and as large as there is room for. */
+function above(solids: Solid[]): Solid[] {
+	if (!solids.length) return solids;
+	const wide = ({ height, width, face }: Solid) => width ?? (height * face.width) / face.height;
+	const [left, right] = [Math.min(...solids.map((s) => s.x - wide(s) / 2)), Math.max(...solids.map((s) => s.x + wide(s) / 2))];
+	const tall = Math.max(...solids.map((s) => s.height));
+	// Pages run down behind the words. A book has to stand clear of them.
+	const pages = tall > 600;
+	const scale = Math.min(pages ? 1.1 : 500 / tall, 880 / (right - left));
+	const y = pages ? 130 + (tall * scale) / 2 : 385;
+	const middle = solids.reduce((sum, s) => sum + s.y, 0) / solids.length;
+	return solids.map((s) => ({ ...s, x: 540 + (s.x - (left + right) / 2) * scale, y: y + (s.y - middle) * scale, height: s.height * scale, ...(s.width ? { width: s.width * scale } : {}), ...(s.depth ? { depth: s.depth * scale } : {}) }));
+}
+
+export async function card(size: Size, scene: Scene, node: Node, { versioned = false, missing = false } = {}): Promise<Response> {
+	const image = compose({ ...scene, size, solids: size === SQUARE ? above(scene.solids ?? []) : scene.solids }, await flat(node, size.width, size.height));
 	const complete = !missing && !JSON.stringify(node).includes(DEGRADED);
 	return new Response(new Uint8Array(image), {
 		headers: {
 			'content-type': 'image/jpeg',
+			// The Android app sends the picture itself, and is not of this origin.
+			'access-control-allow-origin': '*',
 			// Pages link to `?v=<revision>`, so a versioned address never changes meaning.
 			'cache-control': !complete
 				? 'public, max-age=60, s-maxage=300'

@@ -13,7 +13,7 @@ const CLOTHS = [
 ];
 
 /** How large a title may be set, as a share of the cover's width, so that its longest word stays whole. */
-export const fit = (title: string) => Math.min(0.13, 1.24 / Math.max(...title.split(/[\s-]+/).map((word) => word.length)));
+export const fit = (title: string) => Math.min(0.13, 1.14 / Math.max(...title.split(/[\s-]+/).map((word) => word.length)));
 
 /** What can be stamped on the front. Cover.svelte draws them. */
 const STAMPS = ['frame', 'sun', 'waves', 'plate', 'quarter', 'bands', 'moons', 'rays'] as const;

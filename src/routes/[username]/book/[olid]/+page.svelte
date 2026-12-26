@@ -31,7 +31,7 @@
 	const hidden = $derived(Boolean(log.spoilers) && !mine && !prefs.spoilers && revealed !== log.id);
 	const plain = $derived(log.spoilers ? '' : log.review);
 
-	const shareIt = () => share(reviewHref(author.username, log.bookId), `${log.title}, reviewed by ${author.username}`);
+	const shareIt = () => share(reviewHref(author.username, log.bookId), `${log.title}, reviewed by ${author.username}`, log.updatedAt);
 
 	let seen = dialogs.logsRevision;
 	$effect(() => {
@@ -45,7 +45,7 @@
 <Meta
 	title="{log.title}, reviewed by {author.username}"
 	description={plain || `${author.username} ${log.endDate ? 'read' : 'is reading'} ${log.title}${log.bookAuthor ? ` by ${log.bookAuthor}` : ''}.`}
-	image="/api/og/{author.username}/book/{log.bookId}?v={Date.parse(log.updatedAt)}"
+	image="/api/og/@{author.username}/book/{log.bookId}?v={Date.parse(log.updatedAt)}"
 	imageAlt="{author.username}'s review of {log.title}"
 	type="article"
 	schema={{

@@ -21,6 +21,9 @@
 	<h2>If you forget your password</h2>
 	<p>We do not ask for an email address, so we cannot send you a reset link. Get a recovery code in <a href="/settings">Settings</a> and keep it somewhere safe. It is the only way back in.</p>
 
+	<h2>On your phone</h2>
+	<p>There is <a href="/app">an app for Android</a>. It opens at once, keeps itself up to date and has everything the website has.</p>
+
 	<h2>Reading elsewhere</h2>
 	<p>Every author has an RSS feed. Paste a profile’s address into your feed reader, or add <code>/feed.xml</code> to the end of it. The <a href="/feed.xml" data-sveltekit-reload>feed of everything</a> works too.</p>
 

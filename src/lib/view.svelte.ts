@@ -1,6 +1,5 @@
 import { isHttpError, isRedirect, type LoadEvent } from '@sveltejs/kit';
 import { browser } from '$app/environment';
-import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { era } from './era';
 
@@ -13,6 +12,8 @@ export class View<T> {
 	value = $state.raw() as T;
 	ready = $state(false);
 	problem = $state.raw<{ status: number; message: string } | null>(null);
+	/** What was here is at another address now. The layout goes there once this page is the one on show. */
+	moved = $state.raw<string | null>(null);
 	/** What was scrolled in below it, by the name of its feed. */
 	below = $state.raw<Record<string, unknown>>({});
 	at = 0;
@@ -50,7 +51,7 @@ export class View<T> {
 				},
 				(e: unknown) => {
 					if (isRedirect(e)) {
-						if (page.data.view === this) void goto(e.location, { replaceState: true });
+						this.moved = e.location;
 						return true;
 					}
 					// Taken down since: there is no keeping it.
@@ -92,7 +93,7 @@ export function view<E extends LoadEvent, T>(read: (event: E) => Promise<T>) {
 		const { pathname, searchParams } = event.url;
 		const key = [pathname, ...['q', 'in', 'sort'].map((name) => searchParams.get(name))].join('\n');
 		const known = views.get(key) as View<T> | undefined;
-		if (known?.ready) {
+		if (known?.ready && !known.moved) {
 			views.delete(key);
 			views.set(key, known);
 			if (known.stale) void known.refresh();

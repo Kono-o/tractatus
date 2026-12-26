@@ -100,8 +100,7 @@ public class IconSwitcherPlugin extends Plugin {
     }
 
     /**
-     * Which entry in the launcher is on. None of them is what runs: all only point to the activity,
-     * which stays as it is, or Android would close the app under whoever is using it. Some launchers
+     * Which entry in the launcher is on. None of them is what runs, see EntryActivity. Some launchers
      * restart an app whose entry changes all the same, so it waits until nobody looks.
      */
     @PluginMethod

@@ -102,9 +102,11 @@ test('save an essay and find it again', async ({ page }) => {
 	await signUp(page, newName('saver'));
 	await page.getByRole('button', { name: 'Not now' }).click();
 	await page.goto('/@ada/on-the-limits-of-language');
-	const save = page.getByRole('button', { name: 'Save On the limits of language' });
-	await save.click();
-	await expect(save).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'On the limits of language' });
+	await sheet.getByRole('button', { name: 'Save for later' }).click();
+	await expect(sheet.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+	await sheet.getByRole('button', { name: 'Close' }).click();
 	await expect(page.getByRole('link', { name: 'philosophy' })).toBeVisible();
 	await page.goto('/saved');
 	await expect(page.getByRole('link', { name: 'On the limits of language' })).toBeVisible();
@@ -145,7 +147,7 @@ test('bring a library over from Goodreads', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Nowhere to be found' })).toBeVisible();
 	await noSideways(page);
 	await page.getByRole('link', { name: 'Open your diary' }).click();
-	await expect(page.getByRole('main').getByText('Pride and Prejudice').first()).toBeVisible();
+	await expect(page.getByRole('main').getByRole('button', { name: /Pride and Prejudice/ }).first()).toBeVisible();
 });
 
 test('the pages of somebody with books fit', async ({ page }) => {

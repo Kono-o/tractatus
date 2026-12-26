@@ -1,13 +1,13 @@
 <script lang="ts">
 	import 'katex/dist/katex.min.css';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Link2 from '@lucide/svelte/icons/link-2';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import { auth } from '$lib/api/auth.svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import { longDate, readTime, shortDate } from '$lib/format';
-	import { editHref, essayHref, profileHref } from '$lib/links';
+	import { essayHref, profileHref } from '$lib/links';
 	import { alive } from '$lib/markdown/alive';
 	import { share } from '$lib/share';
+	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -15,12 +15,10 @@
 	import Eye from '$lib/components/Eye.svelte';
 	import EssayCover from '$lib/components/EssayCover.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
-	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import Lightbox from '$lib/components/Lightbox.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import { prefs } from '$lib/stores/prefs.svelte';
 	import ReadingTools from '$lib/components/ReadingTools.svelte';
-	import SaveButton from '$lib/components/SaveButton.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
 	let { data: loaded } = $props();
@@ -30,7 +28,7 @@
 	const toc = $derived(data.rendered.toc.length > 2 ? data.rendered.toc : []);
 	const top = $derived(Math.min(...toc.map((t) => t.depth)));
 
-	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title);
+	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title || 'Untitled', essay.rev, essay.cover);
 
 	let article = $state<HTMLElement>();
 	let bar = $state<HTMLElement>();
@@ -82,7 +80,7 @@
 <Meta
 	title={essay.title || 'Untitled'}
 	description={essay.excerpt || `An essay by ${author.username}`}
-	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
+	image="/api/og/@{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
 	imageAlt="{essay.title} by {author.username}"
 	type="article"
 	feed="{profileHref(author.username)}/feed.xml"
@@ -130,10 +128,8 @@
 				</div>
 				<span class="tools">
 					<ReadingTools />
-					<SaveButton id={essay.id} title={essay.title || 'Untitled'} />
-					{#if auth.userId === author.userId}<a class="iconbtn" href={editHref(essay.id)} aria-label="Edit"><Pencil size={16} /></a>{/if}
-					<button type="button" class="iconbtn" aria-label="Share" onclick={shareIt}><Link2 size={17} /></button>
-					<PersonMenu person={author} kind="essay" id={essay.id} what="this essay" />
+					<button type="button" class="iconbtn" aria-label="Share" title="Share" onclick={shareIt}><Share2 size={18} strokeWidth={1.75} /></button>
+					<button type="button" class="iconbtn" aria-label="More" title="More" onclick={() => (dialogs.more = { kind: 'essay', item: essay, author })}><Ellipsis size={18} strokeWidth={1.75} /></button>
 				</span>
 			</div>
 		</header>

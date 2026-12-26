@@ -10,6 +10,7 @@
 	import { focus } from '$lib/motion';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
+	import CardActions from './CardActions.svelte';
 	import Counts from './Counts.svelte';
 	import Cover from './Cover.svelte';
 	import Stars from './Stars.svelte';
@@ -28,7 +29,11 @@
 	const hidden = $derived(Boolean(log.spoilers) && !revealed && !prefs.spoilers && auth.userId !== author.userId);
 	const at = $derived(!log.endDate && log.page && log.pageCount ? `, ${Math.round((log.page / log.pageCount) * 100)}% in` : '');
 	const when = $derived(log.endDate ?? log.createdAt);
+	const marked = $derived(Boolean(log.rating || log.liked || log.reread || !log.endDate || !byline || (!compact && !log.review)));
 </script>
+
+<!-- At the bottom right, which is beside the stars when nothing was written. -->
+{#snippet acts()}<CardActions about={{ kind: 'log', item: log, author }} />{/snippet}
 
 <article class={{ compact, bare: !showBook }}>
 	{#if showBook}
@@ -46,17 +51,18 @@
 		{/if}
 		{#if showBook}<h3><a href={reviewHref(author.username, log.bookId)}>{log.title}</a></h3>{/if}
 		{#if showBook && !compact && log.bookAuthor}<p class="by">{log.bookAuthor}</p>{/if}
-		<div class="marks">
+		{#if marked}<div class="marks">
 			{#if log.rating}<Stars value={log.rating} size={compact ? 11 : 13} />{/if}
 			{#if log.liked}<Heart size={compact ? 11 : 13} fill="var(--heart)" color="var(--heart)" aria-label="Loved it" />{/if}
 			{#if log.reread}<RotateCcw size={compact ? 11 : 12} aria-label="Reread" />{/if}
 			{#if !log.endDate}<span>Reading{at}</span>{/if}
 			{#if !byline}<time datetime={when}>{shortDate(when)}</time>{/if}
-			{#if !compact}<Counts of={log} />{/if}
-		</div>
+			{#if !compact && !log.review}<Counts of={log} />{@render acts()}{/if}
+		</div>{/if}
 		{#if !compact && log.review}
-			{#if hidden}<p class="spoiler"><EyeOff size={14} />This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
+			{#if hidden}<p class="warns"><EyeOff size={14} />This review gives things away. <button type="button" class="link" onclick={() => (revealed = true)}>Show it</button></p>
 			{:else}<p class="review" in:focus>{log.review}</p>{/if}
+			<div class="foot"><Counts of={log} />{@render acts()}</div>
 		{/if}
 	</div>
 </article>
@@ -144,7 +150,13 @@
 		font: 400 1rem/1.45 var(--text);
 		color: var(--muted);
 	}
-	.spoiler {
+	.foot {
+		display: flex;
+		align-items: center;
+		min-height: 1.75rem;
+		margin-top: 0.375rem;
+	}
+	.warns {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -153,7 +165,7 @@
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
-	.spoiler button {
+	.warns button {
 		position: relative;
 		z-index: 1;
 		color: var(--ink);

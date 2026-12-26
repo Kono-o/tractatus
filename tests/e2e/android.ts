@@ -3,10 +3,12 @@ import type { Page } from '@playwright/test';
 const SIZE = 9_300_000;
 const NOTES = '**A calmer library.** Shelves open faster.\n\n- Better covers\n- Fewer taps';
 
-export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string }
+export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string; apps?: { words: string[]; pictures: string[] } }
+
+export interface Sent { app?: string; title?: string; text?: string; picture?: string }
 
 /** The Android shell as the page sees it: a bridge, and the few native things updating needs. */
-export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0' }: Phone = {}): Promise<void> {
+export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0', apps = { words: [], pictures: [] } }: Phone = {}): Promise<void> {
 	await page.route('https://api.github.com/**', (route) =>
 		route.fulfill({
 			json: {
@@ -16,10 +18,10 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 		})
 	);
 	await page.addInitScript(
-		({ canInstall, metered, here, fail, seen, size }) => {
+		({ canInstall, metered, here, fail, seen, size, apps }) => {
 			if (seen && !localStorage.getItem('tractatus:version')) localStorage.setItem('tractatus:version', seen);
 			const listeners: Record<string, ((data: unknown) => void)[]> = {};
-			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {}, saved: null as null | { name: string; type: string; data: string } };
+			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {}, saved: null as null | { name: string; type: string; data: string }, sent: null as null | Sent };
 			const plugin = (name: string, promises: string[]) => ({
 				name,
 				methods: [...promises.map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }]
@@ -39,6 +41,8 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 					fake.saved = options as typeof fake.saved;
 					return { saved: true };
 				}
+				if (method === 'apps') return apps;
+				if (method === 'send') fake.sent = options as Sent;
 				if (method === 'install') {
 					if (fail) throw Object.assign(new Error('no'), { code: fail });
 					await new Promise(() => {});
@@ -56,6 +60,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 						plugin('StatusBar', ['setBackgroundColor']),
 						plugin('IconSwitcher', ['setIcon', 'setBackground', 'awake']),
 						plugin('Files', ['save']),
+						plugin('Sharing', ['apps', 'send', 'copy']),
 						plugin('Filesystem', ['stat', 'mkdir', 'downloadFile', 'rmdir']),
 						plugin('Updater', ['state', 'openSettings', 'install', 'installWhenAway'])
 					],
@@ -67,10 +72,10 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 				}
 			});
 		},
-		{ canInstall, metered, here, fail, seen, size: SIZE }
+		{ canInstall, metered, here, fail, seen, size: SIZE, apps }
 	);
 }
 
-export type Fake = { calls: string[]; canInstall: boolean; emit(name: string, data?: unknown): void; finish(): void; saved: { name: string; type: string; data: string } | null };
+export type Fake = { calls: string[]; canInstall: boolean; emit(name: string, data?: unknown): void; finish(): void; saved: { name: string; type: string; data: string } | null; sent: Sent | null };
 export const native = <T>(page: Page, run: (fake: Fake) => T) => page.evaluate(`(${run})(window.phone)`) as Promise<T>;
 export const calls = (page: Page) => native(page, (p) => p.calls);

@@ -252,7 +252,7 @@
 							<input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max} bind:value={name} />
 							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
 						</div>
-						<p class="help">You sign in with this name, and it is part of your links. Old links stop working.</p>
+						<p class="help">You sign in with this name, and it is part of your links. Links with your old name will still lead to you.</p>
 						<Note of={errors.name} top="0.75rem" />
 					</form>
 

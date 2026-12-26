@@ -21,7 +21,7 @@ export async function saveFile(name: string, content: string | Uint8Array<ArrayB
 	setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function base64(bytes: Uint8Array): string {
+export function base64(bytes: Uint8Array): string {
 	let text = '';
 	// In slices: spreading a whole archive into one call overflows the stack.
 	for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

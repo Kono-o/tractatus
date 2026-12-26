@@ -41,12 +41,14 @@ export function readRelease(release: any, than: string): Update | null {
 	return { version, notes: release.body ?? '', url: asset.browser_download_url, size: asset.size, sha256: /^sha256:([0-9a-f]{64})$/i.exec(asset.digest ?? '')?.[1] ?? null };
 }
 
-async function ask(path: string): Promise<any> {
-	const response = await fetch(`${RELEASES}/${path}`, { headers: { Accept: 'application/vnd.github+json' } });
+async function ask(path: string, get = fetch): Promise<any> {
+	const response = await get(`${RELEASES}/${path}`, { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(8000) });
 	if (!response.ok) throw new Error('GitHub is not answering. Try again in a while.');
 	return response.json();
 }
 
+/** Whatever is newest, for someone who has none yet. */
+export const findRelease = async (get: typeof fetch): Promise<Update | null> => readRelease(await ask('latest', get), '0');
 export const findUpdate = async (): Promise<Update | null> => readRelease(await ask('latest'), APP_VERSION);
 export const notesFor = async (version: string): Promise<string> => String((await ask(`tags/v${version}`)).body ?? '');
 

@@ -12,6 +12,11 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
@@ -23,6 +28,15 @@ public class FilesPlugin extends Plugin {
 
     @PluginMethod
     public void save(PluginCall call) {
+        // It waits in a file. Android keeps the call itself while the window is open, in case the app is
+        // cleared away behind it, and closes an app that asks it to keep much.
+        try (FileOutputStream out = new FileOutputStream(waiting())) {
+            out.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject("There is no room for the file.");
+            return;
+        }
+        call.getData().remove("data");
         Intent ask = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType(call.getString("type", "application/octet-stream"))
@@ -34,21 +48,30 @@ public class FilesPlugin extends Plugin {
         }
     }
 
+    private File waiting() {
+        return new File(getContext().getCacheDir(), "waiting-to-be-saved");
+    }
+
     @ActivityCallback
     private void chosen(PluginCall call, ActivityResult result) {
         if (call == null) return;
         Uri place = result.getResultCode() == Activity.RESULT_OK && result.getData() != null ? result.getData().getData() : null;
         if (place == null) {
+            waiting().delete();
             call.resolve(new JSObject().put("saved", false));
             return;
         }
         new Thread(() -> {
-            try (OutputStream out = getContext().getContentResolver().openOutputStream(place, "wt")) {
-                out.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
-                call.resolve(new JSObject().put("saved", true));
-            } catch (Exception e) {
+            try (InputStream in = new FileInputStream(waiting()); OutputStream out = getContext().getContentResolver().openOutputStream(place, "wt")) {
+                byte[] some = new byte[1 << 16];
+                for (int n; (n = in.read(some)) > 0; ) out.write(some, 0, n);
+            } catch (IOException | RuntimeException e) {
                 call.reject("The file could not be written there.");
+                return;
+            } finally {
+                waiting().delete();
             }
+            call.resolve(new JSObject().put("saved", true));
         }).start();
     }
 }

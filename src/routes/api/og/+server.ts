@@ -1,5 +1,5 @@
 import { MOODS, type Mood } from '$lib/light';
-import { card, eye, heading, leaf, passage, row, sheaf, standing, titleSize, volume, words } from '$lib/server/og';
+import { card, eye, heading, leaf, passage, row, sheaf, sizeOf, standing, titleSize, volume, words } from '$lib/server/og';
 import type { Solid } from '$lib/server/scene';
 import type { RequestHandler } from './$types';
 
@@ -23,6 +23,12 @@ const PAGES: Record<string, SitePage> = {
 	},
 	books: { title: 'What readers are finishing', line: 'And what they made of it.', mood: MOODS.books, things: async () => row(await Promise.all(['Middlemarch', 'The Waves', 'Austerlitz'].map((title) => volume(title, null)))) },
 	about: { title: 'A quiet place to write', line: 'And to keep a record of what you read.', mood: MOODS.essays, things: () => page('The world', 'Proposition 1', OPENING) },
+	app: {
+		title: 'Tractatus for Android',
+		line: 'Everything here, on your home screen.',
+		mood: MOODS.dusk,
+		things: async () => []
+	},
 	privacy: { title: 'What we keep about you', line: 'Very little, and here is all of it.', mood: MOODS.night, things: async () => [] },
 	terms: { title: 'The terms', line: 'Short, so please read them.', mood: MOODS.night, things: async () => [] },
 	developers: {
@@ -34,8 +40,9 @@ const PAGES: Record<string, SitePage> = {
 };
 
 export const GET: RequestHandler = async ({ url }) => {
+	const size = sizeOf(url);
 	const asked = url.searchParams.get('of') ?? '';
 	const { title, line, mood, things } = PAGES[Object.hasOwn(PAGES, asked) ? asked : 'home'];
 	const solids = await things();
-	return card({ mood, solids, moment: title.length * 9 }, words(asked === 'books' ? 480 : 610, [heading(title, titleSize(title, asked === 'books' ? 92 : 100, asked === 'books' ? 480 : 610)), passage(line, 33, { marginTop: 24 })], solids.length ? [] : [eye(470, 1.2, { position: 'absolute', right: 70, top: 70 })]));
+	return card(size, { mood, solids, moment: title.length * 9 }, words(size, asked === 'books' ? 480 : 610, [heading(title, titleSize(title, asked === 'books' ? 92 : 100, asked === 'books' ? 480 : 610)), passage(line, 33, { marginTop: 24 })], solids.length ? [] : [eye(470, 1.2, { position: 'absolute', right: size.width === size.height ? 305 : 70, top: size.width === size.height ? 170 : 70 })]));
 };

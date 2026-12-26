@@ -184,6 +184,7 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 		case '/notifications':
 			return { mood: MOODS.people, strength: 0.9 };
 		case '/about':
+		case '/app':
 		case '/developers':
 			return { mood: MOODS.dusk, strength: 1 };
 		default:

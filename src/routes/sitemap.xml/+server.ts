@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
 	const call = publicRpc(fetch);
-	const entries = new Map<string, string | null>(['/', '/books', '/about', '/developers', '/privacy', '/terms'].map((path) => [path, null]));
+	const entries = new Map<string, string | null>(['/', '/books', '/about', '/app', '/developers', '/privacy', '/terms'].map((path) => [path, null]));
 
 	const walk = async (kind: 'essay' | 'log') => {
 		let cursor: string | null = null;

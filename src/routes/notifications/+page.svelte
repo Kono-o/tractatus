@@ -55,7 +55,7 @@
 	};
 	const SIGNS = {
 		follow: { icon: UserPlus, hue: 'sage' },
-		like: { icon: Heart, hue: 'rose' },
+		like: { icon: Heart, hue: 'heart' },
 		comment: { icon: MessageCircle, hue: 'sky' },
 		reply: { icon: Reply, hue: 'sky' },
 		publish: { icon: PenLine, hue: 'lilac' }

@@ -14,7 +14,7 @@
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Tag from '@lucide/svelte/icons/tag';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -23,7 +23,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { deleteEssay, saveEssayDetails } from '$lib/api/mutations';
+	import { deleteEssay, saveEssayAddress, saveEssayDetails } from '$lib/api/mutations';
 	import { saveFile } from '$lib/download';
 	import { fileName, fromFile } from '$lib/editor/files';
 	import type { EssaySession } from '$lib/editor/session.svelte';
@@ -113,7 +113,7 @@
 	}
 
 	/** Tags belong to a saved essay, so a first publish saves, describes, and only then goes out. */
-	async function present(tags: string[], summary: string) {
+	async function present(tags: string[], summary: string, address: string) {
 		const failed = () => new Error(session.conflict ? 'This essay was changed somewhere else. Close this and choose a version first.' : (session.message ?? 'It could not be saved. Try again.'));
 		const first = !session.isPublic;
 		if (first && !(await save())) throw failed();
@@ -122,6 +122,11 @@
 			if (!result.ok) throw new Error(result.message);
 			session.tags = result.tags;
 			session.summary = result.summary;
+		}
+		if (address && address !== session.slug) {
+			const result = await saveEssayAddress(session.id, address);
+			if (!result.ok) throw new Error(result.message);
+			session.slug = result.slug;
 		}
 		if (first && !(await save({ isPublic: true }))) throw failed();
 		announce(first ? 'Published' : 'Saved', first);
@@ -158,7 +163,7 @@
 
 	const asMarkdown = () => (editor?.flush(), `${session.title.trim() ? `# ${session.title.trim()}\n\n` : ''}${session.content.trim()}\n`);
 	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').catch(() => toasts.error('It could not be saved to this device.'));
-	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.show('Copied as markdown', { mark: 'copied' }), () => toasts.error('Your browser did not allow copying.'));
+	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.copied('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
 
 	function toggleRaw() {
 		editor?.flush();
@@ -249,7 +254,7 @@
 		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover?.()}>
 			{#if session.isPublic && href}
 				<a {href}><ExternalLink size={17} />View</a>
-				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
+				<button type="button" onclick={() => share(href, session.title || 'Untitled', Date.now())}><Share2 size={17} />Share</button>
 				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
 			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />How it is shown</button>{/if}

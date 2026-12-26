@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Reply from '@lucide/svelte/icons/reply';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -116,7 +116,7 @@
 		<button type="button" aria-label="Comments" onclick={() => section?.querySelector('textarea')?.focus()}>
 			<MessageCircle size={19} strokeWidth={1.75} /><span>{talk.data?.commentCount || ''}</span>
 		</button>
-		<button type="button" class="share" aria-label="Share" onclick={onshare}><Link2 size={19} strokeWidth={1.75} /></button>
+		<button type="button" class="share" aria-label="Share" onclick={onshare}><Share2 size={19} strokeWidth={1.75} /></button>
 	</div>
 
 	{#if talk.data}
@@ -180,8 +180,11 @@
 		color: var(--ink);
 	}
 	.bar button:first-child:is(:hover:not(:disabled), .liked) {
-		background: var(--rose-tint);
-		color: var(--rose);
+		background: var(--heart-tint);
+		color: var(--ink);
+		.heart {
+			color: var(--heart);
+		}
 	}
 	.bar button:active {
 		scale: 0.94;

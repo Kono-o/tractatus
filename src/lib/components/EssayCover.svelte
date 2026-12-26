@@ -11,6 +11,8 @@
 	let { cover, sizes, eager = false }: { cover: EssayCover; /** How wide it will be, as in the HTML attribute. */ sizes: string; eager?: boolean } = $props();
 	let missing = $state<string | null>(null);
 	let arrived = $state<string | null>(null);
+	/** Only what a script can see arrive is kept back until then. Without one it is simply there. */
+	let awaited = $state<string | null>(null);
 	const under = $derived.by(() => {
 		const known = seen.get(cover.url);
 		if (known) return `${cover.x}% ${cover.y}% / cover url("${known}")`;
@@ -30,7 +32,8 @@
 			fetchpriority={eager ? 'high' : undefined}
 			decoding="async"
 			referrerpolicy="no-referrer"
-			class={{ arrived: arrived === cover.url }}
+			class={{ coming: awaited === cover.url && arrived !== cover.url }}
+			{@attach (img) => void (img.complete || (awaited = cover.url))}
 			onload={(e) => ((arrived = cover.url), seen.set(cover.url, (e.currentTarget as HTMLImageElement).currentSrc))}
 			onerror={() => (missing = cover.url)}
 		/>
@@ -51,10 +54,9 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: scale 0.9s var(--ease);
+		transition: scale 0.9s var(--ease), opacity 0.45s ease-out;
 	}
-	/* Only what a script saw arrive fades in. Without one it is simply there. */
-	.arrived {
-		animation: fade-in 0.5s var(--ease);
+	.coming {
+		opacity: 0;
 	}
 </style>

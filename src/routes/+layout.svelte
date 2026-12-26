@@ -2,7 +2,7 @@
 	import { MAKER, SOURCE } from '$lib/maker';
 	import '../styles/app.css';
 	import { onMount, untrack } from 'svelte';
-	import { beforeNavigate, onNavigate, preloadCode, preloadData } from '$app/navigation';
+	import { beforeNavigate, goto, onNavigate, preloadCode, preloadData } from '$app/navigation';
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
@@ -21,8 +21,10 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Ahead, { type Hint } from '$lib/components/Ahead.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
+	import BlockReader from '$lib/components/BlockReader.svelte';
 	import Boot from '$lib/components/Boot.svelte';
 	import Empty from '$lib/components/Empty.svelte';
+	import GetApp from '$lib/components/GetApp.svelte';
 	import Header from '$lib/components/Header.svelte';
 	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Light from '$lib/components/Light.svelte';
@@ -47,6 +49,8 @@
 	/** Only downloaded when first opened. */
 	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
 	const welcome = () => import('$lib/components/Welcome.svelte');
+	const shareSheet = () => import('$lib/components/ShareSheet.svelte');
+	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
 	let native = $state(false);
 	/** The app has just been opened. A website is simply there. */
 	let booting = $state(isNativeApp());
@@ -77,6 +81,24 @@
 		return social.watch();
 	});
 
+	/** An address can name a place in its page. When the page comes after the jump, so does the place. */
+	let late = false;
+	$effect(() => {
+		if (waiting) return void (late = true);
+		if (late) {
+			try {
+				document.getElementById(decodeURIComponent(untrack(() => page.url.hash)).slice(1))?.scrollIntoView();
+			} catch {
+				/* a stray percent sign names nothing */
+			}
+		}
+		late = false;
+	});
+
+	$effect(() => {
+		if (view?.moved) void goto(view.moved, { replaceState: true });
+	});
+
 	/** While nobody is waiting for anything, what is most likely to be opened next is fetched. */
 	function warmUp() {
 		if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
@@ -85,6 +107,8 @@
 			for (const path of ['/', '/books', '/diary', '/search', '/book/OL1W', '/@reader', '/@reader/essay', '/settings']) void preloadCode(path).catch(() => {});
 			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
 			diary.need(auth.userId);
+			// Panels that should be there the moment they are asked for.
+			void Promise.all([shareSheet(), moreSheet()]).catch(() => {});
 		}, { timeout: 4000 });
 	}
 
@@ -184,12 +208,13 @@
 			</div>
 		</main>
 		<footer>
-			<p><a href="/about">About</a><a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<p><a href="/about">About</a>{#if !native}<a href="/app">App</a>{/if}<a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
 			<a class="maker" href={MAKER.href} target="_blank" rel="noopener">Made by<img src={MAKER.face} alt="" width="20" height="20" loading="lazy" /><b>{MAKER.name}</b></a>
 			<a href={SOURCE} target="_blank" rel="noopener">Version {__APP_VERSION__}</a>
 		</footer>
 	</div>
 	<TabBar />
+	{#if !native}<GetApp />{/if}
 {/if}
 
 {#if dialogs.signIn}
@@ -207,6 +232,13 @@
 {#if dialogs.search}
 	{#await quickSearch() then { default: QuickSearch }}<QuickSearch />{/await}
 {/if}
+{#if dialogs.share}
+	{#key dialogs.share}{#await shareSheet() then { default: ShareSheet }}<ShareSheet {...dialogs.share} />{/await}{/key}
+{/if}
+{#if dialogs.more}
+	{#key dialogs.more}{#await moreSheet() then { default: MoreSheet }}<MoreSheet about={dialogs.more} />{/await}{/key}
+{/if}
+{#if dialogs.block && auth.signedIn}<BlockReader person={dialogs.block} />{/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
 {#if dialogs.welcome && auth.signedIn}
@@ -238,8 +270,9 @@
 	}
 	footer p {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: 1.25rem;
+		gap: 0.375rem 1.25rem;
 		margin-bottom: 0.375rem;
 		color: var(--muted);
 	}

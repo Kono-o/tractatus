@@ -4,9 +4,9 @@
 	import { essayHref, profileHref } from '$lib/links';
 	import { renderLead } from '$lib/markdown/lead';
 	import Avatar from './Avatar.svelte';
+	import CardActions from './CardActions.svelte';
 	import Counts from './Counts.svelte';
 	import EssayCover from './EssayCover.svelte';
-	import SaveButton from './SaveButton.svelte';
 	import Tags from './Tags.svelte';
 
 	let {
@@ -27,7 +27,6 @@
 		{/if}
 		<time datetime={essay.publishedAt}>{shortDate(essay.publishedAt)}</time>
 		<span class="length"><span>{count(essay.wordCount, 'word')}</span>{readTime(essay.wordCount)}</span>
-		<span class="save"><SaveButton id={essay.id} title={essay.title || 'Untitled'} size={17} /></span>
 	</div>
 	<div class="row">
 		<div class="words">
@@ -38,9 +37,12 @@
 			{:else if essay.excerpt}
 				<p class="excerpt">{essay.excerpt}</p>
 			{/if}
-			{#if essay.likeCount || essay.commentCount || essay.tags?.length}<div class="counts"><Counts of={essay} />{#if essay.tags?.length}<Tags tags={essay.tags.slice(0, 3)} />{/if}</div>{/if}
 		</div>
 		{#if essay.cover && !featured}<span class="thumb"><EssayCover cover={essay.cover} sizes="(min-width: 600px) 11rem, 6rem" /></span>{/if}
+	</div>
+	<div class="foot">
+		<div class="counts"><Counts of={essay} />{#if essay.tags?.length}<Tags tags={essay.tags.slice(0, 3)} />{/if}</div>
+		<CardActions about={{ kind: 'essay', item: essay, author }} />
 	</div>
 </article>
 
@@ -85,13 +87,9 @@
 		margin-left: auto;
 	}
 	/* Everything interactive sits above the title link, which covers the card. */
-	.who,
-	.save {
+	.who {
 		position: relative;
 		z-index: 1;
-	}
-	.save {
-		margin: -0.375rem -0.625rem -0.375rem -0.25rem;
 	}
 	.row {
 		display: flex;
@@ -114,6 +112,13 @@
 		aspect-ratio: 2;
 		margin-bottom: 0.75rem;
 		border-radius: 1.25rem;
+	}
+	/* The picture gives a little under the finger. */
+	:is(.thumb, .hero) {
+		transition: scale 0.4s var(--spring);
+	}
+	article:has(h2 a:active) :is(.thumb, .hero) {
+		scale: 0.98;
 	}
 	article:hover :is(.thumb, .hero) :global(img) {
 		scale: 1.035;
@@ -145,13 +150,36 @@
 		font: 400 1.0625rem/1.45 var(--text);
 		color: var(--muted);
 	}
+	.foot {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 1.75rem;
+		margin-top: 0.5rem;
+	}
+	/* One line of it. A subject that does not fit is left out rather than cut. */
 	.counts {
 		display: flex;
+		flex: 1;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem 1rem;
-		margin-top: 0.625rem;
+		gap: 0.5rem 0.375rem;
+		min-width: 0;
+		height: 1.75rem;
+		overflow: hidden;
 		line-height: 1;
+	}
+	.counts > :global(.counts) {
+		min-height: 1.75rem;
+		margin-right: 0.5rem;
+	}
+	.counts :global(ul) {
+		display: contents;
+	}
+	.counts :global(li) {
+		display: flex;
+		align-items: center;
+		min-height: 1.75rem;
 	}
 	.featured {
 		padding: 1rem 0 1.25rem;
@@ -206,6 +234,5 @@
 	}
 	@media (max-width: 359px) {
 		.length { display: none; }
-		.save { margin-left: auto; }
 	}
 </style>

@@ -6,7 +6,14 @@ import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { channels, type Mood } from '$lib/light';
 
-export const [WIDTH, HEIGHT] = [1200, 630];
+/** In dots, and always a multiple of 30, which the steps below divide. */
+export interface Size {
+	width: number;
+	height: number;
+}
+export const WIDE: Size = { width: 1200, height: 630 };
+/** For sending the picture itself, to where a wide one would be lost. */
+export const SQUARE: Size = { width: 1080, height: 1080 };
 
 export interface Pixels {
 	width: number;
@@ -38,6 +45,7 @@ export interface Scene {
 	/** Any number: which moment of the drifting light this is. */
 	moment?: number;
 	solids?: Solid[];
+	size?: Size;
 }
 
 const render = (svg: string) => new Resvg(svg, { font: { loadSystemFonts: false } }).render();
@@ -61,12 +69,12 @@ const GLOW = [0.022, 0.085, 0.2, 0.32, 0.42];
 const SOFT = [0.55, 0.8];
 
 /** One moment of the light in Light.svelte. Drawn small and stretched, since nothing in it is sharp. */
-function light({ mood, source = 0.78, fall = 1, moment = 0 }: Scene): Uint8Array {
+function light({ mood, source = 0.78, fall = 1, moment = 0 }: Scene, { width, height }: Size): Uint8Array {
 	// Mixed as light and not as numbers, or two bright colours are dark between them.
 	const c = channels(mood, false, GLOW, SOFT).map((v) => v ** 2.2);
 	const drift = (x: number, t: number) => Math.sin(x * 2.1 + t * 0.23) * 0.5 + Math.sin(x * 3.7 - t * 0.17 + 1.3) * 0.3 + Math.sin(x * 6.1 + t * 0.11 + 4) * 0.13;
 	const STEP = 6;
-	const [w, h] = [WIDTH / STEP + 1, HEIGHT / STEP + 1];
+	const [w, h] = [width / STEP + 1, height / STEP + 1];
 	const small = new Float32Array(w * h * 3);
 	for (let j = 0; j < h; j++)
 		for (let i = 0; i < w; i++) {
@@ -83,12 +91,12 @@ function light({ mood, source = 0.78, fall = 1, moment = 0 }: Scene): Uint8Array
 				small[(j * w + i) * 3 + n] = v ** (1 / 2.2) * 255 * alpha;
 			}
 		}
-	const out = new Uint8Array(WIDTH * HEIGHT * 3);
+	const out = new Uint8Array(width * height * 3);
 	let grain = 1;
-	for (let y = 0, at = 0; y < HEIGHT; y++) {
+	for (let y = 0, at = 0; y < height; y++) {
 		const j = Math.floor(y / STEP);
 		const v = y / STEP - j;
-		for (let x = 0; x < WIDTH; x++) {
+		for (let x = 0; x < width; x++) {
 			const i = Math.floor(x / STEP);
 			const u = x / STEP - i;
 			const a = (j * w + i) * 3;
@@ -136,7 +144,7 @@ const bump = (x: number, at: number, wide: number) => Math.exp(-(((x - at) / wid
 const EYE = 2100;
 
 /** Lays a thing and its shadow on the canvas. */
-function stand(canvas: Uint8Array, { face, x, y, height: h, width: w = (h * face.width) / face.height, depth = 0, turn = 0, tip = 0, lean = 0 }: Solid) {
+function stand(canvas: Uint8Array, size: Size, { face, x, y, height: h, width: w = (h * face.width) / face.height, depth = 0, turn = 0, tip = 0, lean = 0 }: Solid) {
 	const [ry, rx, rz] = [turn, tip, lean].map((d) => (d * Math.PI) / 180);
 	const place = (px: number, py: number, pz: number): Point => {
 		const [x1, z1] = [px * Math.cos(ry) + pz * Math.sin(ry), pz * Math.cos(ry) - px * Math.sin(ry)];
@@ -156,11 +164,11 @@ function stand(canvas: Uint8Array, { face, x, y, height: h, width: w = (h * face
 		.filter(([, [a, p, q]]) => (p[0] - a[0]) * (q[1] - a[1]) - (p[1] - a[1]) * (q[0] - a[0]) > 0)
 		.map(([side, quad]) => ({ side, m: onto(quad) }));
 	const all = Object.values(corners).flat();
-	const [left, right] = [Math.max(0, Math.floor(Math.min(...all.map((p) => p[0])))), Math.min(WIDTH, Math.ceil(Math.max(...all.map((p) => p[0]))))];
-	const [high, low] = [Math.max(0, Math.floor(Math.min(...all.map((p) => p[1])))), Math.min(HEIGHT, Math.ceil(Math.max(...all.map((p) => p[1]))))];
+	const [left, right] = [Math.max(0, Math.floor(Math.min(...all.map((p) => p[0])))), Math.min(size.width, Math.ceil(Math.max(...all.map((p) => p[0]))))];
+	const [high, low] = [Math.max(0, Math.floor(Math.min(...all.map((p) => p[1])))), Math.min(size.height, Math.ceil(Math.max(...all.map((p) => p[1]))))];
 
-	const mask = new Uint8Array(WIDTH * HEIGHT);
-	const paint = new Uint8Array(WIDTH * HEIGHT * 3);
+	const mask = new Uint8Array(size.width * size.height);
+	const paint = new Uint8Array(size.width * size.height * 3);
 	const dot = [0, 0, 0];
 	const board = 3 / Math.max(depth, 1);
 	for (let py = high; py < low; py++)
@@ -203,14 +211,14 @@ function stand(canvas: Uint8Array, { face, x, y, height: h, width: w = (h * face
 				}
 			}
 			if (!hits) continue;
-			const at = py * WIDTH + px;
+			const at = py * size.width + px;
 			mask[at] = (hits * 255) / 4;
 			paint[at * 3] = Math.min(255, red / hits);
 			paint[at * 3 + 1] = Math.min(255, green / hits);
 			paint[at * 3 + 2] = Math.min(255, blue / hits);
 		}
 
-	shadow(canvas, mask);
+	shadow(canvas, mask, size);
 	for (let i = 0; i < mask.length; i++) {
 		if (!mask[i]) continue;
 		const a = mask[i] / 255;
@@ -219,11 +227,11 @@ function stand(canvas: Uint8Array, { face, x, y, height: h, width: w = (h * face
 }
 
 /** Soft, and down to the left, away from the light. */
-function shadow(canvas: Uint8Array, mask: Uint8Array) {
+function shadow(canvas: Uint8Array, mask: Uint8Array, { width, height }: Size) {
 	const STEP = 5;
-	const [w, h] = [WIDTH / STEP, HEIGHT / STEP];
+	const [w, h] = [width / STEP, height / STEP];
 	let soft = new Float32Array(w * h);
-	for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) soft[j * w + i] = mask[j * STEP * WIDTH + i * STEP] / 255;
+	for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) soft[j * w + i] = mask[j * STEP * width + i * STEP] / 255;
 	for (const [step, length, lines] of [[1, w, h], [w, h, w], [1, w, h], [w, h, w]]) {
 		const next = new Float32Array(w * h);
 		const R = 5;
@@ -237,8 +245,8 @@ function shadow(canvas: Uint8Array, mask: Uint8Array) {
 		}
 		soft = next;
 	}
-	for (let y = 0; y < HEIGHT; y++)
-		for (let x = 0; x < WIDTH; x++) {
+	for (let y = 0; y < height; y++)
+		for (let x = 0; x < width; x++) {
 			const [u, v] = [(x + 16) / STEP, (y - 22) / STEP];
 			const [i, j] = [Math.floor(u), Math.floor(v)];
 			if (i < 0 || j < 0 || i >= w - 1 || j >= h - 1) continue;
@@ -246,20 +254,21 @@ function shadow(canvas: Uint8Array, mask: Uint8Array) {
 			const [fx, fy] = [u - i, v - j];
 			const depth = (soft[at] * (1 - fx) + soft[at + 1] * fx) * (1 - fy) + (soft[at + w] * (1 - fx) + soft[at + w + 1] * fx) * fy;
 			if (depth < 0.01) continue;
-			for (let n = (y * WIDTH + x) * 3; n < (y * WIDTH + x) * 3 + 3; n++) canvas[n] *= 1 - 0.72 * depth;
+			for (let n = (y * width + x) * 3; n < (y * width + x) * 3 + 3; n++) canvas[n] *= 1 - 0.72 * depth;
 		}
 }
 
 /** The light, then the things from back to front, then the words. A photograph's worth of bytes, not a drawing's. */
 export function compose(scene: Scene, words: Pixels): Uint8Array {
-	const canvas = light(scene);
-	for (const solid of scene.solids ?? []) stand(canvas, solid);
-	const data = new Uint8Array(WIDTH * HEIGHT * 4);
-	for (let i = 0; i < WIDTH * HEIGHT; i++) {
+	const size = scene.size ?? WIDE;
+	const canvas = light(scene, size);
+	for (const solid of scene.solids ?? []) stand(canvas, size, solid);
+	const data = new Uint8Array(size.width * size.height * 4);
+	for (let i = 0; i < size.width * size.height; i++) {
 		// What resvg draws has its transparency multiplied in already.
 		const rest = 1 - words.data[i * 4 + 3] / 255;
 		for (let n = 0; n < 3; n++) data[i * 4 + n] = Math.min(255, words.data[i * 4 + n] + canvas[i * 3 + n] * rest);
 		data[i * 4 + 3] = 255;
 	}
-	return jpeg.encode({ data, width: WIDTH, height: HEIGHT }, 90).data;
+	return jpeg.encode({ data, ...size }, 90).data;
 }

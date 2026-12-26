@@ -37,8 +37,9 @@
 	--star: #17150f;
 	/* What a star gives off. */
 	--shine: #d9a521;
-	--heart: #cc4663;
-	--danger: #a5303f;
+	--heart: #e0193f;
+	--heart-tint: #ffe1e6;
+	--danger: #c4162f;
 	--danger-bg: #fbe8ea;
 	--ok: #35603c;
 	--code-bg: #f2f0eb;
@@ -104,9 +105,10 @@
 	--mark: #4a4180;
 	--star: #ffffff;
 	--shine: #fff1c9;
-	--heart: #f495a9;
-	--danger: #f5a3a8;
-	--danger-bg: #33191d;
+	--heart: #ff3b5c;
+	--heart-tint: #380f1a;
+	--danger: #ff6b74;
+	--danger-bg: #38151a;
 	--ok: #b2d6b3;
 	--code-bg: #0e0e10;
 	--code-head: #1a1a1d;
@@ -135,6 +137,8 @@
 [data-hue='apricot'] { --hue: var(--apricot); --tint: var(--apricot-tint); }
 [data-hue='butter'] { --hue: var(--butter); --tint: var(--butter-tint); }
 [data-hue='rose'] { --hue: var(--rose); --tint: var(--rose-tint); }
+/* Not a pastel like the others: a heart is red. */
+[data-hue='heart'] { --hue: var(--heart); --tint: var(--heart-tint); }
 
 @media (min-width: 900px) {
 	:root {
@@ -799,7 +803,11 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 	border-radius: 0.875rem;
 	font: 480 0.9375rem/1.35 var(--ui);
 	text-align: left;
-	transition: background-color 0.15s;
+	transition: background-color 0.15s, scale 0.3s var(--spring);
+}
+.action-menu > :is(a, button):active {
+	scale: 0.975;
+	background: var(--surf);
 }
 .action-menu > :is(a, button) > svg {
 	flex: none;

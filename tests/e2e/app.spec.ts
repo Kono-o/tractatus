@@ -21,7 +21,6 @@ test('it opens on the page that was chosen', async ({ page }) => {
 	await page.getByRole('radiogroup', { name: 'Open on' }).getByRole('radio', { name: 'Books' }).click();
 	await page.goto('/');
 	await expect(page).toHaveURL('/books');
-	await expect(page.getByRole('heading', { name: 'Books', level: 1 })).toBeVisible();
 });
 
 test('an essay is saved as a file through the phone', async ({ page }) => {

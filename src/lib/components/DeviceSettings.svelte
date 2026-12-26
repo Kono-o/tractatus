@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Download from '@lucide/svelte/icons/download';
 	import { isNativeApp, setLauncherIcon } from '$lib/native';
 	import { swap } from '$lib/motion';
 	import { prefs } from '$lib/stores/prefs.svelte';
@@ -60,6 +61,11 @@
 	<div class="row">
 		<h3>Open on</h3>
 		{@render choice('Open on', STARTS, prefs.start, (start) => prefs.set({ start }))}
+	</div>
+{:else}
+	<div class="row">
+		<div><h3>Android app</h3><p>Opens at once and updates itself</p></div>
+		<a class="btn" href="/app"><Download size={15} />Get it</a>
 	</div>
 {/if}
 {#if hand}

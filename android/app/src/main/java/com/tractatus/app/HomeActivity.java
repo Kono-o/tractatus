@@ -25,6 +25,7 @@ public class HomeActivity extends BridgeActivity {
         // The bridge reads this list while it is being created, so it has to be complete first.
         registerPlugin(IconSwitcherPlugin.class);
         registerPlugin(FilesPlugin.class);
+        registerPlugin(SharingPlugin.class);
         registerPlugin(UpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         // It is white until the page has drawn itself, which would be a flash in the dark.

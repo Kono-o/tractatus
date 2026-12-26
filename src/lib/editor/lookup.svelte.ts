@@ -41,7 +41,7 @@ export function lookup(asked: () => { kind: TriggerKind; query: string } | null,
 				const people = await searchReaders(rpc, wanted, 6);
 				return people.map((p) => offer(p.username, `${count(p.essayCount, 'essay')}, ${count(p.logCount, 'book')}`, { href: profileHref(p.username), text: `@${p.username}` }, { key: p.userId, person: p }));
 			}
-			const mine = (await ownEssays()).filter((e) => has(e.title, wanted)).slice(0, 3)
+			const mine = (await ownEssays()).filter((e) => e.isPublic && has(e.title, wanted)).slice(0, 3)
 				.map((e) => offer(e.title, 'Your essay', { href: essayHref(auth.username!, e.slug), text: e.title }, { key: e.id, icon: FileText }));
 			const near = [...diary.reading.map((l) => book(l.bookId, l.title, l.bookAuthor, l.coverUrl)), ...shelf.items.map((b) => book(b.bookId, b.title, b.bookAuthor, coverUrl(b.coverI, 'S')))]
 				.filter((b) => has(b.label, wanted)).slice(0, 4);

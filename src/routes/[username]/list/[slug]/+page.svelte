@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
@@ -29,7 +29,7 @@
 <Meta
 	title="{list.title}, a list by {author.username}"
 	description={list.description || list.books.slice(0, 8).map((b) => b.title).join(', ') || `A list by ${author.username}.`}
-	image="/api/og/{author.username}/list/{list.slug}?v={Date.parse(list.updatedAt)}"
+	image="/api/og/@{author.username}/list/{list.slug}?v={Date.parse(list.updatedAt)}"
 	imageAlt="{list.title}, a list of books by {author.username}"
 	schema={{
 		'@type': 'ItemList',
@@ -48,7 +48,7 @@
 			<p>{count(list.bookCount, 'book')}, updated {shortDate(list.updatedAt)}{read ? `. You have read ${read}.` : ''}</p>
 			{#if read}<span class={['through', { all: read === list.bookCount }]} style:--far={read / list.bookCount} aria-hidden="true"><i class="flow"></i></span>{/if}
 			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
-			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title)}><Link2 size={15} />Share</button>
+			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title, list.updatedAt)}><Share2 size={15} />Share</button>
 			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
 		</div>
 	</header>
