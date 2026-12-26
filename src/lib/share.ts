@@ -1,22 +1,24 @@
+import { stamp } from '$lib/format';
 import { siteOrigin } from '$lib/site';
-import { toasts } from '$lib/stores/toasts.svelte';
+import { dialogs } from '$lib/stores/dialogs.svelte';
 
-/** The system share sheet on phones, the clipboard everywhere else. */
-export async function share(path: string, title: string): Promise<void> {
-	const url = new URL(path, siteOrigin()).href;
-	const data = { title, url };
-	if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.(data)) {
-		try {
-			await navigator.share(data);
-			return;
-		} catch (error) {
-			if (error instanceof DOMException && error.name === 'AbortError') return;
-		}
-	}
-	try {
-		await navigator.clipboard.writeText(url);
-		toasts.show('Link copied');
-	} catch {
-		toasts.error(`Could not copy. The link is ${url}`);
-	}
+export interface Shared {
+	url: string;
+	title: string;
+	/** The page as a square picture. */
+	card: string;
+}
+
+/**
+ * Opens the panel for sending a page to somebody. `state` is whatever its picture shows that can
+ * change: pictures are kept by address, so a changed one needs another.
+ */
+export function share(path: string, title: string, ...state: unknown[]): void {
+	const origin = siteOrigin();
+	dialogs.share = {
+		url: new URL(path, origin).href,
+		title,
+		// Every public page has its card at the same path under /api/og.
+		card: `${origin}/api/og${path}?shape=square&v=${stamp(title, ...state)}`
+	};
 }

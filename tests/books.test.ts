@@ -73,6 +73,12 @@ describe('language', () => {
 		const { fetcher } = catalogue((q) => (q.startsWith('key:') ? null : [work]));
 		expect((await openLibrarySearch(fetcher, 'crime')).items[0].title).toBe('Преступление и наказание');
 	});
+	it('knows the works whose English edition is misfiled', async () => {
+		const kant = { ...doc(99844, 'Kritik der reinen Vernunft', 'Immanuel Kant', { edition_count: 153 }), cover_i: 1 };
+		const { fetcher } = catalogue((q) => (q.startsWith('key:') ? [{ key: '/works/OL99844W', editions: { docs: [{ title: "Kant's Critique of judgement", language: ['eng'], cover_i: 7 }] } }] : [kant]));
+		expect((await openLibrarySearch(fetcher, 'critique pure reason')).items[0]).toMatchObject({ title: 'Critique of Pure Reason', originalTitle: 'Kritik der reinen Vernunft', coverI: 8462052 });
+		expect((await openLibrarySearch(fetcher, 'kritik der reinen vernunft')).items[0].title).toBe('Kritik der reinen Vernunft');
+	});
 	it('does not rename a book the reader named', async () => {
 		const { fetcher, asked } = catalogue(() => [doc(1, 'Cien años de soledad', 'Gabriel García Márquez', { edition_count: 500 })]);
 		expect((await openLibrarySearch(fetcher, 'cien anos de soledad')).items[0].title).toBe('Cien años de soledad');

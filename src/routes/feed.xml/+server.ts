@@ -11,7 +11,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	const feed = await required(getFeed(publicRpc(fetch), { kind: 'essay', limit: 30 }), '');
 	const items = feed.items.flatMap((e) =>
 		e.kind === 'essay'
-			? [{ title: e.title, path: essayHref(e.author.username, e.slug), author: e.author.username, date: e.publishedAt, html: renderLead(e.lead), cover: e.cover?.url }]
+			? [{ title: e.title, path: essayHref(e.author.username, e.slug), author: `@${e.author.username}`, date: e.publishedAt, html: renderLead(e.lead), cover: e.cover?.url }]
 			: []
 	);
 	return rss(url.origin, '/feed.xml', { title: 'Tractatus', path: '/', description: 'Essays from readers on Tractatus.' }, items);

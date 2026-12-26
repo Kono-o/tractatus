@@ -22,6 +22,7 @@ import {
 	type MathToken,
 	type PictureSize
 } from './grammar';
+import { readable } from '$lib/address';
 import { pictureSize, srcset } from '$lib/pictures';
 
 export interface TocEntry {
@@ -45,9 +46,12 @@ export interface RenderTools {
 const COPY_ICON =
 	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
 
+/** What the page around an essay goes by. A heading called “Main” must not be mistaken for it. */
+const TAKEN = ['main', 'grain', 'soft', 'favicon', 'account-menu', 'create-menu'];
+
 export function renderMarkdown(source: string, tools: RenderTools = {}): RenderedEssay {
 	const toc: TocEntry[] = [];
-	const usedIds = new Set<string>();
+	const usedIds = new Set(TAKEN);
 	const notes = new Map<string, FootnoteToken>();
 	const order: string[] = [];
 	const refCounts = new Map<string, number>();
@@ -125,10 +129,11 @@ export function renderMarkdown(source: string, tools: RenderTools = {}): Rendere
 				return `<h${depth} id="${escapeHtml(id)}">${this.parser.parseInline(inner)}</h${depth}>\n`;
 			},
 			link(token) {
-				const body = this.parser.parseInline(token.tokens);
 				const href = safeHref(token.href);
+				const external = /^https?:/i.test(href ?? '');
+				// An address that was only pasted is shown as one can read it.
+				const body = external && /^(https?:\/\/|www\.)\S+$/i.test(token.text) ? escapeHtml(readable(token.text)) : this.parser.parseInline(token.tokens);
 				if (!href) return body;
-				const external = /^https?:/i.test(href);
 				const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
 				return `<a href="${escapeHtml(href)}"${title}${external ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>${body}</a>`;
 			},

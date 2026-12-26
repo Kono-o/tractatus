@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -6,9 +7,10 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { createRecoveryCode } from '$lib/api/mutations';
 	import { saveFile } from '$lib/download';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import Note from './Note.svelte';
 
 	/** The only way back into an account without an email address. Shown once; the server keeps a hash. */
 	let { code = $bindable('') }: { code?: string } = $props();
@@ -32,10 +34,12 @@
 		}
 	}
 
+	let copied = $state(false);
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(code);
-			toasts.show('Code copied');
+			copied = true;
+			setTimeout(() => (copied = false), 2000);
 		} catch {
 			toasts.error('Could not copy. Select the code and copy it by hand.');
 		}
@@ -44,7 +48,7 @@
 	const download = () =>
 		saveFile(
 			`tractatus-recovery-${auth.username ?? 'code'}.txt`,
-			`Tractatus recovery code\n\nUsername: ${auth.username ?? ''}\nCode: ${code}\n\nIt sets a new password once. Anyone who has it can take the account.\n`,
+			`Tractatus recovery code\n\nUsername: @${auth.username ?? ''}\nCode: ${code}\n\nIt sets a new password once. Anyone who has it can take the account.\n`,
 			'text/plain'
 		).catch((e) => toasts.error(errorMessage(e)));
 </script>
@@ -52,16 +56,16 @@
 <div class="recovery">
 	{#if code}
 		<div in:swap>
-			<output>{code}</output>
+			<output>{#each code.split(/(?<=-)/) as part, i (i)}<span style:--i={i}>{part}</span>{/each}</output>
 			<div class="row">
-				<button type="button" class="btn" onclick={copy}><Copy size={15} />Copy</button>
+				<button type="button" class="btn" onclick={copy}>{#if copied}<Check size={15} />Copied{:else}<Copy size={15} />Copy{/if}</button>
 				<button type="button" class="btn" onclick={download}><Download size={15} />Save as file</button>
 			</div>
-			<p>Keep it in a password manager or write it down. It will not be shown again.</p>
+			<Note tone="warn" of="Keep it in a password manager or write it down. It will not be shown again." />
 		</div>
 	{:else}
 		<p>There is no email on your account. If you forget your password, a recovery code is the only way back in.{replacing ? ' Making a new one cancels the old one.' : ''}</p>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 		<button type="button" class="btn" disabled={busy} onclick={create}><KeyRound size={16} />{busy ? 'Working…' : 'Show my code'}</button>
 	{/if}
 </div>
@@ -72,7 +76,7 @@
 		display: grid;
 		gap: 1rem;
 	}
-	p:not(.alert) {
+	p {
 		color: var(--muted);
 	}
 	output {
@@ -83,6 +87,15 @@
 		font: 0.9375rem/1.8 var(--mono);
 		text-align: center;
 		user-select: all;
+	}
+	/* It comes to light a few letters at a time. */
+	@media (prefers-reduced-motion: no-preference) {
+		output span {
+			animation: clear 0.7s calc(var(--i) * 90ms) var(--ease) backwards;
+		}
+	}
+	@keyframes clear {
+		from { opacity: 0; filter: blur(8px); }
 	}
 	.row {
 		display: grid;

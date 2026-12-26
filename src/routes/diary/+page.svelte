@@ -1,20 +1,27 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import { onMount } from 'svelte';
 	import Sliders from '@lucide/svelte/icons/sliders-horizontal';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
+	import AlignLeft from '@lucide/svelte/icons/align-left';
+	import BookDown from '@lucide/svelte/icons/book-down';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Heart from '@lucide/svelte/icons/heart';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import X from '@lucide/svelte/icons/x';
 	import { auth } from '$lib/api/auth.svelte';
 	import { fold, resizeCover } from '$lib/api/books';
 	import type { OwnLog } from '$lib/api/schema';
 	import { count, monthYear } from '$lib/format';
 	import { bookHref } from '$lib/links';
-	import { swap, unfold } from '$lib/motion';
+	import { turned, unfold } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import Digits from '$lib/components/Digits.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import GoalCard from '$lib/components/GoalCard.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
@@ -104,13 +111,12 @@
 			{#if log.bookAuthor}<p>{log.bookAuthor}</p>{/if}
 			<LogMarks {log} />
 		</div>
-		<p class="review">{log.spoilers ? 'Contains spoilers' : log.review ?? ''}</p>
+		<p class="review">{#if log.spoilers}<EyeOff size={14} />Contains spoilers{:else}{log.review ?? ''}{/if}</p>
 	</li>
 {/snippet}
 
 <SignInGate title="Your diary" reason="Sign in to keep a record of what you read.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead head">
 			<h1>Diary</h1>
 		</header>
@@ -121,8 +127,8 @@
 			<Skeleton kind="reviews" rows={6} />
 		{:else if !all.length}
 			<Empty title="No entries yet" body="Finished something? Find it, rate it, and it goes here.">
-				<button type="button" class="btn" onclick={() => dialogs.pickAndLog(true, true)}>Start reading</button>
-				<a class="btn btn--quiet" href="/settings#import">Import from Goodreads</a>
+				<button type="button" class="btn" onclick={() => dialogs.pickAndLog(true, true)}><BookOpen size={15} />Start reading</button>
+				<a class="btn btn--quiet" href="/settings#import"><BookDown size={15} />Import from Goodreads</a>
 			</Empty>
 		{:else}
 			{#if diary.reading.length}
@@ -153,7 +159,7 @@
 						<input class="input" type="search" placeholder="Title, author or review" aria-label="Filter your diary" bind:value={filter} />
 						<div class="chips" role="group" aria-label="Entry type">
 							{#each ['All', 'Loved', 'Reviewed', 'Rereads'] as option (option)}
-								<button type="button" aria-pressed={kind === option} onclick={() => (kind = option)}>{option}</button>
+								<button type="button" aria-pressed={kind === option} onclick={() => (kind = option)}>{#if option === 'Loved'}<Heart size={13} />{:else if option === 'Reviewed'}<AlignLeft size={13} />{:else if option === 'Rereads'}<RotateCcw size={13} />{/if}{option}</button>
 							{/each}
 						</div>
 					</div>
@@ -161,7 +167,7 @@
 				{#if narrowed || (monthFilter && !showStats)}
 					<div class="results" transition:unfold>
 						<span aria-live="polite">{count(shown.length, 'book')}{kind !== 'All' ? `, ${kind.toLowerCase()}` : ''}{filter.trim() ? ` matching “${filter.trim()}”` : ''}</span>
-						<button type="button" class="link" onclick={() => { clearFilters(); monthFilter = 0; }}>Clear filters</button>
+						<button type="button" class="link" onclick={() => { clearFilters(); monthFilter = 0; }}><X size={13} />Clear filters</button>
 					</div>
 				{/if}
 			{/if}
@@ -176,12 +182,13 @@
 					<section class="panel wide" aria-label="Months"><YearPiles logs={inYear} bind:month={monthFilter} /></section>
 					<section class="panel" aria-label="Figures">
 						<dl>
-							{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd>{#key value}<span in:swap>{value}</span>{/key}</dd></div>{/each}
+							{#each stats as { label, value } (label)}<div><dt>{label}</dt><dd><Digits of={value} /></dd></div>{/each}
 						</dl>
 					</section>
 					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
 				</div>
 			{/if}
+			<div {@attach turned(() => ['all', ...years].indexOf(year))} {@attach turned(() => view + kind)}>
 			{#each months as [month, entries] (month)}
 				<section class="month">
 					<h2 class="section-title">{monthYear(`${month}-01`)} <span>{count(entries.length, 'book')}</span></h2>
@@ -201,28 +208,28 @@
 			{:else}
 				{#if narrowed}<Empty title="No matching entries" body="Try another title or clear the filters." />{/if}
 			{/each}
+			</div>
 		{/if}
 	</div>
 </SignInGate>
 
 <style>
-	section[aria-label='Reading now'] { margin-bottom: 1.5rem; }
+	section[aria-label='Reading now'] { margin-bottom: 0.75rem; }
 	.reading {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-		gap: 1.5rem 3rem;
+		gap: 0.625rem 1rem;
 	}
 
 	/* ── The row that chooses what is listed ── */
 	.bar {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		border-bottom: 1px solid var(--rule);
+		gap: 0.25rem;
 	}
 	.bar .tabs {
-		border: 0;
 		min-width: 0;
+		mask-image: linear-gradient(90deg, #000 calc(100% - 1.25rem), transparent);
 	}
 	.views {
 		display: flex;
@@ -247,8 +254,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1rem;
-		padding-block: 0.875rem;
+		gap: 0.5rem 1rem;
+		padding-block: 0.5rem;
 	}
 	.filters .input {
 		flex: 1 1 14rem;
@@ -260,6 +267,9 @@
 		gap: 0.25rem;
 	}
 	.chips button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
 		min-height: 2.375rem;
 		padding-inline: 0.875rem;
 		border-radius: 99px;
@@ -274,28 +284,27 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.75rem;
+		padding-block: 0.375rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
 	.results span { overflow-wrap: anywhere; }
-	.results button { flex: none; color: var(--ink); }
+	.results button { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ink); }
 
 	/* ── Statistics ── */
 	.panel {
-		margin-top: 1rem;
-		padding: 1.25rem;
+		margin-top: 0.625rem;
+		padding: 1rem 1.125rem;
 		border-radius: 1.25rem;
-		background: var(--card);
+		background: var(--surf);
 	}
-	:global(html:not(.dark)) .panel { background: var(--surf); }
 	.figures {
 		display: grid;
 	}
 	dl {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 1.25rem 1rem;
+		gap: 0.875rem 1rem;
 		height: 100%;
 		align-content: space-between;
 	}
@@ -313,28 +322,19 @@
 		letter-spacing: -0.035em;
 		font-variant-numeric: lining-nums;
 	}
-	dd span { display: inline-block; }
 
 	/* ── Entries ── */
-	.month { padding-top: 1.75rem; }
-	.month h2 {
-		position: sticky;
-		top: calc(var(--header-h) + var(--safe-top));
-		z-index: 21;
-		padding-block: 0.625rem;
-		font-size: 1.5rem;
-		font-weight: 400;
+	.month {
+		margin-inline: -0.75rem;
+		padding: 1rem 0.75rem 0;
+		/* Months off the screen are not laid out until they are near it. */
+		content-visibility: auto;
+		contain-intrinsic-size: auto 14rem;
 	}
-	/* Goes on from the pane of the header above it. */
-	.month h2::before {
-		content: '';
-		position: absolute;
-		inset: -0.75rem calc(-1 * var(--pad)) 0;
-		z-index: -1;
-		background: color-mix(in srgb, var(--bg) 80%, transparent);
-		backdrop-filter: blur(22px);
-		mask: linear-gradient(transparent, #000 0.75rem calc(100% - 0.75rem), transparent);
-		pointer-events: none;
+	.month h2 {
+		padding-bottom: 0.25rem;
+		font-size: 1.375rem;
+		font-weight: 400;
 	}
 	.section-title span {
 		font: 400 0.875rem var(--ui);
@@ -344,8 +344,8 @@
 	.covers {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
-		gap: 1.25rem 0.875rem;
-		padding-top: 0.5rem;
+		gap: 0.875rem 0.75rem;
+		padding-top: 0.25rem;
 	}
 	.covers button {
 		display: block;
@@ -358,17 +358,18 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 2.25rem 2.75rem minmax(0, 1fr);
-		gap: 0.875rem;
+		gap: 0.75rem;
 		align-items: center;
-		padding-block: 0.75rem;
+		padding-block: 0.5rem;
 		border: 0;
 	}
 	/* The rule starts under the title, so the dates read as one column. */
 	.rows li + li::before {
 		content: '';
 		position: absolute;
-		inset: 0 0 auto 6.75rem;
-		border-top: 1px solid var(--rule);
+		inset: 0 0 auto 6.5rem;
+		border-top: 1px solid;
+		border-image: linear-gradient(90deg, var(--rule), transparent 90%) 1;
 	}
 	.rows li::after {
 		content: '';
@@ -388,6 +389,7 @@
 		transition: color 0.2s;
 	}
 	.rows li:hover .day { color: var(--butter); }
+	.review :global(svg) { display: inline; margin-right: 0.375rem; vertical-align: -0.15em; }
 	h3 { font-size: 1.1875rem; }
 	h3 button {
 		text-align: left;
@@ -411,16 +413,18 @@
 	.review { display: none; }
 	@media (max-width: 599px) {
 		.library-page .head { padding: 0; }
-		section[aria-label='Reading now'] { padding-top: 1.25rem; }
-		.rows li + li::before { right: calc(-1 * var(--pad)); }
+		section[aria-label='Reading now'] { padding-top: 0.625rem; }
 		.book p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-		.bar .tabs { gap: 1rem; }
 		.views { gap: 0; margin-right: -0.625rem; }
 		.stat-toggle { min-height: 2.75rem; }
-		.chips { width: 100%; justify-content: space-between; }
+		.chips { width: 100%; justify-content: space-between; gap: 0; }
+		.chips button { padding-inline: clamp(0.5rem, 3.2vw, 0.875rem); }
+	}
+	@media (max-width: 349px) {
+		.chips button :global(svg) { display: none; }
 	}
 	@media (min-width: 600px) {
-		.panel { padding: 1.5rem; }
+		.panel { padding: 1.25rem 1.375rem; }
 		.figures { grid-template-columns: 1fr 1.4fr; column-gap: 1rem; }
 		.wide { grid-column: 1 / -1; }
 		.book { grid-template-columns: minmax(0, 1fr) 9rem; column-gap: 1.5rem; align-items: center; }

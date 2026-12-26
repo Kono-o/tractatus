@@ -41,12 +41,13 @@ export async function startNativeShell(onBack: () => boolean): Promise<void> {
 	await App.addListener('backButton', ({ canGoBack }) => {
 		if (onBack()) return;
 		if (canGoBack && location.pathname !== '/') history.back();
-		else void App.exitApp();
+		else void App.minimizeApp();
 	});
 }
 
 interface ChromePlugin {
 	setIcon(options: { icon: string }): Promise<void>;
+	awake(): Promise<void>;
 	setBackground(options: { color: string }): Promise<void>;
 }
 
@@ -66,6 +67,12 @@ export async function syncChrome(): Promise<void> {
 	await it.setBackground({ color }).catch(() => {});
 }
 
+/** The page can be seen, and the picture the phone shows while an app starts may go. */
+export async function wakeUp(): Promise<void> {
+	if (isNativeApp()) await (await chrome()).it.awake().catch(() => {});
+}
+
+/** Takes hold once the app is left. */
 export async function setLauncherIcon(icon: 'light' | 'dark'): Promise<void> {
 	if (!isNativeApp()) return;
 	await (await chrome()).it.setIcon({ icon }).catch(() => {});

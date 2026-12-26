@@ -114,7 +114,8 @@
 		color: var(--ink);
 	}
 	.panel {
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	.styles,
 	.row {

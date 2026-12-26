@@ -1,14 +1,19 @@
 <script lang="ts">
+	import BookCheck from '@lucide/svelte/icons/book-check';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import { errorMessage } from '$lib/api/errors';
 	import { setReadingProgress } from '$lib/api/mutations';
 	import { getBook } from '$lib/api/books';
 	import type { OwnLog } from '$lib/api/schema';
-	import { today } from '$lib/format';
-	import { swap, unfold } from '$lib/motion';
+	import { count, today } from '$lib/format';
+	import { swap } from '$lib/motion';
+	import { buzz } from '$lib/touch';
 	import { bookHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from './Cover.svelte';
+	import Digits from './Digits.svelte';
+	import Note from './Note.svelte';
 
 	/** A book you are in the middle of: how far, and the two things to say next. */
 	let { log, showCover = true }: { log: OwnLog; showCover?: boolean } = $props();
@@ -18,12 +23,15 @@
 	let total = $state<number | null>(null);
 	let busy = $state(false);
 	let error = $state('');
+	/** Pages turned since the last time, said once as they are written down. */
+	let turned = $state(0);
 	const share = $derived(log.page && log.pageCount ? Math.min(1, log.page / log.pageCount) : 0);
 
 	function open() {
 		page = log.page ?? null;
 		total = log.pageCount ?? null;
 		error = '';
+		turned = 0;
 		editing = true;
 		if (!total) {
 			getBook(fetch, log.bookId)
@@ -45,8 +53,10 @@
 		try {
 			const result = await setReadingProgress(log.id, page, total || null);
 			if (!result.ok) throw new Error(result.message);
+			turned = Math.max(0, page - (log.page ?? 0));
 			diary.put(result);
 			editing = false;
+			buzz('tap');
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {
@@ -66,14 +76,14 @@
 				<button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
 				<button type="button" class="btn btn--quiet" onclick={() => (editing = false)}>Cancel</button>
 			</form>
-			{#if error}<p class="help help--error" role="alert" transition:unfold>{error}</p>{/if}
+			<Note slim of={error} />
 		{:else}
 			<div in:swap>
-				<p>{#if log.page}Page {log.page}{#if log.pageCount}{' '}of {log.pageCount}<span>{Math.round(share * 100)}%</span>{/if}{:else}Just started{/if}</p>
-				<div class="track" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(share * 100)}><i style:width="{share * 100}%"></i></div>
+				<p>{#if log.page}Page {log.page}{#if log.pageCount}{' '}of {log.pageCount}<span class="share">{#if turned}<small>{count(turned, 'page')} on</small>{/if}<Digits of={Math.round(share * 100)} />%</span>{/if}{:else}Just started{/if}</p>
+				<div class="track" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(share * 100)}><i class={{ turned }} style:width="{share * 100}%" style:--far={share}><b class="flow"></b></i></div>
 				<div class="acts">
-					<button type="button" class="btn" onclick={open}>Update page</button>
-					<button type="button" class="btn btn--quiet" onclick={finish}>I finished it</button>
+					<button type="button" class="btn" onclick={open}><Bookmark size={14} />Update page</button>
+					<button type="button" class="btn btn--quiet" onclick={finish}><BookCheck size={14} />I finished it</button>
 				</div>
 			</div>
 		{/if}
@@ -83,17 +93,17 @@
 <style>
 	article {
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1fr);
-		gap: 1.125rem;
+		grid-template-columns: 3.75rem minmax(0, 1fr);
+		gap: 0.875rem;
 		align-items: center;
+		padding: 0.6875rem 0.875rem 0.6875rem 0.6875rem;
+		border-radius: 1.125rem;
+		background: var(--surf);
 	}
 	.bare {
 		grid-template-columns: minmax(0, 1fr);
-		padding: 1rem 1.125rem;
-		border-radius: 1rem;
-		background: var(--surf);
+		padding: 0.875rem 1rem;
 	}
-	.bare .btn { background: var(--raised); }
 	h3 {
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -114,9 +124,9 @@
 	}
 	.track {
 		height: 4px;
-		margin-block: 0.5rem 0.75rem;
+		margin-block: 0.4375rem 0.625rem;
 		border-radius: 99px;
-		background: var(--raised);
+		background: var(--btn-over);
 	}
 	i {
 		position: relative;
@@ -124,8 +134,41 @@
 		min-width: 4px;
 		height: 100%;
 		border-radius: 99px;
-		background: var(--sky);
 		transition: width 0.7s var(--ease);
+	}
+	.flow {
+		--from: color-mix(in srgb, var(--sky) 55%, var(--bg));
+		--to: var(--sky);
+		height: 100%;
+	}
+	.share {
+		display: inline-flex;
+		align-items: baseline;
+	}
+	.share small {
+		margin-right: 0.625rem;
+		font-size: 0.75rem;
+		color: var(--sky);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.share small { animation: said 3.4s var(--ease) both; }
+		.turned::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: linear-gradient(90deg, transparent, #fff, transparent) 0 0 / 40% 100% no-repeat;
+			animation: along 1.1s 0.2s var(--ease) both;
+		}
+	}
+	@keyframes said {
+		from { opacity: 0; translate: 0 10px; }
+		12%, 80% { opacity: 1; translate: 0 0; }
+		to { opacity: 0; translate: 0 -6px; }
+	}
+	@keyframes along {
+		from { background-position: -70% 0; opacity: 1; }
+		to { background-position: 170% 0; opacity: 0; }
 	}
 	/* A ribbon hangs where you stopped. */
 	.track:not([aria-valuenow='0']) i::after {
@@ -142,11 +185,12 @@
 	.acts {
 		display: flex;
 		gap: 0.25rem;
-		flex-wrap: wrap;
 	}
 	.acts .btn {
+		min-width: 0;
 		min-height: 2rem;
-		padding: 0.25rem 0.8125rem;
+		gap: 0.3125rem;
+		padding: 0.25rem 0.6875rem;
 		font-size: 0.8125rem;
 	}
 	form {
@@ -172,6 +216,6 @@
 		appearance: textfield;
 	}
 	@media (pointer: coarse) {
-		.acts .btn { min-height: 2.5rem; }
+		.acts .btn { min-height: 2.25rem; }
 	}
 </style>

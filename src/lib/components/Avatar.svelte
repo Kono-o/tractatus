@@ -9,7 +9,7 @@
 	const seed = $derived(of.avatarSeed || of.userId || 'default');
 </script>
 
-<span class="avatar" style:--s="{size}px">
+<span class="avatar" data-seed={seed} style:--s="{size}px">
 	{#if of.avatarUrl && failed !== of.avatarUrl}
 		<img
 			src={of.avatarUrl}

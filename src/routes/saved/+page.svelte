@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Newspaper from '@lucide/svelte/icons/newspaper';
 	import { auth } from '$lib/api/auth.svelte';
 	import { myBookmarks } from '$lib/api/queries';
 	import type { FeedItem, Page } from '$lib/api/schema';
@@ -11,7 +12,7 @@
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
-	const saved = resource<Page<FeedItem>>(() => auth.userId, () => myBookmarks());
+	const saved = resource<Page<FeedItem>>(() => auth.userId, () => myBookmarks(), 'saved/');
 
 	async function more() {
 		const page = saved.data;
@@ -31,7 +32,7 @@
 				{#each saved.data.items as item (item.id)}
 					{#if item.kind === 'essay'}<EssayRow essay={item} author={item.author} />{/if}
 				{:else}
-					<Empty title="Nothing saved yet" body="Press the bookmark on an essay and it waits here."><a class="btn" href="/">Find something to read</a></Empty>
+					<Empty title="Nothing saved yet" body="Press the bookmark on an essay and it waits here."><a class="btn" href="/"><Newspaper size={15} />Find something to read</a></Empty>
 				{/each}
 			</div>
 			<LoadMore more={saved.data.hasMore} load={more} />

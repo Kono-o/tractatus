@@ -70,7 +70,6 @@
 	i {
 		flex: none;
 		border-radius: 2px;
-		box-shadow: inset 0 -1px rgb(0 0 0 / 0.18), inset 3px 0 rgb(255 255 255 / 0.22);
 		animation: settle 0.5s var(--ease) backwards;
 		animation-delay: calc(var(--i) * 25ms);
 		transition: translate 0.3s var(--spring);

@@ -19,6 +19,10 @@ class Social {
 	#owner: string | null = null;
 	#busy = new Set<string>();
 
+	/** Whether they follow anybody at all. */
+	get alone(): boolean {
+		return !this.#following.size;
+	}
 	follows = (userId: string) => this.#following.has(userId);
 	blocks = (userId: string) => this.#blocked.has(userId);
 	saved = (essayId: string) => this.#saved.has(essayId);
@@ -113,7 +117,6 @@ class Social {
 		if (!result.ok) throw new Error(result.message);
 		this.#blocked = toggled(this.#blocked, person.userId, on);
 		if (on) this.#following = toggled(this.#following, person.userId, false);
-		toasts.show(on ? `@${person.username} is blocked` : `@${person.username} is unblocked`);
 	}
 }
 

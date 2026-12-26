@@ -178,7 +178,8 @@
 .prose .footnotes {
 	margin-top: 3em;
 	padding-top: 1.25em;
-	border-top: 1px solid var(--rule);
+	border-top: 1px solid;
+	border-image: var(--hair);
 	font-size: 0.875em;
 	color: var(--muted);
 }
@@ -465,10 +466,9 @@
 	gap: 0.625rem;
 	padding: 0.875rem 1.25rem 0.875rem 1.125rem;
 	border-radius: 99px;
-	background: rgb(0 0 0 / 0.62);
-	backdrop-filter: blur(14px) saturate(1.5);
+	background: #101012;
 	color: #fff;
-	transition: scale 0.35s var(--spring), background-color 0.2s;
+	transition: scale 0.35s var(--spring);
 }
 .prose .embed--video > a span::before {
 	content: '';
@@ -479,62 +479,23 @@
 }
 .prose .embed--video > a:hover span {
 	scale: 1.05;
-	background: rgb(0 0 0 / 0.78);
 }
 
 /* ── A link with its picture ────────────────────────────────────────────── */
 .prose .link-card {
-	position: relative;
-	isolation: isolate;
 	display: flex;
 	overflow: hidden;
 	border-radius: 1.25rem;
 	background: var(--surf);
 	text-decoration: none;
 	font-family: var(--ui);
-	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+	transition: background-color 0.2s, transform 0.35s var(--ease);
 }
-/* A hairline over everything, so that a dark picture still has an edge. */
-.prose .link-card::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
-	border-radius: inherit;
-	pointer-events: none;
-	transition: border-color 0.3s;
-}
-.prose .link-card:hover::after {
-	border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+.prose .link-card:hover {
+	background: var(--btn);
 }
 .prose .link-card:active {
 	transform: scale(0.985);
-}
-/* The picture again, out of focus: the card stands in its colours. */
-.prose .link-card > .link-card-glow {
-	position: absolute;
-	z-index: -1;
-	inset: -30%;
-	width: 160%;
-	height: 160%;
-	max-width: none;
-	margin: 0;
-	object-fit: cover;
-	filter: blur(48px) saturate(1.5);
-	/* On paper only the hue is taken, or a dark picture would leave a stain. */
-	mix-blend-mode: color;
-	opacity: 0.5;
-	transition: opacity 0.5s;
-}
-.prose .link-card:hover > .link-card-glow {
-	opacity: 0.8;
-}
-.dark .prose .link-card > .link-card-glow {
-	mix-blend-mode: normal;
-	opacity: 0.3;
-}
-.dark .prose .link-card:hover > .link-card-glow {
-	opacity: 0.46;
 }
 .prose .link-card > span {
 	display: flex;
@@ -574,7 +535,7 @@
 	line-height: 1.4;
 	color: var(--hint);
 }
-.prose .link-card > img:not(.link-card-glow) {
+.prose .link-card > img {
 	flex: none;
 	align-self: center;
 	width: 45%;
@@ -588,23 +549,18 @@
 .prose .link-card--book {
 	flex-direction: row-reverse;
 }
-.prose .link-card--book > img:not(.link-card-glow) {
+.prose .link-card--book > img {
 	width: 4.5rem;
 	aspect-ratio: 2 / 3;
 	margin: 1rem 0 1rem 1.25rem;
 	border-radius: 0.25rem;
-	box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.32);
-	transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.prose .link-card--book:hover > img:not(.link-card-glow) {
-	transform: perspective(30rem) rotateY(-14deg) scale(1.03);
-	transform-origin: left;
+	box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
 }
 @media (max-width: 35rem) {
 	.prose .link-card--pictured {
 		flex-direction: column-reverse;
 	}
-	.prose .link-card--pictured > img:not(.link-card-glow) {
+	.prose .link-card--pictured > img {
 		align-self: stretch;
 		width: auto;
 		margin: 0.5rem 0.5rem 0;
@@ -614,12 +570,8 @@
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.prose .link-card,
-	.prose .link-card--book > img:not(.link-card-glow) {
+	.prose .link-card {
 		transition: none;
-	}
-	.prose .link-card--book:hover > img:not(.link-card-glow) {
-		transform: none;
 	}
 }
 .is-waiting .link-card {

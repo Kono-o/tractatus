@@ -1,10 +1,26 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
 	import { NAV, isCurrent } from './nav';
 
 	const path = $derived(page.url.pathname);
+	/** On a book's page something of its own lies along the bar. */
+	const docked = $derived(page.route.id === '/book/[olid]');
+	/** The menu the button opens is up. It belongs to the header. */
+	let making = $state(false);
+	onMount(() => {
+		const menu = document.getElementById('create-menu');
+		const turned = (e: Event) => (making = (e as ToggleEvent).newState === 'open');
+		menu?.addEventListener('beforetoggle', turned);
+		return () => menu?.removeEventListener('beforetoggle', turned);
+	});
+	/** Which of the five columns holds the page. The one in the middle is a button. */
+	const at = $derived(isCurrent(NAV[0].href, path) ? 0 : isCurrent(NAV[1].href, path) ? 1 : path === '/search' ? 3 : isCurrent(NAV[2].href, path) ? 4 : -1);
 </script>
 
 {#snippet place({ href, label, icon: Icon }: (typeof NAV)[number])}
@@ -14,8 +30,9 @@
 	</a>
 {/snippet}
 
-<div class="tabbar">
+<div class={["tabbar", { docked, making }]} transition:fly={{ y: 72, opacity: 1, duration: prefersReducedMotion.current ? 0 : 320, easing: cubicOut }}>
 <nav aria-label="Main">
+	<i class="here" style:--at={at} hidden={at < 0}></i>
 	{@render place(NAV[0])}
 	{@render place(NAV[1])}
 	<button type="button" aria-label="Create" popovertarget="create-menu"><Plus size={21} /></button>
@@ -31,9 +48,19 @@
 		position: fixed;
 		inset: auto 0 0;
 		z-index: 20;
-		background: color-mix(in srgb, var(--bg) 78%, transparent);
-		backdrop-filter: blur(22px) saturate(1.5);
-		border-top: 1px solid var(--rule);
+		background: var(--bg);
+	}
+	/* What scrolls under it is gone before it gets there. */
+	.tabbar::before {
+		content: '';
+		position: absolute;
+		inset: auto 0 100%;
+		height: 1.75rem;
+		background: linear-gradient(transparent, var(--bg));
+		pointer-events: none;
+	}
+	.docked::before {
+		display: none;
 	}
 	nav {
 		position: relative;
@@ -43,11 +70,8 @@
 		grid-auto-columns: minmax(0, 1fr);
 		height: calc(var(--tabbar-h) + var(--safe-bottom));
 		padding-bottom: var(--safe-bottom);
-		anchor-scope: --here;
-		/* Not on the bar itself: a named element cannot blur what is behind it. */
-		view-transition-name: tabbar;
 	}
-	button { display: grid; place-items: center; }
+	button { position: relative; display: grid; place-items: center; }
 	button :global(svg) {
 		width: 2.75rem;
 		height: 2.75rem;
@@ -58,7 +82,7 @@
 		transition: rotate 0.4s var(--spring), scale 0.2s var(--ease);
 	}
 	button:active :global(svg) { scale: 0.9; }
-	:global(body:has(#create-menu:popover-open)) button :global(svg) { rotate: 135deg; }
+	.making button :global(svg) { rotate: 135deg; }
 	a {
 		display: grid;
 		place-content: center;
@@ -71,22 +95,33 @@
 	a :global(svg) { transition: scale 0.3s var(--spring); }
 	a:active :global(svg) { scale: 0.85; }
 	a[aria-current] { color: var(--ink); }
+	/* The one that was chosen does its trick on arrival. */
+	@media (prefers-reduced-motion: no-preference) {
+		a[aria-current] :global(svg) { animation: var(--does, do-hop) 0.65s 0.1s var(--ease); }
+		a[aria-current] :global(.lucide-library-big > :last-child) { transform-origin: 18px 20px; animation: tip 0.9s 0.1s var(--ease); }
+	}
+	@keyframes tip {
+		30% { transform: rotate(18deg); }
+		60% { transform: rotate(-7deg); }
+	}
 	/* A pill behind the current place, which slides to the next one. */
-	@supports (left: anchor(left)) and (anchor-scope: --here) {
-		a[aria-current] :global(svg) { anchor-name: --here; }
-		nav:has(a[aria-current])::before {
-			content: '';
-			position: absolute;
-			z-index: -1;
-			position-anchor: --here;
-			top: calc(anchor(top) - 5px);
-			left: calc(anchor(left) - 15px);
-			width: 50px;
-			height: 30px;
-			border-radius: 99px;
-			background: var(--raised);
-			transition: left 0.45s var(--spring);
-		}
+	.here {
+		position: absolute;
+		z-index: -1;
+		top: 0.5rem;
+		left: 0;
+		display: grid;
+		justify-items: center;
+		width: 20%;
+		translate: calc(var(--at) * 100%) 0;
+		transition: translate 0.45s var(--spring);
+	}
+	.here::before {
+		content: '';
+		width: 3.25rem;
+		height: 2rem;
+		border-radius: 99px;
+		background: var(--btn-over);
 	}
 	@media (min-width: 900px) {
 		.tabbar { display: none; }

@@ -1,5 +1,9 @@
 <script lang="ts">
 	import Upload from '@lucide/svelte/icons/upload';
+	import BookDown from '@lucide/svelte/icons/book-down';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import X from '@lucide/svelte/icons/x';
 	import { beforeNavigate } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { searchBooks } from '$lib/api/books';
@@ -10,7 +14,8 @@
 	import { searchHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
-	import { unfold } from '$lib/motion';
+	import Eye from './Eye.svelte';
+	import Note from './Note.svelte';
 
 	let { ondone }: { ondone?: () => void } = $props();
 
@@ -127,23 +132,23 @@
 		<p><b>{count(reading.rows.length, 'book')} from {reading.source}</b>: {tally.read} read, {tally.reading} being read, {tally.want} to read.</p>
 		{#if reading.unfinished}<p class="help">{count(reading.unfinished, 'book')} on other shelves, or never finished, will be left out.</p>{/if}
 		<p class="help">Reviews will be public, like everything in your diary.</p>
-		<div class="buttons"><button type="button" class="btn btn--primary" onclick={start}>Import</button><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Cancel</button></div>
+		<div class="buttons"><button type="button" class="btn btn--primary" onclick={start}><BookDown size={15} />Import</button><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Cancel</button></div>
 	{:else if phase === 'working' && reading}
-		<p role="status">Finding your books: {looked} of {reading.rows.length}</p>
+		<p role="status" class="landed"><Eye open={1} from={0} mood="searching" size={19} />Finding your books: {looked} of {reading.rows.length}</p>
 		<progress max={reading.rows.length} value={looked} aria-label="Import"></progress>
-		<div class="buttons"><button type="button" class="btn btn--quiet" onclick={() => (stopped = true)}>Stop</button></div>
+		<div class="buttons"><button type="button" class="btn btn--quiet" onclick={() => (stopped = true)}><X size={15} />Stop</button></div>
 		<p class="help">Keep this page open.</p>
 	{:else if phase === 'done'}
-		<p role="status"><b>{count(result.logs, 'book')} added to your diary, {result.shelf} to your shelf.</b>{result.skipped ? ` ${result.skipped} were already there.` : ''}</p>
+		<p role="status" class="landed"><CircleCheck size={17} /><b>{count(result.logs, 'book')} added to your diary, {result.shelf} to your shelf.</b>{result.skipped ? ` ${result.skipped} were already there.` : ''}</p>
 		{#if lost.length}
 			<details>
 				<summary>{count(lost.length, 'book')} could not be found</summary>
 				<ul>{#each lost as row, i (i)}<li><a class="link" href={searchHref(`${row.title} ${row.bookAuthor ?? ''}`.trim())}>{row.title}</a>{row.bookAuthor ? `, ${row.bookAuthor}` : ''}</li>{/each}</ul>
 			</details>
 		{/if}
-		<div class="buttons"><a class="btn" href="/diary">Open your diary</a><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}>Import another file</button></div>
+		<div class="buttons"><a class="btn" href="/diary"><CalendarDays size={15} />Open your diary</a><button type="button" class="btn btn--quiet" onclick={() => (phase = 'idle')}><Upload size={15} />Import another file</button></div>
 	{/if}
-	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+	<Note of={error} />
 </div>
 
 <style>
@@ -160,6 +165,12 @@
 	p {
 		font-size: 0.9375rem;
 		color: var(--muted);
+	}
+	.landed > :global(svg) {
+		display: inline;
+		margin-right: 0.4375rem;
+		vertical-align: -0.2em;
+		color: var(--sage);
 	}
 	b {
 		font-weight: 560;

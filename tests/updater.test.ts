@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { between, LID, SHUT, UNDER } from '../src/lib/eye';
 import { isNewer, pathOf, readRelease } from '../src/lib/native/updater';
+import { GET } from '../src/routes/api/release/+server';
 
 const release = (over: object = {}) => ({
 	tag_name: 'v2.1.0',
@@ -47,6 +48,24 @@ describe('the eye between shut and open', () => {
 		for (const lid of [LID, UNDER]) {
 			numbers(between(SHUT, lid, 0)).forEach((n, i) => expect(n).toBeCloseTo(numbers(SHUT)[i], 2));
 			numbers(between(SHUT, lid, 1)).forEach((n, i) => expect(n).toBeCloseTo(numbers(lid)[i], 2));
+		}
+	});
+});
+
+describe('the newest app, for the website', () => {
+	const ask = async (answer: Response | Error) => GET({ fetch: async () => { if (answer instanceof Error) throw answer; return answer; } } as never);
+
+	it('is told apart from its notes and kept at the edge', async () => {
+		const response = await ask(Response.json(release()));
+		expect(await response.json()).toEqual({ version: '2.1.0', url: 'https://example.com/a.apk', size: 1234, sha256: 'a'.repeat(64) });
+		expect(response.headers.get('cache-control')).toContain('s-maxage');
+	});
+
+	it('is not made up, or kept, when GitHub does not answer', async () => {
+		for (const answer of [new Error('timed out'), new Response('', { status: 403 }), Response.json(release({ assets: [] }))]) {
+			const response = await ask(answer);
+			expect(response.status).toBe(502);
+			expect(response.headers.get('cache-control')).toBe('no-store');
 		}
 	});
 });

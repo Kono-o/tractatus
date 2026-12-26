@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { BookStats } from '$lib/api/schema';
 	import { count } from '$lib/format';
+	import { swap } from '$lib/motion';
+	import Digits from './Digits.svelte';
 
 	/** The average, and how it came about: ten columns, half a star to five. */
 	let { stats }: { stats: Pick<BookStats, 'average' | 'ratings' | 'distribution'> } = $props();
@@ -15,8 +17,8 @@
 
 <div class="ratings" data-hue="butter">
 	<p class="average">
-		{#if seen}<b>{seen.score}<small>★</small></b><span>{count(seen.n, 'rating')}, {seen.share}%</span>
-		{:else}<b>{stats.average?.toFixed(1)}</b><span>{count(stats.ratings, 'rating')}</span>{/if}
+		{#if seen}{#key at}<b in:swap={{ duration: 160 }}>{seen.score}<small>★</small></b>{/key}<span>{count(seen.n, 'rating')}, {seen.share}%</span>
+		{:else}<b><Digits of={stats.average?.toFixed(1) ?? ''} /></b><span>{count(stats.ratings, 'rating')}</span>{/if}
 	</p>
 	<div class="columns" role="group" aria-label="Ratings from half a star to five" onpointerleave={(e) => e.pointerType === 'mouse' && (at = null)}>
 		{#each stats.distribution as votes, slot (slot)}
@@ -67,7 +69,7 @@
 	button {
 		display: flex;
 		align-items: end;
-		height: 5rem;
+		height: 4rem;
 		padding-inline: 1.5px;
 	}
 	button:focus-visible {
@@ -81,7 +83,13 @@
 		transform-origin: bottom;
 		animation: grow 0.6s var(--ease) backwards;
 		animation-delay: calc(var(--i) * 28ms);
-		transition: opacity 0.2s;
+		transition: opacity 0.2s, translate 0.3s var(--spring);
+	}
+	.on i {
+		translate: 0 -2px;
+	}
+	small {
+		color: var(--hue);
 	}
 	.dim i {
 		opacity: 0.32;

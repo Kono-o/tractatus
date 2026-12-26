@@ -427,9 +427,9 @@
 		z-index: 11;
 		inset: auto 0 var(--keyboard, 0px);
 		padding-bottom: var(--safe-bottom);
-		background: color-mix(in srgb, var(--bg) 88%, transparent);
-		backdrop-filter: blur(20px) saturate(1.6);
-		border-top: 1px solid var(--rule);
+		background: var(--bg);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	.quick {
 		position: fixed;
@@ -446,7 +446,7 @@
 	.page {
 		max-width: 46rem;
 		margin-inline: auto;
-		padding: 1.5rem var(--pad) 8rem;
+		padding: 1rem var(--pad) 8rem;
 	}
 	@media (min-width: 900px) {
 		.dock {
@@ -455,7 +455,6 @@
 			z-index: 13;
 			border: 0;
 			background: none;
-			backdrop-filter: none;
 		}
 		.page {
 			padding-top: 3rem;

@@ -1,4 +1,5 @@
 import type { DataExport } from '$lib/api/schema';
+import { THINGS } from '$lib/api/things';
 import { archive, csv, essayFile } from '$lib/export';
 import { bookHref, editHref, essayHref, listHref, profileHref, reviewHref } from '$lib/links';
 import { Fail } from './request';
@@ -17,17 +18,35 @@ function pageOf(o: Row, owner: string | null): string | null {
 	return typeof o.username === 'string' ? profileHref(o.username) : null;
 }
 
-/** Puts a `url` on everything that has a page, so a program can link to it without knowing how. */
+const TABLES = Object.values(THINGS).map((thing) => Object.keys(thing.fields));
+const orders = new Map<string, string[]>();
+/** The database sorts fields by the length of their names. They go out as the table of whatever it is has them. */
+function inOrder(o: Row): Row {
+	const names = Object.keys(o);
+	const signature = names.join();
+	let order = orders.get(signature);
+	if (!order) {
+		const common = (table: string[]) => names.filter((name) => table.includes(name)).length;
+		const table = TABLES.reduce((best, next) => (common(next) > common(best) ? next : best));
+		// Two names in common are a coincidence.
+		if (common(table) < 3) return o;
+		const place = (name: string) => (table.includes(name) ? table.indexOf(name) : table.length);
+		orders.set(signature, (order = names.sort((a, b) => place(a) - place(b))));
+	}
+	return Object.fromEntries(order.map((name) => [name, o[name]]));
+}
+
+/** Puts a `url` on everything that has a page, so a program can link to it without knowing how, and the rest in order. */
 export function withLinks(value: unknown, origin: string, owner: string | null): unknown {
 	if (Array.isArray(value)) return value.map((v) => withLinks(v, origin, owner));
 	if (!isRow(value)) return value;
 	const out: Row = {};
-	for (const [key, v] of Object.entries(value)) out[key] = key === 'author' || key === 'actor' ? v : withLinks(v, origin, owner);
+	for (const [key, v] of Object.entries(value)) out[key] = key === 'author' || key === 'actor' ? v && inOrder(v as Row) : withLinks(v, origin, owner);
 	const page = pageOf(value, owner);
 	if (page && !('url' in out)) out.url = origin + page;
 	// The last page has no next one.
 	if (out.hasMore === false && 'nextCursor' in out) out.nextCursor = null;
-	return out;
+	return inOrder(out);
 }
 
 /** `?fields=title,rating`: the same answer with only those in it. */

@@ -164,7 +164,7 @@ async function saveList(context: Context, old?: BookListDetail) {
 }
 
 const shelfOf = ({ db }: Context) => db<ShelfItem[]>('get_own_shelf').then((items) => items.map((b) => ({ ...b, coverUrl: coverUrl(b.coverI) })));
-const profile = ({ db, args }: Context) => db<Profile | null>('public_profile', { p_username: args.username }).then((p) => found(p, `There is no reader called ${args.username}.`));
+const profile = ({ db, args }: Context) => db<Profile | null>('public_profile', { p_username: args.username }).then((p) => found(p, `There is no reader called @${args.username}.`));
 
 // ── The calls ──────────────────────────────────────────────────────────────
 
@@ -361,18 +361,18 @@ export const handlers: Record<EndpointId, Handler> = {
 
 	user: profile,
 	userEssays: async (context) => (await Promise.all([context.db('list_essays', { p_username: context.args.username, ...paging(context.args) }), profile(context)]))[0],
-	userEssay: async ({ db, args }) => found(await db('get_essay', { p_username: args.username, p_slug: args.slug }), `${args.username} has published no such essay.`),
+	userEssay: async ({ db, args }) => found(await db('get_essay', { p_username: args.username, p_slug: args.slug }), `@${args.username} has published no such essay.`),
 	userDiary: async (context) => (await Promise.all([context.db('list_logs', { p_username: context.args.username, ...paging(context.args) }), profile(context)]))[0],
 	userEntry: async (context) => {
 		const { args, db } = context;
 		const id = normalizeOlid(args.book) ?? (await findBook(context, args.book)).bookId;
-		return found(await db('get_log', { p_username: args.username, p_book_id: id }), `${args.username} has not logged that book.`);
+		return found(await db('get_log', { p_username: args.username, p_book_id: id }), `@${args.username} has not logged that book.`);
 	},
 	userLists: async (context) => {
 		const [lists] = await Promise.all([context.db<BookList[]>('list_lists', { p_username: context.args.username }), profile(context)]);
 		return cut(lists, context.args, 100, 100);
 	},
-	userList: async ({ db, args }) => found(await db('get_list', { p_username: args.username, p_slug: args.list }), `${args.username} has no such list.`),
+	userList: async ({ db, args }) => found(await db('get_list', { p_username: args.username, p_slug: args.list }), `@${args.username} has no such list.`),
 	userFollowers: async (context) => (await Promise.all([context.db('follow_list', { p_username: context.args.username, p_kind: 'followers', ...paging(context.args) }), profile(context)]))[0],
 	userFollowing: async (context) => (await Promise.all([context.db('follow_list', { p_username: context.args.username, p_kind: 'following', ...paging(context.args) }), profile(context)]))[0],
 	books: async ({ db, fetch, args }) => {

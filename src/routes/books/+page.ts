@@ -1,9 +1,10 @@
 import { getFeed, getPopularBooks, getRecentLists } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { cachePublicly, required } from '$lib/load';
-import type { PageLoad } from './$types';
+import { view } from '$lib/view.svelte';
+import type { PageLoadEvent } from './$types';
 
-export const load: PageLoad = async (event) => {
+export const load = view(async (event: PageLoadEvent) => {
 	const call = publicRpc(event.fetch);
 	const [feed, popular, lists] = await Promise.all([
 		required(getFeed(call, { kind: 'log', limit: 20 }), ''),
@@ -12,4 +13,4 @@ export const load: PageLoad = async (event) => {
 	]);
 	cachePublicly(event);
 	return { feed, popular, lists };
-};
+});

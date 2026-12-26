@@ -1,6 +1,6 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
+	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import { auth } from '$lib/api/auth.svelte';
 	import { listLists } from '$lib/api/queries';
 	import { rpc } from '$lib/api/supabase';
@@ -16,7 +16,8 @@
 
 	const lists = resource(
 		() => auth.username,
-		() => listLists(rpc, auth.username!)
+		() => listLists(rpc, auth.username!),
+		'lists/'
 	);
 </script>
 
@@ -24,7 +25,6 @@
 
 <SignInGate title="Your lists" reason="Sign in to gather books into lists.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead">
 			<div>
 				<h1>Lists</h1>
@@ -35,7 +35,7 @@
 		{#if lists.error}<LoadError message={lists.error} retry={lists.reload} />
 		{:else if !lists.data}<Skeleton kind="lists" rows={6} />
 		{:else if !lists.data.length}
-			<Empty title="No lists yet" body="Favourites of the year, books for a long train ride, everything about whales."><a class="btn btn--primary" href="/lists/new">Make a list</a></Empty>
+			<Empty title="No lists yet" body="Favourites of the year, everything by Nietzsche, where to begin with Wittgenstein."><a class="btn btn--primary" href="/lists/new"><ListPlus size={16} />Make a list</a></Empty>
 		{:else}
 			<div class="grid">
 				{#each lists.data as list (list.id)}<ListCard {list} byline={false} href={list.isPublic ? undefined : editListHref(list.slug)} />{/each}
@@ -48,7 +48,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-		gap: 2.5rem;
-		padding-top: 0.5rem;
+		gap: 1.25rem 2rem;
+		padding-top: 0.125rem;
 	}
 </style>

@@ -1,11 +1,10 @@
 <script lang="ts">
 	import EssayCover from '$lib/components/EssayCover.svelte';
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
@@ -16,6 +15,7 @@
 	import { localCopies, unsentDrafts } from '$lib/editor/copies';
 	import { count, shortDate } from '$lib/format';
 	import { editHref, essayHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { share } from '$lib/share';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -29,9 +29,11 @@
 
 	const essays = resource(
 		() => auth.username,
-		() => myEssays(auth.username!)
+		() => myEssays(auth.username!),
+		'essays/'
 	);
-	let tab = $state<'all' | 'drafts' | 'published'>('all');
+	const TABS = ['all', 'drafts', 'published'] as const;
+	let tab = $state<(typeof TABS)[number]>('all');
 	let doomed = $state<{ id: string; title: string; isPublic: boolean; unsent: boolean } | null>(null);
 	let unsentVersion = $state(0);
 
@@ -61,7 +63,7 @@
 			const result = await setEssayVisibility(essay.id, isPublic);
 			if (!result.ok) throw new Error(result.message);
 			patch(essay.id, { isPublic: result.isPublic, slug: result.slug, publishedAt: result.publishedAt, rev: result.rev });
-			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) });
+			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { mark: isPublic ? 'published' : 'back', spark: isPublic ? 'ink' : undefined, action: { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) } });
 		} catch (e) {
 			toasts.error(errorMessage(e));
 		}
@@ -76,7 +78,6 @@
 		}
 		localCopies(auth.userId!).clear(id);
 		unsentVersion++;
-		toasts.show('Deleted');
 	}
 </script>
 
@@ -84,7 +85,6 @@
 
 <SignInGate title="Your essays" reason="Sign in to write. Drafts are private until you publish them.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead">
 			<div>
 				<h1>Essays</h1>
@@ -93,7 +93,7 @@
 			<a class="btn" href="/write/new"><Plus size={16} />New essay</a>
 		</header>
 		<div class="tabs" role="tablist">
-			{#each ['all', 'drafts', 'published'] as const as id (id)}
+			{#each TABS as id (id)}
 				<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}>{id[0].toUpperCase() + id.slice(1)}</button>
 			{/each}
 		</div>
@@ -101,6 +101,7 @@
 		{#if !essays.data}
 			{#if essays.error}<LoadError message={essays.error} retry={essays.reload} />{:else}<Skeleton rows={5} />{/if}
 		{:else}
+			<div {@attach turned(() => TABS.indexOf(tab))}>
 			<ul class="rows">
 				{#if tab !== 'published'}
 					{#each unsent as draft (draft.id)}
@@ -126,7 +127,7 @@
 							<Menu label="Actions for {essay.title || 'Untitled'}">
 								{#if essay.isPublic}
 									<a {href}><ExternalLink size={15} />View</a>
-									<button type="button" onclick={() => share(href, essay.title)}><Link2 size={15} />Share</button>
+									<button type="button" onclick={() => share(href, essay.title || 'Untitled', essay.rev)}><Share2 size={15} />Share</button>
 									<button type="button" onclick={() => setPublic(essay, false)}><EyeOff size={15} />Unpublish</button>
 								{:else}
 									<button type="button" onclick={() => setPublic(essay, true)}><Eye size={15} />Publish</button>
@@ -140,6 +141,7 @@
 			{#if !shown.length && !essays.data.hasMore && (tab === 'published' || !unsent.length)}
 				<Empty title={tab === 'published' ? 'Nothing published yet' : 'No drafts'} body="Everything starts as a draft only you can see." />
 			{/if}
+			</div>
 			<LoadMore more={essays.data.hasMore} load={more} />
 		{/if}
 	</div>
@@ -162,7 +164,7 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 1rem;
 		align-items: center;
-		padding-block: 1.375rem;
+		padding-block: 0.8125rem;
 	}
 	li:has(.thumb) {
 		grid-template-columns: minmax(0, 1fr) auto auto;
@@ -173,8 +175,8 @@
 		border-radius: 0.75rem;
 	}
 	h2 {
-		font-size: 1.4375rem;
-		line-height: 1.2;
+		font-size: 1.3125rem;
+		line-height: 1.18;
 	}
 	h2 a {
 		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
@@ -192,14 +194,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 1rem;
-		margin-top: 0.5rem;
+		gap: 0 0.75rem;
+		margin-top: 0.3125rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.excerpt {
 		display: block;
-		margin-top: 0.25rem;
+		margin-top: 0.125rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

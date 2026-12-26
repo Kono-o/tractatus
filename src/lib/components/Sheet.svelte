@@ -1,19 +1,32 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
+	import type { Lit } from '$lib/light';
 	import { modal } from '$lib/modal';
-	import { leave } from '$lib/motion';
+	import { come, leave } from '$lib/motion';
+	import { pageSky } from '$lib/sky';
+	import Grow from './Grow.svelte';
+	import Light from './Light.svelte';
 
 	/**
-	 * A dialog over the page. A centred card on wide screens, a bottom sheet on narrow ones.
+	 * A dialog over the page. A centred card on wide screens, a bottom sheet on narrow ones. A little of
+	 * the page's light falls on it, or the light of what it is about.
 	 */
 	let {
 		title,
 		onclose,
 		wide = false,
+		lit,
 		children,
 		footer
-	}: { title: string; onclose: () => void; wide?: boolean; children: Snippet; footer?: Snippet } = $props();
+	}: { title: string; onclose: () => void; wide?: boolean; lit?: Lit; children: Snippet; footer?: Snippet } = $props();
+
+	/** The colour of the card, --card, which the light has to end in. */
+	const CARD = { dark: [14 / 255, 14 / 255, 16 / 255], light: [1, 1, 1] };
+	const glow = $derived(lit ?? { mood: pageSky.mood, strength: 0.42 });
+
+	/** What is in it comes up a little after the sheet, once that is open and can be measured. */
+	const follow = (body: HTMLElement) => queueMicrotask(() => come(body, { y: 18, gap: 38, delay: 70, duration: 460, seen: false }));
 
 	let pressedOnBackdrop = false;
 	/** How far the sheet has been pulled down on a phone. */
@@ -49,6 +62,7 @@
 	}}
 >
 	<div class={["panel", { held: pulled > 0 }]} style:translate={pulled ? `0 ${pulled}px` : undefined} out:leave|global>
+		<div class="glow"><Light lit={glow} ground={CARD} /></div>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<header
 			onpointerdown={(e) => {
@@ -63,7 +77,7 @@
 			<h2>{title}</h2>
 			<button type="button" class="iconbtn" aria-label="Close" onclick={onclose}><X size={18} /></button>
 		</header>
-		<div class="body">{@render children()}</div>
+		<div class="body" {@attach follow}><Grow>{@render children()}</Grow></div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 </dialog>
@@ -87,24 +101,35 @@
 	}
 	dialog::backdrop {
 		background: var(--veil);
-		backdrop-filter: blur(3px);
 		animation: fade 0.25s;
 	}
 	dialog:popover-open::backdrop {
 		animation: fade-out 0.2s both;
 	}
 	.panel {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		width: 100%;
 		min-width: 0;
 		max-height: calc(100dvh - var(--safe-top) - 2rem);
 		background: var(--card);
-		border-top: 1px solid var(--rule);
-		border-radius: 1.5rem 1.5rem 0 0;
-		box-shadow: var(--shadow);
+		border-radius: 1.625rem 1.625rem 0 0;
 		animation: rise 0.42s var(--ease);
 		transition: translate 0.25s var(--ease);
+	}
+	.glow {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: -1;
+		height: 13rem;
+		border-radius: inherit;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.glow :global(.light) {
+		height: 100%;
 	}
 	.held {
 		transition: none;
@@ -116,11 +141,11 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.75rem 0.75rem 0.5rem 1.5rem;
+		padding: 0.5rem 0.75rem 0 1.5rem;
 	}
 	h2 {
-		font-size: 1.5rem;
-		letter-spacing: -0.022em;
+		font-size: 1.3125rem;
+		letter-spacing: -0.018em;
 	}
 	header::before {
 		content: '';
@@ -133,15 +158,15 @@
 		background: var(--feed-rule);
 	}
 	header {
-		padding-top: 1.125rem;
+		padding-top: 0.875rem;
 	}
 	.body {
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 0.5rem 1.5rem 1.5rem;
+		padding: 0.625rem 1.5rem 0.5rem;
 	}
 	.body:last-child {
-		padding-bottom: calc(1.5rem + var(--safe-bottom));
+		padding-bottom: calc(1.25rem + var(--safe-bottom));
 	}
 	footer {
 		display: flex;
@@ -149,8 +174,7 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 0.5rem;
-		padding: 0.875rem 1.5rem calc(0.875rem + var(--safe-bottom));
-		border-top: 1px solid var(--rule);
+		padding: 0.625rem 1.5rem calc(0.75rem + var(--safe-bottom));
 	}
 	@media (max-width: 639px) {
 		.body, footer { padding-inline: var(--pad); }
@@ -172,8 +196,8 @@
 		.panel {
 			max-width: 27rem;
 			max-height: calc(100dvh - 4rem);
-			border: 1px solid var(--rule);
 			border-radius: 1.5rem;
+			box-shadow: var(--shadow);
 			animation-name: pop;
 		}
 		.wide .panel {

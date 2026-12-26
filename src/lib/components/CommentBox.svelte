@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Send from '@lucide/svelte/icons/send';
 	import { errorMessage } from '$lib/api/errors';
 	import { unfold } from '$lib/motion';
+	import Note from './Note.svelte';
 
 	let {
 		label,
@@ -47,12 +49,12 @@
 			if (e.key === 'Escape' && !body) oncancel?.();
 		}}
 	></textarea>
-	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+	<Note of={error} />
 	{#if body || oncancel}
 		<div class="actions" transition:unfold>
 			{#if body.length > MAX - 200}<span>{MAX - body.length}</span>{/if}
 			{#if oncancel}<button type="button" class="btn btn--quiet" onclick={oncancel}>Cancel</button>{/if}
-			<button class="btn btn--primary" disabled={busy || !body.trim()}>{busy ? 'Sending…' : action}</button>
+			<button class={['btn btn--primary', { busy }]} disabled={busy || !body.trim()}><Send size={15} />{busy ? 'Sending…' : action}</button>
 		</div>
 	{/if}
 </form>
@@ -83,6 +85,12 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: 0.5rem;
+	}
+	/* Folded, and on its way. */
+	.busy :global(svg) {
+		translate: 7px -7px;
+		opacity: 0;
+		transition: translate 0.35s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0.35s;
 	}
 	.actions span {
 		margin-right: auto;

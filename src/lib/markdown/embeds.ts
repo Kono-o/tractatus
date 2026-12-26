@@ -116,20 +116,16 @@ export interface Card {
 	image: string | null;
 }
 
-export const GLOW = ' class="link-card-glow"';
-
 /** A link with its picture: a page somewhere else, or a book here. */
 export function cardHtml({ href, title, description, image }: Card): string {
 	const to = safeHref(href);
 	if (!to) return escapeHtml(title);
 	const outside = /^https?:/i.test(to);
 	const src = image && safeImage(image);
-	// Drawn twice: once to look at, and once out of focus to colour the card it lies on.
-	const drawn = (kind = '') => `<img${kind} src="${escapeHtml(src!)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 	const site = outside && URL.canParse(to) ? new URL(to).hostname.replace(/^www\./, '') : '';
 	return (
 		`<a class="link-card${to.startsWith('/book/') ? ' link-card--book' : src ? ' link-card--pictured' : ''}" href="${escapeHtml(to)}"${outside ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>` +
 		`<span><b>${escapeHtml(title || site || to)}</b>${description ? `<span>${escapeHtml(description)}</span>` : ''}${site ? `<small>${escapeHtml(site)}</small>` : ''}</span>` +
-		`${src ? drawn(GLOW) + drawn() : ''}</a>`
+		`${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`
 	);
 }

@@ -1,10 +1,11 @@
 <script lang="ts">
+	import Flag from '@lucide/svelte/icons/flag';
 	import { errorMessage } from '$lib/api/errors';
 	import { reportContent } from '$lib/api/mutations';
 	import type { ReportKind, ReportReason } from '$lib/api/schema';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
-	import { unfold } from '$lib/motion';
+	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
 
 	let { kind, id, what }: { kind: ReportKind; id: string; what: string } = $props();
@@ -33,7 +34,7 @@
 			const result = await reportContent(kind, id, reason, note);
 			if (!result.ok) throw new Error(result.message);
 			close();
-			toasts.show('Thank you. Someone will look at it.');
+			toasts.show('Thank you. Someone will look at it.', { mark: 'flag' });
 		} catch (e) {
 			error = errorMessage(e);
 			busy = false;
@@ -53,8 +54,8 @@
 			<span>Anything we should know? Optional</span>
 			<textarea class="input" rows="2" maxlength="1000" bind:value={note}></textarea>
 		</label>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
-		<button class="btn btn--primary btn--block" disabled={!reason || busy}>{busy ? 'Sending…' : 'Send report'}</button>
+		<Note of={error} />
+		<button class="btn btn--primary btn--block" disabled={!reason || busy}><Flag size={15} />{busy ? 'Sending…' : 'Send report'}</button>
 	</form>
 </Sheet>
 

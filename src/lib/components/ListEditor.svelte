@@ -4,9 +4,15 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import X from '@lucide/svelte/icons/x';
+	import Check from '@lucide/svelte/icons/check';
+	import Globe from '@lucide/svelte/icons/globe';
+	import ListOrdered from '@lucide/svelte/icons/list-ordered';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resizeCover } from '$lib/api/books';
 	import { auth } from '$lib/api/auth.svelte';
@@ -15,11 +21,13 @@
 	import type { BookListDetail, Favorite, ListBook } from '$lib/api/schema';
 	import { count } from '$lib/format';
 	import { listHref } from '$lib/links';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import { unfold } from '$lib/motion';
+	import { buzz } from '$lib/touch';
 	import BookPicker from './BookPicker.svelte';
 	import Confirm from './Confirm.svelte';
 	import Cover from './Cover.svelte';
+	import Eye from './Eye.svelte';
+	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
 
 	let { list = null }: { list?: BookListDetail | null } = $props();
@@ -49,13 +57,13 @@
 	function add(book: Favorite) {
 		if (form.books.length < MAX && !form.books.some((b) => b.bookId === book.bookId)) {
 			form.books.push({ ...book, note: '' });
-			toasts.show(`Added ${book.title}`);
 		}
 	}
 	function move(from: number, to: number) {
 		if (to < 0 || to >= form.books.length || from === to) return;
 		const [book] = form.books.splice(from, 1);
 		form.books.splice(to, 0, book);
+		buzz('tick');
 	}
 
 	/** Dragging by the cover: wherever the pointer is, that is where the book goes. */
@@ -88,8 +96,7 @@
 			const result = await saveList({ id: list?.id ?? null, ...$state.snapshot(form) });
 			if (!result.ok) throw new Error(result.message);
 			done = true;
-			toasts.show(list ? 'List saved' : 'List made');
-			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true, invalidateAll: true });
+			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true });
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {
@@ -101,7 +108,6 @@
 		const result = await deleteList(list!.id);
 		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
 		done = true;
-		toasts.show('List deleted');
 		await goto('/lists', { replaceState: true });
 	}
 
@@ -116,17 +122,17 @@
 	<header>
 		<a class="iconbtn" href="/lists" aria-label="Back to your lists"><ArrowLeft size={19} /></a>
 		<h1>{list ? 'Edit list' : 'New list'}</h1>
-		<button type="submit" form="list-form" class="btn btn--primary" disabled={busy || (Boolean(list) && !dirty)}>{busy ? 'Saving…' : 'Save'}</button>
+		<button type="submit" form="list-form" class="btn btn--primary" disabled={busy || (Boolean(list) && !dirty)}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />Save{/if}</button>
 	</header>
 
 	<form id="list-form" onsubmit={save}>
-		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Books for a long winter" bind:value={form.title} /></label>
+		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Philosophy with a hammer" bind:value={form.title} /></label>
 		<label class="field"><span>Description</span><textarea class="input" rows="2" maxlength="1000" placeholder="What holds them together" bind:value={form.description}></textarea></label>
 		<div class="checks">
-			<label><input type="checkbox" bind:checked={form.ranked} />Numbered, best first</label>
-			<label><input type="checkbox" bind:checked={form.isPublic} />Anyone can see it</label>
+			<label><input type="checkbox" bind:checked={form.ranked} /><ListOrdered size={16} />Numbered, best first</label>
+			<label><input type="checkbox" bind:checked={form.isPublic} />{#if form.isPublic}<Globe size={16} />{:else}<Lock size={16} />{/if}Anyone can see it</label>
 		</div>
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 	</form>
 
 	<h2 class="section-title">{form.books.length ? count(form.books.length, 'book') : 'Books'}</h2>
@@ -144,6 +150,7 @@
 						// The list hears the moves, so the row may travel under the pointer.
 						rows?.setPointerCapture(e.pointerId);
 						dragged = book.bookId;
+						buzz('tap');
 					}}><Cover src={resizeCover(book.coverUrl, 'S')} title={book.title} /></span
 				>
 				<div>
@@ -164,7 +171,7 @@
 	</ol>
 	<div class="foot">
 		<button type="button" class="btn" disabled={form.books.length >= MAX} onclick={() => (picking = true)}><Plus size={15} />Add books</button>
-		{#if list}<button type="button" class="btn btn--quiet danger" onclick={() => (deleting = true)}>Delete list</button>{/if}
+		{#if list}<button type="button" class="btn btn--quiet danger" onclick={() => (deleting = true)}><Trash2 size={15} />Delete list</button>{/if}
 	</div>
 </div>
 
@@ -179,7 +186,7 @@
 {/if}
 {#if leaving}
 	{const to = $derived(leaving)}
-	<Confirm title="Leave without saving?" body="Your changes to this list will be lost." action="Leave" onconfirm={async () => { done = true; await goto(to); }} onclose={() => (leaving = null)} />
+	<Confirm title="Leave without saving?" body="Your changes to this list will be lost." action="Leave" icon={LogOut} onconfirm={async () => { done = true; await goto(to); }} onclose={() => (leaving = null)} />
 {/if}
 
 <style>
@@ -217,6 +224,13 @@
 		min-height: 2.25rem;
 		cursor: pointer;
 	}
+	.checks label :global(svg) {
+		color: var(--hint);
+		transition: color 0.2s;
+	}
+	.checks label:has(:checked) :global(svg) {
+		color: var(--apricot);
+	}
 	.section-title {
 		margin-top: 2.25rem;
 	}
@@ -225,13 +239,24 @@
 		align-items: center;
 		gap: 1rem;
 		padding-block: 0.875rem;
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
+		border-radius: 0;
 		background: var(--bg);
-		transition: opacity 0.2s, scale 0.2s var(--ease);
+		transition: scale 0.3s var(--spring), background-color 0.2s, border-radius 0.2s, box-shadow 0.3s;
 	}
+	/* Lifted off the page while it is carried. */
 	.dragged {
-		opacity: 0.7;
-		scale: 1.015;
+		position: relative;
+		z-index: 1;
+		scale: 1.02;
+		border-radius: 1rem;
+		background: var(--card);
+		box-shadow: 0 0 0 0.625rem var(--card), 0 1rem 2.25rem rgb(0 0 0 / 0.3);
+	}
+	.dragged .cover {
+		cursor: grabbing;
+		rotate: -3deg;
 	}
 	li > div {
 		flex: 1;
@@ -251,6 +276,7 @@
 	.cover {
 		flex: none;
 		width: 2.75rem;
+		transition: rotate 0.3s var(--spring);
 		cursor: grab;
 		touch-action: none;
 	}

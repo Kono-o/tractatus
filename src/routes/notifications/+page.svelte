@@ -11,6 +11,7 @@
 	import type { Notice, Page } from '$lib/api/schema';
 	import { ago } from '$lib/format';
 	import { essayHref, profileHref, reviewHref } from '$lib/links';
+	import { company, gather } from '$lib/notices';
 	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -21,7 +22,7 @@
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
-	const notices = resource<Page<Notice>>(() => auth.userId, () => myNotices());
+	const notices = resource<Page<Notice>>(() => auth.userId, () => myNotices(), 'notices/');
 
 	// Opening the page is reading it. The rows keep their mark until the next visit.
 	$effect(() => {
@@ -42,6 +43,7 @@
 		notices.data = { ...next, items: [...page.items, ...next.items] };
 	}
 
+	const news = $derived(gather(notices.data?.items ?? []));
 	const mine = (n: Notice) => n.owner === auth.username;
 	const what = (n: Notice) => (n.bookId ? `${mine(n) ? 'your' : `${n.owner}’s`} review of` : '');
 	const PHRASES: Record<Notice['kind'], (n: Notice) => string> = {
@@ -53,7 +55,7 @@
 	};
 	const SIGNS = {
 		follow: { icon: UserPlus, hue: 'sage' },
-		like: { icon: Heart, hue: 'rose' },
+		like: { icon: Heart, hue: 'heart' },
 		comment: { icon: MessageCircle, hue: 'sky' },
 		reply: { icon: Reply, hue: 'sky' },
 		publish: { icon: PenLine, hue: 'lilac' }
@@ -71,13 +73,13 @@
 		<header class="pagehead"><h1>Notifications</h1></header>
 		{#if notices.data}
 			<ul class="rows">
-				{#each notices.data.items as n, i (n.id)}
+				{#each news as n, i (n.id)}
 					{const { icon: Icon, hue } = $derived(SIGNS[n.kind])}
-					<li class={['arrive', { fresh: !n.read }]} style:--i={i}>
-						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true"><Avatar of={n.actor} size={44} /><i data-hue={hue}><Icon size={12} strokeWidth={2.25} /></i></a>
+					<li class={['arrive', { fresh: !n.read }]} style:--i={i} data-hue={hue}>
+						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
-								<a class="to" href={href(n)}><b>{n.actor.username}</b> {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
+								<a class="to" href={href(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
 							</p>
 							{#if n.body}<p class="body">{n.body}</p>{/if}
 						</div>
@@ -102,8 +104,8 @@
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 1rem;
-		padding-block: 0.9375rem;
+		gap: 0.875rem;
+		padding-block: 0.625rem;
 		line-height: 1.4;
 		color: var(--muted);
 	}
@@ -111,6 +113,19 @@
 		position: relative;
 		z-index: 1;
 		align-self: start;
+	}
+	/* More than one: the next face looks out from behind the first. */
+	.behind {
+		position: absolute;
+		inset: -0.3125rem -0.25rem auto auto;
+		scale: 0.82;
+		opacity: 0.6;
+	}
+	.face > :global(.avatar) {
+		position: relative;
+	}
+	.behind + :global(.avatar) {
+		box-shadow: 0 0 0 2px var(--bg);
 	}
 	.face i {
 		position: absolute;
@@ -124,6 +139,25 @@
 		background: var(--hue);
 		color: var(--bg);
 		box-shadow: 0 0 0 2.5px var(--bg);
+	}
+	/* News has a light on behind it, in the colour of what it is. */
+	.fresh::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 -3rem;
+		z-index: -1;
+		background: radial-gradient(70% 50% at 4.375rem 50%, color-mix(in srgb, var(--hue) 19%, transparent), transparent);
+		mask: linear-gradient(90deg, transparent, #000 4.375rem);
+		animation: dim 5s ease-in-out calc(var(--i, 0) * 0.7s) infinite;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fresh .face i {
+			animation: stamp 0.55s var(--spring) backwards;
+			animation-delay: calc(min(var(--i, 0), 10) * 60ms + 220ms);
+		}
+	}
+	@keyframes stamp {
+		from { scale: 0; rotate: -50deg; }
 	}
 	.to::after {
 		content: '';

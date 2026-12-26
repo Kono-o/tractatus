@@ -15,42 +15,25 @@
 <nav aria-label="Your library" class="tabs library">
 	{#each links as link (link.label)}
 		<a href={link.href} aria-label={link.label === 'Lists' ? 'Your lists' : undefined}
-			aria-current={page.url.pathname === link.href ? 'page' : undefined}>{link.label}{#if page.url.pathname === link.href}<i></i>{/if}</a>
+			aria-current={page.url.pathname === link.href ? 'page' : undefined}>{link.label}</a>
 	{/each}
 </nav>
 
 <style>
 	.library {
-		justify-content: space-between;
-		gap: 0.25rem;
-		overflow: visible;
-		view-transition-name: rooms;
+		margin-top: 0.125rem;
 	}
-	a {
-		position: relative;
-		padding-inline: 0.125rem;
-		font-size: clamp(0.8125rem, 3.7vw, 0.9375rem);
-	}
-	/* Each room is its own page, so the underline crosses over with the page transition. */
-	.library::after {
-		display: none;
-	}
-	.library > a[aria-current] {
-		border-color: transparent;
-	}
-	i {
-		position: absolute;
-		inset: auto 0 -2px;
-		height: 2px;
-		border-radius: 2px;
-		background: var(--accent);
-		view-transition-name: room;
+	@media (max-width: 599px) {
+		.library {
+			justify-content: space-between;
+			gap: 0;
+		}
+		a {
+			padding-inline: clamp(0.5rem, 3vw, 0.875rem);
+			font-size: clamp(0.8125rem, 3.8vw, 0.9375rem);
+		}
 	}
 	@media (min-width: 900px) {
-		.library {
-			justify-content: start;
-			gap: 2rem;
-			padding-top: 0.5rem;
-		}
+		.library { padding-top: 0.75rem; }
 	}
 </style>

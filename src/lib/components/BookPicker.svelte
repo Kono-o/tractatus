@@ -5,6 +5,7 @@
 	import { asBook, bookLookup } from '$lib/book-lookup.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import BookLine from './BookLine.svelte';
+	import Note from './Note.svelte';
 	import SearchField from './SearchField.svelte';
 	import Stars from './Stars.svelte';
 
@@ -33,9 +34,9 @@
 				</ul>
 			{/if}
 		{:else if lookup.error}
-			<p class="help" role="alert">{lookup.error}</p>
+			<Note of={lookup.error} />
 		{:else if lookup.none}
-			<p class="help">Nothing found. Try only the title, or only the author.</p>
+			<Note tone="info" of="Nothing found. Try only the title, or only the author." />
 		{:else}
 			{#if lookup.near && lookup.items.length}<p class="label">Nothing matches exactly. The nearest:</p>{/if}
 			<ul class={{ stale: lookup.busy }}>

@@ -1,36 +1,36 @@
 import { error } from '@sveltejs/kit';
 import { coverUrl, normalizeOlid, openLibraryBook, resizeCover } from '$lib/api/books';
-import { getBookPage } from '$lib/api/queries';
+import { getBookPage, getBookStats } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
-import { count } from '$lib/format';
-import { box, card, clip, colors, found, heading, momentOf, passage, signature, standing, stars, titleSize, volume, words } from '$lib/server/og';
+import { brief, card, clip, facts, found, heading, passage, roomOf, sheet, shelf, sizeOf, titleSize, verdict, volume } from '$lib/server/og';
 import type { RequestHandler } from './$types';
 
-/** A book, standing in the colours of its own cover. */
+/** A book, on paper in the colours of its own cover. */
 export const GET: RequestHandler = async ({ params, url, fetch }) => {
+	const size = sizeOf(url);
+	const room = roomOf(size);
 	const olid = normalizeOlid(params.olid) ?? error(404, 'Nothing here.');
-	const [book, community] = await Promise.all([openLibraryBook(fetch, olid).catch(() => null), found(getBookPage(publicRpc(fetch), olid))]);
+	const call = publicRpc(fetch);
+	const [book, community, stats] = await Promise.all([openLibraryBook(fetch, olid).catch(() => null), found(getBookPage(call, olid)), found(getBookStats(call, olid))]);
 	const [review] = community.reviews;
 	const full = book?.title ?? review?.title ?? error(404, 'Nothing here.');
 	const title = clip(full, 110);
 	const author = book?.author ?? review?.bookAuthor;
-	const art = await volume(full, coverUrl(book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'));
-	// Only when every review is in hand, or the mean would be of the newest ones.
-	const given = community.reviews.length >= community.reviewCount ? community.reviews.flatMap(({ rating }) => rating ?? []) : [];
-	const mean = given.length ? given.reduce((sum, n) => sum + n, 0) / given.length : 0;
-	return card(
-		{ mood: art.mood, moment: momentOf(olid), solids: [standing(art, 500, 925, 322)] },
-		words(620, [
-			heading(title, titleSize(title, 112, 620)),
-			author ? passage(clip(author, 60), 38, { marginTop: 18 }) : null,
-			mean
-				? box({ alignItems: 'center', gap: 20, marginTop: 34, fontFamily: 'Sans', fontSize: 29 }, stars(mean, 36), box({}, mean.toFixed(1)), box({ color: colors.hint }, `from ${count(given.length, 'reader')}`))
-				: community.reviewCount
-				? signature(null, `Logged by ${count(community.reviewCount, 'reader')}`)
-				: book?.year
-				? signature(null, null, `First published ${book.year}`)
-				: null
-		]),
-		{ versioned: url.searchParams.has('v'), missing: art.missing || !book }
-	);
+	const art = await volume(full, author, coverUrl(book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'));
+	return card(size, {
+		kind: 'Book',
+		mood: art.mood,
+		moment: olid,
+		beside: [sheet(room, olid, art.mood), shelf(room, [art])],
+		body: [
+			heading(title, titleSize(title, 108, room.words)),
+			author ? passage([clip(author, 60), book?.year].filter(Boolean).join(', '), 35, { marginTop: 18 }) : null,
+			book?.description && title.length < 60 ? passage(brief(book.description, 110), 27, { marginTop: 16, color: '#b3b0b5' }) : null
+		],
+		foot: stats.average
+			? verdict(stats.average, stats)
+			: facts(community.reviewCount && [community.reviewCount, community.reviewCount === 1 ? 'reader' : 'readers'], book?.pages && [book.pages, 'pages'], book?.editions && [book.editions, book.editions === 1 ? 'edition' : 'editions']),
+		versioned: url.searchParams.has('v'),
+		missing: art.missing || !book
+	});
 };

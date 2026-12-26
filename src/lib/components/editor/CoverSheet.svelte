@@ -2,12 +2,13 @@
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Crop from '@lucide/svelte/icons/crop';
 	import { onDestroy } from 'svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { COVER, openPicture, uploadCover } from '$lib/api/images';
 	import type { EssayCover } from '$lib/api/schema';
-	import { unfold } from '$lib/motion';
 	import { smallCopy } from '$lib/pictures';
+	import Note from '../Note.svelte';
 	import Sheet from '../Sheet.svelte';
 
 	/** Choosing the picture an essay goes by, and which part of it. */
@@ -238,12 +239,12 @@
 				</ul>
 			{/if}
 		{/if}
-		{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+		<Note of={error} />
 	</div>
 	{#snippet footer()}
-		{#if chosen}<button type="button" class="btn first" onclick={() => (pictures.length ? forget() : filePicker?.click())}>Another picture</button>
+		{#if chosen}<button type="button" class="btn first" onclick={() => (pictures.length ? forget() : filePicker?.click())}><ImagePlus size={15} />Another picture</button>
 		{:else}<button type="button" class="btn" onclick={onclose}>Cancel</button>{/if}
-		<button type="button" class="btn btn--primary" disabled={!chosen || busy} onclick={save}>{busy && chosen ? 'Saving…' : 'Use as cover'}</button>
+		<button type="button" class="btn btn--primary" disabled={!chosen || busy} onclick={save}><Crop size={15} />{busy && chosen ? 'Saving…' : 'Use as cover'}</button>
 	{/snippet}
 </Sheet>
 <input

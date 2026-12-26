@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /write
 Disallow: /settings
+Disallow: /keys
 Disallow: /shelf
 Disallow: /diary
 Disallow: /search

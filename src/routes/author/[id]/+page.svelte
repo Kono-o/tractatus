@@ -5,12 +5,14 @@
 	import { BOOK_SORTS, getAuthor, type BookSummary } from '$lib/api/books';
 	import { count } from '$lib/format';
 	import { authorHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import BookRow from '$lib/components/BookRow.svelte';
 	import LoadMore from '$lib/components/LoadMore.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const author = $derived(data.author);
 	const years = $derived([author.born, author.died].some(Boolean) ? `${author.born ?? '?'} – ${author.died ?? ''}` : '');
 	let expanded = $state(false);
@@ -57,23 +59,23 @@
 			<button type="button" aria-current={data.sort === id ? 'true' : undefined} onclick={() => goto(`${authorHref(author.id)}${id === 'popular' ? '' : `?sort=${id}`}`, { replaceState: true, noScroll: true, keepFocus: true })}>{BOOK_SORTS[id]}</button>
 		{/each}
 	</div>
-	<ul class="books">{#each books as book (book.olid)}<BookRow {book} showAuthor={false} />{/each}</ul>
+	<ul class="books" {@attach turned(() => ['popular', 'new', 'old'].indexOf(data.sort))}>{#each books as book (book.olid)}<BookRow {book} showAuthor={false} />{/each}</ul>
 	<LoadMore more={live ? live.more : author.books.hasMore} load={more} />
 </div>
 
 <style>
 	.page {
 		max-width: 64rem;
-		padding-top: 2rem;
+		padding-top: 1rem;
 	}
 	header {
 		display: flex;
 		align-items: center;
-		gap: 1.5rem;
+		gap: 1.125rem;
 	}
 	img {
-		width: 5.5rem;
-		height: 5.5rem;
+		width: 4.75rem;
+		height: 4.75rem;
 		flex: none;
 		object-fit: cover;
 		object-position: center 20%;
@@ -90,7 +92,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.125rem 1rem;
-		margin-top: 0.625rem;
+		margin-top: 0.375rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
@@ -105,8 +107,8 @@
 	}
 	.bio {
 		max-width: 42rem;
-		margin-top: 1.5rem;
-		font: 400 1.125rem/1.6 var(--text);
+		margin-top: 0.875rem;
+		font: 400 1.125rem/1.5 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
@@ -129,11 +131,11 @@
 		color: var(--hint);
 	}
 	.tabs {
-		margin-top: 2rem;
+		margin-top: 1rem;
 	}
 	@media (min-width: 900px) {
 		.page {
-			padding-top: 3.5rem;
+			padding-top: 2.25rem;
 		}
 		img {
 			width: 8rem;

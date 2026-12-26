@@ -1,5 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import type { DataExport } from '$lib/api/schema';
+import { isAddress } from '$lib/address';
+import { fileName } from '$lib/editor/files';
 
 /** Spreadsheets run a cell that starts like a formula, so such text is made plainly text. */
 function cell(value: unknown): string {
@@ -59,7 +61,7 @@ export function archive(data: DataExport): Uint8Array<ArrayBuffer> {
 	const used = new Set<string>();
 	for (const essay of data.essays) {
 		const folder = essay.isPublic ? 'essays' : 'drafts';
-		const base = essay.slug || 'untitled';
+		const base = isAddress(essay.slug) ? essay.slug : fileName(essay.title).slice(0, -3);
 		let path = `${folder}/${base}.md`;
 		for (let n = 2; used.has(path); n++) path = `${folder}/${base}-${n}.md`;
 		used.add(path);

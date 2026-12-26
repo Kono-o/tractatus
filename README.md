@@ -7,7 +7,7 @@
 
 Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean on the one before. This page does the same, with less at stake.
 
-**[Open Tractatus](https://tractatus-opal.vercel.app)**, or **[run your own](#6-it-runs-on-your-machine)**.
+**[Open Tractatus](https://tractatus-opal.vercel.app)**, **[get the Android app](https://github.com/Kono-o/tractatus/releases/latest)**, or **[run your own](#6-it-runs-on-your-machine)**.
 
 <br>
 
@@ -22,7 +22,7 @@ Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/feed-dark.webp">
-    <img src=".github/readme/feed-light.webp" width="100%" alt="The feed on a desktop, led by an essay called On reading slowly with a painting by Monet as its cover, and the same essay open on a phone.">
+    <img src=".github/readme/feed-light.webp" width="100%" alt="The feed on a desktop, led by an essay called What the ladder is for with a painting by Monet as its cover, and the same essay open on a phone.">
   </picture>
 </p>
 
@@ -56,7 +56,7 @@ Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/book-dark.webp">
-    <img src=".github/readme/book-light.webp" width="100%" alt="The page of The Waves by Virginia Woolf. The cover tilts as the pointer passes over it, then opens, and its pages turn to show the description and what readers wrote.">
+    <img src=".github/readme/book-light.webp" width="100%" alt="The page of the Tractatus Logico-Philosophicus by Ludwig Wittgenstein. The cover tilts as the pointer passes over it, then opens, and its pages turn to show the description and what readers wrote.">
   </picture>
 </p>
 
@@ -81,11 +81,11 @@ Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean
 
 ## 4. A link should look like where it goes.
 
-<p><img src=".github/readme/cards.webp" width="100%" alt="Four link previews: a profile with its favourite books standing in a row, an essay as a sheet of paper, a novel lit from behind, and a reader's marbled avatar."></p>
+<p><img src=".github/readme/cards.webp" width="100%" alt="Four link previews, each with words on black at the left and a rounded panel at the right: a profile with four favourite books on its own marbled paper, an essay beside its painting, a five-star review beside the book, and an essay beside its own first page."></p>
 
-**4.1** &ensp; Send someone an essay and they see its first page. Send a book and it stands there in the light of its own cover.
+**4.1** &ensp; Send someone an essay and they see its picture, or its first page. Send a book and it lies there on paper in the colours of its own cover, with what readers made of it.
 
-**4.2** &ensp; Each is drawn when somebody first asks for it, books, shadows and all, by a small renderer written for the purpose.
+**4.2** &ensp; Each is drawn when somebody first asks for it, and says who, when and how many. There is a square one too, for sending as a picture.
 
 **4.3** &ensp; Every writer also has an RSS feed, because some of us never left.
 
@@ -95,15 +95,17 @@ Wittgenstein numbered every sentence of his *Tractatus*, so that each could lean
 
 **5.1** &ensp; Download everything as ordinary files, whenever you like. Delete your account and what you wrote goes with it, straight away.
 
-**5.2** &ensp; Anything you can do with your library, a script can do too. Make a key in Settings, and:
+**5.2** &ensp; Anything you can do with your library, a script can do too. Make a key on [its own page](https://tractatus-opal.vercel.app/keys), and:
 
 ```bash
 curl https://tractatus-opal.vercel.app/api/v1/me/diary \
   -H "Authorization: Bearer trt_…" \
-  -d '{ "book": "The Waves", "rating": 4.5 }'
+  -d '{ "book": "Beyond Good and Evil", "rating": 4.5 }'
 ```
 
-**5.21** &ensp; [The API page](https://tractatus-opal.vercel.app/developers) explains every endpoint and lets you try it there. Lists also come as `.csv`, essays as `.md`, and tools can read [`openapi.json`](https://tractatus-opal.vercel.app/api/v1/openapi.json).
+**5.21** &ensp; [The documentation](https://tractatus-opal.vercel.app/developers) shows every call with what it takes and what comes back, and you can try it there. [Things to make](https://tractatus-opal.vercel.app/developers/examples) has scripts to copy: your diary in a spreadsheet, what you are reading on your own site, essays published with a push.
+
+**5.22** &ensp; Lists also come as `.csv` and essays as `.md`. For tools there is [`openapi.json`](https://tractatus-opal.vercel.app/api/v1/openapi.json), and for an AI assistant [all of the documentation in one file](https://tractatus-opal.vercel.app/developers.md).
 
 <br>
 

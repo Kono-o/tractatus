@@ -13,7 +13,7 @@ export const editListHref = (slug: string) => `/lists/${encodeURIComponent(slug)
 
 export function searchHref(query: string, scope = 'books', sort = ''): string {
 	const params = new URLSearchParams();
-	if (query.trim()) params.set('q', query.trim());
+	if (query.trim()) params.set('q', query.trim().slice(0, 200));
 	if (scope !== 'books') params.set('in', scope);
 	if (sort && scope === 'books') params.set('sort', sort);
 	const text = params.toString();

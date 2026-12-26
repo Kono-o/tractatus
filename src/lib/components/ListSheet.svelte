@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Lock from '@lucide/svelte/icons/lock';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { saveList, setInList } from '$lib/api/mutations';
@@ -9,9 +10,8 @@
 	import { count } from '$lib/format';
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
-	import { toasts } from '$lib/stores/toasts.svelte';
-	import { unfold } from '$lib/motion';
 	import LoadError from './LoadError.svelte';
+	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
 	import Skeleton from './Skeleton.svelte';
 
@@ -54,7 +54,6 @@
 		try {
 			const result = await saveList({ id: null, title, description: '', ranked: false, isPublic: true, books: [{ ...book, note: '' }] });
 			if (!result.ok) throw new Error(result.message);
-			toasts.show(`Added to “${title.trim()}”`);
 			dialogs.lists = null;
 		} catch (e) {
 			error = errorMessage(e);
@@ -80,10 +79,10 @@
 		</ul>
 		<form onsubmit={create}>
 			<input class="input" aria-label="New list" placeholder={lists.data.length ? 'Or start a new list' : 'Name your first list'} maxlength="120" bind:value={title} />
-			<button type="submit" class="btn" disabled={!title.trim() || busy === 'new'}>Create</button>
+			<button type="submit" class="btn" disabled={!title.trim() || busy === 'new'}><Plus size={15} />Create</button>
 		</form>
 	{/if}
-	{#if error}<p class="alert" role="alert" transition:unfold>{error}</p>{/if}
+	<Note of={error} top="0.75rem" />
 </Sheet>
 
 <style>
@@ -94,7 +93,8 @@
 		padding-block: 0.625rem;
 	}
 	li + li {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	b {
 		display: block;
@@ -111,8 +111,5 @@
 		display: flex;
 		gap: 0.5rem;
 		margin-top: 1rem;
-	}
-	.alert {
-		margin-top: 0.75rem;
 	}
 </style>

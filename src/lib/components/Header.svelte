@@ -2,14 +2,14 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
-	import { scrollY } from 'svelte/reactivity/window';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import CreateMenu from './CreateMenu.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import Logo from './Logo.svelte';
-	import { NAV, gathered, isCurrent } from './nav';
+	import Pane from './Pane.svelte';
+	import { NAV, isCurrent } from './nav';
 
 	/** With a keyboard to hand, search opens over the page. On a phone it is a page of its own. */
 	function openSearch(event: MouseEvent) {
@@ -19,7 +19,8 @@
 	}
 </script>
 
-<header class="frost" style:--gathered={gathered(scrollY.current)}>
+<header>
+	<Pane />
 	<div class="bar">
 		<Logo />
 		<nav aria-label="Main">
@@ -31,7 +32,7 @@
 			<a class="search" href="/search" aria-current={page.url.pathname === '/search' ? 'page' : undefined} aria-label="Search" onclick={openSearch}><Search size={20} strokeWidth={1.75} /><span>Search</span><kbd>/</kbd></a>
 			{#if auth.signedIn}
 				<a class="bell" href="/notifications" aria-label={social.unread ? `Notifications, ${social.unread} new` : 'Notifications'} aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}>
-					<Bell size={20} strokeWidth={1.75} />{#if social.unread}<i aria-hidden="true"></i>{/if}
+					{#key social.unread > 0}<Bell size={20} strokeWidth={1.75} />{/key}{#if social.unread}<i aria-hidden="true"></i>{/if}
 				</a>
 			{/if}
 			<CreateMenu />
@@ -48,8 +49,6 @@
 		padding-top: var(--safe-top);
 	}
 	.bar {
-		/* Not on the header: that would keep the pane from blurring the page behind it. */
-		view-transition-name: header;
 		display: flex;
 		align-items: center;
 		gap: clamp(1rem, 3vw, 2.5rem);
@@ -84,9 +83,6 @@
 	.bell:hover {
 		background: var(--surf);
 	}
-	.bell :global(svg) {
-		transform-origin: 50% 10%;
-	}
 	.bell i {
 		position: absolute;
 		top: 0.5rem;
@@ -105,15 +101,22 @@
 	.search :is(span, kbd) {
 		display: none;
 	}
+	/* It rings when there is news, and the dot goes on calling until it is read. */
 	@media (prefers-reduced-motion: no-preference) {
-		.bell:hover :global(svg) {
-			animation: ring 0.7s var(--ease);
+		.bell:has(i) :global(svg) {
+			animation: do-ring 0.8s 0.6s var(--ease);
+		}
+		.bell i::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: 50%;
+			background: inherit;
+			animation: call 3s 1.4s ease-out infinite;
 		}
 	}
-	@keyframes ring {
-		20% { rotate: 14deg; }
-		45% { rotate: -11deg; }
-		70% { rotate: 6deg; }
+	@keyframes call {
+		40%, to { scale: 2.6; opacity: 0; }
 	}
 	@media (min-width: 900px) {
 		nav {
@@ -163,11 +166,11 @@
 			height: 2.25rem;
 			padding-inline: 0.75rem 0.5rem;
 			border-radius: 99px;
-			background: var(--surf);
+			background: var(--btn);
 			font-size: 0.875rem;
 		}
 		.search:hover {
-			background: var(--raised);
+			background: var(--btn-over);
 		}
 		.search :global(svg) {
 			width: 15px;
@@ -179,7 +182,7 @@
 			margin-left: auto;
 			padding: 0.1875rem 0.5rem;
 			border-radius: 99px;
-			background: var(--raised);
+			background: var(--chosen);
 			font: 0.6875rem/1.2 var(--mono);
 		}
 	}

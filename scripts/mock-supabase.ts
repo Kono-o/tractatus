@@ -104,7 +104,7 @@ ${prose(3)}
 	};
 	await essay(
 		'ada',
-		'Pictures at an exhibition',
+		'Pictures of facts',
 		`Two songs and a film to look at pictures by, and ||nobody dies at the end||.
 
 https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
@@ -131,18 +131,18 @@ https://www.youtube.com/watch?v=aqz-KE-bpKQ
 :::
 
 ::: card
-![](https://covers.openlibrary.org/b/id/11261770-M.jpg)
-[Animal Farm](/book/OL1168007W "George Orwell")
+![](https://covers.openlibrary.org/b/id/14444933-M.jpg)
+[Beyond Good and Evil](/book/OL98174W "Friedrich Nietzsche")
 :::
 
 Then home.`,
 		false
 	);
 	const books: [string, string, string, string | null, number][] = [
-		['OL1168007W', 'Animal Farm', 'George Orwell', 'https://covers.openlibrary.org/b/id/11261770-M.jpg', 4],
-		['OL1168083W', 'Nineteen Eighty-Four', 'George Orwell', 'https://covers.openlibrary.org/b/id/12919044-M.jpg', 4.5],
-		['OL66554W', 'Pride and Prejudice', 'Jane Austen', 'https://covers.openlibrary.org/b/id/14348537-M.jpg', 5],
-		['OL468431W', 'The Great Gatsby', 'F. Scott Fitzgerald', null, 3.5]
+		['OL98174W', 'Beyond Good and Evil', 'Friedrich Nietzsche', 'https://covers.openlibrary.org/b/id/14444933-M.jpg', 4],
+		['OL99844W', 'Critique of Pure Reason', 'Immanuel Kant', 'https://covers.openlibrary.org/b/id/8462052-M.jpg', 4.5],
+		['OL1410380W', 'Philosophical Investigations', 'Ludwig Wittgenstein', 'https://covers.openlibrary.org/b/id/397102-M.jpg', 5],
+		['OL608737W', 'The Foundations of Arithmetic', 'Gottlob Frege', null, 3.5]
 	];
 	let month = 1;
 	for (const who of ['bertrand', 'ada']) {
@@ -155,7 +155,7 @@ Then home.`,
 			month++;
 		}
 	}
-	for (const [id, title, author, cover, year] of [['OL45804W', 'Fantastic Mr Fox', 'Roald Dahl', 6498519, 1970], ['OL27448W', 'The Lord of the Rings', 'J.R.R. Tolkien', 14625765, 1954], ['OL102749W', 'Moby Dick', 'Herman Melville', null, 1851]] as const)
+	for (const [id, title, author, cover, year] of [['OL35989W', 'Ethics', 'Baruch Spinoza', 103390, 1677], ['OL77609W', 'Being and Time', 'Martin Heidegger', 15221434, 1927], ['OL1183657W', 'The World as Will and Representation', 'Arthur Schopenhauer', null, 1818]] as const)
 		await db.rpc(people.ada, 'add_to_shelf', { p_book_id: id, p_title: title, p_author: author, p_cover_i: cover, p_first_publish_year: year });
 
 	// A little company.
@@ -184,10 +184,10 @@ Then home.`,
 	await db.rpc(people.ada, 'set_reading_goal', { p_year: new Date().getFullYear(), p_goal: 12 });
 	const log = (who: string, extra: object) =>
 		db.rpc(people[who], 'save_reading_log', { p_id: null, p_cover_url: null, p_rating: null, p_liked: null, p_reread: false, p_review: '', p_start_date: '2026-06-01', p_end_date: null, ...extra });
-	await log('ada', { p_book_id: 'OL20600W', p_title: "Gulliver's Travels", p_author: 'Jonathan Swift', p_page: 120, p_page_count: 306 });
-	await log('gottlob', { p_book_id: 'OL468431W', p_title: 'The Great Gatsby', p_author: 'F. Scott Fitzgerald', p_rating: 3, p_end_date: '2026-06-09', p_review: 'He does not get the girl, and somebody dies in a swimming pool.', p_spoilers: true });
+	await log('ada', { p_book_id: 'OL1445824W', p_title: 'The Ego and Its Own', p_author: 'Max Stirner', p_page: 120, p_page_count: 379 });
+	await log('gottlob', { p_book_id: 'OL608737W', p_title: 'The Foundations of Arithmetic', p_author: 'Gottlob Frege', p_rating: 3, p_end_date: '2026-06-09', p_review: 'Russell writes him a letter, and all of arithmetic falls over.', p_spoilers: true });
 	const listed = books.map(([bookId, title, bookAuthor, coverUrl], i) => ({ bookId, title, bookAuthor, coverUrl, note: i ? '' : 'Start here. It is short.' }));
-	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Books that end well', p_description: 'Not happily. Well.', p_ranked: true, p_public: true, p_books: listed });
+	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: listed });
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'To lend out', p_description: '', p_ranked: false, p_public: false, p_books: listed.slice(0, 1) });
 }
 /** An account whose password is "password". */

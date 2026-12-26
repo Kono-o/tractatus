@@ -23,21 +23,21 @@
 	.empty {
 		max-width: 25rem;
 		margin-inline: auto;
-		padding: clamp(2.5rem, 9vh, 5.5rem) 0;
+		padding: clamp(1.75rem, 7vh, 4.5rem) 0;
 		text-align: center;
 		animation: rise-in 0.5s var(--ease) backwards;
 	}
 	.eye {
 		display: grid;
 		place-items: center;
-		height: 6.5rem;
-		margin-bottom: 1.25rem;
+		height: 5.5rem;
+		margin-bottom: 0.75rem;
 	}
 	.book {
 		position: relative;
 		width: 4.75rem;
 		height: 6.5rem;
-		margin: 0 auto 1.75rem;
+		margin: 0 auto 1.25rem;
 		perspective: 500px;
 	}
 	/* Pages, then the front board standing a little open. */
@@ -72,7 +72,7 @@
 		letter-spacing: -0.022em;
 	}
 	p {
-		margin-top: 0.5rem;
+		margin-top: 0.25rem;
 		text-wrap: balance;
 		color: var(--hint);
 	}
@@ -81,6 +81,6 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 0.5rem;
-		margin-top: 1.5rem;
+		margin-top: 1rem;
 	}
 </style>

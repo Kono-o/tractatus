@@ -1,13 +1,23 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
-	import Braces from '@lucide/svelte/icons/braces';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Upload from '@lucide/svelte/icons/upload';
 	import UserRoundX from '@lucide/svelte/icons/user-round-x';
+	import Check from '@lucide/svelte/icons/check';
+	import Download from '@lucide/svelte/icons/download';
+	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import User from '@lucide/svelte/icons/user';
+	import UserRoundCheck from '@lucide/svelte/icons/user-round-check';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { removeAvatar, uploadAvatar } from '$lib/api/avatar';
@@ -18,6 +28,7 @@
 	import type { Favorite } from '$lib/api/schema';
 	import { rpc } from '$lib/api/supabase';
 	import { saveFile } from '$lib/download';
+	import { spark } from '$lib/touch';
 	import { unfold } from '$lib/motion';
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
@@ -26,14 +37,22 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
-	import ApiKeys from '$lib/components/ApiKeys.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
+	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
+	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
+	import Note from '$lib/components/Note.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
+
+	// Where the API keys were until they had a page of their own.
+	const toKeys = () => {
+		if (location.hash === '#keys') void goto('/keys', { replaceState: true });
+	};
+	onMount(toKeys);
 
 	/** The page fills in after it loads, when the browser has given up looking for the #. */
 	const toHash = (node: HTMLElement) => {
@@ -66,6 +85,13 @@
 		about = { bio: card.data.bio, link: card.data.link ?? '', favorites: card.data.favorites };
 	});
 
+	/** What was saved a moment ago. Its button says so. */
+	let kept = $state('');
+	function saved(section: string) {
+		kept = section;
+		setTimeout(() => kept === section && (kept = ''), 2400);
+	}
+
 	/** One action at a time per section, with its failure shown beside it. */
 	async function run(section: string, action: () => Promise<string | void>) {
 		if (busy) return;
@@ -85,7 +111,6 @@
 		file &&
 		run('avatar', async () => {
 			auth.patchProfile({ avatarUrl: await uploadAvatar(file) });
-			return 'Picture updated';
 		});
 
 	const shuffle = () =>
@@ -93,14 +118,12 @@
 			const result = await saveAvatarSeed(uuid());
 			if (!result.ok) throw new Error(result.message);
 			auth.patchProfile({ avatarSeed: result.avatarSeed });
-			return 'New pattern';
 		});
 
 	const clearPicture = () =>
 		run('avatar', async () => {
 			await removeAvatar();
 			auth.patchProfile({ avatarUrl: null });
-			return 'Picture removed';
 		});
 
 	const rename = (event: SubmitEvent) => {
@@ -115,7 +138,7 @@
 		void run('password', async () => {
 			await auth.changePassword(password);
 			password = '';
-			return 'Password changed';
+			saved('password');
 		});
 	};
 
@@ -125,15 +148,16 @@
 			const result = await saveProfile(about);
 			if (!result.ok) throw new Error(result.message);
 			about = { bio: result.bio, link: result.link ?? '', favorites: result.favorites };
-			return 'Profile saved';
+			saved('about');
 		});
 	};
 
-	const download = () =>
+	const download = ({ currentTarget }: MouseEvent) =>
 		run('export', async () => {
 			const [data, { archive }] = await Promise.all([exportOwnData(), import('$lib/export')]);
-			await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip');
-			return 'Your archive is ready';
+			if (!(await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip'))) return;
+			saved('export');
+			spark(currentTarget as Element, 'glints');
 		});
 
 	const unblock = (person: { userId: string; username: string }) =>
@@ -144,7 +168,7 @@
 
 	async function signOutEverywhere() {
 		await auth.signOut('global');
-		toasts.show('Signed out everywhere');
+		toasts.show('Signed out everywhere', { mark: 'out' });
 		await goto('/');
 	}
 
@@ -154,11 +178,12 @@
 		const result = await deleteOwnAccount(auth.username!);
 		if (!result.ok) throw new Error(result.message);
 		await auth.forget();
-		toasts.show('Your account is gone');
+		toasts.show('Your account is gone', { mark: 'gone' });
 		await goto('/');
 	}
 </script>
 
+<svelte:window onhashchange={toKeys} />
 <Meta title="Settings" description="Your account." noindex />
 
 {#snippet head(Icon: typeof KeyRound, hue: string, title: string, line: string)}
@@ -167,6 +192,13 @@
 		<h2>{title}</h2>
 		<p>{line}</p>
 	</div>
+{/snippet}
+
+{#snippet device()}
+	<section id="device" {@attach toHash}>
+		{@render head(SlidersHorizontal, 'butter', 'This device', 'How it looks and feels here.')}
+		<div class="panel"><DeviceSettings /></div>
+	</section>
 {/snippet}
 
 <SignInGate title="Your account" reason="Sign in to change your profile, password and data.">
@@ -178,24 +210,25 @@
 					<h1>Settings</h1>
 					<p>Member since {monthYear(profile.joinedAt)}</p>
 				</div>
-				<a class="btn" href={profileHref(auth.username)}>View profile</a>
+				<a class="btn" href={profileHref(auth.username)}><User size={15} />View profile</a>
 			</header>
+
+			{@render device()}
 
 			<section>
 				{@render head(CircleUserRound, 'lilac', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
-						<Avatar of={profile} size={76} eager />
+						<Avatar of={profile} size={64} eager />
 						<div>
-							<h3>Picture</h3>
 							<div class="buttons">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 								<button type="button" class="btn" disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{busy === 'avatar' ? 'Working…' : 'Upload'}</button>
-								{#if profile.avatarUrl}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={clearPicture}>Remove</button>
+								{#if profile.avatarUrl}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={15} />Remove</button>
 								{:else}<button type="button" class="btn btn--quiet" disabled={busy === 'avatar'} onclick={shuffle}><RefreshCw size={15} />New pattern</button>{/if}
 							</div>
 						</div>
-						{#if errors.avatar}<p class="alert" role="alert" transition:unfold>{errors.avatar}</p>{/if}
+						<Note of={errors.avatar} top="0.75rem" />
 					</div>
 					{#if card.data}
 						<form class="about" onsubmit={saveAbout}>
@@ -211,8 +244,8 @@
 								<span class="label">Favourite books</span>
 								<FavoritesPicker bind:value={about.favorites} />
 							</div>
-							{#if errors.about}<p class="alert" role="alert" transition:unfold>{errors.about}</p>{/if}
-							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{busy === 'about' ? 'Saving…' : 'Save profile'}</button></div>
+							<Note of={errors.about} top="0.75rem" />
+							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{#if busy === 'about'}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />{kept === 'about' ? 'Profile saved' : 'Save profile'}{/if}</button></div>
 						</form>
 					{:else if card.error}<p>{card.error}</p>
 					{:else}<div class="wait" aria-label="Loading"></div>{/if}
@@ -225,11 +258,11 @@
 					<form onsubmit={rename}>
 						<label class="label" for="set-name">Username</label>
 						<div class="row">
-							<input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max} bind:value={name} />
-							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}>Rename</button>
+							<span class="handle"><i aria-hidden="true">@</i><input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max + 1} bind:value={() => name, (typed) => (name = typed.replace(/^\s*@+/, ''))} /></span>
+							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
 						</div>
-						<p class="help">You sign in with this name, and it is part of your links. Old links stop working.</p>
-						{#if errors.name}<p class="alert" role="alert" transition:unfold>{errors.name}</p>{/if}
+						<p class="help">You sign in with this name, and it is part of your links. Links with your old name will still lead to you.</p>
+						<Note of={errors.name} top="0.75rem" />
 					</form>
 
 					{#if hasPassword(auth.user)}
@@ -238,10 +271,10 @@
 							<label class="label" for="set-password">New password</label>
 							<div class="row">
 								<input id="set-password" class="input" type="password" autocomplete="new-password" minlength={PASSWORD.min} maxlength={PASSWORD.max} bind:value={password} />
-								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}>Change</button>
+								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}>{#if kept === 'password'}<Check size={15} />Changed{:else}<LockKeyhole size={15} />Change{/if}</button>
 							</div>
 							<p class="help">At least {PASSWORD.min} characters.</p>
-							{#if errors.password}<p class="alert" role="alert" transition:unfold>{errors.password}</p>{/if}
+							<Note of={errors.password} top="0.75rem" />
 						</form>
 					{/if}
 
@@ -250,17 +283,17 @@
 							<h3>Recovery code</h3>
 							<p>
 								{#if social.hasRecoveryCode}You have one. It resets your password once if you forget it.
-								{:else}There is no email on your account, so without a recovery code a forgotten password means a lost account.{/if}
+								{:else}<TriangleAlert size={14} />There is no email on your account, so without a recovery code a forgotten password means a lost account.{/if}
 							</p>
 						</div>
-						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{social.hasRecoveryCode ? 'Replace it' : 'Get a code'}</button>
+						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{#if social.hasRecoveryCode}<RefreshCw size={15} />Replace it{:else}<KeyRound size={15} />Get a code{/if}</button>
 					</div>
 					<div class="line">
 						<div>
 							<h3>Other devices</h3>
 							<p>Lost a phone, or used a shared computer? End every session at once.</p>
 						</div>
-						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}>Sign out everywhere</button>
+						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}><LogOut size={15} />Sign out everywhere</button>
 					</div>
 				</div>
 			</section>
@@ -270,21 +303,16 @@
 				<div class="panel"><ImportLibrary ondone={() => usage.reload()} /></div>
 			</section>
 
-			<section id="keys" {@attach toHash}>
-				{@render head(Braces, 'butter', 'API keys', 'Let your own scripts, sheets and apps in.')}
-				<ApiKeys />
-			</section>
-
 			{#if blocks.data?.length}
 				<section transition:unfold>
 					{@render head(UserRoundX, 'rose', 'Blocked readers', 'You do not see each other here.')}
 					<div class="panel">
 						<ul>
 							{#each blocks.data as person (person.userId)}
-								<li out:unfold><Avatar of={person} size={36} /><span>{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}>Unblock</button></li>
+								<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
 							{/each}
 						</ul>
-						{#if errors.blocks}<p class="alert" role="alert" transition:unfold>{errors.blocks}</p>{/if}
+						<Note of={errors.blocks} top="0.75rem" />
 					</div>
 				</section>
 			{/if}
@@ -300,16 +328,16 @@
 								{:else}{usage.error || 'Counting…'}{/if}
 								Essays come as markdown, your diary and shelf as spreadsheets, the rest as JSON.
 							</p>
-							{#if errors.export}<p class="alert" role="alert" transition:unfold>{errors.export}</p>{/if}
+							<Note of={errors.export} top="0.75rem" />
 						</div>
-						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{busy === 'export' ? 'Packing…' : 'Download'}</button>
+						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{#if busy === 'export'}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else if kept === 'export'}<Check size={15} />Packed{:else}<Download size={15} />Download{/if}</button>
 					</div>
 					<div class="line">
 						<div>
 							<h3>Delete account</h3>
 							<p>Removes your essays, diary, shelf, lists, comments and name. There is no way back.</p>
 						</div>
-						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}>Delete account</button>
+						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete account</button>
 					</div>
 				</div>
 			</section>
@@ -321,21 +349,26 @@
 		</div>
 
 		{#if confirming === 'everywhere'}
-			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
+			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" icon={LogOut} onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
 		{:else if confirming === 'delete'}
-			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase={auth.username} onconfirm={deleteAccount} onclose={() => (confirming = null)} />
+			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (confirming = null)} />
 		{/if}
 	{/if}
 </SignInGate>
+{#if auth.ready && !auth.signedIn}<div class="shell page">{@render device()}</div>{/if}
 
 <style>
 	.page {
 		max-width: 64rem;
 	}
+	.page .pagehead {
+		flex-wrap: nowrap;
+		align-items: center;
+	}
 	section {
 		display: grid;
-		gap: 1rem;
-		padding-block: 1.25rem;
+		gap: 0.75rem;
+		padding-block: 0.875rem;
 	}
 	section[id] {
 		scroll-margin-top: calc(var(--header-h) + 1rem);
@@ -349,11 +382,21 @@
 	}
 	.head .tile {
 		grid-row: span 2;
-		width: 2.625rem;
-		height: 2.625rem;
+		width: 2.375rem;
+		height: 2.375rem;
+		transition: scale 0.4s var(--spring);
+	}
+	section:is(:hover, :focus-within) .tile {
+		scale: 1.05;
+	}
+	.line p > :global(svg) {
+		display: inline;
+		margin-right: 0.375rem;
+		vertical-align: -0.15em;
+		color: var(--apricot);
 	}
 	h2 {
-		font-size: 1.375rem;
+		font-size: 1.25rem;
 		line-height: 1.2;
 	}
 	h3 {
@@ -361,40 +404,37 @@
 		letter-spacing: -0.005em;
 	}
 	.panel {
-		border-radius: 1.5rem;
-		background: var(--card);
-		box-shadow: 0 0 0 1px var(--rule);
-		padding-inline: clamp(1.125rem, 4vw, 1.625rem);
+		border-radius: 1.375rem;
+		background: var(--surf);
+		padding-inline: clamp(1rem, 4vw, 1.5rem);
 	}
 	/* Everything in a panel is one row of it. */
 	.panel > :global(*) {
-		padding-block: 1.375rem;
+		padding-block: 0.875rem;
 	}
 	.panel > :global(* + *) {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	section p {
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
+		line-height: 1.4;
 		color: var(--hint);
 		text-wrap: pretty;
-	}
-	section .alert {
-		margin-top: 0.75rem;
-		color: var(--danger);
 	}
 	.line {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.875rem 2rem;
+		gap: 0.625rem 2rem;
 	}
 	.line > div {
 		flex: 1 1 15rem;
 	}
 	.about {
 		display: grid;
-		gap: 1.25rem;
+		gap: 0.875rem;
 	}
 	.end {
 		display: flex;
@@ -409,20 +449,23 @@
 		align-items: center;
 		gap: 0 1.125rem;
 	}
-	.picture .alert {
+	.picture > :global(.note) {
 		grid-column: 1 / -1;
 	}
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.125rem;
-		margin-top: 0.5rem;
+		gap: 0.25rem;
 	}
 	.buttons .btn {
 		padding-inline: 0.875rem;
 	}
 	.buttons .btn--quiet {
 		padding-inline: 0.625rem;
+	}
+	.row .handle {
+		flex: 1;
+		min-width: 0;
 	}
 	.row {
 		display: flex;
@@ -442,12 +485,12 @@
 		section {
 			grid-template-columns: 17rem minmax(0, 1fr);
 			column-gap: 3rem;
-			padding-block: 1.5rem;
+			padding-block: 1.125rem;
 		}
 		.head {
 			position: sticky;
 			top: calc(var(--header-h) + 1.5rem);
-			padding-top: 1rem;
+			padding-top: 0.75rem;
 		}
 	}
 </style>

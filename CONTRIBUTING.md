@@ -28,6 +28,7 @@ All three run on every pull request.
 - **Less.** The best change often takes something away. One button for one thing.
 - **Both sizes.** Desktop and phone have their own layouts. On a phone, what is used most is where a thumb is.
 - **Both themes.** Black is `#000`, and paper is paper.
+- **Flat and solid.** What can be pressed or filled in is `--btn`, and `--chosen` when it is the one picked. No shine, outlines or see-through fills. Only what floats over the page casts a `--shadow`.
 - **Quiet motion.** It shows what changed and then stops. It respects reduced motion.
 - **Plain words.** Say what a thing does. An error says what happened and what to do next.
 - **Rules in the database.** If it is about who may do what, it belongs in a migration, with a test.

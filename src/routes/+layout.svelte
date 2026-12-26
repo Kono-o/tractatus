@@ -2,22 +2,39 @@
 	import { MAKER, SOURCE } from '$lib/maker';
 	import '../styles/app.css';
 	import { onMount, untrack } from 'svelte';
-	import { beforeNavigate, onNavigate } from '$app/navigation';
+	import { beforeNavigate, goto, onNavigate, preloadCode, preloadData } from '$app/navigation';
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
+	import { errorMessage } from '$lib/api/errors';
+	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
+	import { profileHref } from '$lib/links';
 	import { isNativeApp, startNativeShell } from '$lib/native';
+	import { isNew, met } from '$lib/met';
+	import { hold } from '$lib/paint';
+	import { apiDocs } from '$lib/site';
+	import { forgetResources, refreshResources } from '$lib/resource.svelte';
+	import { leaving, startViews, type View } from '$lib/view.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
+	import { light } from '$lib/stores/light.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
+	import { toasts } from '$lib/stores/toasts.svelte';
+	import Ahead, { type Hint } from '$lib/components/Ahead.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
+	import BlockReader from '$lib/components/BlockReader.svelte';
+	import Boot from '$lib/components/Boot.svelte';
+	import Empty from '$lib/components/Empty.svelte';
+	import GetApp from '$lib/components/GetApp.svelte';
 	import Header from '$lib/components/Header.svelte';
+	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Light from '$lib/components/Light.svelte';
 	import ListSheet from '$lib/components/ListSheet.svelte';
 	import LogSheet from '$lib/components/LogSheet.svelte';
 	import PickSheet from '$lib/components/PickSheet.svelte';
+	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import RecoverySheet from '$lib/components/RecoverySheet.svelte';
 	import ReportSheet from '$lib/components/ReportSheet.svelte';
 	import Sheet from '$lib/components/Sheet.svelte';
@@ -35,16 +52,29 @@
 	/** Only downloaded when first opened. */
 	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
 	const welcome = () => import('$lib/components/Welcome.svelte');
+	const shareSheet = () => import('$lib/components/ShareSheet.svelte');
+	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
+	const intro = () => import('$lib/components/Intro.svelte');
 	let native = $state(false);
+	/** The app has just been opened. A website is simply there. */
+	let booting = $state(isNativeApp());
+	/** And for the first time ever, by somebody we do not know. */
+	let meeting = $state(isNativeApp() && isNew());
+
+	/** What the page shows. It may still be on its way, and the page waits for it here. */
+	const view = $derived(page.error ? undefined : (page.data.view as View<Record<string, any>> | undefined));
+	const waiting = $derived(Boolean(view && !view.ready));
+	let hint = $state.raw<Hint>({});
+	let stage = $state<HTMLElement>();
+	/** The rooms of the library keep their tabs while what is under them changes. */
+	const room = $derived(/^\/(diary|shelf|lists|write)$/.test(page.route.id ?? '') || (page.route.id === '/[username]' && auth.username !== null && page.params.username === `@${auth.username}`));
 
 	/** The server cannot know the hour where the reader is. */
 	let hour = $state(18);
-	const lit = $derived(lightOf(page.error ? null : page.route.id, page.data, hour));
+	const known = $derived(view?.ready ? view.value : waiting && hint.title ? { book: { title: hint.title, cover: hint.cover }, log: { title: hint.title, coverUrl: hint.cover } } : {});
+	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour));
 	// What glows elsewhere takes its colours from the same light.
-	$effect(() => {
-		const root = document.documentElement.style;
-		lit.mood.slice(1).forEach((colour, i) => root.setProperty(`--lit-${i + 1}`, colour));
-	});
+	$effect(() => void (light.colours = lit.mood.slice(1)));
 
 	onMount(() => {
 		theme.start();
@@ -52,12 +82,64 @@
 		auth.start();
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop());
+		startViews();
+		warmUp();
 		return social.watch();
+	});
+
+	/** An address can name a place in its page. When the page comes after the jump, so does the place. */
+	let late = false;
+	$effect(() => {
+		if (waiting) return void (late = true);
+		if (late) {
+			if (stage) bloom(stage, untrack(() => Boolean(hint.title || hint.seed)));
+			try {
+				document.getElementById(decodeURIComponent(untrack(() => page.url.hash)).slice(1))?.scrollIntoView();
+			} catch {
+				/* a stray percent sign names nothing */
+			}
+		}
+		late = false;
+	});
+
+	$effect(() => {
+		if (view?.moved) void goto(view.moved, { replaceState: true });
+	});
+
+	/** While nobody is waiting for anything, what is most likely to be opened next is fetched. */
+	function warmUp() {
+		if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+		const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
+		idle(() => {
+			for (const path of ['/', '/books', '/diary', '/search', '/book/OL1W', '/@reader', '/@reader/essay', '/settings']) void preloadCode(path).catch(() => {});
+			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
+			diary.need(auth.userId);
+			// Panels that should be there the moment they are asked for.
+			void Promise.all([shareSheet(), moreSheet()]).catch(() => {});
+		}, { timeout: 4000 });
+	}
+
+	async function refresh() {
+		const reader = auth.userId;
+		const results = await Promise.all([
+			view?.refresh() ?? true,
+			refreshResources(),
+			reader && diary.status === 'ready' && diary.need(reader, true),
+			reader && shelf.load(reader),
+			reader && social.load(reader)
+		]).catch((e) => [toasts.error(errorMessage(e))]);
+		if (results[0] === false) toasts.error('Could not refresh. Check your connection and try again.');
+	}
+
+	// Whoever is signed in knows what this is, also after they have signed out.
+	$effect(() => {
+		if (meeting && auth.signedIn) (meeting = false), met();
 	});
 
 	$effect(() => {
 		const reader = auth.userId;
 		untrack(() => {
+			forgetResources();
 			diary.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
@@ -65,30 +147,33 @@
 	});
 
 	// After a release the old files are gone from the server, so take the new ones between two pages.
-	beforeNavigate(({ to, willUnload, cancel }) => {
+	beforeNavigate(({ from, to, type, willUnload, cancel }) => {
+		leaving(from?.url.href ?? '', to?.url.href ?? '', type === 'popstate');
 		if (!updated.current || willUnload || !to?.url || focused) return;
 		cancel();
 		location.href = to.url.href;
 	});
 
-	onNavigate((navigation) => {
-		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const isBook = (route?: string | null) => /\/book\/\[olid\]$/.test(route ?? '');
+	onNavigate(({ from, to, type, ...navigation }) => {
+		const [here, there] = [from?.url.pathname, to?.url.pathname];
 		// Typing in search rewrites the address; that is not a page change.
-		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
-		// A cover that was pressed flies to its place on the book's page.
-		// So does the picture of an essay. Those pages have one standing there already, and only one can make the trip.
-		const has = (route?: string | null) => (/\/book\/\[olid\]$/.test(route ?? '') ? '.cover' : route === '/[username]/[slug]' ? '.essay-cover' : null);
-		const kind = has(navigation.from?.route.id) ? null : has(navigation.to?.route.id);
-		const pressed = navigation.type === 'link' ? (navigation.event?.target as Element | null) : null;
-		const flying = kind ? (pressed?.closest(kind === '.cover' ? 'a, article, li' : 'article')?.querySelector<HTMLElement>(kind) ?? null) : null;
-		if (flying) flying.style.viewTransitionName = 'jacket';
-		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
-				resolve();
-				await navigation.complete;
-				if (flying) flying.style.viewTransitionName = '';
-			});
-		});
+		if (!here || !there || here === there) return;
+		hold(450);
+		const back = type === 'popstate';
+		const pressed = type === 'link' ? ((navigation as { event?: Event }).event?.target as Element | null) : null;
+		hint = hintFrom(pressed);
+		// A cover that was pressed is carried to its place on the book's page, and on the way back returned to its own.
+		const opening = isBook(to?.route.id) && !isBook(from?.route.id);
+		const carried = opening ? pick(pressed?.closest('a, article, li')?.querySelector<HTMLElement>('span.cover'))
+			: back && isBook(from?.route.id) ? pick(stage?.querySelector<HTMLElement>('.jacket span.cover')) : null;
+		const part = stage?.querySelector('[data-stage]');
+		return () => {
+			const kept = part?.isConnected ? part : null;
+			if (carried) setDown(carried, () => stage?.querySelector(opening ? '.jacket span.cover' : `a[href="${CSS.escape(here)}"] span.cover`));
+			// Some pages keep what is around them, and only a part of them is new.
+			if (stage) arrive(kept ?? stage, direction(here, there, back, auth.username ? profileHref(auth.username) : undefined));
+		};
 	});
 
 	function onkeydown(event: KeyboardEvent) {
@@ -101,32 +186,56 @@
 	}
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+	{onkeydown}
+	onoffline={() => toasts.show('You are offline. What you write is kept on this device', { mark: 'offline' })}
+	ononline={() => toasts.drop('offline')}
+/>
 <svelte:head>
 	<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
-<Light {lit} busy={Boolean(navigating.to)} />
+<Light page {lit} busy={waiting || Boolean(navigating.to)} />
 {#if focused}
 	{@render children()}
 {:else}
 	<a class="skip" href="#main">Skip to content</a>
 	<div class="app">
 		<Header />
-		<main id="main" tabindex="-1">{@render children()}</main>
+		<PullToRefresh onrefresh={refresh} enabled={!dialogs.busy} />
+		<main id="main" tabindex="-1">
+			{#if room && auth.signedIn}<div class="shell library-page"><LibraryNav /></div>{/if}
+			<div bind:this={stage}>
+				{#if view?.problem}
+					{const missing = $derived(view.problem.status === 404)}
+					<div class="shell">
+						<Empty title={missing ? 'Whereof one cannot speak' : 'Could not open this'} body={view.problem.message} eye={missing ? 'searching' : 'still'}>
+							{#if missing}<a class="btn" href="/">Back to the feed</a><a class="btn btn--quiet" href="/search">Search</a>
+							{:else}<button type="button" class="btn" onclick={() => view?.refresh()}>Try again</button>{/if}
+						</Empty>
+					</div>
+				{:else if waiting}
+					<Ahead route={page.route.id} params={page.params as Record<string, string>} {hint} />
+				{:else}
+					{@render children()}
+				{/if}
+			</div>
+		</main>
 		<footer>
-			<p><a href="/about">About</a><a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<p><a href="/about">About</a>{#if !native}<a href="/app">App</a>{/if}<a {...apiDocs()}>API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
 			<a class="maker" href={MAKER.href} target="_blank" rel="noopener">Made by<img src={MAKER.face} alt="" width="20" height="20" loading="lazy" /><b>{MAKER.name}</b></a>
 			<a href={SOURCE} target="_blank" rel="noopener">Version {__APP_VERSION__}</a>
 		</footer>
 	</div>
-	<TabBar />
+	{#if !native}<GetApp />{/if}
 {/if}
+<!-- By itself, so that it can sink out of sight while the editor is already there. -->
+{#if !focused}<TabBar />{/if}
 
 {#if dialogs.signIn}
 	<Sheet title="Tractatus" onclose={() => (dialogs.signIn = null)}>
-		<AuthForm reason={dialogs.signIn.reason} ondone={() => (dialogs.signIn = null)} />
+		<AuthForm reason={dialogs.signIn.reason} join={dialogs.signIn.join} ondone={() => (dialogs.signIn = null)} />
 	</Sheet>
 {/if}
 {#if dialogs.log}
@@ -139,13 +248,24 @@
 {#if dialogs.search}
 	{#await quickSearch() then { default: QuickSearch }}<QuickSearch />{/await}
 {/if}
+{#if dialogs.share}
+	{#key dialogs.share}{#await shareSheet() then { default: ShareSheet }}<ShareSheet {...dialogs.share} />{/await}{/key}
+{/if}
+{#if dialogs.more}
+	{#key dialogs.more}{#await moreSheet() then { default: MoreSheet }}<MoreSheet about={dialogs.more} />{/await}{/key}
+{/if}
+{#if dialogs.block && auth.signedIn}<BlockReader person={dialogs.block} />{/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
 {#if dialogs.welcome && auth.signedIn}
 	{#await welcome() then { default: Welcome }}<Welcome />{/await}
 {/if}
-{#if native}<UpdatePrompt writing={focused} />{/if}
+{#if meeting && !booting && auth.ready && !auth.signedIn && page.url.pathname === '/'}
+	{#await intro() then { default: Intro }}<Intro onend={() => (meeting = false)} />{/await}
+{/if}
+{#if native && !booting}<UpdatePrompt writing={focused} />{/if}
 <Toasts />
+{#if booting}<Boot ready={!waiting} onend={() => (booting = false)} />{/if}
 
 <style>
 	.app {
@@ -157,19 +277,22 @@
 	main {
 		flex: 1;
 		width: 100%;
+		/* A page that comes in from the side would make the screen wider on its way. */
+		overflow-x: clip;
 		outline: none;
 	}
 	footer {
-		padding: 4.5rem var(--pad) 1.75rem;
+		padding: 2.25rem var(--pad) 1.25rem;
 		font: 0.8125rem var(--ui);
 		text-align: center;
 		color: var(--hint);
 	}
 	footer p {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: 1.25rem;
-		margin-bottom: 0.625rem;
+		gap: 0.375rem 1.25rem;
+		margin-bottom: 0.375rem;
 		color: var(--muted);
 	}
 	.maker {

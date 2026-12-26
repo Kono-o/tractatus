@@ -1,0 +1,78 @@
+import { calls, native, phone } from './android';
+import { expect, signIn, test } from './support';
+
+test.use({ bypassCSP: true });
+// Nothing to update to, so that nothing is offered.
+const NEWEST = { latest: '0.1.0' };
+
+test('the app wakes up on its page, and tells the phone when', async ({ page }) => {
+	await phone(page, NEWEST);
+	await page.goto('/');
+	await expect.poll(() => calls(page)).toContain('awake');
+	await expect(page.locator('.boot')).toHaveCount(0);
+	await expect(page.locator('html')).not.toHaveClass(/booting|landing/);
+	await expect(page.locator('main article').first()).toBeVisible();
+	await expect(page.locator('.logo button')).toHaveCSS('opacity', '1');
+});
+
+test('it opens on the page that was chosen', async ({ page }) => {
+	await phone(page, NEWEST);
+	await page.goto('/settings');
+	await page.getByRole('radiogroup', { name: 'Open on' }).getByRole('radio', { name: 'Books' }).click();
+	await page.goto('/');
+	await expect(page).toHaveURL('/books');
+});
+
+test('an essay is saved as a file through the phone', async ({ page }) => {
+	await phone(page, NEWEST);
+	await signIn(page, 'ada');
+	await page.goto('/write/new');
+	await page.getByLabel('Title').fill('On files');
+	await page.locator('.ProseMirror').click();
+	await page.keyboard.type('Straßen und Städte');
+	await page.getByRole('button', { name: 'More', exact: true }).click();
+	await page.locator(':popover-open').getByRole('button', { name: /Save as a file|Download/ }).click();
+	await expect.poll(() => native(page, (p) => p.saved?.name)).toBe('on-files.md');
+	const text = Buffer.from((await native(page, (p) => p.saved?.data)) ?? '', 'base64').toString('utf8');
+	expect(text).toContain('Straßen und Städte');
+	await expect(page.getByText('Saved', { exact: true }).last()).toBeVisible();
+});
+
+test('the icon changes without the app being told to close', async ({ page }) => {
+	await phone(page, NEWEST);
+	await page.goto('/settings');
+	const icons = page.getByRole('radiogroup', { name: 'App icon' });
+	await expect(icons.getByRole('radio', { name: 'Dark' })).toBeChecked();
+	await icons.getByRole('radio', { name: 'Light', exact: true }).click();
+	await expect.poll(() => calls(page)).toContain('setIcon');
+	// Changing the theme leaves it alone, unless it was asked to follow.
+	const before = (await calls(page)).filter((c) => c === 'setIcon').length;
+	await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' }).click();
+	await expect(page.locator('html')).not.toHaveClass(/dark/);
+	expect((await calls(page)).filter((c) => c === 'setIcon')).toHaveLength(before);
+});
+
+test('opened for the first time, it says what it is for, once', async ({ page }) => {
+	await phone(page, { ...NEWEST, first: true });
+	await page.goto('/');
+	const intro = page.getByRole('dialog', { name: 'Tractatus' });
+	await expect(intro.getByRole('heading', { name: 'Every book you read' })).toBeInViewport();
+	await intro.getByRole('button', { name: 'In good company' }).click();
+	await expect(intro.getByRole('heading', { name: 'In good company' })).toBeInViewport();
+	// Each way in leads to the right half of the form.
+	await intro.getByRole('button', { name: 'Create an account' }).click();
+	await expect(page.getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('heading', { name: 'In good company' })).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator('main article').first()).toBeVisible();
+	await expect(page.locator('.boot')).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('it can be looked at without an account', async ({ page }) => {
+	await phone(page, { ...NEWEST, first: true });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Look around' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.locator('main article').first()).toBeVisible();
+});

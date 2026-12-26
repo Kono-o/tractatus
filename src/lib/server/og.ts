@@ -1,6 +1,8 @@
 /**
- * Link preview cards, 1200×630. Every one stands in the light of the page it leads to, with the thing
- * itself in it (the book, the essay's first page, the shelf), our name above and theirs below.
+ * Link preview cards, 1200×630. They are all built alike: our name, what this is and who made it down
+ * the left, and beside that a sheet of marbled paper in the page's own colours with the thing itself
+ * lying on it, a book, a shelf, the essay's first page. With `?shape=square` the sheet is above the
+ * words instead, for sending as a picture.
  */
 import { error } from '@sveltejs/kit';
 import { read } from '$app/server';
@@ -11,30 +13,31 @@ import text from './fonts/text-latin.woff?url';
 import textExt from './fonts/text-latin-ext.woff?url';
 import sans from './fonts/sans-latin.woff?url';
 import sansExt from './fonts/sans-latin-ext.woff?url';
-import type { AuthorRef, EssayCover } from '$lib/api/schema';
+import type { AuthorRef, BookStats, EssayCover } from '$lib/api/schema';
 import { ApiError } from '$lib/api/errors';
 import { cloth, fit } from '$lib/cloth';
+import { count } from '$lib/format';
 import { LASHES, SHUT, STROKE } from '$lib/eye';
 import { fromPixels, fromTitle, type Mood } from '$lib/light';
 import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
 import { marble } from '$lib/marble';
 import { matrix } from '$lib/matrix';
+import stamps from '$lib/stamps.css?raw';
 import { publicBase } from './r2';
-import { HEIGHT, WIDTH, compose, raster, rasterPng, type Pixels, type Scene, type Solid } from './scene';
+import { SQUARE, WIDE, compose, raster, rasterPng, type Pixels, type Size } from './scene';
 
-export const colors = { ink: '#ffffff', muted: '#d2cfca', hint: '#b3b0b5', paper: '#f7f2e8', print: '#1d1a17', faded: '#7b746a' };
-const C = colors;
+const C = { ink: '#ffffff', muted: '#d6d3d0', hint: '#a5a2a8', faint: 'rgba(255,255,255,0.2)', paper: '#f8f4ec', print: '#1d1a17', faded: '#7b746a' };
 
 type Style = Record<string, string | number>;
 export type Node = { type: string; props: Record<string, unknown> };
-type Child = Node | string | null | false;
+export type Child = Node | string | null | false;
 
 function el(type: string, props: Record<string, unknown>, children: Child[]): Node {
 	const kept = children.filter((c): c is Node | string => Boolean(c));
 	return { type, props: { ...props, children: kept.length === 1 ? kept[0] : kept } };
 }
 /** satori requires every element with several children to be flex, so they all are. */
-export const box = (style: Style, ...children: Child[]) => el('div', { style: { display: 'flex', boxSizing: 'border-box', ...style } }, children);
+export const box = (style: Style, ...children: Child[]) => el('div', { style: { display: 'flex', boxSizing: 'border-box', flexShrink: 0, ...style } }, children);
 
 let fonts: Promise<Font[]> | undefined;
 const loadFonts = () =>
@@ -83,145 +86,10 @@ function shape(data: Buffer): number {
 	return 2 / 3;
 }
 
-const drawing = (svg: string, width: number, height: number, style: Style = {}, extra = {}): Node =>
-	el('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
+const image = (src: string, width: number, height: number, style: Style = {}, extra = {}): Node => el('img', { src, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
+const drawing = (svg: string, width: number, height: number, style: Style = {}): Node => image(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style);
 
-/** A picture over the whole card, going dark where the words are. Null when it cannot be drawn here. */
-export async function backdrop({ url, x, y }: EssayCover): Promise<Node[] | null> {
-	const found = await picture(url);
-	const whole = { position: 'absolute', left: 0, top: 0, width: WIDTH, height: HEIGHT };
-	return (
-		found && [
-			el('img', { src: found.src, width: WIDTH, height: HEIGHT, style: { ...whole, objectFit: 'cover', objectPosition: `${x}% ${y}%` } }, []),
-			box({ ...whole, background: 'linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.78) 34%, rgba(0,0,0,0.24) 68%, rgba(0,0,0,0.42) 100%)' })
-		]
-	);
-}
-
-/** What Marble.svelte draws, for where there is no stylesheet. A tall sheet is a wide one on its side. */
-function paper(seed: string, width: number, height: number, across: number): string {
-	const tall = height > width;
-	const ratio = Math.max(width, height) / Math.min(width, height);
-	const { ground, draw } = marble(seed, { ratio });
-	const cells = matrix(seed, { ratio, across });
-	const [w, h] = [100 * ratio, 100];
-	const cell = 'style="mix-blend-mode:overlay"';
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tall ? `${h} ${w}` : `${w} ${h}`}" width="${width}" height="${height}">
-<filter id="soft" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.2"/></filter>
-<filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${0.85 * (Math.min(width, height) / 100)}" numOctaves="2"/><feColorMatrix values="1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1"/></filter>
-<g${tall ? ' transform="translate(100 0) rotate(90)"' : ''}><rect width="${w}" height="${h}" fill="${ground}"/>
-<g filter="url(#soft)" transform="translate(${-0.06 * w} -6) scale(1.12)"><rect x="${-w}" y="-100" width="${3 * w}" height="300" fill="${ground}"/>${draw('i')}</g>
-<g ${cell}>${cells.draw('m')}</g>
-<rect width="${w}" height="${h}" filter="url(#grain)" opacity=".16" ${cell}/></g></svg>`;
-}
-
-export const seedOf = (of: AuthorRef) => of.avatarSeed || of.userId;
-
-export async function avatar(of: AuthorRef, size: number, style: Style = {}): Promise<Node> {
-	const found = await picture(of.avatarUrl);
-	const frame = { width: size, height: size, borderRadius: size / 2, flexShrink: 0, ...style };
-	if (found) return el('img', { src: found.src, width: size, height: size, style: { ...frame, objectFit: 'cover' } }, []);
-	// Blur and grain are slow to work out, and at half the size nobody can tell.
-	const drawn = size > 200 ? size / 2 : size * 2;
-	const src = `data:image/png;base64,${rasterPng(paper(seedOf(of), drawn, drawn, size < 80 ? 9 : 18)).toString('base64')}`;
-	return el('img', { src, width: size, height: size, style: frame, ...(of.avatarUrl ? { [DEGRADED]: '1' } : {}) }, []);
-}
-
-const flat = async (node: Node, width: number, height: number): Promise<Pixels> =>
-	raster(await satori(node as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() }));
-
-export interface Volume {
-	face: Pixels;
-	mood: Mood;
-	/** It has a cover, and the cover did not come. */
-	missing: boolean;
-}
-
-/** A book's front, from its cover or else bound in cloth, and the light it gives off. */
-export async function volume(title: string, url: string | null | undefined): Promise<Volume> {
-	const found = await picture(url);
-	if (found) {
-		const [width, height] = [Math.round(600 * Math.min(0.82, Math.max(0.56, found.ratio))), 600];
-		const face = raster(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/><image width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" xlink:href="${found.src}"/></svg>`);
-		return { face, mood: fromPixels(thumbnail(face)) ?? fromTitle(title), missing: false };
-	}
-	const { paper, ink } = cloth(title);
-	const face = await flat(
-		box(
-			{ width: 400, height: 600, padding: '52px 36px 44px 60px', background: paper, color: ink, fontFamily: 'Title', fontSize: Math.round(400 * Math.min(fit(title), title.length > 40 ? 0.105 : 1)), lineHeight: 1.08, letterSpacing: '-0.02em', overflow: 'hidden' },
-			clip(title, 70)
-		),
-		400,
-		600
-	);
-	return { face, mood: fromTitle(title), missing: Boolean(url) };
-}
-
-function thumbnail({ width, height, data }: Pixels): Uint8Array {
-	const small = new Uint8Array(24 * 36 * 4);
-	for (let j = 0; j < 36; j++) for (let i = 0; i < 24; i++) small.set(data.subarray((Math.floor(((j + 0.5) / 36) * height) * width + Math.floor(((i + 0.5) / 24) * width)) * 4).subarray(0, 4), (j * 24 + i) * 4);
-	return small;
-}
-
-/** One book, turned to show its spine. */
-export const standing = ({ face }: Volume, height: number, x: number, y: number, more: Partial<Solid> = {}): Solid => ({ face, height, x, y, depth: Math.round(height * 0.115), turn: 27, tip: 13, lean: 1.5, ...more });
-
-/** Up to three books side by side in the right half: as many as can be told apart in a chat window. */
-export function row(books: Volume[]): Solid[] {
-	const shown = books.slice(0, 3);
-	const height = [0, 480, 400, 335][shown.length];
-	const step = height * 0.6;
-	return shown.map((book, i) => standing(book, height, 882 + (i - (shown.length - 1) / 2) * step, 330, { turn: 28, tip: 10, lean: 0 }));
-}
-
-const PAGE = [620, 880] as const;
-
-/** An essay's first page, as it would be printed. Null when it opens with no words to print. */
-export async function leaf(title: string, by: string, source: string): Promise<Pixels | null> {
-	const paragraphs: string[] = [];
-	let room = 900;
-	for (const token of createMarked().lexer(source.slice(0, 6000))) {
-		if (token.type !== 'paragraph' || room < 60 || picturesOf(token.tokens ?? [])) continue;
-		const words = clip(plainText(token.tokens), room);
-		if (words) paragraphs.push(words);
-		room -= words.length + 40;
-	}
-	if (!paragraphs.length) return null;
-	const [width, height] = PAGE;
-	// A few words alone on a page are set larger.
-	const size = room > 740 ? 40 : 27;
-	return flat(
-		box(
-			{ flexDirection: 'column', width, height, padding: '64px 62px 0', background: C.paper, color: C.print, overflow: 'hidden' },
-			heading(clip(title, 90), titleSize(title, title.length > 45 ? 60 : 54, 496), { flexShrink: 0 }),
-			box({ marginTop: 16, marginBottom: 34, flexShrink: 0, fontFamily: 'Sans', fontSize: 23, color: C.faded }, by),
-			...paragraphs.map((words, i) => box({ fontFamily: 'Text', fontSize: size, lineHeight: 1.5, marginTop: i ? 20 : 0, flexShrink: 0, ...whole(words) }, words))
-		),
-		width,
-		height
-	);
-}
-
-/** The paper an author's pages are bound in. */
-export const endpaper = (seed: string): Pixels => raster(paper(seed, PAGE[0] / 2, PAGE[1] / 2, 20));
-
-/** Pages lying on their endpaper, running off the bottom of the card. The last is on top. */
-export const sheaf = (seed: string, pages: (Pixels | null)[]): Solid[] =>
-	[endpaper(seed), ...pages.filter((page) => page !== null)].map((face, i, all) => {
-		const under = all.length - 1 - i;
-		return { face, height: 700, x: 925 + under * 34, y: 440 + under * 4, turn: -16, tip: 10, lean: 3 + under * 5.5 };
-	});
-
-export function stars(value: number, size: number): Node {
-	const d = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z';
-	const svg = [1, 2, 3, 4, 5]
-		.map((n) => {
-			const part = Math.max(0, Math.min(1, value - n + 1)) * 24;
-			return `<g transform="translate(${(n - 1) * 27} 0)" stroke-linejoin="round" stroke-width="1.6"><path d="${d}" fill="#2b2b30" stroke="#2b2b30"/><clipPath id="c${n}"><rect width="${part}" height="24"/></clipPath><path d="${d}" fill="${C.ink}" stroke="${C.ink}" clip-path="url(#c${n})"/></g>`;
-		})
-		.join('');
-	return drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 24">${svg}</svg>`, Math.round((size * 132) / 24), size);
-}
+/* The words. */
 
 export function clip(text: string, max: number): string {
 	const flat = text.replace(/\s+/g, ' ').trim();
@@ -229,14 +97,21 @@ export function clip(text: string, max: number): string {
 	return `${flat.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s.,;:!?–-]+$/, '')}…`;
 }
 
-/** Long titles step down in size instead of being cut, and so does one with a word too long for its column. */
+/** As much of it as fits, up to the end of a sentence if one ends in good time. An initial is not one. */
+export function brief(text: string, max: number): string {
+	const flat = text.replace(/\s+/g, ' ').trim();
+	const whole = flat.length > max && /^.*[\p{Ll}\d]{2}[.!?]["'”’)]*(?=\s)/u.exec(flat.slice(0, max + 1))?.[0];
+	return whole && whole.length > max * 0.35 ? whole : clip(flat, max);
+}
+
+/** Long titles step down in size instead of being cut, and so does one that is nearly short enough for one line. */
 export const titleSize = (text: string, largest: number, width: number) =>
 	Math.round(
 		Math.max(
 			34,
 			Math.min(
 				largest * (text.length > 110 ? 0.5 : text.length > 70 ? 0.6 : text.length > 40 ? 0.74 : text.length > 22 ? 0.88 : 1),
-				(width * 2.1) / Math.max(...text.split(/[\s-]+/).map((word) => word.length))
+				(width * 2.1) / (text.length < 17 ? text.length : Math.max(...text.split(/[\s-]+/).map((word) => word.length)))
 			)
 		)
 	);
@@ -245,34 +120,311 @@ export const titleSize = (text: string, largest: number, width: number) =>
 const whole = (text: string): Style => (/\S{27}/.test(text) ? { wordBreak: 'break-word' } : {});
 
 export const heading = (text: string, size: number, style: Style = {}) =>
-	box({ fontFamily: 'Title', fontSize: size, lineHeight: 1.03, letterSpacing: '-0.032em', textWrap: 'balance', ...whole(text), ...style }, text);
-export const passage = (text: string, size: number, style: Style = {}) =>
-	box({ fontFamily: 'Text', fontSize: size, lineHeight: 1.36, letterSpacing: '-0.005em', color: C.muted, ...style }, text);
+	box({ fontFamily: 'Title', fontSize: size, lineHeight: 1.04, letterSpacing: '-0.032em', textWrap: 'balance', ...whole(text), ...style }, text);
+export const passage = (text: string, size = 30, style: Style = {}) =>
+	box({ marginTop: 20, fontFamily: 'Text', fontSize: size, lineHeight: 1.36, letterSpacing: '-0.005em', color: C.muted, ...whole(text), ...style }, text);
+export const small = (text: string, size = 24, style: Style = {}) => box({ fontFamily: 'Sans', fontSize: size, lineHeight: 1.25, color: C.hint, ...style }, text);
 
 /** The eye from the logo, shut as it is by night. */
-export const eye = (size: number, stroke = STROKE, style: Style = {}) =>
-	el('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: C.ink, 'stroke-width': stroke, 'stroke-linecap': 'round', style }, [el('path', { d: SHUT + LASHES.join('') }, [])]);
+const eye = (size: number, stroke = STROKE, style: Style = {}) =>
+	el('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: C.ink, 'stroke-width': stroke, 'stroke-linecap': 'round', style: { flexShrink: 0, ...style } }, [el('path', { d: SHUT + LASHES.join('') }, [])]);
 
-const wordmark = box({ alignItems: 'center', gap: 13, fontFamily: 'Title', fontSize: 38, letterSpacing: '-0.035em' }, eye(40), 'Tractatus');
+export function stars(value: number, size: number, style: Style = {}): Node {
+	const d = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z';
+	const svg = [1, 2, 3, 4, 5]
+		.map((n) => {
+			const part = Math.max(0, Math.min(1, value - n + 1)) * 24;
+			return `<g transform="translate(${(n - 1) * 27} 0)" stroke-linejoin="round" stroke-width="1.6"><path d="${d}" fill="#fff" stroke="#fff" opacity=".2"/><clipPath id="c${n}"><rect width="${part}" height="24"/></clipPath><path d="${d}" fill="#fff" stroke="#fff" clip-path="url(#c${n})"/></g>`;
+		})
+		.join('');
+	return drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 24">${svg}</svg>`, Math.round((size * 132) / 24), size, style);
+}
 
-/** Who, then what: the last line of a card. */
-export const signature = (face: Child, name: Child, ...notes: Child[]) =>
-	box({ alignItems: 'center', gap: 18, marginTop: 34, fontFamily: 'Sans', fontSize: 29, color: C.hint }, face, name ? box({ color: C.ink }, name) : null, ...notes.map((note) => (note ? box({}, note) : null)));
+type Fact = [value: string | number, label: string];
+/** Numbers and what they count, side by side. Those that count nothing are left out. */
+export function facts(...all: (Fact | null | undefined | 0)[]): Node | null {
+	const kept = all.filter((fact): fact is Fact => Boolean(fact));
+	if (!kept.length) return null;
+	const number = { fontFamily: 'Title', fontSize: 47, lineHeight: 1, letterSpacing: '-0.03em' };
+	return box({ gap: 46 }, ...kept.map(([value, label]) => box({ flexDirection: 'column', gap: 5 }, box(number, value.toLocaleString('en-GB')), small(label, 23))));
+}
 
-/** The words: our name at the top, and everything else gathered at the bottom, `width` wide. */
-export const words = (width: number, body: Child[], behind: Child[] = []) =>
-	box(
-		{ position: 'relative', width: WIDTH, height: HEIGHT, color: C.ink },
-		...behind,
-		box({ position: 'absolute', left: 0, top: 0, flexDirection: 'column', justifyContent: 'space-between', width: WIDTH, height: HEIGHT, padding: '50px 64px 56px' }, wordmark, box({ flexDirection: 'column', width }, ...body))
+/** Whose it is, and a note on it. */
+export const byline = (face: Node, name: string, note: string) => box({ alignItems: 'center', gap: 20 }, face, box({ flexDirection: 'column', gap: 3 }, small(`@${name}`, 29, { color: C.ink }), small(note)));
+
+/** What readers made of a book: the mean, and how many gave ½, 1, … 5 stars. */
+export function verdict(mean: number, { ratings, distribution }: Pick<BookStats, 'ratings' | 'distribution'>): Node {
+	const most = Math.max(...distribution);
+	return box(
+		{ alignItems: 'center', gap: 24 },
+		box({ fontFamily: 'Title', fontSize: 80, lineHeight: 1, letterSpacing: '-0.045em' }, mean.toFixed(1)),
+		box({ flexDirection: 'column', gap: 10 }, stars(mean, 27), small(`from ${count(ratings, 'reader')}`)),
+		// With fewer there is nothing to compare.
+		ratings > 4 &&
+			box({ alignItems: 'flex-end', gap: 5, height: 68, marginLeft: 24 }, ...distribution.map((n) => box({ width: 10, height: Math.max(5, (68 * n) / most), borderRadius: 4, background: n === most ? C.ink : n ? 'rgba(255,255,255,0.45)' : C.faint })))
+	);
+}
+
+/* What lies beside them. */
+
+/** The shape a card was asked for in. */
+export const sizeOf = (url: URL): Size => (url.searchParams.get('shape') === 'square' ? SQUARE : WIDE);
+
+/** How far the sheet is from the edge of the card. */
+const [EDGE, SQUARE_EDGE] = [28, 48];
+
+/** The sheet of paper on a card, and how much width that leaves for words. A photograph gets a wider one. */
+export function roomOf(size: Size, photograph = false) {
+	if (size === SQUARE) return { width: size.width - SQUARE_EDGE * 2, height: 510, words: size.width - SQUARE_EDGE * 2 - 24 };
+	const width = photograph ? 552 : 456;
+	return { width, height: size.height - EDGE * 2, words: size.width - EDGE - width - 112 };
+}
+export type Room = ReturnType<typeof roomOf>;
+const broad = (room: Room) => room.width > room.height * 1.5;
+
+/** What Marble.svelte draws, for where there is no stylesheet. A tall sheet is a wide one on its side. */
+function marbled(seed: string, width: number, height: number, across: number, mood?: Mood): string {
+	const tall = height > width;
+	const ratio = Math.max(width, height) / Math.min(width, height);
+	const { ground, draw } = marble(seed, { ratio, dye: mood && [mood[1], mood[0], mood[2], mood[3], mood[4]] });
+	const cells = matrix(seed, { ratio, across });
+	const [w, h] = [100 * ratio, 100];
+	const cell = 'style="mix-blend-mode:overlay"';
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tall ? `${h} ${w}` : `${w} ${h}`}" width="${width}" height="${height}">
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.2"/></filter>
+<filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${0.85 * (Math.min(width, height) / 100)}" numOctaves="2"/><feColorMatrix values="1.6 0 0 0 -.3 1.6 0 0 0 -.3 1.6 0 0 0 -.3 0 0 0 0 1"/></filter>
+<g${tall ? ' transform="translate(100 0) rotate(90)"' : ''}><rect width="${w}" height="${h}" fill="${ground}"/>
+<g filter="url(#soft)" transform="translate(${-0.06 * w} -6) scale(1.12)"><rect x="${-w}" y="-100" width="${3 * w}" height="300" fill="${ground}"/>${draw('i')}</g>
+<g ${cell}>${cells.draw('m')}</g>
+<rect width="${w}" height="${h}" filter="url(#grain)" opacity=".16" ${cell}/></g></svg>`;
+	return `data:image/png;base64,${rasterPng(svg).toString('base64')}`;
+}
+
+/** The paper everything lies on, in a reader's own colours or in the ones given. */
+export const sheet = (room: Room, seed: string, mood?: Mood): Node => image(marbled(seed, room.width, room.height, 22, mood), room.width, room.height, { position: 'absolute', left: 0, top: 0 });
+
+/** A picture instead of paper, cropped around what its author chose. Null when it cannot be drawn here. */
+export async function photograph(room: Room, { url, x, y }: Pick<EssayCover, 'url' | 'x' | 'y'>): Promise<Node | null> {
+	const found = await picture(url);
+	return found && image(found.src, room.width, room.height, { position: 'absolute', left: 0, top: 0, objectFit: 'cover', objectPosition: `${x}% ${y}%` });
+}
+
+export const seedOf = (of: AuthorRef) => of.avatarSeed || of.userId;
+
+export async function avatar(of: AuthorRef, size: number, style: Style = {}): Promise<Node> {
+	const found = await picture(of.avatarUrl);
+	const frame = { borderRadius: size / 2, ...style };
+	if (found) return image(found.src, size, size, { ...frame, objectFit: 'cover' });
+	const drawn = size > 200 ? size : size * 2;
+	return image(marbled(seedOf(of), drawn, drawn, size < 80 ? 9 : 18), size, size, frame, of.avatarUrl ? { [DEGRADED]: '1' } : {});
+}
+
+export interface Volume {
+	title: string;
+	author: string | null;
+	src: string | null;
+	ratio: number;
+	mood: Mood;
+	/** It has a cover, and the cover did not come. */
+	missing: boolean;
+}
+
+/** A book, and the light its cover gives off. */
+export async function volume(title: string, author: string | null | undefined, url: string | null | undefined): Promise<Volume> {
+	const found = await picture(url);
+	const about = { title, author: author ?? null };
+	if (!found) return { ...about, src: null, ratio: 2 / 3, mood: fromTitle(title), missing: Boolean(url) };
+	const { data } = raster(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="36"><rect width="24" height="36" fill="#fff"/><image width="24" height="36" preserveAspectRatio="none" xlink:href="${found.src}"/></svg>`);
+	return { ...about, src: found.src, ratio: Math.min(0.82, Math.max(0.6, found.ratio)), mood: fromPixels(data) ?? fromTitle(title), missing: false };
+}
+
+const STAMPS = Object.fromEntries([...stamps.matchAll(/\.stamp-(\w+) \{\s*--stamp: url\("data:image\/svg\+xml,(.*?)"\)/g)].map(([, name, svg]) => [name, decodeURIComponent(svg)]));
+/** How much smaller a title is set where the stamp takes some of its room. */
+const NARROWER: Record<string, number> = { frame: 0.86, plate: 0.8, quarter: 0.88, bands: 0.92 };
+
+/** So much of a colour in the cream of a label. */
+const mixed = (hex: string, share: number) => `rgb(${[255, 253, 246].map((cream, i) => Math.round(cream + (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) - cream) * share)).join(',')})`;
+
+/** The cloth binding Cover.svelte gives a book without a picture. */
+function bound({ title, author }: Volume, w: number, h: number): Node {
+	const { paper, ink, pale, deep, stamp } = cloth(title);
+	const u = w / 100;
+	const over = { position: 'absolute', left: 0, top: 0, width: w, height: h };
+	const framed = stamp === 'frame' || stamp === 'plate';
+	const size = 100 * u * fit(title) * (NARROWER[stamp] ?? 1) * (title.length > 40 ? 0.8 : 1);
+	const words = box({ fontFamily: 'Title', fontSize: size, lineHeight: 1.08, letterSpacing: '-0.02em', flexShrink: 1, ...(framed ? { justifyContent: 'center', textAlign: 'center' } : {}) }, clip(title, 60));
+	const signed = author ? box({ fontFamily: 'Sans', fontSize: 6 * u, lineHeight: 1.3, opacity: 0.86, ...(stamp === 'waves' ? { marginTop: 3 * u } : stamp === 'bands' ? { marginLeft: 17 * u } : {}) }, clip(author, 26)) : null;
+	const label =
+		stamp === 'plate'
+			? box({ width: '100%', justifyContent: 'center', padding: `${7 * u}px ${4 * u}px ${6 * u}px`, borderRadius: u, color: deep, background: mixed(pale, 0.3) }, words)
+			: stamp === 'bands'
+			? box({ width: w, height: 59 * u, alignItems: 'center', padding: `0 ${7 * u}px 0 ${17 * u}px`, color: deep, background: mixed(pale, 0.34) }, words)
+			: words;
+	const padding = framed ? [21, 11, 12, 22] : stamp === 'quarter' ? [11, 6, 8, 37] : stamp === 'bands' ? [45, 0, 8, 0] : [11, 8, 8, 17];
+	return box(
+		{ position: 'relative', width: w, height: h, background: paper, color: ink },
+		stamp === 'quarter' && box({ ...over, width: 30 * u, background: deep, opacity: 0.4 }),
+		drawing(STAMPS[stamp].replace(/(fill|stroke)='#fff'/g, `$1='${ink}'`), w, h, { ...over, opacity: 0.8 }),
+		box({ ...over, background: 'linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.16))' }),
+		box({ ...over, padding: padding.map((side) => `${side * u}px`).join(' '), flexDirection: 'column', justifyContent: stamp === 'waves' ? 'flex-start' : 'space-between', alignItems: framed ? 'center' : 'flex-start' }, label, signed)
+	);
+}
+
+const SHADOW = '0 2px 6px rgba(0,0,0,0.28), 0 22px 44px rgba(0,0,0,0.42)';
+
+/** A book's front, with the hinge pressed in along its spine. */
+function front(book: Volume, height: number, width = Math.round(height * book.ratio)): Node {
+	const borderRadius = Math.max(4, Math.round(width * 0.02));
+	const over = { position: 'absolute', left: 0, top: 0, height };
+	return box(
+		{ position: 'relative', width, height, borderRadius, overflow: 'hidden', boxShadow: SHADOW, background: '#fff' },
+		book.src ? image(book.src, width, height, { objectFit: 'cover' }) : bound(book, width, height),
+		box({ ...over, width: Math.round(width * 0.14), background: 'linear-gradient(90deg, rgba(0,0,0,0.24), rgba(255,255,255,0.2) 22%, rgba(0,0,0,0.2) 50%, rgba(255,255,255,0.12) 66%, rgba(255,255,255,0))' }),
+		box({ ...over, width, borderRadius, border: '1px solid rgba(255,255,255,0.16)' })
+	);
+}
+
+/** In the middle of the sheet. */
+const centred = (room: Room, ...things: Child[]) => box({ position: 'absolute', left: 0, top: 0, width: room.width, height: room.height, alignItems: 'center', justifyContent: 'center' }, ...things);
+
+/** Up to four books, squared up: the more there are, the smaller each. */
+export function shelf(room: Room, books: Volume[]): Node | null {
+	const [first, second, third, fourth] = books;
+	const two = (height: number) => (book: Volume) => front(book, height, Math.round((height * 2) / 3));
+	if (!first) return null;
+	if (!second) return centred(room, front(first, broad(room) ? 420 : 436));
+	if (broad(room)) return centred(room, box({ gap: 32 }, ...books.slice(0, 4).map(two(fourth ? 306 : third ? 336 : 372))));
+	if (!third) return centred(room, box({ gap: 22 }, two(276)(first), two(276)(second)));
+	if (!fourth) return centred(room, box({ gap: 20 }, two(384)(first), box({ flexDirection: 'column', gap: 20 }, two(182)(second), two(182)(third))));
+	const row = (...books: Volume[]) => box({ gap: 22 }, ...books.map(two(243)));
+	return centred(room, box({ flexDirection: 'column', gap: 22 }, row(first, second), row(third, fourth)));
+}
+
+/** An essay's first words, as a page running off the bottom of the sheet. Null when it opens with none. */
+export function page(room: Room, head: string, source: string): Node | null {
+	const paragraphs: string[] = [];
+	let left = 700;
+	for (const token of createMarked().lexer(source.slice(0, 6000))) {
+		if (token.type !== 'paragraph' || left < 60 || picturesOf(token.tokens ?? [])) continue;
+		const words = clip(plainText(token.tokens), left);
+		if (words) paragraphs.push(words);
+		left -= words.length + 40;
+	}
+	if (!paragraphs.length) return null;
+	const [width, top] = broad(room) ? [620, 62] : [356, 72];
+	const height = room.height - top;
+	// A few words alone on a page are set larger.
+	const size = left > 560 ? 38 : broad(room) ? 29 : 26;
+	const leaf = (inset: number, y: number) => ({ position: 'absolute', left: (room.width - width) / 2 + inset, top: y, width: width - inset * 2, height: room.height - y, borderRadius: '10px 10px 0 0', background: C.paper });
+	return box(
+		{ position: 'absolute', left: 0, top: 0, width: room.width, height: room.height },
+		box({ ...leaf(32, top - 26), opacity: 0.34 }),
+		box({ ...leaf(16, top - 13), opacity: 0.6 }),
+		box(
+			{ ...leaf(0, top), padding: '34px 38px 0', flexDirection: 'column', overflow: 'hidden', color: C.print, boxShadow: SHADOW },
+			small(head, 18, { marginBottom: 20, color: C.faded }),
+			...paragraphs.map((words, i) => box({ fontFamily: 'Text', fontSize: size, lineHeight: 1.44, marginTop: i ? 16 : 0, ...whole(words) }, words)),
+			// It goes on, and is not cut through the middle of a line.
+			box({ position: 'absolute', left: 0, top: height - 120, width, height: 120, background: 'linear-gradient(to top, rgb(248,244,236) 12%, rgba(248,244,236,0))' })
+		)
+	);
+}
+
+/** Slips of paper, each with a title and a name. */
+export const slips = (room: Room, items: { title: string; note: string }[]): Node =>
+	centred(
+		room,
+		box(
+			{ flexDirection: 'column', gap: 16 },
+			...items.slice(0, 3).map(({ title, note }) =>
+				box(
+					{ flexDirection: 'column', gap: 9, width: broad(room) ? 640 : 372, padding: '24px 28px 22px', borderRadius: 18, background: C.paper, color: C.print, boxShadow: SHADOW },
+					heading(clip(title, 62), 30, { lineHeight: 1.12, letterSpacing: '-0.02em' }),
+					small(note, 19, { color: C.faded })
+				)
+			)
+		)
 	);
 
-export async function card(scene: Scene, node: Node, { versioned = false, missing = false } = {}): Promise<Response> {
-	const image = compose(scene, await flat(node, WIDTH, HEIGHT));
+/** A dark slip with one of our addresses on it, and what it answers. */
+export const answer = (room: Room, asked: string, lines: [name: string, value: string][]): Node =>
+	centred(
+		room,
+		box(
+			{ flexDirection: 'column', width: broad(room) ? 600 : 380, padding: '26px 30px 24px', borderRadius: 22, background: 'rgba(0,0,0,0.84)', boxShadow: SHADOW, fontFamily: 'Sans', fontSize: 23 },
+			box({ marginBottom: 16, fontSize: 25 }, asked),
+			...lines.map(([name, value]) => box({ justifyContent: 'space-between', padding: '9px 0' }, box({ color: C.hint }, name), box({}, value)))
+		)
+	);
+
+/** Our eye, large, where there is nothing else to show. */
+export const watching = (room: Room): Node => centred(room, eye(broad(room) ? 380 : 330, 1.25, { opacity: 0.94 }));
+
+
+/* The card. */
+
+export interface Card {
+	/** What it is, in a word. */
+	kind: string;
+	/** The colours of the light it stands in, and a word that decides which moment of it. */
+	mood: Mood;
+	moment: string;
+	/** What lies beside the words, from the bottom up. */
+	beside: Child[];
+	/** The words: the title and what follows from it, and the line at the foot. */
+	body: Child[];
+	foot?: Child;
+	photograph?: boolean;
+	/** The address had `?v=`, and will be another one when this changes. */
+	versioned?: boolean;
+	/** A picture that belongs on it did not come. */
+	missing?: boolean;
+}
+
+/** What can be made smaller, in the words of a card. Letters only as long as they can be read in a chat. */
+const SIZES = new Set(['fontSize', 'marginTop', 'marginBottom', 'gap', 'width', 'height', 'borderRadius']);
+function shrunk(node: Child, by: number): Child {
+	if (!node || typeof node === 'string') return node;
+	const { style, children, ...rest } = node.props as { style?: Style; children?: Child | Child[] };
+	return {
+		type: node.type,
+		props: {
+			...rest,
+			style: Object.fromEntries(Object.entries(style ?? {}).map(([name, value]) => [name, !SIZES.has(name) || typeof value !== 'number' ? value : name === 'fontSize' ? Math.max(value * by, Math.min(value, 27)) : value * by])),
+			children: Array.isArray(children) ? children.map((child) => shrunk(child, by)) : shrunk(children ?? null, by)
+		}
+	};
+}
+
+/** The words, as large as there is room for: how many lines they take is only known once they are set. */
+async function fitted(body: Child[], width: number, room: number): Promise<Node> {
+	for (let size = 1; ; size *= 0.94) {
+		const words = box({ flexDirection: 'column', width }, ...body.map((part) => shrunk(part, size)));
+		const height = Number(/height="([\d.]+)"/.exec(await set(words, width))?.[1]);
+		if (height <= room || size < 0.5) return words;
+	}
+}
+
+/** The same page always gets the same moment of the light, and its neighbour another. */
+const momentOf = (seed: string) => [...seed].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7);
+
+export async function card(size: Size, { kind, mood, moment, beside, body, foot, photograph = false, versioned = false, missing = false }: Card): Promise<Response> {
+	const { width, height, words } = roomOf(size, photograph);
+	const square = size === SQUARE;
+	const borderRadius = 34;
+	const masthead = box({ alignItems: 'center', justifyContent: 'space-between', width: words }, box({ alignItems: 'center', gap: 14, fontFamily: 'Title', fontSize: 42, lineHeight: 1, letterSpacing: '-0.035em' }, eye(46), 'Tractatus'), small(kind, 25, { color: C.muted }));
+	const panel = box({ position: 'relative', width, height, borderRadius, overflow: 'hidden', background: '#0e0e10' }, ...beside, box({ position: 'absolute', left: 0, top: 0, width, height, borderRadius, border: '1px solid rgba(255,255,255,0.14)' }));
+	const said = await fitted(body, words, square ? (foot ? 258 : 340) : foot ? 320 : 400);
+	const node = square
+		? box({ ...size, padding: `44px ${SQUARE_EDGE}px 56px`, flexDirection: 'column', alignItems: 'center', gap: 34, color: C.ink }, masthead, panel, box({ flexDirection: 'column', flexGrow: 1, justifyContent: 'center', width: words }, said), foot ? box({ width: words }, foot) : null)
+		: box({ ...size, padding: `${EDGE}px ${EDGE}px ${EDGE}px 60px`, justifyContent: 'space-between', color: C.ink }, box({ flexDirection: 'column', justifyContent: 'space-between', height, padding: '24px 0 26px' }, masthead, said, foot ?? box({ height: 46 })), panel);
+	const picture = compose({ mood, moment: momentOf(moment), source: square ? 0.5 : 0.68, fall: square ? 0.6 : 0.78 }, await flat(node, size));
 	const complete = !missing && !JSON.stringify(node).includes(DEGRADED);
-	return new Response(new Uint8Array(image), {
+	return new Response(new Uint8Array(picture), {
 		headers: {
 			'content-type': 'image/jpeg',
+			// The Android app sends the picture itself, and is not of this origin.
+			'access-control-allow-origin': '*',
 			// Pages link to `?v=<revision>`, so a versioned address never changes meaning.
 			'cache-control': !complete
 				? 'public, max-age=60, s-maxage=300'
@@ -283,8 +435,10 @@ export async function card(scene: Scene, node: Node, { versioned = false, missin
 	});
 }
 
-/** The same page always gets the same moment of the light, and its neighbour another. */
-export const momentOf = (seed: string) => [...seed].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7);
+/** Without a height, it is as high as what is in it. */
+const set = async (node: Node, width: number, height?: number): Promise<string> =>
+	satori(node as unknown as Parameters<typeof satori>[0], { width, ...(height && { height }), fonts: await loadFonts() } as Parameters<typeof satori>[1]);
+const flat = async (node: Node, { width, height }: Size): Promise<Pixels> => raster(await set(node, width, height));
 
 export async function found<T>(read: Promise<T>): Promise<NonNullable<T>> {
 	const value = await read.catch((e: unknown) => {

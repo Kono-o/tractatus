@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { STROKE } from '$lib/eye';
-	import Eye, { type Mood } from './Eye.svelte';
+	import Eye, { type Mood, type Reaction } from './Eye.svelte';
+	import Pieces from './Pieces.svelte';
 
-	/** The eye in the app's own light, which comes in as far as it is open. */
-	let { open, mood = 'still' }: { open: number; mood?: Mood } = $props();
+	/** The eye in the app's own light, which comes in as far as it is open. `pieces` is how much of something has been fetched. */
+	let { open, mood = 'still', pieces }: { open: number; mood?: Mood; pieces?: number } = $props();
+	let eye: Eye;
+	export const react = (reaction: Reaction): void => eye.react(reaction);
 </script>
 
 <div class="waking" style:--wide={open} aria-hidden="true">
 	<i></i><i></i><i></i>
-	<Eye {open} from={0} {mood} lively={open === 1} size={104} stroke={STROKE * 0.8} />
+	{#if pieces !== undefined}<Pieces done={pieces} />{/if}
+	<div class="eye"><Eye bind:this={eye} {open} from={0} {mood} lively={open === 1} size={104} stroke={STROKE * 0.8} /></div>
 </div>
 
 <style>
@@ -22,6 +26,9 @@
 		border-radius: 1.25rem;
 		background: #000;
 		color: #fff;
+	}
+	.eye {
+		position: relative;
 	}
 	/* The app's own light, coming in from the top as far as the eye is open. */
 	i {

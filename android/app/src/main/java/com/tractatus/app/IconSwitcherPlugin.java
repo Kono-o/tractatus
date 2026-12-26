@@ -1,12 +1,12 @@
 package com.tractatus.app;
 
-import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -23,8 +23,12 @@ import java.util.Locale;
 @CapacitorPlugin(name = "IconSwitcher")
 public class IconSwitcherPlugin extends Plugin {
 
-    private static final String MAIN_ALIAS = "com.tractatus.app.MainActivity";
-    private static final String DARK_ALIAS = "com.tractatus.app.MainActivityDark";
+    /** The entries in the launcher. The second is the dark one of 2.0, for phones that have it on their home screen. */
+    private static final String DARK_ENTRY = "com.tractatus.app.MainActivity";
+    private static final String OLD_DARK_ENTRY = "com.tractatus.app.MainActivityDark";
+    private static final String LIGHT_ENTRY = "com.tractatus.app.LauncherLight";
+    private static final String PREFS = "icon";
+    private static final String LIGHT = "light";
 
     private int background = Color.BLACK;
 
@@ -88,30 +92,43 @@ public class IconSwitcherPlugin extends Plugin {
         getBridge().getWebView().post(() -> getActivity().getWindow().getDecorView().setBackgroundColor(background));
     }
 
+    /** The page has drawn itself, so what the phone shows meanwhile can go. */
+    @PluginMethod
+    public void awake(PluginCall call) {
+        HomeActivity.asleep = false;
+        call.resolve();
+    }
+
+    /**
+     * Which entry in the launcher is on. None of them is what runs, see EntryActivity. Some launchers
+     * restart an app whose entry changes all the same, so it waits until nobody looks.
+     */
     @PluginMethod
     public void setIcon(PluginCall call) {
-        String icon = call.getString("icon", "light");
-
-        PackageManager pm = getContext().getPackageManager();
-        ComponentName main = new ComponentName(getContext(), MAIN_ALIAS);
-        ComponentName dark = new ComponentName(getContext(), DARK_ALIAS);
-
-        if ("dark".equals(icon)) {
-            pm.setComponentEnabledSetting(main,
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(dark,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP);
-        } else {
-            pm.setComponentEnabledSetting(dark,
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(main,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP);
-        }
-
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(LIGHT, "light".equals(call.getString("icon"))).apply();
         call.resolve();
+    }
+
+    @Override
+    protected void handleOnStop() {
+        super.handleOnStop();
+        String wanted = DARK_ENTRY;
+        if (getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(LIGHT, false)) wanted = LIGHT_ENTRY;
+        else if (isOn(OLD_DARK_ENTRY)) wanted = OLD_DARK_ENTRY;
+        // The new one first, so that there is never a moment without any.
+        turn(wanted, true);
+        for (String entry : new String[] { DARK_ENTRY, OLD_DARK_ENTRY, LIGHT_ENTRY }) if (!entry.equals(wanted)) turn(entry, false);
+    }
+
+    private boolean isOn(String entry) {
+        int now = getContext().getPackageManager().getComponentEnabledSetting(new ComponentName(getContext(), entry));
+        // As the manifest has it: only the first one is on.
+        return now == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ? DARK_ENTRY.equals(entry) : now == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    private void turn(String entry, boolean on) {
+        if (isOn(entry) == on) return;
+        int state = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+        getContext().getPackageManager().setComponentEnabledSetting(new ComponentName(getContext(), entry), state, PackageManager.DONT_KILL_APP);
     }
 }

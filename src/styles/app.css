@@ -3,7 +3,14 @@
 @import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import './prose.css';
+@import './icons.css';
 
+/* What is left on a clock, so that it can be animated. */
+@property --left {
+	syntax: '<angle>';
+	inherits: true;
+	initial-value: 360deg;
+}
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
 /* Film grain, to be laid over soft colour. */
 :root {
@@ -14,27 +21,37 @@
 	accent-color: var(--accent);
 	--bg: #fbfaf7;
 	--card: #ffffff;
-	/* What a pane over the light is tinted with. */
-	--glass: #ffffff;
-	--surf: #f2f0eb;
+	--surf: #f4f2ec;
 	--raised: #e9e6df;
-	--rule: #e7e4dd;
-	--feed-rule: #d5d1c8;
+	/* Lines are thin and let what is behind them through. */
+	--rule: rgb(23 21 15 / 0.1);
+	--feed-rule: rgb(23 21 15 / 0.2);
 	--ink: #17150f;
 	--ink-hover: #3b382f;
 	--muted: #524e46;
-	--hint: #716c62;
+	--hint: #676258;
 	--accent: #17150f;
 	--mark: #dcd3fb;
 	--star: #17150f;
-	--heart: #cc4663;
-	--danger: #a5303f;
+	/* What a star gives off. */
+	--shine: #d9a521;
+	--heart: #e0193f;
+	--heart-tint: #ffe1e6;
+	--danger: #c4162f;
 	--danger-bg: #fbe8ea;
 	--ok: #35603c;
-	--code-bg: #f2f0eb;
+	--code-bg: #f4f2ec;
 	--code-head: #e9e6df;
-	--shadow: 0 1px 2px rgb(23 21 15 / 0.05), 0 18px 48px -16px rgb(23 21 15 / 0.24);
-	--veil: rgb(23 21 15 / 0.32);
+	/* Only for what floats over the page: menus, dialogs, messages. */
+	--shadow: 0 10px 32px -14px rgb(23 21 15 / 0.2);
+	--veil: rgb(23 21 15 / 0.36);
+	/* Everything that can be pressed or filled in, and the one of several that is chosen. Flat and
+	   solid: no outline, no shine, and nothing seen through it. */
+	--btn: #e9e5dc;
+	--btn-over: #dfdacf;
+	--chosen: #ffffff;
+	--slot: #d3cec3;
+	--knob: #ffffff;
 
 	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
 	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
@@ -60,12 +77,14 @@
 	/* The second of each comes from the Android app, for a WebView that does not know the first. */
 	--safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
 	--safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
-	--pad: clamp(1rem, 5vw, 2rem);
+	/* A line between two things: it fades out before it gets to the edge. For `border-image`. */
+	--hair: linear-gradient(90deg, transparent, var(--rule) 14%, var(--rule) 74%, transparent) 1;
+	--pad: clamp(1rem, 4.6vw, 2rem);
 	--radius: 0.75rem;
 	--menu-top: calc(var(--header-h) + var(--safe-top) + 0.5rem);
 	--edge: max(var(--pad), calc((100vw - 76rem) / 2 + var(--pad)));
-	--header-h: 3.5rem;
-	--tabbar-h: 4rem;
+	--header-h: 3.25rem;
+	--tabbar-h: 3.625rem;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
 	/* A little past the mark and back, for things that pop. */
 	--spring: linear(0, 0.36 14%, 0.86 30%, 1.05 42%, 1.07 50%, 1.02 66%, 0.995 80%, 1);
@@ -75,11 +94,10 @@
 	color-scheme: dark;
 	--bg: #000000;
 	--card: #0e0e10;
-	--glass: #1c1c20;
-	--surf: #161619;
+	--surf: #151517;
 	--raised: #222226;
-	--rule: #222225;
-	--feed-rule: #323237;
+	--rule: rgb(255 255 255 / 0.1);
+	--feed-rule: rgb(255 255 255 / 0.22);
 	--ink: #f6f4f1;
 	--ink-hover: #dad7d2;
 	--muted: #bcb9b4;
@@ -87,14 +105,21 @@
 	--accent: #ffffff;
 	--mark: #4a4180;
 	--star: #ffffff;
-	--heart: #f495a9;
-	--danger: #f5a3a8;
-	--danger-bg: #33191d;
+	--shine: #fff1c9;
+	--heart: #ff3b5c;
+	--heart-tint: #380f1a;
+	--danger: #ff6b74;
+	--danger-bg: #38151a;
 	--ok: #b2d6b3;
-	--code-bg: #0e0e10;
-	--code-head: #1a1a1d;
-	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -16px rgb(0 0 0 / 0.9);
-	--veil: rgb(0 0 0 / 0.66);
+	--code-bg: #151517;
+	--code-head: #1f1f22;
+	--shadow: 0 12px 36px -14px rgb(0 0 0 / 0.7);
+	--veil: rgb(0 0 0 / 0.72);
+	--btn: #232327;
+	--btn-over: #2e2e33;
+	--chosen: #404047;
+	--slot: #404047;
+	--knob: #b9b6bd;
 	--sky: #b7d5ee;
 	--lilac: #cfc5f3;
 	--sage: #c0dcc0;
@@ -115,6 +140,8 @@
 [data-hue='apricot'] { --hue: var(--apricot); --tint: var(--apricot-tint); }
 [data-hue='butter'] { --hue: var(--butter); --tint: var(--butter-tint); }
 [data-hue='rose'] { --hue: var(--rose); --tint: var(--rose-tint); }
+/* Not a pastel like the others: a heart is red. */
+[data-hue='heart'] { --hue: var(--heart); --tint: var(--heart-tint); }
 
 @media (min-width: 900px) {
 	:root {
@@ -140,6 +167,8 @@ html {
 	scroll-padding-top: calc(var(--header-h) + var(--safe-top) + 1rem);
 	scrollbar-color: var(--feed-rule) transparent;
 	background: var(--bg);
+	/* Pulling the page down has its own answer. See PullToRefresh. */
+	overscroll-behavior-y: contain;
 }
 body {
 	min-height: 100dvh;
@@ -229,7 +258,7 @@ textarea {
 /* A box to type in, rimmed with that light while it is in use. */
 .lit {
 	position: relative;
-	transition: background-color 0.25s, box-shadow 0.6s var(--ease);
+	transition: background-color 0.25s;
 }
 .lit::before {
 	content: '';
@@ -244,9 +273,6 @@ textarea {
 	transition: opacity 0.4s;
 	animation: turn 7s linear infinite paused;
 }
-.lit:focus-within {
-	box-shadow: 0 0 44px -10px color-mix(in srgb, var(--lit-1) 70%, transparent), 0 10px 60px -18px color-mix(in srgb, var(--lit-4) 60%, transparent);
-}
 .lit:focus-within::before {
 	opacity: 1;
 	animation-play-state: running;
@@ -254,13 +280,36 @@ textarea {
 @keyframes turn {
 	to { --turn: 360deg; }
 }
+/* How far along something is, as a line of light. The colours in it keep moving, `--from` one `--to` the other. */
+.flow {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: 99px;
+}
+.flow::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	width: 200%;
+	background: linear-gradient(90deg, var(--from), var(--to), var(--from), var(--to), var(--from));
+	animation: flow 6s linear infinite;
+}
+@keyframes flow {
+	from { transform: translateX(-50%); }
+}
+@keyframes dim {
+	50% { opacity: 0.5; }
+}
+@keyframes spin {
+	to { transform: rotate(360deg); }
+}
 
-/* All but the eye in the logo, which has its own way of opening and shutting. */
-html.theme-transitioning *:not(.mark, .mark *) {
-	transition:
-		background-color 0.25s ease,
-		color 0.25s ease,
-		border-color 0.25s ease !important;
+/* While the theme changes nothing takes its own time over it, but for the eye in the logo. */
+html.snapping *:not(.mark, .mark *),
+html.snapping *::before,
+html.snapping *::after {
+	transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
 	*,
@@ -289,8 +338,8 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	align-items: end;
 	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: 0.75rem 1.5rem;
-	padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1rem, 2vw, 1.5rem);
+	gap: 0.625rem 1.5rem;
+	padding-block: clamp(0.875rem, 3vw, 2.5rem) clamp(0.75rem, 1.6vw, 1.25rem);
 }
 .pagehead h1 {
 	font-size: clamp(2.125rem, 1.6rem + 2vw, 3rem);
@@ -300,7 +349,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 }
 .pagehead p {
 	text-wrap: balance;
-	margin-top: 0.5rem;
+	margin-top: 0.25rem;
 	font-size: 0.875rem;
 	color: var(--hint);
 }
@@ -313,7 +362,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	.library-page .pagehead {
 		align-items: center;
 		flex-wrap: nowrap;
-		padding-block: 1rem;
+		padding-block: 0.625rem;
 	}
 	.library-page .pagehead h1 {
 		position: absolute;
@@ -331,7 +380,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 1rem;
-	padding-bottom: 0.75rem;
+	padding-bottom: 0.5rem;
 	font: 430 1.25rem/1.25 var(--title);
 	letter-spacing: -0.016em;
 	color: var(--ink);
@@ -347,7 +396,13 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	color: var(--ink);
 }
 .rows > * + * {
-	border-top: 1px solid var(--rule);
+	border-top: 1px solid;
+	border-image: var(--hair);
+}
+/* Rows off the screen are not laid out until they are near it. */
+:is(.rows, .grid) > article {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 11rem;
 }
 .link {
 	text-decoration: underline;
@@ -381,8 +436,8 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	min-height: 2.375rem;
 	padding: 0.4375rem 1rem;
 	border-radius: 99px;
-	background: var(--surf);
-	font: 520 0.875rem/1.2 var(--ui);
+	background: var(--btn);
+	font: 540 0.875rem/1.2 var(--ui);
 	letter-spacing: -0.005em;
 	white-space: nowrap;
 	transition:
@@ -398,11 +453,12 @@ html.theme-transitioning *:not(.mark, .mark *) {
 /* A finger leaves its hover behind on what it tapped. */
 @media (hover: hover) {
 	.btn:hover:not(:disabled) {
-		background: var(--raised);
+		background: var(--btn-over);
 	}
 }
 .btn:active:not(:disabled) {
-	scale: 0.965;
+	scale: 0.955;
+	transition-duration: 0.2s, 0.2s, 0.2s, 0.08s;
 }
 .btn:disabled {
 	opacity: 0.45;
@@ -410,6 +466,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 .btn--primary {
 	background: var(--accent);
 	color: var(--bg);
+	font-weight: 580;
 }
 @media (hover: hover) {
 	.btn--primary:hover:not(:disabled) {
@@ -421,7 +478,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	color: var(--muted);
 }
 .btn--quiet:hover:not(:disabled) {
-	background: var(--surf);
+	background: var(--btn);
 	color: var(--ink);
 }
 .btn--danger {
@@ -441,18 +498,21 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	width: 2.375rem;
 	height: 2.375rem;
 	border-radius: 50%;
-	color: var(--hint);
+	color: var(--muted);
 	transition:
 		color 0.2s,
 		background-color 0.2s,
-		scale 0.2s var(--ease);
+		scale 0.35s var(--spring);
 }
-.iconbtn:hover:not(:disabled) {
-	color: var(--ink);
-	background: var(--surf);
+@media (hover: hover) {
+	.iconbtn:hover:not(:disabled) {
+		color: var(--ink);
+		background: var(--btn);
+	}
 }
 .iconbtn:active:not(:disabled) {
-	scale: 0.88;
+	scale: 0.86;
+	color: var(--ink);
 }
 @media (pointer: coarse) {
 	.btn {
@@ -482,13 +542,14 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	padding: 0.625rem 0.875rem;
 	border: 1px solid transparent;
 	border-radius: var(--radius);
-	background: var(--surf);
+	background: var(--btn);
+	background-clip: padding-box;
 	font-size: 0.9375rem;
 	line-height: 1.5;
 	transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 .input:hover {
-	background: var(--raised);
+	background: var(--btn-over);
 }
 .input:focus {
 	outline: none;
@@ -499,6 +560,27 @@ html.theme-transitioning *:not(.mark, .mark *) {
 .input[aria-invalid='true'] {
 	border-color: var(--danger);
 	box-shadow: 0 0 0 4px var(--danger-bg);
+}
+/* A field for a name, which is written with an @ that nobody has to type. */
+.handle {
+	position: relative;
+	display: block;
+}
+.handle i {
+	position: absolute;
+	inset: 0 auto 0 0.9375rem;
+	display: grid;
+	place-items: center;
+	font: 460 0.9375rem/1 var(--ui);
+	color: var(--hint);
+	pointer-events: none;
+	transition: color 0.2s;
+}
+.handle:focus-within i {
+	color: var(--ink);
+}
+.handle .input {
+	padding-left: 2.125rem;
 }
 select.input {
 	appearance: none;
@@ -539,10 +621,50 @@ input[type='checkbox']:not(.prose *):checked {
 input[type='checkbox']:not(.prose *):checked::before {
 	scale: 1;
 }
+/* On or off, at once: a knob in a slot. */
+input[type='checkbox'][role='switch']:not(.prose *) {
+	place-content: center start;
+	width: 2.75rem;
+	height: 1.625rem;
+	padding-inline: 0.1875rem;
+	border: 0;
+	border-radius: 99px;
+	background: var(--slot);
+	cursor: pointer;
+}
+input[type='checkbox'][role='switch']:not(.prose *)::before {
+	width: 1.25rem;
+	height: 1.25rem;
+	border-radius: 50%;
+	clip-path: none;
+	background: var(--knob);
+	scale: 0.86;
+	transition: translate 0.32s var(--spring), scale 0.2s, background-color 0.2s;
+}
+input[type='checkbox'][role='switch']:not(.prose *):active::before {
+	scale: 1.02 0.86;
+}
+input[type='checkbox'][role='switch']:not(.prose *):checked {
+	background: var(--accent);
+}
+input[type='checkbox'][role='switch']:not(.prose *):checked::before {
+	translate: 1.125rem;
+	scale: 1;
+	background: var(--bg);
+}
 .help {
 	margin-top: 0.4375rem;
 	font-size: 0.8125rem;
 	color: var(--hint);
+}
+.help:has(> svg:first-child) {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+.help > svg:first-child {
+	flex: none;
+	animation: rise-in 0.35s var(--ease);
 }
 .help--error {
 	color: var(--danger);
@@ -550,19 +672,16 @@ input[type='checkbox']:not(.prose *):checked::before {
 .help--ok {
 	color: var(--ok);
 }
-.alert {
-	padding: 0.75rem 0.875rem;
-	border-radius: var(--radius);
-	background: var(--danger-bg);
-	color: var(--danger);
-	font-size: 0.875rem;
-}
 
+/* Places beside each other. The one you are in lies on a pill, which slides to the next. */
 .tabs {
 	position: relative;
+	isolation: isolate;
 	display: flex;
-	gap: 1.5rem;
-	border-bottom: 1px solid var(--rule);
+	gap: 0.125rem;
+	padding-block: 0.25rem;
+	/* Its first word lines up with the page, not its first pill. */
+	margin-inline: -0.375rem;
 	overflow-x: auto;
 	scrollbar-width: none;
 	anchor-scope: --tab;
@@ -570,46 +689,55 @@ input[type='checkbox']:not(.prose *):checked::before {
 .tabs > * {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.375rem;
 	flex: none;
-	padding: 0.625rem 0;
-	min-height: 2.875rem;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.875rem;
 	outline-offset: -2px;
-	border-bottom: 2px solid transparent;
-	font: 480 0.9375rem/1.4 var(--ui);
+	border-radius: 99px;
+	font: 500 0.9375rem/1.4 var(--ui);
 	color: var(--hint);
-	transition: color 0.2s;
+	transition: color 0.25s, scale 0.3s var(--spring);
 }
 .tabs > *:hover {
-	color: var(--muted);
-}
-.tabs > [aria-current],
-.tabs > [aria-selected='true'] {
 	color: var(--ink);
-	border-color: var(--accent);
+}
+.tabs > *:active {
+	scale: 0.95;
+}
+.tabs > :is([aria-current], [aria-selected='true']) {
+	background: var(--btn);
+	color: var(--ink);
 }
 .tabs small {
 	font-size: 0.75rem;
 	color: var(--hint);
 }
-/* One underline that travels, instead of one that blinks out here and in there. */
 @supports (left: anchor(left)) and (anchor-scope: --tab) {
-	.tabs > [aria-current],
-	.tabs > [aria-selected='true'] {
+	.tabs > :is([aria-current], [aria-selected='true']) {
 		anchor-name: --tab;
-		border-color: transparent;
+		background: none;
 	}
 	.tabs:has(> [aria-current], > [aria-selected='true'])::after {
 		content: '';
 		position: absolute;
+		z-index: -1;
 		position-anchor: --tab;
-		left: anchor(left);
-		right: anchor(right);
-		bottom: 0;
-		height: 2px;
-		border-radius: 2px;
-		background: var(--accent);
-		transition: left 0.35s var(--ease), right 0.35s var(--ease);
+		inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+		border-radius: 99px;
+		background: var(--btn);
+		transition: left 0.42s var(--spring), right 0.42s var(--spring);
+	}
+}
+@media (pointer: coarse) {
+	/* Thin to look at, but not to hit. */
+	.tabs > * {
+		position: relative;
+	}
+	.tabs > *::before {
+		content: '';
+		position: absolute;
+		inset: -0.3125rem 0;
 	}
 }
 
@@ -618,12 +746,33 @@ input[type='checkbox']:not(.prose *):checked::before {
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
-	padding: 0.25rem;
+	padding: 0.1875rem;
 	border-radius: 99px;
-	background: var(--surf);
+	background: var(--btn);
+}
+/* Given which one of how many, the pill behind it slides over. */
+.segments[style*='--at'] {
+	grid-auto-columns: minmax(0, 1fr);
+	position: relative;
+	isolation: isolate;
+}
+.segments[style*='--at']::before {
+	content: '';
+	position: absolute;
+	inset: 0.1875rem auto 0.1875rem 0.1875rem;
+	z-index: -1;
+	width: calc((100% - 0.375rem) / var(--of));
+	border-radius: 99px;
+	background: var(--chosen);
+	translate: calc(100% * var(--at));
+	transition: translate 0.35s var(--ease);
+}
+.segments[style*='--at'] > :is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) {
+	background: none;
 }
 .segments > * {
 	min-height: 2.25rem;
+	white-space: nowrap;
 	padding-inline: 1rem;
 	border-radius: 99px;
 	font: 520 0.875rem/1.2 var(--ui);
@@ -634,24 +783,8 @@ input[type='checkbox']:not(.prose *):checked::before {
 	color: var(--ink);
 }
 .segments > :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
-	background: var(--raised);
+	background: var(--chosen);
 	color: var(--ink);
-}
-
-/*
- * A bar at the top of the page. At the start there is nothing to it, and the light goes on behind.
- * As the page moves it becomes a frosted pane, which has no lower edge.
- */
-.frost::before {
-	content: '';
-	position: absolute;
-	inset: 0 0 calc(-1.75rem - var(--reach, 0rem));
-	z-index: -1;
-	background: color-mix(in srgb, var(--bg) 66%, transparent);
-	backdrop-filter: blur(22px) saturate(1.5);
-	mask: linear-gradient(#000 calc(100% - 2.5rem), rgb(0 0 0 / 0.55) calc(100% - 1.375rem), transparent);
-	opacity: var(--gathered, 0);
-	pointer-events: none;
 }
 
 /* ── Menus ──────────────────────────────────────────────────────────────── */
@@ -678,7 +811,11 @@ input[type='checkbox']:not(.prose *):checked::before {
 	border-radius: 0.875rem;
 	font: 480 0.9375rem/1.35 var(--ui);
 	text-align: left;
-	transition: background-color 0.15s;
+	transition: background-color 0.15s, scale 0.3s var(--spring);
+}
+.action-menu > :is(a, button):active {
+	scale: 0.975;
+	background: var(--surf);
 }
 .action-menu > :is(a, button) > svg {
 	flex: none;
@@ -710,29 +847,49 @@ input[type='checkbox']:not(.prose *):checked::before {
 		min-height: 3rem;
 	}
 }
+/* What is in a menu follows it out. */
+@media (prefers-reduced-motion: no-preference) {
+	.action-menu:popover-open > * {
+		animation: rise-in 0.36s var(--ease) backwards;
+	}
+	.action-menu:popover-open > :nth-child(2) { animation-delay: 25ms; }
+	.action-menu:popover-open > :nth-child(3) { animation-delay: 50ms; }
+	.action-menu:popover-open > :nth-child(4) { animation-delay: 75ms; }
+	.action-menu:popover-open > :nth-child(5) { animation-delay: 100ms; }
+	.action-menu:popover-open > :nth-child(n + 6) { animation-delay: 120ms; }
+}
 /* Popovers and dialogs live in the top layer, which they must hold on to until they have faded. */
 [popover]:not(dialog) {
 	opacity: 0;
-	scale: 0.96;
-	translate: 0 -6px;
+	scale: 0.9;
+	translate: 0 -8px;
 	transform-origin: var(--from, top right);
 	transition:
-		opacity 0.18s,
-		scale 0.28s var(--ease),
-		translate 0.28s var(--ease),
-		overlay 0.28s allow-discrete,
-		display 0.28s allow-discrete;
+		opacity 0.16s,
+		scale 0.22s var(--ease),
+		translate 0.22s var(--ease),
+		overlay 0.22s allow-discrete,
+		display 0.22s allow-discrete;
 }
+/* An old Android would show every one of them all the time. */
+@supports not selector(:popover-open) {
+	[popover]:not(dialog) {
+		display: none;
+	}
+}
+/* Out of the corner it was asked from, a little past its size and back; gone quicker than it came. */
 [popover]:not(dialog):popover-open {
 	opacity: 1;
 	scale: 1;
 	translate: 0 0;
+	transition-duration: 0.2s, 0.42s, 0.42s, 0.42s, 0.42s;
+	transition-timing-function: ease, var(--spring), var(--ease), ease, ease;
 }
 @starting-style {
 	[popover]:not(dialog):popover-open {
 		opacity: 0;
-		scale: 0.96;
-		translate: 0 -6px;
+		scale: 0.9;
+		translate: 0 -8px;
 	}
 }
 
@@ -748,42 +905,69 @@ input[type='checkbox']:not(.prose *):checked::before {
 		opacity: 0;
 	}
 }
+/* Sparks, and a book on its way to the shelf. See touch.ts. */
+.sparks {
+	position: fixed;
+	z-index: 70;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.sparks > svg {
+	position: absolute;
+	/* Its parent has no width for it to be all of. */
+	max-width: none;
+	translate: 0 0;
+	margin: -5px 0 0 -5px;
+	fill: currentColor;
+}
+.sparks > i {
+	position: absolute;
+	inset: -34px;
+	border: 1.5px solid var(--heart);
+	border-radius: 50%;
+}
+.flier.flier {
+	position: fixed;
+	z-index: 70;
+	margin: 0;
+	pointer-events: none;
+	box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.45);
+}
+/* The theme changes from the eye outwards as it opens, and back into it as it shuts. */
+html.revealing::view-transition {
+	pointer-events: none;
+}
+html.revealing::view-transition-group(root),
+html.revealing::view-transition-old(root),
+html.revealing::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html.revealing:not(.dark)::view-transition-new(root) {
+	animation: eye-opens 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+html.revealing.dark::view-transition-old(root) {
+	z-index: 1;
+	animation: eye-opens 0.6s cubic-bezier(0.6, 0, 0.3, 1) reverse both;
+}
+@keyframes eye-opens {
+	from { clip-path: circle(0 at var(--eye-at)); }
+	to { clip-path: circle(var(--eye-reach) at var(--eye-at)); }
+}
 /* Anything that arrives after the page: rows loaded from the network, an opened panel. */
 .arrive {
 	animation: rise-in 0.45s var(--ease) backwards;
 	animation-delay: calc(min(var(--i, 0), 10) * 35ms);
-}
-/* Pages fade through each other while the bars stay put. */
-::view-transition-group(*) {
-	animation-duration: 0.4s;
-	animation-timing-function: var(--ease);
-}
-::view-transition-old(root) {
-	animation: 0.12s ease-out both fade-out;
-}
-::view-transition-new(root) {
-	animation: 0.36s var(--ease) 0.05s both page-in;
-}
-::view-transition-old(header),
-::view-transition-old(tabbar),
-::view-transition-old(rooms) {
-	display: none;
-}
-::view-transition-new(header),
-::view-transition-new(tabbar),
-::view-transition-new(rooms) {
-	animation: none;
 }
 @keyframes fade-out {
 	to {
 		opacity: 0;
 	}
 }
-@keyframes page-in {
-	from {
-		opacity: 0;
-		transform: translateY(10px);
-	}
+/* The place a cover is on its way to is empty until it gets there. See journey.ts. */
+html.carrying .jacket span.cover {
+	visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
 	.bookmark > svg {
@@ -799,6 +983,6 @@ input[type='checkbox']:not(.prose *):checked::before {
 html {
 	scrollbar-gutter: stable;
 }
-html:has(dialog[open]) {
+html.held {
 	overflow: hidden;
 }

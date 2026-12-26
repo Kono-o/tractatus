@@ -64,7 +64,7 @@
 		padding: 0.375rem;
 		border: 1px solid transparent;
 		border-radius: 1.4375rem;
-		background: var(--surf);
+		background: var(--btn);
 		transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 	}
 	.tags:focus-within {

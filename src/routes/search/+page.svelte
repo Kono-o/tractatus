@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Clock from '@lucide/svelte/icons/clock';
-	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
+	import Newspaper from '@lucide/svelte/icons/newspaper';
+	import Star from '@lucide/svelte/icons/star';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { BOOK_SORTS, searchBooks, type BookSort, type BookSummary } from '$lib/api/books';
@@ -12,6 +17,7 @@
 	import Cover from '$lib/components/Cover.svelte';
 	import { count } from '$lib/format';
 	import { bookHref, profileHref, searchHref, tagHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -24,7 +30,8 @@
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
 	import SearchField from '$lib/components/SearchField.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 
 	const TABS = [
 		{ id: 'books', label: 'Books' },
@@ -75,7 +82,7 @@
 	});
 
 	/** Something to pick up before a word is typed. */
-	const popular = resource(() => (!data.query && data.scope === 'books') || null, () => getPopularBooks(publicRpc(fetch)));
+	const popular = resource(() => (!data.query && data.scope === 'books') || null, () => getPopularBooks(publicRpc(fetch)), 'popular/');
 	const results = $derived(data.results);
 	let extra = $state.raw<{ of: unknown; items: BookSummary[]; page: number; more: boolean } | null>(null);
 	const live = $derived(extra && extra.of === results ? extra : null);
@@ -117,9 +124,9 @@
 		{/each}
 	</nav>
 
-	<div class={{ stale: busy }} aria-live="polite">
+	<div class={{ stale: busy }} aria-live="polite" {@attach turned(() => TABS.findIndex(({ id }) => id === data.scope))}>
 		{#if data.problem}
-			<LoadError message={data.problem} retry={() => void invalidateAll()} />
+			<LoadError message={data.problem} retry={() => void loaded.view.refresh()} />
 		{:else if !results}
 			{#if recent.items.length}
 				<h2 class="section-title recents">Recent <button type="button" onclick={recent.clear}>Clear</button></h2>
@@ -127,21 +134,21 @@
 			{:else}
 				{#if data.scope === 'books'}
 					{#if !popular.data?.length}<Empty title="Find a book" body="Search Open Library by title, author or ISBN. A few words are enough.">
-						<a class="btn" href="/books">Browse books</a>
-						{#if auth.signedIn}<a class="btn" href="/shelf">Your shelf</a>{/if}
+						<a class="btn" href="/books"><BookOpen size={15} />Browse books</a>
+						{#if auth.signedIn}<a class="btn" href="/shelf"><LibraryBig size={15} />Your shelf</a>{/if}
 					</Empty>{/if}
 				{:else if data.scope === 'reviews'}
 					<Empty title="Find a review" body="Try a book title or a few words from a review.">
-						<a class="btn" href="/books#reviews">Latest reviews</a>
+						<a class="btn" href="/books#reviews"><Star size={15} />Latest reviews</a>
 					</Empty>
 				{:else if data.scope === 'essays'}
 					<Empty title="Find an essay" body="Search by title or enter # followed by a topic and press Enter.">
-						<a class="btn" href="/">Browse essays</a>
-						{#if auth.signedIn}<a class="btn" href="/saved">Saved essays</a>{/if}
+						<a class="btn" href="/"><Newspaper size={15} />Browse essays</a>
+						{#if auth.signedIn}<a class="btn" href="/saved"><Bookmark size={15} />Saved essays</a>{/if}
 					</Empty>
 				{:else}
 					<Empty title="Find a reader" body="Enter a username to find their profile, essays and reviews.">
-						<a class="btn" href="/">Explore the feed</a>
+						<a class="btn" href="/"><Newspaper size={15} />Explore the feed</a>
 					</Empty>
 				{/if}
 			{/if}
@@ -179,7 +186,7 @@
 					<li>
 						<a class="reader" href={profileHref(reader.username)}>
 							<Avatar of={reader} size={48} />
-							<b>{reader.username}</b>
+							<b>@{reader.username}</b>
 							<span>{count(reader.essayCount, 'essay')}, {count(reader.logCount, 'book')}</span>
 						</a>
 					</li>
@@ -194,11 +201,11 @@
 		max-width: 64rem;
 	}
 	form {
-		margin-block: 1.5rem 0.75rem;
+		margin-block: 1.25rem 0.625rem;
 	}
 	@media (max-width: 599px) {
 		form {
-			margin-top: 1rem;
+			margin-top: 0.5rem;
 		}
 	}
 	.page > div {
@@ -214,7 +221,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		min-height: 2.75rem;
-		padding-top: 0.75rem;
+		padding-top: 0.25rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
@@ -228,19 +235,30 @@
 		color: var(--ink);
 	}
 	.recents {
-		margin-top: 2rem;
+		margin-top: 1rem;
 	}
 	.popular {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(clamp(4.5rem, 20vw, 8.5rem), 1fr));
 		gap: clamp(0.75rem, 2vw, 1.5rem);
 	}
+	/* One row to push along, not a second one with a single book in it. */
+	@media (max-width: 639px) {
+		.popular {
+			grid: auto / auto-flow 5.75rem;
+			margin-inline: calc(-1 * var(--pad));
+			padding: 0.25rem var(--pad) 1rem;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+		}
+	}
 	.recent {
 		display: flex;
 		align-items: center;
 		gap: 0.875rem;
 		width: 100%;
-		min-height: 3.25rem;
+		min-height: 2.75rem;
 		font: 430 1.125rem var(--title);
 		letter-spacing: -0.012em;
 		text-align: left;
@@ -253,7 +271,7 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		padding-block: 1rem;
+		padding-block: 0.625rem;
 	}
 	.reader :global(.avatar) {
 		transition: scale 0.35s var(--spring);

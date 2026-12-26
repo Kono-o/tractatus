@@ -1,5 +1,6 @@
 import { ISSUES, MAKER } from '$lib/maker';
-import { API_BASE, ENDPOINTS, GROUPS, type Field } from '$lib/api/v1';
+import { THINGS, type Kind, type Property, type ThingId } from '$lib/api/things';
+import { API_BASE, ENDPOINTS, GROUPS, type Endpoint, type Field } from '$lib/api/v1';
 
 const TYPES: Record<Field['type'], object> = {
 	text: { type: 'string' },
@@ -20,12 +21,36 @@ const parameters = (where: 'path' | 'query', fields: Record<string, Field> = {})
 		name, in: where, required: where === 'path' || f.required === true, description: f.about, schema: schema(f), ...(f.example ? { example: f.example } : {})
 	}));
 
+const KINDS: Record<string, { type: string; format?: string; items?: object }> = {
+	text: { type: 'string' }, number: { type: 'number' }, boolean: { type: 'boolean' }, date: { type: 'string', format: 'date' }, time: { type: 'string', format: 'date-time' },
+	id: { type: 'string', format: 'uuid' }, link: { type: 'string', format: 'uri' }, words: { type: 'array', items: { type: 'string' } }, numbers: { type: 'array', items: { type: 'number' } },
+	object: { type: 'object' }, objects: { type: 'array', items: { type: 'object' } }
+} satisfies Partial<Record<Kind, object>>;
+const reference = (id: ThingId) => ({ $ref: `#/components/schemas/${id[0].toUpperCase()}${id.slice(1)}` });
+function property([kind, description, of]: Property): object {
+	const plain = KINDS[kind.replace('?', '')];
+	const it = of ? (plain.type === 'array' ? { type: 'array', items: reference(of) } : reference(of)) : plain;
+	if (!kind.endsWith('?')) return { ...it, description };
+	return of ? { oneOf: [it, { type: 'null' }], description } : { ...plain, type: [plain.type, 'null'], description };
+}
+/** What a call answers with, or with pages of. */
+function answer({ gives, many }: Endpoint): object {
+	if (!gives) return { type: 'object' };
+	if (!many) return reference(gives);
+	return {
+		type: 'object',
+		required: ['items', 'hasMore'],
+		properties: { items: { type: 'array', items: reference(gives) }, total: { type: 'integer' }, hasMore: { type: 'boolean' }, nextCursor: { type: ['string', 'null'] } }
+	};
+}
+
 /** For tools that read OpenAPI: client generators, Postman, custom GPTs. */
 export function openapi(origin: string) {
 	const paths: Record<string, Record<string, object>> = {};
 	const failure = { description: 'It did not work. The message says why.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Failure' } } } };
 	for (const [id, e] of Object.entries(ENDPOINTS)) {
 		const body = Object.entries(e.body ?? {});
+		const content = { 'application/json': { schema: answer(e) } };
 		const required = body.filter(([, f]) => f.required).map(([name]) => name);
 		(paths[e.path] ??= {})[e.method.toLowerCase()] = {
 			operationId: id,
@@ -56,21 +81,27 @@ export function openapi(origin: string) {
 					}
 				: {}),
 			responses: {
-				'200': { description: 'It worked.', content: { 'application/json': { schema: { type: 'object' } } } },
-				...(e.method === 'POST' ? { '201': { description: 'It worked, and there is something new.', content: { 'application/json': { schema: { type: 'object' } } } } } : {}),
+				'200': { description: e.says ?? 'It worked.', content },
+				...(e.method === 'POST' ? { '201': { description: 'It worked, and there is something new.', content } } : {}),
 				default: failure
 			}
 		};
 	}
 	return {
 		openapi: '3.1.0',
-		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made in Settings. More at ${origin}/developers.`, contact: { name: MAKER.name, url: ISSUES } },
+		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made at ${origin}/keys. More at ${origin}/developers.`, contact: { name: MAKER.name, url: ISSUES } },
 		servers: [{ url: `${origin}${API_BASE}` }],
 		tags: Object.entries(GROUPS).map(([name, description]) => ({ name, description })),
 		paths,
 		components: {
-			securitySchemes: { key: { type: 'http', scheme: 'bearer', description: 'A key from Settings, like trt_…' } },
+			securitySchemes: { key: { type: 'http', scheme: 'bearer', description: 'A key of yours, like trt_…' } },
 			schemas: {
+				...Object.fromEntries(
+					Object.entries(THINGS).map(([id, t]) => [
+						id[0].toUpperCase() + id.slice(1),
+						{ type: 'object', description: t.about, properties: Object.fromEntries(Object.entries(t.fields).map(([name, p]) => [name, property(p)])) }
+					])
+				),
 				Failure: {
 					type: 'object',
 					required: ['error'],

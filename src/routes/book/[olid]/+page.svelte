@@ -2,10 +2,13 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { invalidateAll } from '$app/navigation';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl, getAuthor, resizeCover } from '$lib/api/books';
 	import { count, stamp } from '$lib/format';
@@ -25,7 +28,8 @@
 	import ShelfButton from '$lib/components/ShelfButton.svelte';
 	import Stars from '$lib/components/Stars.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const book = $derived(data.book);
 	const reviews = $derived(data.community.reviews);
 	const stats = $derived(data.stats);
@@ -54,7 +58,8 @@
 	// Only looked up in the browser: it can take a moment, and the page does not need it.
 	const others = resource(
 		() => book.authorId ?? null,
-		async () => (await getAuthor(fetch, book.authorId!)).books.items
+		async () => (await getAuthor(fetch, book.authorId!)).books.items,
+		'author/'
 	);
 	const more = $derived((others.data ?? []).filter((b) => b.olid !== book.olid && b.coverI).slice(0, 6));
 
@@ -62,7 +67,7 @@
 	$effect(() => {
 		if (dialogs.logsRevision !== seen) {
 			seen = dialogs.logsRevision;
-			void invalidateAll();
+			void loaded.view.refresh();
 		}
 	});
 
@@ -90,7 +95,7 @@
 />
 
 <div class="shell layout">
-	<div class="cover">
+	<div class="cover jacket">
 		{#key book.olid}<BookPreview {book} reviews={shown} />{/key}
 	</div>
 
@@ -99,8 +104,8 @@
 		{#if book.author}<p class="by"><a href={book.authorId ? authorHref(book.authorId) : searchHref(book.author)}>{book.author}</a></p>{/if}
 		{#if book.originalTitle}<p class="original" lang="">{book.originalTitle}</p>{/if}
 		<p class="facts">
-			{#if book.year}<span>{book.year}</span>{/if}
-			{#if book.pages}<span>{count(book.pages, 'page')}</span>{/if}
+			{#if book.year}<span><CalendarDays size={14} />{book.year}</span>{/if}
+			{#if book.pages}<span><FileText size={14} />{count(book.pages, 'page')}</span>{/if}
 			{#if average}<span class="avg"><Stars value={Math.round(average * 2) / 2} size={14} />{average.toFixed(1)}</span>{/if}
 		</p>
 	</div>
@@ -120,7 +125,7 @@
 		<div class="minor">
 			{#if !mine}<button type="button" class="btn btn--quiet" onclick={() => log(true)}><BookOpen size={15} />Start reading</button>{/if}
 			<button type="button" class="btn btn--quiet" onclick={addToList}><ListPlus size={15} />Add to list</button>
-			<button type="button" class="btn btn--quiet" onclick={() => share(bookHref(book.olid), book.title)}><Link2 size={15} />Share</button>
+			<button type="button" class="btn btn--quiet" onclick={() => share(bookHref(book.olid), book.title, data.community.reviewCount)}><Share2 size={15} />Share</button>
 		</div>
 	</div>
 
@@ -128,7 +133,7 @@
 		{#if book.description}
 			{const long = $derived(book.description.length > 420)}
 			<p class={['description', { long, expanded }]}>{book.description}</p>
-			{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}</button>{/if}
+			{#if long}<button type="button" class="link more" onclick={() => (expanded = !expanded)}>{expanded ? 'Less' : 'More'}<ChevronDown size={14} /></button>{/if}
 		{/if}
 		{#if book.subjects.length}
 			<ul class="subjects">{#each book.subjects as subject (subject)}<li><a href={searchHref(subject)}>{subject}</a></li>{/each}</ul>
@@ -147,8 +152,8 @@
 				{/if}
 				<p>
 					{#if stats.ratings && stats.ratings <= 2}<span><b>{average.toFixed(1)}</b> from {count(stats.ratings, 'rating')}</span>{/if}
-					{#if stats.reading}<span><b>{stats.reading}</b> reading now</span>{/if}
-					{#if stats.onShelves}<span><b>{stats.onShelves}</b> {stats.onShelves === 1 ? 'wants' : 'want'} to read it</span>{/if}
+					{#if stats.reading}<span class="now"><BookOpen size={14} /><b>{stats.reading}</b> reading now</span>{/if}
+					{#if stats.onShelves}<span><Bookmark size={14} /><b>{stats.onShelves}</b> {stats.onShelves === 1 ? 'wants' : 'want'} to read it</span>{/if}
 				</p>
 			</div>
 		{/if}
@@ -175,11 +180,8 @@
 	.layout {
 		display: grid;
 		grid-template-columns: 7.5rem minmax(0, 1fr);
-		gap: 1.5rem 1.375rem;
-		padding-block: 1.75rem;
-	}
-	.cover {
-		view-transition-name: jacket;
+		gap: 1.125rem 1.25rem;
+		padding-block: 1.25rem;
 	}
 	.head {
 		align-self: center;
@@ -191,7 +193,7 @@
 		letter-spacing: -0.028em;
 	}
 	.by {
-		margin-top: 0.5rem;
+		margin-top: 0.375rem;
 		font-size: 1rem;
 		color: var(--muted);
 	}
@@ -203,15 +205,26 @@
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
-		margin-top: 0.75rem;
+		gap: 0.125rem 0.875rem;
+		margin-top: 0.5rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
-	.avg {
+	.facts span,
+	.stats span {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
+	}
+	/* Somebody is at it at this moment. */
+	.now :global(svg) {
+		color: var(--sky);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.now :global(svg) { animation: breathe 3s ease-in-out infinite; }
+	}
+	@keyframes breathe {
+		50% { opacity: 0.45; }
 	}
 	.actions,
 	.body {
@@ -270,7 +283,7 @@
 		font: 430 0.9375rem/1.25 var(--title);
 	}
 	.source {
-		margin-top: 2.5rem;
+		margin-top: 1.25rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
@@ -283,7 +296,7 @@
 		color: var(--ink);
 	}
 	.description {
-		font: 400 1.125rem/1.6 var(--text);
+		font: 400 1.125rem/1.5 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
@@ -301,6 +314,9 @@
 		transition: max-height 1.4s ease-in, mask-size 0.5s;
 	}
 	.more {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
 		margin-top: 0.5rem;
 		font-size: 0.875rem;
 		color: var(--hint);
@@ -310,13 +326,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.375rem;
-		margin-top: 1.375rem;
+		margin-top: 0.875rem;
 	}
 	.subjects a {
 		display: block;
 		padding: 0.25rem 0.6875rem;
 		border-radius: 99px;
-		background: var(--surf);
+		background: var(--btn);
 		font: 480 0.8125rem/1.4 var(--ui);
 		color: var(--muted);
 		transition: background-color 0.2s, color 0.2s;
@@ -326,17 +342,18 @@
 		color: var(--sky);
 	}
 	.section-title {
-		margin-top: 3rem;
-		font-size: 1.5rem;
+		margin-top: 1.75rem;
+		font-size: 1.375rem;
 	}
 	.stats {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: end;
 		justify-content: space-between;
-		gap: 1rem 2.5rem;
-		padding-block: 0.5rem 1.5rem;
-		border-bottom: 1px solid var(--rule);
+		gap: 0.75rem 2.5rem;
+		padding-block: 0.25rem 1rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	.stats > :global(.ratings) { flex: 1 1 18rem; }
 	.stats p:empty { display: none; }
@@ -367,17 +384,25 @@
 			position: sticky;
 			bottom: calc(var(--tabbar-h) + var(--safe-bottom));
 			gap: 0.5rem;
-			padding: 0.625rem var(--pad);
+			padding: 0.5rem var(--pad);
 			margin-inline: calc(-1 * var(--pad));
-			border-top: 1px solid var(--rule);
-			background: color-mix(in srgb, var(--bg) 84%, transparent);
-			backdrop-filter: blur(20px) saturate(1.6);
+			background: var(--bg);
+		}
+		/* What scrolls under it is gone before it gets there, as over the bar it stands on. */
+		.primary.dock::before {
+			content: '';
+			position: absolute;
+			inset: auto 0 100%;
+			height: 1.75rem;
+			background: linear-gradient(transparent, var(--bg));
+			pointer-events: none;
 		}
 		.primary.dock > :global(.btn) { flex: 1; min-height: 2.875rem; padding-inline: 0.5rem; }
 		.minor { flex-wrap: nowrap; justify-content: space-between; }
 		.minor .btn { flex: 1; min-width: 0; padding-inline: 0.25rem; font-size: 0.8125rem; }
 		.minor .btn :global(svg) { width: 16px; }
 		:global(html:has(.primary.dock)) {
+			--dock: 3.625rem;
 			scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.5rem);
 		}
 	}

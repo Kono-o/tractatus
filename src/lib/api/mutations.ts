@@ -1,5 +1,15 @@
 import type { ApiKey, BookList, Comment, EssayCover, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
-import { rpc } from './supabase';
+import { outdate } from '$lib/era';
+import { rpc as call } from './supabase';
+
+/** Pages that were read before a change are read again when they are next seen. */
+const rpc: typeof call = async (fn, args) => {
+	try {
+		return await call(fn, args);
+	} finally {
+		outdate();
+	}
+};
 
 export interface EssayWrite {
 	/** The row's id, which the client chooses for a new essay so a retried create cannot duplicate it. */
@@ -31,6 +41,9 @@ export const setEssayVisibility = (id: string, isPublic: boolean) =>
 
 export const saveEssayDetails = (id: string, tags: string[], summary: string) =>
 	rpc<Result<{ tags: string[]; summary: string }>>('save_essay_details', { p_id: id, p_tags: tags, p_summary: summary });
+
+/** Links with the address before it keep working. */
+export const saveEssayAddress = (id: string, slug: string) => rpc<Result<{ slug: string }>>('save_essay_address', { p_id: id, p_slug: slug });
 
 export const saveEssayCover = (id: string, cover: EssayCover | null) => rpc<Result<{ cover: EssayCover | null }>>('save_essay_cover', { p_id: id, p_cover: cover });
 
@@ -174,8 +187,9 @@ export const saveProfile = (p: { bio: string; link: string; favorites: Favorite[
 export const reportContent = (kind: ReportKind, id: string, reason: ReportReason, note: string) =>
 	rpc<Result<object>>('report_content', { p_kind: kind, p_id: id, p_reason: reason, p_note: note });
 
-export const createApiKey = (name: string, canWrite: boolean) =>
-	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite });
+/** Without `days` it works until it is deleted. */
+export const createApiKey = (name: string, canWrite: boolean, days: number | null = null) =>
+	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite, p_days: days });
 
 export const deleteApiKey = (id: string) => rpc<Result<{ id: string }>>('delete_api_key', { p_id: id });
 

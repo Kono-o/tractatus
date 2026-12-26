@@ -1,17 +1,19 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Info from '@lucide/svelte/icons/info';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import User from '@lucide/svelte/icons/user';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import { profileHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
 	import Marble from './Marble.svelte';
@@ -19,11 +21,12 @@
 	let menu = $state<HTMLElement>();
 
 	const close = () => menu?.hidePopover?.();
+	/** One goes down as the other comes up. */
+	const turn = (_: Element) => ({ duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (t: number, u: number) => `opacity:${t};transform:translateY(${u * 12}px) rotate(${u * -80}deg)` });
 
 	async function signOut() {
 		close();
 		await auth.signOut();
-		toasts.show('Signed out');
 		await goto('/');
 	}
 </script>
@@ -38,14 +41,15 @@
 			<a class="who" href={profileHref(auth.username)} aria-current={page.url.pathname === profileHref(auth.username) ? 'page' : undefined}>
 				<span class="paper"><Marble seed={auth.profile.avatarSeed || auth.profile.userId} ratio={3.6} across={13} /></span>
 				<Avatar of={auth.profile} size={48} eager />
-				<span><b>{auth.username}</b><small>View profile</small></span>
+				<span><b>@{auth.username}</b><small>View profile</small></span>
 			</a>
 		{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
-		<a href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
-		<button type="button" onclick={() => theme.toggle()}><span class="tile">{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
-		<a href="/about" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
-		<button type="button" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
+		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
+		<a href="/keys" data-hue="sage" aria-current={page.url.pathname === '/keys' ? 'page' : undefined}><span class="tile"><KeyRound size={16} /></span>API keys</a>
+		<button type="button" data-hue="butter" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
+		<a href="/about" data-hue="rose" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
+		<button type="button" data-hue="apricot" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
 	</div>
 {:else}
 	<button
@@ -73,6 +77,17 @@
 	.trigger:active {
 		scale: 0.94;
 	}
+	/* Rows follow the paper down. */
+	@media (prefers-reduced-motion: no-preference) {
+		[popover]:popover-open > :global(*) { animation: rise-in 0.4s var(--ease) backwards; }
+		[popover]:popover-open > :global(:nth-child(3)) { animation-delay: 30ms; }
+		[popover]:popover-open > :global(:nth-child(4)) { animation-delay: 60ms; }
+		[popover]:popover-open > :global(:nth-child(5)) { animation-delay: 90ms; }
+		[popover]:popover-open > :global(:nth-child(6)) { animation-delay: 120ms; }
+		[popover]:popover-open > :global(:nth-child(7)) { animation-delay: 150ms; }
+	}
+	.tile { overflow: hidden; }
+	.tile i { display: grid; }
 	/* a 44px target around a 34px button */
 	.trigger::after {
 		content: '';
@@ -80,8 +95,8 @@
 		inset: -5px;
 	}
 	.empty {
-		background: var(--surf);
-		color: var(--muted);
+		background: var(--btn);
+		color: var(--ink);
 	}
 	[popover] {
 		top: var(--menu-top);
@@ -94,25 +109,24 @@
 		align-items: end;
 		gap: 0 0.75rem;
 		margin-bottom: 0.375rem;
-		padding: 0 0.75rem 0.625rem;
-		overflow: hidden;
+		padding: 0 0.75rem 0.5rem;
+	}
+	.who > :last-child {
+		min-width: 0;
+		padding-top: 0.375rem;
 	}
 	.paper {
 		grid-column: 1 / -1;
-		height: 4.5rem;
+		height: 4.25rem;
 		margin: 0 -0.75rem;
 		border-radius: 0.875rem;
 		overflow: hidden;
 	}
-	.paper :global(svg) {
-		transition: scale 0.8s var(--ease);
-	}
-	.who:hover .paper :global(svg) {
-		scale: 1.06;
-	}
 	.who > :global(.avatar) {
-		margin-top: -1.375rem;
-		box-shadow: 0 0 0 4px var(--card);
+		position: relative;
+		z-index: 1;
+		margin-top: -1.625rem;
+		box-shadow: 0 0 0 3px var(--card);
 	}
 	b {
 		display: block;

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { shortAddress } from '../src/lib/address';
 import { createDb, type Db } from './support/db';
 
 const BOOK = 'OL45804W';
@@ -69,13 +70,13 @@ describe('save_essay', () => {
 		await expect(db.rpc(null, 'save_essay', essayArgs())).rejects.toThrow(/permission denied/);
 	});
 
-	it('follows the title with the slug until first publish, then never again', async () => {
+	it('gives an essay its address when it is first published, and leaves it there', async () => {
 		const a = await db.rpc(ada, 'save_essay', essayArgs({ p_title: '' }));
-		expect(a).toMatchObject({ ok: true, slug: 'untitled', title: '', isPublic: false, rev: 0 });
+		expect(a).toMatchObject({ ok: true, slug: expect.stringMatching(/^draft-[a-z0-9]{8}$/), title: '', isPublic: false, rev: 0 });
 		const b = await db.rpc(ada, 'save_essay', essayArgs({ p_id: a.id, p_title: 'First - Title', p_expected_rev: a.rev }));
-		expect(b).toMatchObject({ ok: true, slug: 'first-title', rev: 1 });
+		expect(b).toMatchObject({ ok: true, slug: a.slug, rev: 1 });
 		const c = await db.rpc(ada, 'save_essay', essayArgs({ p_id: a.id, p_title: 'First - Title', p_is_public: true, p_expected_rev: 1 }));
-		expect(c).toMatchObject({ ok: true, isPublic: true });
+		expect(c).toMatchObject({ ok: true, isPublic: true, slug: 'first-title' });
 		expect(c.publishedAt).toBeTruthy();
 		const d = await db.rpc(ada, 'save_essay', essayArgs({ p_id: a.id, p_title: 'Renamed', p_expected_rev: c.rev }));
 		expect(d).toMatchObject({ ok: true, slug: 'first-title', title: 'Renamed', isPublic: true });
@@ -112,6 +113,107 @@ describe('save_essay', () => {
 		const theirs = await db.rpc(bob, 'list_essays', { p_username: 'ada', p_include_drafts: true });
 		expect(mine.items.some((e: any) => e.id === d.id)).toBe(true);
 		expect(theirs.items.some((e: any) => e.id === d.id)).toBe(false);
+	});
+});
+
+describe('addresses', () => {
+	const publish = (as: string, title: string) => db.rpc(as, 'save_essay', essayArgs({ p_title: title, p_is_public: true }));
+	const read = (username: string, slug: string) => db.rpc(null, 'get_essay', { p_username: username, p_slug: slug });
+
+	it('are short, end with a whole word and agree with what the page shows', async () => {
+		const titles = [
+			'On writing', 'Untitled', '日本', 'Straße, ærø & “œuvre”', 'x'.repeat(90), 'C++',
+			'A very long title about the many things that can go wrong when somebody writes one', 'Everything there is to say about the time that we spent in the',
+			'What we talk about when we talk about the weather and the sea'
+		];
+		for (const title of titles) {
+			const made = (await db.rpc(null, 'short_address', { p_title: title })) ?? '';
+			expect(made, title).toBe(shortAddress(title));
+			expect(made.length).toBeLessThanOrEqual(60);
+		}
+		expect(shortAddress(titles[6])).toBe('a-very-long-title-about-the-many-things-that-can-go-wrong');
+		const { slug } = await publish(ada, '思考');
+		expect(slug).toMatch(/^[b-z2-9]{6}$/);
+	});
+
+	it('are not held by drafts, and differ for two essays with one title', async () => {
+		await db.rpc(ada, 'save_essay', essayArgs({ p_title: 'Same title' }));
+		expect((await publish(ada, 'Same title')).slug).toBe('same-title');
+		expect((await publish(ada, 'Same title')).slug).toBe('same-title-2');
+		expect((await publish(bob, 'Same title')).slug).toBe('same-title');
+		const later = await db.rpc(ada, 'save_essay', essayArgs({ p_title: 'Out of the drawer' }));
+		expect(await db.rpc(ada, 'set_essay_visibility', { p_id: later.id, p_is_public: true })).toMatchObject({ ok: true, slug: 'out-of-the-drawer' });
+	});
+
+	it('never run out', async () => {
+		const all = new Set<string>();
+		for (let i = 0; i < 14; i++) all.add((await publish(bob, 'Again')).slug);
+		expect(all.size).toBe(14);
+	});
+
+	it('can be chosen, and the one before leads there and to nothing else', async () => {
+		const essay = await publish(ada, 'A first address');
+		const move = (id: string, slug: string, as = ada) => db.rpc(as, 'save_essay_address', { p_id: id, p_slug: slug });
+		expect(await move(essay.id, 'Shorter!')).toEqual({ ok: true, slug: 'shorter' });
+		expect(await read('ada', 'a-first-address')).toMatchObject({ id: essay.id, slug: 'shorter' });
+		expect(await read('ada', 'Shorter.)')).toMatchObject({ id: essay.id, slug: 'shorter' });
+		// Nobody else gets the old one: a new essay goes around it, and asking for it is refused.
+		const other = await publish(ada, 'A first address');
+		expect(other.slug).toBe('a-first-address-2');
+		expect(await move(other.id, 'a-first-address')).toMatchObject({ ok: false, field: 'slug' });
+		expect(await move(other.id, 'shorter')).toMatchObject({ ok: false, field: 'slug' });
+		expect(await move(other.id, '日本')).toMatchObject({ ok: false, field: 'slug' });
+		expect(await move(essay.id, 'mine-now', bob)).toMatchObject({ error: 'not_found' });
+		// It can go back, and once it is gone so are its addresses.
+		expect(await move(essay.id, 'a-first-address')).toMatchObject({ slug: 'a-first-address' });
+		expect(await read('ada', 'shorter')).toMatchObject({ slug: 'a-first-address' });
+		await db.rpc(ada, 'delete_essay', { p_id: essay.id });
+		expect(await read('ada', 'shorter')).toBeNull();
+		expect(await move(other.id, 'shorter')).toMatchObject({ ok: true });
+	});
+
+	it('chosen for a draft is the one it is published at', async () => {
+		const draft = await db.rpc(ada, 'save_essay', essayArgs({ p_title: 'Something long winded' }));
+		await db.rpc(ada, 'save_essay_address', { p_id: draft.id, p_slug: 'winded' });
+		expect(await db.rpc(ada, 'set_essay_visibility', { p_id: draft.id, p_is_public: true })).toMatchObject({ slug: 'winded' });
+		expect(await read('ada', draft.slug)).toBeNull();
+	});
+
+	it('let a program find a draft by its title, if there is only one', async () => {
+		const get = async (p_essay: string) => (await db.rpc(ada, 'my_essays', { p_essay })).items.map((e: any) => e.id);
+		const draft = await db.rpc(ada, 'save_essay', essayArgs({ p_title: 'By its title' }));
+		expect(await get('by-its-title')).toEqual([draft.id]);
+		const twin = await db.rpc(ada, 'save_essay', essayArgs({ p_title: 'By its title' }));
+		expect(await get('by-its-title')).toEqual([]);
+		await db.rpc(ada, 'set_essay_visibility', { p_id: twin.id, p_is_public: true });
+		expect(await get('by-its-title')).toEqual([twin.id]);
+		await db.rpc(ada, 'save_essay_address', { p_id: twin.id, p_slug: 'elsewhere' });
+		expect(await get('By-Its-Title')).toEqual([twin.id]);
+	});
+
+	it('survive a new name, which nobody else can take the old one of', async () => {
+		const cleo = await db.user('cleo');
+		const essay = await publish(cleo, 'Under a name');
+		await db.rpc(cleo, 'rename_username', { p_new_username: 'cleopatra' });
+		expect(await read('cleo', 'under-a-name')).toMatchObject({ id: essay.id, author: { username: 'cleopatra' } });
+		expect(await db.rpc(null, 'public_profile', { p_username: 'Cleo' })).toMatchObject({ username: 'cleopatra' });
+		expect(await db.rpc(null, 'is_username_available', { p_username: 'cleo' })).toBe(false);
+		expect(await db.rpc(cleo, 'is_username_available', { p_username: 'cleo' })).toBe(true);
+		await expect(db.user('cleo')).rejects.toThrow(/already taken/);
+		await expect(db.rpc(bob, 'rename_username', { p_new_username: 'cleo' })).rejects.toThrow(/already taken/);
+		await db.rpc(cleo, 'rename_username', { p_new_username: 'cleo' });
+		expect(await db.rpc(null, 'public_profile', { p_username: 'cleopatra' })).toMatchObject({ username: 'cleo' });
+		for (const name of ['cleo1', 'cleo2', 'cleo3', 'cleo4', 'cleo5']) await db.rpc(cleo, 'rename_username', { p_new_username: name });
+		// Five are kept: the oldest is anybody's again.
+		expect(await db.rpc(null, 'is_username_available', { p_username: 'cleopatra' })).toBe(true);
+		expect(await db.rpc(null, 'is_username_available', { p_username: 'cleo4' })).toBe(false);
+		await expect(db.rpc(null, 'is_username_available', { p_username: 'tag' })).resolves.toBe(false);
+	});
+
+	it('of lists are short too', async () => {
+		const save = (title: string) => db.rpc(ada, 'save_list', { p_id: null, p_title: title, p_description: '', p_ranked: false, p_public: true, p_books: [] });
+		expect((await save('Everything that I would like somebody to have read before we have dinner')).slug.length).toBeLessThanOrEqual(60);
+		expect((await save('本')).slug).toMatch(/^[b-z2-9]{6}$/);
 	});
 });
 
@@ -197,6 +299,7 @@ describe('accounts', () => {
 		expect(await scalar('select email from auth.users where id = $1', [r])).toBe('person@mail.test');
 		await expect(db.rpc(s, 'rename_username', { p_new_username: 'ada' })).rejects.toThrow(/taken/);
 		await expect(db.rpc(s, 'rename_username', { p_new_username: 'settings' })).rejects.toThrow(/reserved/);
+		await expect(db.rpc(s, 'rename_username', { p_new_username: 'keys' })).rejects.toThrow(/reserved/);
 	});
 
 	it('deletes everything only on the right confirmation', async () => {
@@ -226,6 +329,27 @@ describe('accounts', () => {
 });
 
 describe('upgrade path', () => {
+	it('shortens what was long, frees what drafts held, and works without 0012', async () => {
+		const old = await createDb({ through: '0011_library.sql' });
+		await old.migrate('0013_api.sql');
+		await old.migrate('0014_covers.sql');
+		const u = await old.user('veteran');
+		const title = 'The house that stood for a hundred years at the end of the road and then did not';
+		const add = async (title: string, isPublic: boolean) => old.rpc(u, 'save_essay', essayArgs({ p_title: title, p_is_public: isPublic }));
+		const [long, code, draft, plain] = [await add(title, true), await add('思考', true), await add('Notes', false), await add('Plain', true)];
+		await old.pg.exec(`alter table public.essays disable trigger user; update public.essays set updated_at = '2020-01-01'; alter table public.essays enable trigger user;`);
+		await old.migrate('0015_addresses.sql');
+		const { rows } = await old.pg.query<any>(`select id, slug, extract(year from updated_at)::integer as year from public.essays`);
+		const now = (essay: { id: string }) => rows.find((r) => r.id === essay.id).slug;
+		expect(rows.every((r) => r.year === 2020)).toBe(true);
+		expect(now(long)).toBe('the-house-that-stood-for-a-hundred-years-at-the-end');
+		expect(now(code)).toMatch(/^[b-z2-9]{6}$/);
+		expect(now(draft)).toMatch(/^draft-/);
+		expect(now(plain)).toBe('plain');
+		for (const essay of [long, code]) expect(await old.rpc(null, 'get_essay', { p_username: 'veteran', p_slug: essay.slug })).toMatchObject({ id: essay.id, slug: now(essay) });
+		expect((await add('Notes', true)).slug).toBe('notes');
+	}, 60_000);
+
 	it('repairs derived text for existing rows without touching their dates', async () => {
 		const old = await createDb({ through: '0008_feed_filter.sql' });
 		const u = await old.user('veteran');

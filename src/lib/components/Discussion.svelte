@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import Reply from '@lucide/svelte/icons/reply';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { addComment, deleteComment, setLike } from '$lib/api/mutations';
@@ -13,9 +15,11 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { swap, unfold } from '$lib/motion';
+	import { buzz, spark } from '$lib/touch';
 	import Avatar from './Avatar.svelte';
 	import CommentBox from './CommentBox.svelte';
 	import Confirm from './Confirm.svelte';
+	import Note from './Note.svelte';
 	import PersonMenu from './PersonMenu.svelte';
 
 	/** Likes and comments under one essay or review. Fetched in the browser, so the page above stays cacheable. */
@@ -34,6 +38,9 @@
 	let replying = $state<{ thread: string; to: string } | null>(null);
 	let doomed = $state<Comment | null>(null);
 	let liking = false;
+	let heart = $state<HTMLElement>();
+	/** Written on this visit. It is lit for a moment, so it can be seen where it went. */
+	let sent = $state<string | null>(null);
 
 	const patch = (change: Partial<Discussion>) => talk.data && (talk.data = { ...talk.data, ...change });
 
@@ -41,6 +48,8 @@
 		if (!dialogs.requireSignIn(auth.signedIn, 'Sign in to like this.') || !talk.data || liking) return;
 		const { liked, likeCount } = talk.data;
 		liking = true;
+		buzz(liked ? 'tick' : 'tap');
+		if (!liked) spark(heart, 'hearts');
 		patch({ liked: !liked, likeCount: likeCount + (liked ? -1 : 1) });
 		try {
 			const result = await setLike(kind, id, !liked);
@@ -59,6 +68,8 @@
 		if (!result.ok) throw new Error(result.message);
 		if (talk.data) patch({ comments: [...talk.data.comments, result.comment], commentCount: talk.data.commentCount + 1 });
 		replying = null;
+		sent = result.comment.id;
+		buzz('tap');
 	}
 
 	async function remove() {
@@ -75,19 +86,19 @@
 </script>
 
 {#snippet comment(c: Comment, thread: Comment)}
-	<div class="comment" id="comment-{c.id}">
+	<div class={['comment', { sent: c.id === sent }]} id="comment-{c.id}">
 		{#if c.author}
 			<a href={profileHref(c.author.username)} tabindex="-1" aria-hidden="true"><Avatar of={c.author} size={c === thread ? 36 : 28} /></a>
 			<div>
 				<p class="meta">
-					<a href={profileHref(c.author.username)}>{c.author.username}</a>
+					<a href={profileHref(c.author.username)}>@{c.author.username}</a>
 					{#if c.author.userId === owner}<b>Author</b>{/if}
 					<time datetime={c.createdAt}>{ago(c.createdAt)}</time>
 				</p>
 				<p class="text">{c.body}</p>
 				<p class="acts">
-					{#if talk.data?.canComment}<button type="button" onclick={() => reply(thread, c.author!.username)}>Reply</button>{/if}
-					{#if auth.userId === c.author.userId || auth.userId === owner}<button type="button" onclick={() => (doomed = c)}>Delete</button>{/if}
+					{#if talk.data?.canComment}<button type="button" onclick={() => reply(thread, c.author!.username)}><Reply size={13} />Reply</button>{/if}
+					{#if auth.userId === c.author.userId || auth.userId === owner}<button type="button" onclick={() => (doomed = c)}><Trash2 size={13} />Delete</button>{/if}
 				</p>
 			</div>
 			<PersonMenu person={c.author} kind="comment" id={c.id} what="this comment" size={16} />
@@ -100,12 +111,12 @@
 <section class="discussion" bind:this={section} aria-label="Likes and comments">
 	<div class="bar">
 		<button type="button" class={{ liked: talk.data?.liked }} aria-pressed={talk.data?.liked ?? false} aria-label="Like" disabled={!talk.data} onclick={like}>
-			<Heart size={19} strokeWidth={1.75} fill={talk.data?.liked ? 'var(--heart)' : 'none'} color={talk.data?.liked ? 'var(--heart)' : 'currentColor'} />{#key talk.data?.likeCount}<span in:swap>{talk.data?.likeCount || ''}</span>{/key}
+			<span class="heart" bind:this={heart}><Heart size={19} strokeWidth={1.75} fill={talk.data?.liked ? 'var(--heart)' : 'none'} color={talk.data?.liked ? 'var(--heart)' : 'currentColor'} /></span>{#key talk.data?.likeCount}<span in:swap>{talk.data?.likeCount || ''}</span>{/key}
 		</button>
 		<button type="button" aria-label="Comments" onclick={() => section?.querySelector('textarea')?.focus()}>
 			<MessageCircle size={19} strokeWidth={1.75} /><span>{talk.data?.commentCount || ''}</span>
 		</button>
-		<button type="button" class="share" aria-label="Share" onclick={onshare}><Link2 size={19} strokeWidth={1.75} /></button>
+		<button type="button" class="share" aria-label="Share" onclick={onshare}><Share2 size={19} strokeWidth={1.75} /></button>
 	</div>
 
 	{#if talk.data}
@@ -126,7 +137,7 @@
 						{#each replies as r (r.id)}<div in:unfold>{@render comment(r, thread)}</div>{/each}
 						{#if replying?.thread === thread.id}
 							{#key replying}
-								<CommentBox label="Reply to {replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
+								<CommentBox label="Reply to @{replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
 							{/key}
 						{/if}
 					</div>
@@ -134,7 +145,7 @@
 			</div>
 		{/each}
 	{:else if talk.error}
-		<p class="quiet">{talk.error} <button type="button" class="link" onclick={talk.reload}>Try again</button></p>
+		<Note of={talk.error}><button type="button" class="link" onclick={talk.reload}>Try again</button></Note>
 	{/if}
 </section>
 
@@ -146,7 +157,7 @@
 	.bar {
 		display: flex;
 		gap: 0.375rem;
-		margin-bottom: 2.5rem;
+		margin-bottom: 1.125rem;
 	}
 	.bar button {
 		display: inline-flex;
@@ -157,19 +168,22 @@
 		min-width: 2.75rem;
 		padding-inline: 0.875rem;
 		border-radius: 99px;
-		background: var(--surf);
+		background: var(--btn);
 		font: 520 0.875rem var(--ui);
 		font-variant-numeric: tabular-nums;
 		color: var(--muted);
 		transition: color 0.2s, background-color 0.2s, scale 0.2s var(--ease);
 	}
 	.bar button:hover:not(:disabled) {
-		background: var(--raised);
+		background: var(--btn-over);
 		color: var(--ink);
 	}
 	.bar button:first-child:is(:hover:not(:disabled), .liked) {
-		background: var(--rose-tint);
-		color: var(--rose);
+		background: var(--heart-tint);
+		color: var(--ink);
+		.heart {
+			color: var(--heart);
+		}
 	}
 	.bar button:active {
 		scale: 0.94;
@@ -186,28 +200,44 @@
 	.bar .liked :global(svg) {
 		scale: 1.08;
 	}
+	.heart {
+		display: grid;
+	}
+	/* It swells past its size and settles. */
+	@media (prefers-reduced-motion: no-preference) {
+		.liked .heart {
+			animation: beat 0.5s var(--ease);
+		}
+	}
+	@keyframes beat {
+		from { scale: 0.5; }
+		45% { scale: 1.3; }
+	}
 	.bar .share {
 		margin-left: auto;
 	}
 	.new,
 	.quiet {
-		padding-block: 0.5rem 1.25rem;
+		padding-block: 0.25rem 0.75rem;
 	}
 	.quiet {
 		color: var(--hint);
 	}
 	.thread + .thread {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	.comment {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		gap: 0.875rem;
-		padding-block: 1.25rem 0.875rem;
+		padding-block: 0.75rem 0.5rem;
 		border-radius: 1rem;
 	}
 	.comment:target {
 		scroll-margin-top: 6rem;
+	}
+	.comment:is(:target, .sent) {
 		animation: lit 2.4s ease-out;
 	}
 	@keyframes lit {
@@ -251,6 +281,9 @@
 		margin-top: 0.25rem;
 	}
 	.acts button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3125rem;
 		min-height: 1.75rem;
 		font: 500 0.8125rem var(--ui);
 		color: var(--hint);
@@ -266,11 +299,12 @@
 	}
 	.replies {
 		margin-left: 1.0625rem;
-		padding: 0 0 0.875rem 1.75rem;
-		border-left: 1.5px solid var(--rule);
+		padding: 0 0 0.5rem 1.5rem;
+		border-left: 1.5px solid;
+		border-image: linear-gradient(var(--feed-rule), transparent) 1;
 	}
 	.replies .comment {
-		padding-top: 0.625rem;
+		padding-top: 0.375rem;
 	}
 	@media print {
 		.discussion {

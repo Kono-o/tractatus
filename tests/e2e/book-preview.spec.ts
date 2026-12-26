@@ -1,7 +1,7 @@
 import { expect, noSideways, test } from './support';
 
 test('turn the cover, read a review and return to the book', async ({ page }) => {
-	await page.goto('/book/OL1168007W');
+	await page.goto('/book/OL98174W');
 	await page.waitForLoadState('networkidle');
 	const cover = page.getByRole('button', { name: /^Preview / });
 	await cover.click();
@@ -22,7 +22,7 @@ test('turn the cover, read a review and return to the book', async ({ page }) =>
 
 test('reduced motion keeps the preview usable and spoilers stay hidden', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/book/OL468431W');
+	await page.goto('/book/OL608737W');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('button', { name: /^Preview / }).click();
 	const preview = page.getByRole('dialog', { name: 'Book preview' });
@@ -32,5 +32,5 @@ test('reduced motion keeps the preview usable and spoilers stay hidden', async (
 	// Other tests review this book too, so read to the end however far that is.
 	for (let turns = 0; turns < 6 && (await next.isEnabled()); turns++) await next.click();
 	await expect(next).toBeDisabled();
-	await expect(preview).not.toContainText('swimming pool');
+	await expect(preview).not.toContainText('Russell writes him');
 });

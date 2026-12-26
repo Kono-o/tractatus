@@ -1,79 +1,11 @@
 import type { Page } from '@playwright/test';
+import { calls, native, phone } from './android';
 import { expect, test } from './support';
 
 // The website's policy does not go along into the Android build.
 test.use({ bypassCSP: true });
 
-const SIZE = 9_300_000;
-const NOTES = '**A calmer library.** Shelves open faster.\n\n- Better covers\n- Fewer taps';
-
-interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string }
-
-/** The Android shell as the page sees it: a bridge, and the few native things updating needs. */
-async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0' }: Phone = {}): Promise<void> {
-	await page.route('https://api.github.com/**', (route) =>
-		route.fulfill({
-			json: {
-				tag_name: `v${latest}`, body: NOTES, draft: false, prerelease: false,
-				assets: [{ name: 'tractatus.apk', browser_download_url: 'https://github.com/a.apk', size: SIZE, digest: `sha256:${'a'.repeat(64)}` }]
-			}
-		})
-	);
-	await page.addInitScript(
-		({ canInstall, metered, here, fail, seen, size }) => {
-			if (seen && !localStorage.getItem('tractatus:version')) localStorage.setItem('tractatus:version', seen);
-			const listeners: Record<string, ((data: unknown) => void)[]> = {};
-			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {} };
-			const plugin = (name: string, promises: string[]) => ({
-				name,
-				methods: [...promises.map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }]
-			});
-			const answer = async (method: string): Promise<unknown> => {
-				fake.calls.push(method);
-				if (method === 'state') return { canInstall: fake.canInstall, silent: true, metered };
-				if (method === 'stat') {
-					if (!fake.here) throw new Error('No such file');
-					return { size };
-				}
-				if (method === 'downloadFile') {
-					await new Promise<void>((done) => (fake.finish = done));
-					fake.here = true;
-				}
-				if (method === 'install') {
-					if (fail) throw Object.assign(new Error('no'), { code: fail });
-					await new Promise(() => {});
-				}
-				return {};
-			};
-			Object.assign(window, {
-				phone: fake,
-				androidBridge: { postMessage() {} },
-				Capacitor: {
-					isNativePlatform: () => true,
-					PluginHeaders: [
-						plugin('App', ['exitApp', 'getInfo']),
-						plugin('SystemBars', ['setStyle']),
-						plugin('StatusBar', ['setBackgroundColor']),
-						plugin('IconSwitcher', ['setIcon', 'setBackground']),
-						plugin('Filesystem', ['stat', 'mkdir', 'downloadFile', 'rmdir']),
-						plugin('Updater', ['state', 'openSettings', 'install', 'installWhenAway'])
-					],
-					nativePromise: (_: string, method: string) => answer(method),
-					nativeCallback: (_: string, method: string, options: { eventName: string }, callback: (data: unknown) => void) => {
-						if (method === 'addListener') (listeners[options.eventName] ??= []).push(callback);
-						return Promise.resolve('1');
-					}
-				}
-			});
-		},
-		{ canInstall, metered, here, fail, seen, size: SIZE }
-	);
-}
-
-type Fake = { calls: string[]; canInstall: boolean; emit(name: string, data?: unknown): void; finish(): void };
-const native = <T>(page: Page, run: (fake: Fake) => T) => page.evaluate(`(${run})(window.phone)`) as Promise<T>;
 const popup = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
-const calls = (page: Page) => native(page, (p) => p.calls);
 
 test('a new version is offered at the start, fetched and installed', async ({ page }) => {
 	await phone(page);

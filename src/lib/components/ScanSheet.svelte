@@ -1,6 +1,6 @@
 <script lang="ts">
+	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
-	import { unfold } from '$lib/motion';
 
 	/** Reads the barcode on the back of a book. Offered only where the browser can do it. */
 	let { onfound, onclose }: { onfound: (isbn: string) => void; onclose: () => void } = $props();
@@ -36,16 +36,44 @@
 </script>
 
 <Sheet title="Scan a barcode" {onclose}>
-	{#if problem}<p class="alert" role="alert" transition:unfold>{problem}</p>
-	{:else}
+	<Note of={problem} />
+	{#if !problem}
 		<!-- svelte-ignore a11y_media_has_caption -->
-		<video {@attach watch} playsinline muted></video>
+		<div class="finder"><video {@attach watch} playsinline muted></video><i aria-hidden="true"></i></div>
 		<p class="help">Point it at the barcode on the back cover.</p>
 	{/if}
 </Sheet>
 
 <style>
+	.finder {
+		position: relative;
+		overflow: hidden;
+		border-radius: 1.25rem;
+	}
+	/* Where to hold the barcode, and a line that looks for it. */
+	i {
+		position: absolute;
+		inset: 32% 14%;
+		border-radius: 0.875rem;
+		box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.7), 0 0 0 100vmax rgb(0 0 0 / 0.35);
+		overflow: hidden;
+	}
+	i::after {
+		content: '';
+		position: absolute;
+		inset: 0 6% auto;
+		height: 2px;
+		border-radius: 2px;
+		background: #fff;
+		box-shadow: 0 0 14px 2px rgb(255 255 255 / 0.7);
+		animation: sweep 2.2s ease-in-out infinite alternate;
+	}
+	@keyframes sweep {
+		from { top: 12%; }
+		to { top: 88%; }
+	}
 	video {
+		display: block;
 		width: 100%;
 		aspect-ratio: 4 / 3;
 		object-fit: cover;

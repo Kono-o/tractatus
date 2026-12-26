@@ -53,15 +53,15 @@
 		gap: 0.5rem;
 	}
 	[popover] > * {
+		position: relative;
 		display: grid;
 		align-content: start;
-		gap: 0;
 		padding: 1rem 0.875rem 0.875rem;
 		border-radius: 0.875rem;
 		background: var(--tint);
 		transition: background-color 0.2s, scale 0.25s var(--ease);
 	}
-	[popover] > :is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hue) 22%, var(--card)); }
+	[popover] > :is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hue) 10%, var(--tint)); }
 	[popover] > :active { scale: 0.97; }
 	[popover] > * > :global(svg),
 	[popover] > :hover > :global(svg) {
@@ -70,6 +70,20 @@
 		transition: transform 0.45s var(--spring);
 	}
 	[popover] > :hover > :global(svg) { transform: translateY(-3px) rotate(-8deg) scale(1.1); }
+	/* They come up one after the other, and each icon does its one thing. */
+	@media (prefers-reduced-motion: no-preference) {
+		[popover]:popover-open > * { animation: deal 0.5s var(--ease) backwards; }
+		[popover]:popover-open > * > :global(svg) { animation: var(--does) 0.75s 0.18s var(--ease) backwards; }
+		[popover]:popover-open > :nth-child(2) { animation-delay: 45ms; }
+		[popover]:popover-open > :nth-child(3) { animation-delay: 90ms; }
+		[popover]:popover-open > :nth-child(4) { animation-delay: 135ms; }
+		[popover]:popover-open > :nth-child(2) > :global(svg) { animation-delay: 0.24s; }
+		[popover]:popover-open > :nth-child(3) > :global(svg) { animation-delay: 0.3s; }
+		[popover]:popover-open > :nth-child(4) > :global(svg) { animation-delay: 0.36s; }
+	}
+	@keyframes deal {
+		from { opacity: 0; translate: 0 16px; scale: 0.94; }
+	}
 	b { font: 540 0.9375rem/1.3 var(--ui); }
 	small {
 		margin-top: 0.125rem;

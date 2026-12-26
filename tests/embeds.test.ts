@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { rss } from '../src/lib/server/rss';
 import { FRAME_HOSTS, cardHtml, embedHtml, embedOf } from '../src/lib/markdown/embeds';
 
 const SAMPLES = [
@@ -24,12 +23,6 @@ it('frames only what the content policy lets in', () => {
 it('leaves other pages, and lookalikes, alone', () => {
 	for (const address of ['https://example.com', 'https://youtube.com.evil.test/watch?v=aqz-KE-bpKQ', 'https://evil.test/?https://youtu.be/aqz-KE-bpKQ', 'https://open.spotify.com/', 'https://soundcloud.com/discover/x', 'javascript:alert(1)', 'https://x.com/someone', 'http://plain.test/a.mp3', 'https://youtu.be/"><script>'])
 		expect(embedOf(address), address).toBeNull();
-});
-it('sends feeds one picture for a card, not the one it is coloured by too', async () => {
-	const html = cardHtml({ href: 'https://e.test/a', title: 'A', description: '', image: 'https://e.test/a.jpg' });
-	expect(html.match(/<img/g)).toHaveLength(2);
-	const feed = await rss('https://t.test', '/feed.xml', { title: 'T', path: '/', description: '' }, [{ title: 'A', path: '/a', author: 'ada', date: null, html }]).text();
-	expect(feed.match(/&lt;img/g)).toHaveLength(1);
 });
 it('escapes whatever it is given', () => {
 	const nasty = `https://e.test/a"onerror="x<b>'.mp3`;

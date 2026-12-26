@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Dices from '@lucide/svelte/icons/dices';
@@ -13,7 +12,9 @@
 	import { count } from '$lib/format';
 	import { bookHref } from '$lib/links';
 	import { flip } from 'svelte/animate';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { swap } from '$lib/motion';
+	import { buzz, spark } from '$lib/touch';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -44,9 +45,26 @@
 
 	/** For evenings when choosing is the hard part. Never the same one twice running. */
 	let chosen = $state<ShelfItem | null>(null);
-	function choose() {
-		const others = shelf.items.filter((b) => b.id !== chosen?.id);
-		chosen = others[Math.floor(Math.random() * others.length)] ?? chosen;
+	/** The covers are still going by. */
+	let dealing = $state(false);
+	let card = $state<HTMLElement>();
+	async function choose() {
+		if (dealing) return;
+		const before = chosen?.id;
+		const others = shelf.items.filter((b) => b.id !== before);
+		const pick = others[Math.floor(Math.random() * others.length)] ?? chosen;
+		dealing = !prefersReducedMotion.current && shelf.items.length > 2;
+		// Slower and slower, like a wheel running out.
+		for (let i = 0; dealing && i < 9; i++) {
+			chosen = shelf.items[(i * 7 + shelf.items.indexOf(pick!)) % shelf.items.length];
+			buzz('tick');
+			await new Promise((done) => setTimeout(done, 55 + i * i * 3));
+			// Closed before it had settled.
+			if (!chosen) return void (dealing = false);
+		}
+		chosen = pick;
+		if (dealing) setTimeout(() => spark(card, 'glints'), 200);
+		dealing = false;
 	}
 </script>
 
@@ -54,7 +72,6 @@
 
 <SignInGate title="Your shelf" reason="Sign in to keep a list of books you mean to read.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead">
 			<div>
 				<h1>Shelf</h1>
@@ -105,14 +122,14 @@
 
 {#if chosen}
 	{const book = $derived(chosen)}
-	<Sheet title="Read this one" onclose={() => (chosen = null)}>
-		{#key book.id}<a class="chosen" in:swap={{ duration: 380, y: 16 }} href={bookHref(book.bookId)}>
-			<Cover src={coverUrl(book.coverI, 'M')} title={book.title} author={book.bookAuthor} eager />
+	<Sheet title={dealing ? 'Let me see' : 'Read this one'} onclose={() => (chosen = null)}>
+		{#key book.id}<a class={['chosen', { dealing }]} in:swap={{ duration: dealing ? 90 : 420, y: dealing ? 26 : 12 }} href={bookHref(book.bookId)}>
+			<i bind:this={card}><Cover src={coverUrl(book.coverI, 'M')} title={book.title} author={book.bookAuthor} eager /></i>
 			<span><b>{book.title}</b>{#if book.bookAuthor}<small>{book.bookAuthor}</small>{/if}</span>
 		</a>{/key}
 		{#snippet footer()}
-			<button type="button" class="btn" onclick={choose}>Another</button>
-			<button type="button" class="btn btn--primary" onclick={() => ((chosen = null), dialogs.editLog(target(book), null, true))}>Start reading</button>
+			<button type="button" class="btn" disabled={dealing} onclick={choose}><Dices size={16} />Another</button>
+			<button type="button" class="btn btn--primary" disabled={dealing} onclick={() => ((chosen = null), dialogs.editLog(target(book), null, true))}>Start reading</button>
 		{/snippet}
 	</Sheet>
 {/if}
@@ -123,6 +140,13 @@
 		grid-template-columns: 8rem minmax(0, 1fr);
 		align-items: center;
 		gap: 1.375rem;
+	}
+	.chosen i {
+		display: block;
+		border-radius: 4px;
+	}
+	.dealing span {
+		opacity: 0.45;
 	}
 	.chosen b {
 		font-size: 1.625rem;
@@ -150,9 +174,9 @@
 	}
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-		gap: 1.75rem 1rem;
-		padding-top: 0.5rem;
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+		gap: 0.75rem;
+		padding-top: 0.25rem;
 	}
 	li {
 		display: flex;
@@ -170,22 +194,21 @@
 	b {
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
-		margin-top: 0.75rem;
-		font: 430 1.0625rem/1.22 var(--title);
+		margin-top: 0.5rem;
+		font: 430 1rem/1.18 var(--title);
 		letter-spacing: -0.012em;
 	}
 	li > a > span:last-child {
 		-webkit-line-clamp: 1;
 		line-clamp: 1;
-		margin-top: 0.1875rem;
-		font-size: 0.8125rem;
+		margin-top: 0.125rem;
+		font-size: 0.75rem;
 		color: var(--hint);
 	}
 	.actions {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-top: 0.375rem;
 	}
 	.start {
 		display: inline-flex;
@@ -210,7 +233,7 @@
 		.tools { grid-template-columns: minmax(9rem, 14rem) auto auto; }
 		ul {
 			grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-			gap: 2.5rem 2rem;
+			gap: 1.75rem 1.5rem;
 		}
 	}
 </style>

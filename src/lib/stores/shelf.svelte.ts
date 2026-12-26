@@ -53,7 +53,6 @@ class Shelf {
 			if (!result.ok) throw new Error(result.message);
 			this.items = this.items.map((i) => (i.id === placeholder.id ? result : i));
 			light.swell();
-			toasts.show('Added to your shelf');
 		});
 	}
 
@@ -64,7 +63,7 @@ class Shelf {
 		await this.#write(key, this.items.filter((i) => i !== item), async () => {
 			const result = await removeFromShelf(key);
 			if (!result.ok) throw new Error(result.message);
-			toasts.show('Removed from your shelf', { label: 'Undo', run: () => void this.add(item) });
+			toasts.show('Removed from your shelf', { mark: 'gone', action: { label: 'Undo', run: () => void this.add(item) } });
 		});
 	}
 

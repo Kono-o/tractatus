@@ -26,11 +26,12 @@ test('write, publish, revise and take back an essay', async ({ page }) => {
 	await expect(page.locator('.prose strong')).toHaveText('nothing');
 	await expect(page.locator('meta[name=description]')).toHaveAttribute('content', 'What the first hour is for.');
 	await expect(page.getByRole('link', { name: 'morning-pages' })).toBeVisible();
-	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click();
+	await page.getByRole('dialog', { name: 'First light' }).getByRole('button', { name: 'Edit' }).click();
 	await body.click();
 	await page.keyboard.press('Control+End');
 	await page.keyboard.type(' Still.');
-	await expect(page.locator('.status')).toHaveText('Unpublished changes');
+	await expect(page.locator('.status')).toHaveText('Not updated yet');
 	await page.getByRole('button', { name: 'Update' }).click();
 	await expect(page.locator('.status')).toHaveText('Published');
 
@@ -44,14 +45,14 @@ test('write, publish, revise and take back an essay', async ({ page }) => {
 test('log a book', async ({ page }) => {
 	await signUp(page, newName('diarist'));
 	await page.getByRole('button', { name: 'Not now' }).click();
-	await page.goto('/book/OL468431W');
+	await page.goto('/book/OL608737W');
 	await page.getByRole('button', { name: 'Log this book' }).click();
 	await page.locator('#log-form textarea').fill('All that jazz.');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Saved to your diary')).toBeVisible();
 	await page.goto('/diary');
 	await noSideways(page);
-	await page.getByRole('main').getByRole('button', { name: /Gatsby/ }).click();
+	await page.getByRole('main').getByRole('button', { name: /Foundations of Arithmetic/ }).click();
 	await expect(page.locator('#log-form textarea')).toHaveValue('All that jazz.');
 });
 

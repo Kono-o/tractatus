@@ -1,0 +1,77 @@
+/*
+ * Icons do what they are a picture of, once, when the thing they stand on is pointed at or pressed:
+ * the bin lifts its lid, the gear turns, the bell rings. Each names its movement in `--does`.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	:is(a, button):is(:hover, :focus-visible):not(:disabled) .lucide {
+		animation: var(--does, none) var(--lasts, 0.55s) var(--ease);
+	}
+	.lucide:is(.lucide-star, .lucide-star-half) { --does: do-star; --lasts: 0.7s; }
+	.lucide-heart { --does: do-beat; --lasts: 0.6s; }
+	.lucide-settings { --does: do-gear; --lasts: 0.8s; }
+	.lucide-bell { --does: do-ring; --lasts: 0.7s; transform-origin: 50% 10%; }
+	.lucide:is(.lucide-bookmark, .lucide-bookmark-check) { --does: do-dip; }
+	.lucide:is(.lucide-pencil, .lucide-pen-line, .lucide-feather, .lucide-highlighter) { --does: do-write; --lasts: 0.75s; transform-origin: 15% 85%; }
+	.lucide:is(.lucide-external-link, .lucide-arrow-up-right) { --does: do-leave; }
+	.lucide:is(.lucide-arrow-right, .lucide-log-out, .lucide-log-in, .lucide-play) { --does: do-right; }
+	.lucide-arrow-left { --does: do-left; }
+	.lucide:is(.lucide-download, .lucide-book-down, .lucide-file-input) { --does: do-down; }
+	.lucide:is(.lucide-upload, .lucide-arrow-up) { --does: do-up; }
+	.lucide:is(.lucide-refresh-cw, .lucide-redo-2) { --does: do-turn; --lasts: 0.8s; }
+	.lucide:is(.lucide-rotate-ccw, .lucide-history, .lucide-undo-2) { --does: do-back; --lasts: 0.8s; }
+	.lucide:is(.lucide-link-2, .lucide-link, .lucide-unlink) { --does: do-pull; }
+	.lucide:is(.lucide-sun, .lucide-sun-moon) { --does: do-gear; --lasts: 0.9s; }
+	.lucide:is(.lucide-moon, .lucide-tag, .lucide-flag, .lucide-key-round) { --does: do-swing; --lasts: 0.8s; transform-origin: 50% 12%; }
+	.lucide-key-round { transform-origin: 35% 65%; }
+	.lucide:is(.lucide-lock, .lucide-ban, .lucide-user-round-x, .lucide-circle-alert, .lucide-triangle-alert) { --does: do-shake; --lasts: 0.45s; }
+	.lucide:is(.lucide-search, .lucide-scan-barcode, .lucide-expand) { --does: do-look; --lasts: 0.7s; }
+	.lucide:is(.lucide-message-circle, .lucide-message-square-text, .lucide-info, .lucide-user, .lucide-user-plus, .lucide-circle-user-round) { --does: do-hop; }
+	.lucide:is(.lucide-book-open, .lucide-newspaper, .lucide-code, .lucide-braces) { --does: do-open; --lasts: 0.6s; }
+	.lucide:is(.lucide-list, .lucide-list-plus, .lucide-align-left, .lucide-rows-3, .lucide-table) { --does: do-draw; --lasts: 0.6s; transform-origin: 0 50%; }
+	.lucide-chart-no-axes-column { --does: do-grow; --lasts: 0.6s; transform-origin: 50% 100%; }
+	.lucide:is(.lucide-shuffle, .lucide-dices, .lucide-keyboard) { --does: do-rattle; }
+	.lucide:is(.lucide-eye, .lucide-eye-off) { --does: do-blink; --lasts: 0.35s; }
+	.lucide-send { --does: do-fly; --lasts: 0.7s; }
+	.lucide:is(.lucide-layout-grid, .lucide-image-plus, .lucide-image, .lucide-package-open, .lucide-sliders-horizontal, .lucide-crop) { --does: do-pop; }
+
+	/* Some have a part that moves. */
+	:is(a, button) .lucide-trash > :nth-child(n + 4),
+	.lucide-library-big > :last-child,
+	.lucide-copy > rect {
+		transition: transform 0.35s var(--spring);
+	}
+	.lucide-trash > :nth-child(n + 4) { transform-origin: 3px 6px; }
+	:is(a, button):is(:hover, :focus-visible):not(:disabled) .lucide-trash > :nth-child(n + 4) { transform: translateY(-1.5px) rotate(-13deg); }
+	.lucide-library-big > :last-child { transform-origin: 18px 20px; }
+	:is(a, button):is(:hover, :focus-visible) .lucide-library-big > :last-child { transform: rotate(-9deg); }
+	:is(a, button):is(:hover, :focus-visible):not(:disabled) .lucide-copy > rect { transform: translate(1.5px, 1.5px); }
+	:is(a, button):is(:hover, :focus-visible):not(:disabled) .lucide-ellipsis > * { animation: do-hop 0.5s var(--ease); }
+	.lucide-ellipsis > :nth-child(1) { animation-delay: 0.08s !important; }
+	.lucide-ellipsis > :nth-child(3) { animation-delay: 0.16s !important; }
+}
+
+@keyframes do-star { 45% { rotate: 50deg; scale: 1.2; } to { rotate: 72deg; } }
+@keyframes do-beat { 20% { scale: 1.22; } 42% { scale: 0.95; } 64% { scale: 1.14; } }
+@keyframes do-gear { to { rotate: 90deg; } }
+@keyframes do-ring { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 6deg; } }
+@keyframes do-dip { 40% { translate: 0 3px; } 70% { translate: 0 -1px; } }
+@keyframes do-write { 20% { rotate: -9deg; } 40% { rotate: 6deg; translate: 1.5px 0; } 60% { rotate: -6deg; translate: 3px 0; } 80% { rotate: 3deg; translate: 1px 0; } }
+@keyframes do-leave { 45% { translate: 2.5px -2.5px; } }
+@keyframes do-right { 45% { translate: 3px 0; } }
+@keyframes do-left { 45% { translate: -3px 0; } }
+@keyframes do-down { 45% { translate: 0 3px; } }
+@keyframes do-up { 45% { translate: 0 -3px; } }
+@keyframes do-turn { to { rotate: 360deg; } }
+@keyframes do-back { to { rotate: -360deg; } }
+@keyframes do-pull { 35% { scale: 0.78 1; } 70% { scale: 1.1 1; } }
+@keyframes do-swing { 25% { rotate: 16deg; } 55% { rotate: -11deg; } 80% { rotate: 5deg; } }
+@keyframes do-shake { 20% { translate: -2px; } 45% { translate: 2px; } 70% { translate: -1px; } }
+@keyframes do-look { 30% { translate: 2px -2px; } 60% { translate: 2px 1px; } 80% { translate: -1px 1px; } }
+@keyframes do-hop { 35% { translate: 0 -3px; } 65% { translate: 0 0.5px; } }
+@keyframes do-open { 30% { scale: 0.72 1; } 65% { scale: 1.08 1; } }
+@keyframes do-draw { from { scale: 0.35 1; } }
+@keyframes do-grow { from { scale: 1 0.3; } }
+@keyframes do-rattle { 25% { rotate: -14deg; } 50% { rotate: 12deg; } 75% { rotate: -6deg; } }
+@keyframes do-blink { 45% { scale: 1 0.15; } }
+@keyframes do-fly { 45% { translate: 12px -12px; opacity: 0; } 46% { translate: -10px 10px; opacity: 0; } }
+@keyframes do-pop { 40% { scale: 1.18; } }

@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import PenLine from '@lucide/svelte/icons/pen-line';
 	import { page } from '$app/state';
 	import { getFeed } from '$lib/api/queries';
 	import { publicRpc } from '$lib/api/rpc';
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl } from '$lib/api/books';
 	import { pager } from '$lib/feed.svelte';
+	import { turned } from '$lib/motion';
 	import { bookHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -20,13 +23,15 @@
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
-	let { data } = $props();
+	/** Beside the feed there is room for this; a phone need not make it at all. */
+	const wide = new MediaQuery('min-width: 900px', true);
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 
 	const feed = pager(
-		() => data.feed,
+		() => loaded.view, 'feed',
 		(cursor) => getFeed(publicRpc(fetch), { kind: 'essay', limit: 15, cursor })
 	);
-	export const snapshot = feed.snapshot;
 	const following = $derived(page.url.searchParams.get('feed') === 'following');
 
 	$effect(() => void diary.need(auth.userId));
@@ -45,6 +50,7 @@
 		<a href="/" aria-current={following ? undefined : 'page'} data-sveltekit-noscroll>Everyone</a>
 		<a href="/?feed=following" aria-current={following ? 'page' : undefined} data-sveltekit-noscroll onclick={onlySignedIn}>Following</a>
 	</nav>
+	<div {@attach turned(() => Number(following))}>
 	{#if diary.reading.length && !following}<div class="now"><ReadingCard log={diary.reading[0]} /></div>{/if}
 	{#if following}
 		<FollowingFeed />
@@ -53,14 +59,15 @@
 		{#each feed.items as item, i (item.id)}
 			{#if item.kind === 'essay' && !social.blocks(item.author.userId)}<EssayRow essay={item} author={item.author} featured={i === 0} />{/if}
 		{:else}
-			<Empty title="Nothing published yet" body="The first essay could be yours."><a class="btn btn--primary" href="/write/new">Write</a></Empty>
+			<Empty title="Nothing published yet" body="The first essay could be yours."><a class="btn btn--primary" href="/write/new"><PenLine size={15} />Write</a></Empty>
 		{/each}
 		<LoadMore more={feed.more} load={feed.load} />
 	</div>
 	{/if}
 	</div>
+	</div>
 
-	<aside aria-label="Reading">
+	{#if wide.current}<aside aria-label="Reading">
 		{#if auth.ready && !auth.signedIn}
 			<section class="join">
 				<h2>Write. Read. Keep a record.</h2>
@@ -100,7 +107,7 @@
 				</div>
 			</section>
 		{/if}
-	</aside>
+	</aside>{/if}
 </div>
 
 <style>
@@ -108,14 +115,14 @@
 		display: none;
 	}
 	.tabs {
-		margin-top: 0.25rem;
+		margin-top: 0.125rem;
 	}
 	@media (min-width: 900px) {
 		.now {
 			display: none;
 		}
 		.tabs {
-			margin-top: 1.5rem;
+			margin-top: 1rem;
 		}
 		.layout {
 			display: grid;
@@ -127,9 +134,9 @@
 			position: sticky;
 			top: var(--header-h);
 			display: grid;
-			gap: 2.75rem;
+			gap: 2rem;
 			max-height: calc(100dvh - var(--header-h));
-			padding: 2.5rem 0 3rem;
+			padding: 1.5rem 0 3rem;
 			overflow-y: auto;
 			scrollbar-width: none;
 			mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
@@ -152,10 +159,9 @@
 	}
 	.reading {
 		display: grid;
-		gap: 1.5rem;
+		gap: 0.75rem;
 	}
 	.now {
-		padding-block: 1.25rem;
-		border-bottom: 1px solid var(--rule);
+		padding-block: 0.5rem 0.25rem;
 	}
 </style>

@@ -1,24 +1,29 @@
 <script lang="ts">
-	import { scrollY } from 'svelte/reactivity/window';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Check from '@lucide/svelte/icons/check';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Code from '@lucide/svelte/icons/code';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Feather from '@lucide/svelte/icons/feather';
 	import FileInput from '@lucide/svelte/icons/file-input';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import History from '@lucide/svelte/icons/history';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
-	import Link2 from '@lucide/svelte/icons/link-2';
+	import Share2 from '@lucide/svelte/icons/share-2';
+	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Tag from '@lucide/svelte/icons/tag';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { deleteEssay, saveEssayDetails } from '$lib/api/mutations';
+	import { deleteEssay, saveEssayAddress, saveEssayDetails } from '$lib/api/mutations';
 	import { saveFile } from '$lib/download';
 	import { fileName, fromFile } from '$lib/editor/files';
 	import type { EssaySession } from '$lib/editor/session.svelte';
@@ -27,11 +32,11 @@
 	import { share } from '$lib/share';
 	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
-	import { swap, unfold } from '$lib/motion';
+	import { come, swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
 	import EssayCover from './EssayCover.svelte';
 	import Eye from './Eye.svelte';
-	import { gathered } from './nav';
+	import Pane from './Pane.svelte';
 	import CoverSheet from './editor/CoverSheet.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
@@ -64,17 +69,20 @@
 			case 'saving':
 				return 'Saving…';
 			case 'offline':
-				return session.backedUp ? 'Offline. Kept on this device' : 'Offline. Not saved';
+				return session.backedUp ? 'Kept on this device' : 'Offline. Not saved';
 			case 'error':
-				return session.backedUp ? 'Not saved. Kept on this device' : 'Not saved';
+				return session.backedUp ? 'Kept on this device' : 'Not saved';
 			case 'conflict':
 				return 'Changed elsewhere';
 			case 'dirty':
-				return session.isPublic ? 'Unpublished changes' : 'Editing';
+				return session.isPublic ? 'Not updated yet' : 'Editing';
 			default:
 				return !session.exists ? 'New draft' : session.isPublic ? 'Published' : 'Saved';
 		}
 	});
+
+	/** The same, as a picture. */
+	const Sign = $derived({ offline: WifiOff, error: CircleAlert, conflict: TriangleAlert, dirty: PenLine }[session.status as string] ?? Check);
 
 	async function save(options: { isPublic?: boolean } = {}): Promise<boolean> {
 		editor?.flush();
@@ -98,14 +106,14 @@
 		announce('Updated');
 	}
 
-	function announce(news: string) {
+	function announce(news: string, first = false) {
 		light.swell();
 		void auth.refreshProfile();
-		toasts.show(news, href ? { label: 'View', run: () => void goto(href) } : undefined);
+		toasts.show(news, { mark: first ? 'published' : 'pen', spark: first ? 'ink' : undefined, action: href ? { label: 'View', run: () => void goto(href) } : undefined });
 	}
 
 	/** Tags belong to a saved essay, so a first publish saves, describes, and only then goes out. */
-	async function present(tags: string[], summary: string) {
+	async function present(tags: string[], summary: string, address: string) {
 		const failed = () => new Error(session.conflict ? 'This essay was changed somewhere else. Close this and choose a version first.' : (session.message ?? 'It could not be saved. Try again.'));
 		const first = !session.isPublic;
 		if (first && !(await save())) throw failed();
@@ -115,8 +123,13 @@
 			session.tags = result.tags;
 			session.summary = result.summary;
 		}
+		if (address && address !== session.slug) {
+			const result = await saveEssayAddress(session.id, address);
+			if (!result.ok) throw new Error(result.message);
+			session.slug = result.slug;
+		}
 		if (first && !(await save({ isPublic: true }))) throw failed();
-		announce(first ? 'Published' : 'Saved');
+		announce(first ? 'Published' : 'Saved', first);
 	}
 
 	function chooseCover(first: string | true = true) {
@@ -126,7 +139,7 @@
 	function removeCover() {
 		const before = session.cover;
 		session.setCover(null).then(
-			() => toasts.show('Cover removed', { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) }),
+			() => toasts.show('Cover removed', { mark: 'gone', action: { label: 'Undo', run: () => void session.setCover(before).catch((e) => toasts.error(errorMessage(e))) } }),
 			(e) => toasts.error(errorMessage(e))
 		);
 	}
@@ -134,7 +147,7 @@
 	function restore(title: string, content: string) {
 		const before = { title: session.title, content: session.content };
 		session.replace({ title, content });
-		toasts.show(session.isPublic ? 'Brought back. Press Update to publish it' : 'Brought back', { label: 'Undo', run: () => session.replace(before) });
+		toasts.show(session.isPublic ? 'Brought back. Press Update to publish it' : 'Brought back', { mark: 'back', action: { label: 'Undo', run: () => session.replace(before) } });
 	}
 
 	async function importFile(file: File | undefined) {
@@ -146,12 +159,11 @@
 		const wasEmpty = !session.content.trim();
 		if (wasEmpty || raw || !editor) session.replace({ title: session.title.trim() ? session.title : title, content: wasEmpty ? content : `${session.content.trimEnd()}\n\n${content}` });
 		else editor.insertMarkdown(content);
-		toasts.show(`Added ${file.name}`);
 	}
 
 	const asMarkdown = () => (editor?.flush(), `${session.title.trim() ? `# ${session.title.trim()}\n\n` : ''}${session.content.trim()}\n`);
-	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').then(() => toasts.show('Downloaded'), () => toasts.error('It could not be saved to this device.'));
-	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.show('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
+	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').catch(() => toasts.error('It could not be saved to this device.'));
+	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.copied('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
 
 	function toggleRaw() {
 		editor?.flush();
@@ -165,7 +177,7 @@
 	async function unpublish() {
 		if (!(await save({ isPublic: false }))) throw new Error(session.message ?? 'It could not be unpublished. Try again.');
 		void auth.refreshProfile();
-		toasts.show('Back in your drafts');
+		toasts.show('Back in your drafts', { mark: 'back' });
 	}
 
 	async function remove() {
@@ -176,7 +188,6 @@
 		deleted = true;
 		session.discard();
 		void auth.refreshProfile();
-		toasts.show('Deleted');
 		await goto('/write', { replaceState: true });
 	}
 
@@ -195,10 +206,13 @@
 	beforeNavigate(({ willUnload }) => {
 		if (deleted || willUnload) return;
 		editor?.flush();
-		if (session.isPublic && session.dirty) toasts.show('Your changes are kept on this device until you press Update');
+		if (session.isPublic && session.dirty) toasts.show('Your changes are kept on this device until you press Update', { mark: 'kept' });
 	});
 
+	let desk: HTMLElement;
 	onMount(() => {
+		// The bar at the top is there at once, and the page is laid out under it.
+		come(desk, { y: 24, gap: 45, duration: 520 });
 		if (!session.title && !session.content) titleBox?.focus();
 		return () => {
 			if (deleted) return;
@@ -223,10 +237,11 @@
 <svelte:window {onkeydown} {onbeforeunload} />
 <svelte:document {onvisibilitychange} />
 
-<div class="writer">
-	<header class="frost" style:--gathered={gathered(scrollY.current)}>
+<div class="writer" bind:this={desk}>
+	<header>
+		<Pane />
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
-		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{status}</span>{/key}</span>
+		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{#if session.status === 'saving'}<Eye open={1} mood="reading" size={15} />{:else if session.exists || session.status !== 'saved'}<Sign size={14} strokeWidth={2.25} />{/if}<b>{status}</b></span>{/key}</span>
 		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
@@ -234,7 +249,7 @@
 			</button>
 		{:else}
 			<button type="button" class="btn btn--primary" disabled={publishing || session.empty || !!session.conflict} onclick={publish}>
-				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{/if}Publish
+				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Feather size={15} />{/if}Publish
 			</button>
 		{/if}
 		<button type="button" class="iconbtn" popovertarget="writer-menu" aria-label="More"><Ellipsis size={19} /></button>
@@ -242,7 +257,7 @@
 		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover?.()}>
 			{#if session.isPublic && href}
 				<a {href}><ExternalLink size={17} />View</a>
-				<button type="button" onclick={() => share(href, session.title)}><Link2 size={17} />Share</button>
+				<button type="button" onclick={() => share(href, session.title || 'Untitled', Date.now())}><Share2 size={17} />Share</button>
 				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
 			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />How it is shown</button>{/if}
@@ -260,6 +275,7 @@
 
 	{#if session.conflict}
 		<div class="notice" role="alert" transition:unfold>
+			<i><TriangleAlert size={18} /></i>
 			<p><b>This essay was changed somewhere else.</b> The other version is “{session.conflict.serverTitle || 'Untitled'}”, saved {shortDate(session.conflict.serverUpdatedAt)}. Keep one.</p>
 			<div>
 				<button type="button" class="btn" onclick={() => session.resolve('theirs')}>Use the other version</button>
@@ -267,7 +283,8 @@
 			</div>
 		</div>
 	{:else if session.recovered}
-		<div class="notice" role="status" transition:unfold>
+		<div class="notice kept" role="status" transition:unfold>
+			<i><History size={18} /></i>
 			{#if session.dirty}
 				<p>These are unsaved changes from this device.</p>
 				<div>
@@ -284,6 +301,7 @@
 		</div>
 	{:else if session.status === 'error' && session.message}
 		<div class="notice" role="alert" transition:unfold>
+			<i><CircleAlert size={18} /></i>
 			<p>{session.message}</p>
 			<div><button type="button" class="btn" onclick={() => (session.isPublic ? publish() : save())}>Try again</button></div>
 		</div>
@@ -360,7 +378,7 @@
 {#if confirming === 'delete'}
 	<Confirm title="Delete this essay?" body={session.isPublic ? 'It will disappear for everyone, and its link will stop working. This cannot be undone.' : 'This cannot be undone.'} action="Delete" onconfirm={remove} onclose={() => (confirming = null)} />
 {:else if confirming === 'unpublish'}
-	<Confirm title="Unpublish?" body="Only you will be able to see it. The link will stop working until you publish again." action="Unpublish" onconfirm={unpublish} onclose={() => (confirming = null)} />
+	<Confirm title="Unpublish?" body="Only you will be able to see it. The link will stop working until you publish again." action="Unpublish" icon={EyeOff} onconfirm={unpublish} onclose={() => (confirming = null)} />
 {/if}
 
 <style>
@@ -374,6 +392,9 @@
 		height: calc(var(--header-h) + var(--safe-top));
 		padding: var(--safe-top) 0.75rem 0;
 	}
+	header .btn {
+		min-height: 2.375rem;
+	}
 	@media (min-width: 900px) {
 		/* One pane for the bar and the tools under it. */
 		.writer:has(:global(.dock)) header {
@@ -383,17 +404,25 @@
 	.status {
 		min-width: 0;
 		margin-right: auto;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.status b {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.8125rem;
-		color: var(--hint);
+		font-weight: inherit;
 	}
 	.bad {
 		color: var(--danger);
 	}
 	.status > span {
-		display: inline-block;
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+	.status > span > :global(svg) {
+		flex: none;
 	}
 	.words {
 		display: none;
@@ -422,12 +451,22 @@
 		margin: 0.75rem auto 0;
 		padding: 0.875rem 1.125rem;
 		border-radius: 1.25rem;
-		background: var(--butter-tint);
+		background: var(--tint);
 		font-size: 0.875rem;
 		color: var(--ink);
+		--hue: var(--apricot);
+		--tint: var(--apricot-tint);
+	}
+	.kept {
+		--hue: var(--butter);
+		--tint: var(--butter-tint);
+	}
+	.notice i {
+		align-self: start;
+		color: var(--hue);
 	}
 	.notice p {
-		flex: 1 1 16rem;
+		flex: 1 1 14rem;
 	}
 	.notice div {
 		display: flex;
@@ -460,14 +499,13 @@
 		min-height: 2.25rem;
 		padding-inline: 0.9375rem;
 		border-radius: 99px;
-		background: rgb(0 0 0 / 0.6);
-		backdrop-filter: blur(12px) saturate(1.5);
+		background: #101012;
 		font: 520 0.8125rem/1 var(--ui);
 		color: #fff;
 		transition: background-color 0.2s;
 	}
 	.cover button:hover {
-		background: rgb(0 0 0 / 0.82);
+		background: #2a2a2f;
 	}
 	@media (hover: hover) {
 		.cover:not(:hover, :focus-within) figcaption {

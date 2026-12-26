@@ -1,38 +1,53 @@
 <script lang="ts">
 	import 'katex/dist/katex.min.css';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Link2 from '@lucide/svelte/icons/link-2';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import { auth } from '$lib/api/auth.svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import { longDate, readTime, shortDate } from '$lib/format';
-	import { editHref, essayHref, profileHref } from '$lib/links';
+	import { essayHref, profileHref } from '$lib/links';
 	import { alive } from '$lib/markdown/alive';
 	import { share } from '$lib/share';
+	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { light } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
+	import Eye from '$lib/components/Eye.svelte';
 	import EssayCover from '$lib/components/EssayCover.svelte';
 	import FollowButton from '$lib/components/FollowButton.svelte';
-	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import Lightbox from '$lib/components/Lightbox.svelte';
 	import Meta from '$lib/components/Meta.svelte';
+	import { prefs } from '$lib/stores/prefs.svelte';
 	import ReadingTools from '$lib/components/ReadingTools.svelte';
-	import SaveButton from '$lib/components/SaveButton.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const essay = $derived(data.essay);
 	const author = $derived(essay.author);
 	const toc = $derived(data.rendered.toc.length > 2 ? data.rendered.toc : []);
 	const top = $derived(Math.min(...toc.map((t) => t.depth)));
 
-	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title);
+	const shareIt = () => share(essayHref(author.username, essay.slug), essay.title || 'Untitled', essay.rev, essay.cover);
 
 	let article = $state<HTMLElement>();
 	let bar = $state<HTMLElement>();
 	let active = $state('');
 
-	let scale = $state('1');
+	const scale = $derived(prefs.reading);
+	let done = $state(false);
+	function finish(node: HTMLElement) {
+		void data.essay.id;
+		done = false;
+		// Only at the middle of the screen, where it is seen.
+		const observer = new IntersectionObserver(([seen]) => {
+			if (!seen.isIntersecting) return;
+			observer.disconnect();
+			setTimeout(() => ((done = true), light.swell()), 500);
+		}, { rootMargin: '0px 0px -25% 0px', threshold: 1 });
+		observer.observe(node);
+		return () => observer.disconnect();
+	}
 	let picture = $state.raw<{ src: string; alt: string } | null>(null);
 
 	function onclick(event: MouseEvent) {
@@ -64,9 +79,9 @@
 
 <Meta
 	title={essay.title || 'Untitled'}
-	description={essay.excerpt || `An essay by ${author.username}`}
-	image="/api/og/{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
-	imageAlt="{essay.title} by {author.username}"
+	description={essay.excerpt || `An essay by @${author.username}`}
+	image="/api/og/@{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
+	imageAlt="{essay.title} by @{author.username}"
 	type="article"
 	feed="{profileHref(author.username)}/feed.xml"
 	schema={{
@@ -76,11 +91,11 @@
 		wordCount: essay.wordCount,
 		datePublished: essay.publishedAt,
 		dateModified: essay.updatedAt,
-		author: { '@type': 'Person', name: author.username, url: profileHref(author.username) }
+		author: { '@type': 'Person', name: `@${author.username}`, url: profileHref(author.username) }
 	}}
 	publishedAt={essay.publishedAt}
 	modifiedAt={essay.updatedAt}
-	author={author.username}
+	author="@{author.username}"
 />
 
 {#snippet contents()}
@@ -91,7 +106,7 @@
 	</ol>
 {/snippet}
 
-<div class="progress" bind:this={bar} aria-hidden="true"></div>
+<div class="progress flow" bind:this={bar} aria-hidden="true"></div>
 
 <div class="shell layout">
 	<nav class="toc" aria-label="Contents">
@@ -108,15 +123,13 @@
 			<div class="byline">
 				<a href={profileHref(author.username)} tabindex="-1" aria-hidden="true"><Avatar of={author} size={44} eager /></a>
 				<div>
-					<a href={profileHref(author.username)}>{author.username}</a>
+					<a href={profileHref(author.username)}>@{author.username}</a>
 					<p><time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time><span>{readTime(essay.wordCount)}</span></p>
 				</div>
 				<span class="tools">
-					<ReadingTools bind:scale />
-					<SaveButton id={essay.id} title={essay.title || 'Untitled'} />
-					{#if auth.userId === author.userId}<a class="iconbtn" href={editHref(essay.id)} aria-label="Edit"><Pencil size={16} /></a>{/if}
-					<button type="button" class="iconbtn" aria-label="Share" onclick={shareIt}><Link2 size={17} /></button>
-					<PersonMenu person={author} kind="essay" id={essay.id} what="this essay" />
+					<ReadingTools />
+					<button type="button" class="iconbtn" aria-label="Share" title="Share" onclick={shareIt}><Share2 size={18} strokeWidth={1.75} /></button>
+					<button type="button" class="iconbtn" aria-label="More" title="More" onclick={() => (dialogs.more = { kind: 'essay', item: essay, author })}><Ellipsis size={18} strokeWidth={1.75} /></button>
 				</span>
 			</div>
 		</header>
@@ -131,13 +144,15 @@
 		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
+		<!-- It has been open all along, and shuts when there is no more to read. -->
+		<div class={['end', { done }]} {@attach finish} aria-hidden="true"><Eye open={done ? 0 : 1} size={34} stroke={1.5} /></div>
 
 		<footer>
 			{#if essay.tags?.length}<div class="topics"><Tags tags={essay.tags} /></div>{/if}
 			<div class="author">
 				<a href={profileHref(author.username)}>
 					<Avatar of={author} size={52} />
-					<span><small>Written by</small><b>{author.username}</b></span>
+					<span><small>Written by</small><b>@{author.username}</b></span>
 				</a>
 				<FollowButton person={author} />
 			</div>
@@ -145,7 +160,7 @@
 				{#key essay.id}<Discussion kind="essay" id={essay.id} owner={author.userId} onshare={shareIt} />{/key}
 			</div>
 			{#if data.more.length}
-				<h2 class="section-title">More from {author.username}</h2>
+				<h2 class="section-title">More from @{author.username}</h2>
 				<ul class="rows">
 					{#each data.more as other (other.id)}
 						<li><a href={essayHref(author.username, other.slug)}><b>{other.title}</b><span>{shortDate(other.publishedAt)}</span></a></li>
@@ -166,9 +181,21 @@
 		left: 0;
 		width: 100%;
 		height: 2px;
-		background: var(--lilac);
+		--from: var(--sky);
+		--to: var(--rose);
 		transform-origin: left;
 		scale: 0 1;
+	}
+	.end {
+		display: grid;
+		place-items: center;
+		margin-top: 1.75rem;
+		color: var(--hint);
+		transition: color 0.8s, filter 0.8s;
+	}
+	.end.done {
+		color: var(--ink);
+		filter: drop-shadow(0 0 12px color-mix(in srgb, var(--lilac) 65%, transparent));
 	}
 	.toc {
 		display: none;
@@ -177,13 +204,12 @@
 		width: 100%;
 		max-width: 42rem;
 		margin-inline: auto;
-		padding-block: 2.25rem 1rem;
+		padding-block: 1.5rem 1rem;
 	}
 	.hero {
 		aspect-ratio: 2;
 		margin: -0.75rem calc(-1 * var(--out)) 2.25rem;
 		border-radius: 1.5rem;
-		view-transition-name: jacket;
 	}
 	h1 {
 		font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
@@ -192,16 +218,17 @@
 		letter-spacing: -0.032em;
 	}
 	header {
-		margin-bottom: 2rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin-bottom: 1.125rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	.byline {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.375rem 0.75rem;
-		margin-top: 1.5rem;
+		margin-top: 0.875rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
@@ -221,12 +248,13 @@
 		margin-right: -0.625rem;
 	}
 	.topics {
-		margin-bottom: 1.75rem;
+		margin-bottom: 1.125rem;
 	}
 	.inline-toc {
-		margin: -0.75rem 0 2rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin: -0.5rem 0 1.25rem;
+		padding-bottom: 0.625rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 		font-size: 0.875rem;
 		color: var(--muted);
 	}
@@ -271,19 +299,20 @@
 		cursor: zoom-in;
 	}
 	.after {
-		margin-bottom: 3rem;
+		margin-bottom: 1.75rem;
 	}
 	footer {
-		margin-top: 3rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--rule);
+		margin-top: 1.75rem;
+		padding-top: 1.125rem;
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	.author {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-bottom: 2.25rem;
+		margin-bottom: 1.375rem;
 	}
 	.author a {
 		display: inline-flex;
@@ -305,7 +334,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.875rem;
+		padding-block: 0.625rem;
 	}
 	footer li b {
 		font: 430 1.1875rem/1.3 var(--title);
@@ -324,13 +353,15 @@
 	@media (max-width: 720px) {
 		.hero {
 			aspect-ratio: 16 / 9;
-			margin: -2.25rem calc(-1 * var(--pad)) 1.75rem;
+			margin: -2.5rem calc(-1 * var(--pad)) 1.125rem;
 			border-radius: 0;
+			/* It comes out of the light at the top, and its foot goes over into the page. */
+			mask-image: linear-gradient(transparent, #000 5rem 72%, transparent);
 		}
 	}
 	@media (min-width: 900px) {
 		article {
-			padding-top: 4.5rem;
+			padding-top: 3.25rem;
 		}
 		article:has(> .hero) {
 			padding-top: 2.5rem;
@@ -351,7 +382,7 @@
 			top: var(--header-h);
 			align-self: start;
 			max-height: calc(100dvh - var(--header-h));
-			padding-block: 5rem 2rem;
+			padding-block: 3.75rem 2rem;
 			overflow-y: auto;
 			scrollbar-width: none;
 		}

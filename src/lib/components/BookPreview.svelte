@@ -235,7 +235,8 @@
 	.text {
 		margin-block: 1.25rem;
 		padding-top: 1rem;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 		text-align: left;
 		white-space: pre-line;
 	}

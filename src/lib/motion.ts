@@ -1,3 +1,5 @@
+import { tick } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 import { slide, type TransitionConfig } from 'svelte/transition';
@@ -14,6 +16,78 @@ export function unfold(node: Element, { duration = 260, axis = 'y' as 'x' | 'y' 
 /** One thing taking another's place. */
 export function swap(_node: Element, { duration = 200, y = 6 } = {}): TransitionConfig {
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};transform:translateY(${u * y}px)` };
+}
+
+/** One panel after another: in from the side one is going to, out the other way. Lay them over each other. */
+export function glide(_node: Element, { by = 40, duration = 380, delay = 0 } = {}): TransitionConfig {
+	return { duration: ms(duration), delay: ms(delay), easing: cubicOut, css: (t, u) => `opacity:${t * t};transform:translateX(${u * by}px)` };
+}
+
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/**
+ * What something is made of, as far as it can be seen: its blocks from the top. One that is all there
+ * is, or taller than the screen, counts as what is in it. `seen` is false for what is still on its way in.
+ */
+function blocks(parts: ArrayLike<Element>, seen: boolean, most = 9): Element[] {
+	const found: Element[] = [];
+	const only = parts.length === 1;
+	for (const child of Array.from(parts)) {
+		if (found.length >= most) break;
+		const box = child.getBoundingClientRect();
+		if (box.height < 2 || (seen && (box.bottom < 0 || box.right < 0))) continue;
+		if (seen && box.top > innerHeight) break;
+		const whole = child.matches('p, a, button, figure, pre') || child.children.length < (only ? 1 : 2);
+		if (!whole && (only || box.height > innerHeight * 0.7)) found.push(...blocks(child.children, seen, most - found.length));
+		else found.push(child);
+	}
+	return found;
+}
+
+/**
+ * Brings the parts of something in, one a little after the other. Only what can be seen, and only by
+ * moving it, which costs a phone little. A part that holds one of `but` was there already, and stays.
+ */
+export function come(what: Element | Element[], { x = 0, y = 0, gap = 32, duration = 420, delay = 0, seen = true, but = '' } = {}): void {
+	if (prefersReducedMotion.current) return;
+	const from = { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0)` };
+	blocks(Array.isArray(what) ? what : what.children, seen)
+		.filter((part) => !but || !(part.matches(but) || part.querySelector(but)))
+		.forEach((part, i) => part.animate([from, { opacity: 1, transform: 'none' }], { duration, delay: delay + i * gap, easing: EASE, fill: 'backwards' }));
+}
+
+/** On a placeholder: what takes its place comes in, rather than being there all at once. */
+export const standIn: Attachment<HTMLElement> = (node) => {
+	const around = node.parentElement;
+	const others = new Set(around?.children);
+	return () => void tick().then(() => around?.isConnected && come([...around.children].filter((c) => !others.has(c)), { y: 14 }));
+};
+
+/**
+ * For what lies under a row of tabs. When another is chosen its contents come in from the side that tab
+ * is on. `at` says which one it is, counted from the left; anything but a number has no side, and rises.
+ */
+export function turned(at: () => number | string | boolean): Attachment<HTMLElement> {
+	let last: ReturnType<typeof at> | undefined;
+	return (node) => {
+		const [from, to] = [last, at()];
+		last = to;
+		if (from === undefined || from === to) return;
+		come(node, typeof to === 'number' ? { x: Math.sign(to - Number(from)) * 40 } : { y: 14 });
+	};
+}
+
+/** Colour poured out over what was there, from a point in it. */
+export function pour(_node: Element, { duration = 1000, at = '50% 100%' } = {}): TransitionConfig {
+	return { duration: ms(duration), easing: cubicOut, css: (t) => `clip-path:circle(${(t * 130).toFixed(1)}% at ${at})` };
+}
+
+/** Holds still until whatever is laid over it has covered it. */
+export const stay = (_node: Element, { duration = 1000 } = {}): TransitionConfig => ({ duration: ms(duration), css: () => '' });
+
+/** Words that were hidden come into focus. */
+export function focus(_node: Element, { duration = 520 } = {}): TransitionConfig {
+	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };
 }
 
 /** How a sheet goes: down off a phone, back into the page on a wide screen. */

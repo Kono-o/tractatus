@@ -1,6 +1,9 @@
 <script lang="ts">
 	import 'katex/dist/katex.min.css';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Feather from '@lucide/svelte/icons/feather';
+	import History from '@lucide/svelte/icons/history';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import { getVersion, listVersions } from '$lib/api/queries';
 	import type { EssayVersion } from '$lib/api/schema';
 	import { ago, count, shortDate } from '$lib/format';
@@ -43,6 +46,7 @@
 			{#each versions.data as version (version.id)}
 				<li>
 					<button type="button" onclick={() => (open = version)}>
+						<i class="tile" data-hue={version.wasPublic ? 'lilac' : undefined}>{#if version.wasPublic}<Feather size={16} />{:else}<History size={16} />{/if}</i>
 						<span><b>{version.title || 'Untitled'}</b><small>{count(version.wordCount, 'word')}{version.wasPublic ? ', was published' : ''}</small></span>
 						<time datetime={version.savedAt}>{ago(version.savedAt)}</time>
 					</button>
@@ -55,7 +59,7 @@
 	{#snippet footer()}
 		{#if open}
 			<button type="button" class="btn" onclick={onclose}>Cancel</button>
-			<button type="button" class="btn btn--primary" disabled={!shown} onclick={() => (onrestore(shown!.title, shown!.content), onclose())}>Bring this back</button>
+			<button type="button" class="btn btn--primary" disabled={!shown} onclick={() => (onrestore(shown!.title, shown!.content), onclose())}><Undo2 size={15} />Bring this back</button>
 		{:else}<button type="button" class="btn" onclick={onclose}>Close</button>{/if}
 	{/snippet}
 </Sheet>
@@ -72,6 +76,7 @@
 	}
 	li span {
 		display: grid;
+		flex: 1;
 		min-width: 0;
 	}
 	li b {

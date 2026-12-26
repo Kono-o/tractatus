@@ -1,3 +1,4 @@
+import { PAGES } from '$lib/api/docs';
 import { getFeed, getPopularTags, getRecentLists } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { bookHref, essayHref, listHref, profileHref, reviewHref, tagHref } from '$lib/links';
@@ -5,7 +6,7 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
 	const call = publicRpc(fetch);
-	const entries = new Map<string, string | null>(['/', '/books', '/about', '/developers', '/privacy', '/terms'].map((path) => [path, null]));
+	const entries = new Map<string, string | null>(['/', '/books', '/about', '/app', ...PAGES.map((p) => p.href), '/privacy', '/terms'].map((path) => [path, null]));
 
 	const walk = async (kind: 'essay' | 'log') => {
 		let cursor: string | null = null;
