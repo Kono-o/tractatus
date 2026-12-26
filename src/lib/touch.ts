@@ -138,6 +138,27 @@ export function spark(from: Element | null | undefined, kind: Sparks): void {
 	void Promise.allSettled(going.map((one) => one.finished)).then(() => layer.remove());
 }
 
+/** Throws something from one place to another, over the page: it swells out of the first and is swallowed by the second. */
+export async function toss(what: HTMLElement | undefined, from: Element, to: Element | undefined): Promise<void> {
+	if (!what || !to || prefersReducedMotion.current) return;
+	const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
+	const [w, h] = [what.offsetWidth / 2, what.offsetHeight / 2];
+	const [x1, y1, x2, y2] = [a.x + a.width / 2 - w, a.y + a.height / 2 - h, b.x + b.width / 2 - w, Math.max(b.y, 0) + 110 - h];
+	const steps = 18;
+	const frames = Array.from({ length: steps + 1 }, (_, i): Keyframe => {
+		const t = i / steps;
+		// A bow to the side, or it would only look like something being pushed.
+		const side = Math.sin(Math.PI * t) * Math.min(90, 40 + Math.abs(x2 - x1) * 0.1);
+		return {
+			transform: `translate3d(${(x1 + (x2 - x1) * t + side).toFixed(1)}px, ${(y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * 34).toFixed(1)}px, 0) rotate(${(Math.sin(Math.PI * t) * 16).toFixed(1)}deg) scale(${(t < 0.25 ? 0.3 + t * 3 : 1.05 - (t - 0.25) * 0.75).toFixed(3)})`,
+			opacity: t < 0.12 ? t / 0.12 : t > 0.88 ? (1 - t) / 0.12 : 1
+		};
+	});
+	what.style.visibility = 'visible';
+	await what.animate(frames, { duration: 760, easing: 'cubic-bezier(0.4, 0.05, 0.4, 1)' }).finished.catch(() => {});
+	what.style.visibility = '';
+}
+
 /** The way to the library, in whichever bar this screen has. */
 const library = () =>
 	[...document.querySelectorAll<HTMLElement>('.tabbar a[href="/diary"], header nav a[href="/diary"]')].find((a) => a.getBoundingClientRect().width > 0);

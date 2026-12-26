@@ -17,6 +17,25 @@ test('without an answer from GitHub it leads to the releases themselves', async 
 	await expect(page.getByRole('link', { name: 'Get it on GitHub' })).toHaveAttribute('href', /releases\/latest$/);
 });
 
+test('once it is on its way, the page says what to do next', async ({ page }) => {
+	const file = 'https://github.com/Kono-o/tractatus/releases/download/v2.1.0/tractatus.apk';
+	await page.route('**/api/release', (route) => route.fulfill({ json: { version: '2.1.0', url: file, size: 6_800_000, sha256: 'a'.repeat(64) } }));
+	await page.route('https://github.com/**', (route) => route.fulfill({ status: 200, headers: { 'content-disposition': 'attachment; filename=tractatus.apk' }, body: 'apk' }));
+	await page.goto('/about');
+	await page.getByRole('link', { name: 'an app for Android' }).click();
+	const download = page.waitForEvent('download');
+	await page.getByRole('link', { name: 'Download', exact: true }).click();
+	expect((await download).url()).toBe(file);
+	await expect(page.getByRole('heading', { name: 'On its way' })).toBeVisible();
+	const step = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
+	await expect(step('Download it')).toHaveAttribute('aria-current', 'step');
+	// The one that is chosen is told in full, the others only by name.
+	await step('Install, and sign in').click();
+	await expect(step('Install, and sign in')).toContainText('name and password');
+	await expect(step('Download it')).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByRole('link', { name: 'Download it again' })).toHaveAttribute('href', file);
+});
+
 test('the website does not ask to be installed itself', async ({ request }) => {
 	expect((await (await request.get('/manifest.webmanifest')).json()).display).toBe('browser');
 });

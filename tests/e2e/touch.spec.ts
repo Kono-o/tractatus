@@ -56,6 +56,8 @@ test('nothing is cut off on a narrow phone', async ({ page }) => {
 				if (!box.width || !box.height || e.closest('svg, .sr-only, .light, .sheet, [hidden]')) return false;
 				for (let up = e.parentElement; up; up = up.parentElement) if (scrolls(up)) return false;
 				const style = getComputedStyle(e);
+				// There for a screen reader only.
+				if (style.clipPath === 'inset(50%)') return false;
 				const wide = !e.children.length && e.textContent!.trim() && style.display !== 'inline' && style.textOverflow !== 'ellipsis' && !scrolls(e) && e.scrollWidth > e.clientWidth + 1;
 				return box.right > innerWidth + 1 || box.left < -1 || wide;
 			}).map((e) => `${e.tagName} ${e.className} ${e.textContent!.trim().slice(0, 30)}`);

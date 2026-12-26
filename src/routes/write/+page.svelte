@@ -15,6 +15,7 @@
 	import { localCopies, unsentDrafts } from '$lib/editor/copies';
 	import { count, shortDate } from '$lib/format';
 	import { editHref, essayHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { share } from '$lib/share';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -31,7 +32,8 @@
 		() => myEssays(auth.username!),
 		'essays/'
 	);
-	let tab = $state<'all' | 'drafts' | 'published'>('all');
+	const TABS = ['all', 'drafts', 'published'] as const;
+	let tab = $state<(typeof TABS)[number]>('all');
 	let doomed = $state<{ id: string; title: string; isPublic: boolean; unsent: boolean } | null>(null);
 	let unsentVersion = $state(0);
 
@@ -91,7 +93,7 @@
 			<a class="btn" href="/write/new"><Plus size={16} />New essay</a>
 		</header>
 		<div class="tabs" role="tablist">
-			{#each ['all', 'drafts', 'published'] as const as id (id)}
+			{#each TABS as id (id)}
 				<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}>{id[0].toUpperCase() + id.slice(1)}</button>
 			{/each}
 		</div>
@@ -99,6 +101,7 @@
 		{#if !essays.data}
 			{#if essays.error}<LoadError message={essays.error} retry={essays.reload} />{:else}<Skeleton rows={5} />{/if}
 		{:else}
+			<div {@attach turned(() => TABS.indexOf(tab))}>
 			<ul class="rows">
 				{#if tab !== 'published'}
 					{#each unsent as draft (draft.id)}
@@ -138,6 +141,7 @@
 			{#if !shown.length && !essays.data.hasMore && (tab === 'published' || !unsent.length)}
 				<Empty title={tab === 'published' ? 'Nothing published yet' : 'No drafts'} body="Everything starts as a draft only you can see." />
 			{/if}
+			</div>
 			<LoadMore more={essays.data.hasMore} load={more} />
 		{/if}
 	</div>

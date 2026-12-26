@@ -3,8 +3,9 @@
 	import X from '@lucide/svelte/icons/x';
 	import type { Lit } from '$lib/light';
 	import { modal } from '$lib/modal';
-	import { leave } from '$lib/motion';
+	import { come, leave } from '$lib/motion';
 	import { pageSky } from '$lib/sky';
+	import Grow from './Grow.svelte';
 	import Light from './Light.svelte';
 
 	/**
@@ -23,6 +24,9 @@
 	/** The colour of the card, --card, which the light has to end in. */
 	const CARD = { dark: [14 / 255, 14 / 255, 16 / 255], light: [1, 1, 1] };
 	const glow = $derived(lit ?? { mood: pageSky.mood, strength: 0.42 });
+
+	/** What is in it comes up a little after the sheet, once that is open and can be measured. */
+	const follow = (body: HTMLElement) => queueMicrotask(() => come(body, { y: 18, gap: 38, delay: 70, duration: 460, seen: false }));
 
 	let pressedOnBackdrop = false;
 	/** How far the sheet has been pulled down on a phone. */
@@ -73,7 +77,7 @@
 			<h2>{title}</h2>
 			<button type="button" class="iconbtn" aria-label="Close" onclick={onclose}><X size={18} /></button>
 		</header>
-		<div class="body">{@render children()}</div>
+		<div class="body" {@attach follow}><Grow>{@render children()}</Grow></div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 </dialog>

@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from 'svelte/motion';
+import { come } from './motion';
 import type { Hint } from './components/Ahead.svelte';
 
 /**
@@ -13,19 +14,22 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const place = (path: string) => (path === '/' ? 0 : path === '/books' ? 1 : path === '/search' ? 2 : /^\/(diary|shelf|lists|write)$/.test(path) ? 3 : -1);
 const ROOMS = ['/diary', '/lists', '/shelf', '/write'];
 
-/** How the new page should arrive, by where it lies from the old one. */
-export function direction(from: string, to: string, back: boolean): { x: number; y: number } {
-	const rooms = [ROOMS.indexOf(from), ROOMS.indexOf(to)];
+/** How the new page should arrive, by where it lies from the old one. `mine` is the reader's own page, the first room of their library. */
+export function direction(from: string, to: string, back: boolean, mine?: string): { x: number; y: number } {
+	const rooms = [from, to].map((path) => (path === mine ? 0 : ROOMS.indexOf(path) + 1 || -1));
 	const [a, b] = rooms.every((r) => r >= 0) ? rooms : [place(from), place(to)];
-	if (a >= 0 && b >= 0 && a !== b) return { x: Math.sign(b - a) * 28, y: 0 };
-	return { x: 0, y: back ? -8 : 18 };
+	if (a >= 0 && b >= 0 && a !== b) return { x: Math.sign(b - a) * 44, y: 0 };
+	return { x: 0, y: back ? -12 : 26 };
 }
 
-export function arrive(parts: Element[], { x, y }: { x: number; y: number }): void {
-	if (prefersReducedMotion.current) return;
-	for (const part of parts) {
-		part.animate([{ opacity: 0, transform: `translate3d(${x}px, ${y}px, 0)` }, { opacity: 1, transform: 'none' }], { duration: x ? 300 : 340, easing: EASE });
-	}
+/** The new page, a piece at a time from the top. Going back is quicker: all of it has been seen before. */
+export function arrive(stage: Element, { x, y }: { x: number; y: number }): void {
+	come(stage, { x, y, gap: y < 0 ? 14 : 34, duration: y < 0 ? 300 : 440 });
+}
+
+/** What was a placeholder a moment ago is the page itself. The name and the picture that were known stay where they are, and the rest comes in around them. */
+export function bloom(stage: Element, known: boolean): void {
+	come(stage, { y: 8, gap: 20, duration: 320, but: known ? 'h1, .hero, .jacket' : '' });
 }
 
 /** Reads off a pressed link what the page behind it will need. */
@@ -83,7 +87,8 @@ export function setDown({ flier, from }: Carried, goal: () => HTMLElement | null
 	const to = there?.getBoundingClientRect();
 	if (!there || !to || !seen(to)) return;
 	Object.assign(flier.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.width}px`, height: `${to.height}px`, transformOrigin: '0 0' });
-	document.body.append(flier);
+	// Under an open dialog it would not be seen.
+	(there.closest('dialog') ?? document.body).append(flier);
 	document.documentElement.classList.add('carrying');
 	const flight = flier.animate(
 		[{ transform: `translate3d(${from.x - to.x}px, ${from.y - to.y}px, 0) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: 'none' }],

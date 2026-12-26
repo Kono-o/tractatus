@@ -7,6 +7,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { coverUrl } from '$lib/api/books';
 	import { pager } from '$lib/feed.svelte';
+	import { turned } from '$lib/motion';
 	import { bookHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -49,6 +50,7 @@
 		<a href="/" aria-current={following ? undefined : 'page'} data-sveltekit-noscroll>Everyone</a>
 		<a href="/?feed=following" aria-current={following ? 'page' : undefined} data-sveltekit-noscroll onclick={onlySignedIn}>Following</a>
 	</nav>
+	<div {@attach turned(() => Number(following))}>
 	{#if diary.reading.length && !following}<div class="now"><ReadingCard log={diary.reading[0]} /></div>{/if}
 	{#if following}
 		<FollowingFeed />
@@ -62,6 +64,7 @@
 		<LoadMore more={feed.more} load={feed.load} />
 	</div>
 	{/if}
+	</div>
 	</div>
 
 	{#if wide.current}<aside aria-label="Reading">

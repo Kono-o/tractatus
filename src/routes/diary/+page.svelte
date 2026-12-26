@@ -17,7 +17,7 @@
 	import type { OwnLog } from '$lib/api/schema';
 	import { count, monthYear } from '$lib/format';
 	import { bookHref } from '$lib/links';
-	import { unfold } from '$lib/motion';
+	import { turned, unfold } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -188,6 +188,7 @@
 					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
 				</div>
 			{/if}
+			<div {@attach turned(() => ['all', ...years].indexOf(year))} {@attach turned(() => view + kind)}>
 			{#each months as [month, entries] (month)}
 				<section class="month">
 					<h2 class="section-title">{monthYear(`${month}-01`)} <span>{count(entries.length, 'book')}</span></h2>
@@ -207,6 +208,7 @@
 			{:else}
 				{#if narrowed}<Empty title="No matching entries" body="Try another title or clear the filters." />{/if}
 			{/each}
+			</div>
 		{/if}
 	</div>
 </SignInGate>

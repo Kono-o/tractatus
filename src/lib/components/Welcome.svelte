@@ -3,30 +3,39 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import Upload from '@lucide/svelte/icons/upload';
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { uploadAvatar } from '$lib/api/avatar';
 	import { errorMessage } from '$lib/api/errors';
 	import { saveAvatarSeed, saveProfile } from '$lib/api/mutations';
-	import { getFeed } from '$lib/api/queries';
+	import { getFeed, getPopularBooks } from '$lib/api/queries';
+	import { resizeCover } from '$lib/api/books';
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
+	import { flip } from 'svelte/animate';
+	import { backOut, cubicInOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { uuid } from '$lib/id';
+	import { buzz } from '$lib/touch';
 	import { MOODS, fromSeed, type Mood } from '$lib/light';
-	import { glide, swap } from '$lib/motion';
+	import { pick, setDown } from '$lib/journey';
+	import { come, glide, pour, stay, swap } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { modal } from '$lib/modal';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
+	import { light } from '$lib/stores/light.svelte';
 	import Avatar from './Avatar.svelte';
+	import Cover from './Cover.svelte';
 	import FavoritesPicker from './FavoritesPicker.svelte';
 	import FollowButton from './FollowButton.svelte';
-	import GoalLine from './GoalLine.svelte';
 	import Light from './Light.svelte';
 	import Marble from './Marble.svelte';
 	import Note from './Note.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
 	import Skeleton from './Skeleton.svelte';
+	import Spines from './Spines.svelte';
 
 	/** The first few minutes of an account: a face, four books, a goal, company, and a way back in. */
 	const year = new Date().getFullYear();
@@ -68,7 +77,35 @@
 		}
 	);
 
+	/** Four are quicker to point at than to look up. The ones already chosen are gone from the row. */
+	const popular = resource(() => auth.userId, () => getPopularBooks(publicRpc(fetch)), 'popular/');
+	const offered = $derived((popular.data ?? []).filter((book) => !favorites.some((f) => f.bookId === book.bookId)));
+	let slots = $state<HTMLElement>();
+	async function choose(event: MouseEvent, { bookId, title, bookAuthor, coverUrl }: Favorite) {
+		if (favorites.length >= 4) return;
+		const carried = pick((event.currentTarget as Element).querySelector<HTMLElement>('span.cover'));
+		favorites = [...favorites, { bookId, title, bookAuthor, coverUrl }];
+		buzz('tick');
+		await tick();
+		if (carried) setDown(carried, () => [...(slots?.querySelectorAll<HTMLElement>('.slot span.cover') ?? [])].at(-1));
+	}
+
+	/** What the goal comes to, for whoever cannot tell whether twelve is many. */
+	const pace = $derived.by(() => {
+		const left = Math.ceil((new Date(year + 1, 0, 1).getTime() - Date.now()) / 86_400_000);
+		const days = left / Math.max(1, goal || 1);
+		return days >= 12 ? `One every ${Math.round(days / 7) === 1 ? 'week' : `${Math.round(days / 7)} weeks`} from here on.`
+			: days >= 1.5 ? `One every ${Math.round(days)} days from here on.` : 'More than one every other day. Short ones count.';
+	});
+	let figure = $state<HTMLInputElement>();
+	function count(by: number) {
+		goal = Math.min(1000, Math.max(1, (goal || 1) + by));
+		buzz('tick');
+		if (!prefersReducedMotion.current) figure?.animate([{ opacity: 0.2, transform: `translateY(${by * 0.22}em)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+	}
+
 	function done() {
+		light.swell();
 		dialogs.welcome = false;
 		// Leaving early should not be how someone finds out there was no way back in.
 		if (!code) dialogs.recovery = true;
@@ -97,9 +134,8 @@
 			if (save) await keep();
 			if (at < STEPS.length - 1) turn(at + 1);
 			else {
-				dialogs.welcome = false;
-				if (!code) dialogs.recovery = true;
-				else void goto('/');
+				done();
+				if (code) void goto('/');
 			}
 		} catch (e) {
 			error = errorMessage(e);
@@ -121,7 +157,13 @@
 		}
 	}
 
+	const calm = (n: number) => (prefersReducedMotion.current ? 0 : n);
+	const pop = (_: Element) => ({ duration: calm(520), easing: backOut, css: (t: number, u: number) => `opacity:${Math.min(1, t * 2)};transform:scale(${1 - u * 0.35}) rotate(${u * -24}deg)` });
+	/** All of it is taken up like a sheet of paper, and there is the app. */
+	const lift = (_: Element) => ({ duration: calm(520), easing: cubicInOut, css: (t: number, u: number) => `opacity:${Math.min(1, t * 1.6)};transform:translateY(${u * -9}%) scale(${1 + u * 0.05})` });
 	const heading = (node: HTMLElement) => node.focus({ preventScroll: true });
+	/** What is on a step comes in one thing after the other, from the side it was turned to. */
+	const enter = (node: HTMLElement) => queueMicrotask(() => come(node, { x: 60 * way, gap: 48, delay: 60, duration: 520 }));
 </script>
 
 <dialog
@@ -133,20 +175,21 @@
 		done();
 	}}
 >
-	<div class="page" out:swap|global={{ duration: 280, y: 0 }}>
-		<div class="paper" aria-hidden="true">
-			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} alive /></div>{/key}
+	<div class="page" out:lift|global>
+		<!-- It lies a little further back than the words, and so moves less as they are turned. -->
+		<div class="paper" aria-hidden="true" style:--at={at}>
+			{#key seed}<div in:pour={{ duration: 1100, at: '50% 110%' }} out:stay={{ duration: 1100 }}><Marble {seed} ratio={2} alive /></div>{/key}
 		</div>
 		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">
 			<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
 			<div class="stage">{#key step}
-				<div class="step" in:glide={{ by: 56 * way, duration: 460, delay: 90 }} out:glide={{ by: -56 * way, duration: 240 }}>
+				<div class="step" {@attach enter} out:glide={{ by: -70 * way, duration: 260 }}>
 					{#if step === 'you'}
 						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, ${auth.username}` : ''}</h2>
 						<p>This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.</p>
 						<div class="face">
-							{#key seed}<span in:swap={{ duration: 400, y: 0 }}><Avatar of={me} size={92} eager /></span>{/key}
+							{#key seed}<span in:pop><Avatar of={me} size={92} eager /></span>{/key}
 							<div>
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 								<button type="button" class="btn shuffle" onclick={() => ((seed = uuid()), (shuffled = true))}><Shuffle size={16} />Another paper</button>
@@ -160,24 +203,35 @@
 					{:else if step === 'books'}
 						<h2 tabindex="-1" {@attach heading}>Four books you love</h2>
 						<p>They sit at the top of your profile and say more than a biography would.</p>
-						<div class="books"><FavoritesPicker bind:value={favorites} /></div>
+						<div class="books" bind:this={slots}><FavoritesPicker bind:value={favorites} /></div>
+						{#if offered.length && favorites.length < 4}
+							<div class="offered" transition:swap>
+								<h3>Read here lately</h3>
+								<ul>
+									{#each offered as book, i (book.bookId)}
+										<li class="arrive" style:--i={i} animate:flip={{ duration: 320 }}><button type="button" aria-label="Choose {book.title}" title={book.title} onclick={(e) => choose(e, book)}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></button></li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
 					{:else if step === 'goal'}
 						<h2 tabindex="-1" {@attach heading}>A goal for {year}</h2>
 						<p>How many books would make it a good year? You can change your mind whenever you like.</p>
 						<div class="goal">
-							<button type="button" class="btn" aria-label="One fewer" disabled={goal <= 1} onclick={() => goal--}><Minus size={18} /></button>
-							<label><input type="number" inputmode="numeric" min="1" max="1000" aria-label="Books this year" bind:value={goal} /><span>{goal === 1 ? 'book' : 'books'}</span></label>
-							<button type="button" class="btn" aria-label="One more" disabled={goal >= 1000} onclick={() => goal++}><Plus size={18} /></button>
+							<button type="button" class="btn" aria-label="One fewer" disabled={goal <= 1} onclick={() => count(-1)}><Minus size={18} /></button>
+							<label><input type="number" inputmode="numeric" min="1" max="1000" aria-label="Books this year" bind:this={figure} bind:value={goal} /><span>{goal === 1 ? 'book' : 'books'}</span></label>
+							<button type="button" class="btn" aria-label="One more" disabled={goal >= 1000} onclick={() => count(1)}><Plus size={18} /></button>
 						</div>
-						<GoalLine done={0} goal={Math.max(1, goal || 1)} />
+						<Spines many={goal || 0} />
+						<p class="pace">{pace}</p>
 					{:else if step === 'people'}
 						<h2 tabindex="-1" {@attach heading}>Some company</h2>
 						<p>Follow a few readers, and what they write and finish gathers in your feed.</p>
 						{#if people.data}
 							<ul>
 								{#each people.data as { person, note }, i (person.userId)}
-									<li class="arrive" style:--i={i}><Avatar of={person} size={44} /><span><b>{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
-								{:else}<li>You are among the first here.</li>{/each}
+									<li class="arrive person" style:--i={i}><Avatar of={person} size={44} /><span><b>{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
+								{:else}<li class="person">You are among the first here.</li>{/each}
 							</ul>
 						{:else if people.error}<p class="help">{people.error}</p>
 						{:else}<Skeleton kind="people" rows={4} />{/if}
@@ -226,7 +280,9 @@
 	}
 	.paper div {
 		position: absolute;
-		inset: 0;
+		inset: 0 -14% 0 0;
+		translate: calc(var(--at) * -3%) 0;
+		transition: translate 0.9s var(--ease);
 	}
 	.side {
 		display: grid;
@@ -299,11 +355,60 @@
 		flex-wrap: wrap;
 		gap: 0.375rem;
 	}
+	.shuffle :global(svg) {
+		transition: transform 0.4s var(--spring);
+	}
 	.shuffle:active :global(svg) {
 		transform: rotate(180deg);
 	}
+	.face span {
+		display: block;
+		border-radius: 50%;
+		box-shadow: 0 0 2.75rem -0.5rem color-mix(in srgb, var(--lilac) 60%, transparent);
+	}
 	.books {
 		padding-top: 0.75rem;
+	}
+	h3 {
+		font: 500 0.875rem/1.3 var(--ui);
+		letter-spacing: 0;
+		color: var(--hint);
+	}
+	.offered {
+		margin-inline: calc(-1 * var(--pad));
+	}
+	.offered h3 {
+		padding-inline: var(--pad);
+	}
+	.offered ul {
+		display: flex;
+		gap: 0.75rem;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		scroll-padding-inline: var(--pad);
+		scroll-snap-type: x proximity;
+		padding: 0.625rem var(--pad) 0.75rem;
+	}
+	.offered li {
+		flex: none;
+		width: 4.25rem;
+		scroll-snap-align: start;
+	}
+	.offered button {
+		display: block;
+		width: 100%;
+		transition: translate 0.35s var(--ease), scale 0.3s var(--spring);
+	}
+	.offered button:hover {
+		translate: 0 -4px;
+	}
+	.offered button:active {
+		scale: 0.94;
+	}
+	.pace {
+		font-size: 0.9375rem;
+		text-align: center;
 	}
 	.goal {
 		display: flex;
@@ -333,17 +438,17 @@
 	.goal input::-webkit-inner-spin-button {
 		display: none;
 	}
-	li {
+	.person {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
 		padding-block: 0.5rem;
 	}
-	li + li {
+	.person + .person {
 		border-top: 1px solid;
 		border-image: var(--hair);
 	}
-	li > span {
+	.person > span {
 		flex: 1;
 		min-width: 0;
 	}

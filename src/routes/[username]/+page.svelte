@@ -16,6 +16,7 @@
 	import { bookHref, profileHref, reviewHref, essayHref } from '$lib/links';
 	import { resizeCover } from '$lib/api/books';
 	import { errorMessage } from '$lib/api/errors';
+	import { turned } from '$lib/motion';
 	import { bathed } from '$lib/stores/light.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -118,6 +119,7 @@
 			<a href="{base}?tab=books" aria-current={tab === 'books' ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>Books</a>
 			{#if profile.listCount || mine}<a href="{base}?tab=lists" aria-current={tab === 'lists' ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>Lists</a>{/if}
 		</nav>{/if}
+		<div {@attach turned(() => ['overview', 'essays', 'books', 'lists', 'followers', 'following'].indexOf(tab))}>
 		{#if tab === 'followers' || tab === 'following'}
 			{#key `${profile.userId}/${tab}`}<FollowList {profile} kind={tab} {mine} />{/key}
 		{:else if tab === 'lists'}
@@ -213,6 +215,7 @@
 			</div>
 			<LoadMore more={essays.more} load={essays.load} />
 		{/if}
+		</div>
 	{/if}
 	</section>
 </div>

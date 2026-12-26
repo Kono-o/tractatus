@@ -32,7 +32,7 @@
 	import { share } from '$lib/share';
 	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
-	import { swap, unfold } from '$lib/motion';
+	import { come, swap, unfold } from '$lib/motion';
 	import Confirm from './Confirm.svelte';
 	import EssayCover from './EssayCover.svelte';
 	import Eye from './Eye.svelte';
@@ -209,7 +209,10 @@
 		if (session.isPublic && session.dirty) toasts.show('Your changes are kept on this device until you press Update', { mark: 'kept' });
 	});
 
+	let desk: HTMLElement;
 	onMount(() => {
+		// The bar at the top is there at once, and the page is laid out under it.
+		come(desk, { y: 24, gap: 45, duration: 520 });
 		if (!session.title && !session.content) titleBox?.focus();
 		return () => {
 			if (deleted) return;
@@ -234,7 +237,7 @@
 <svelte:window {onkeydown} {onbeforeunload} />
 <svelte:document {onvisibilitychange} />
 
-<div class="writer">
+<div class="writer" bind:this={desk}>
 	<header>
 		<Pane />
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>

@@ -56,7 +56,7 @@
 <div class="recovery">
 	{#if code}
 		<div in:swap>
-			<output>{code}</output>
+			<output>{#each code.split(/(?<=-)/) as part, i (i)}<span style:--i={i}>{part}</span>{/each}</output>
 			<div class="row">
 				<button type="button" class="btn" onclick={copy}>{#if copied}<Check size={15} />Copied{:else}<Copy size={15} />Copy{/if}</button>
 				<button type="button" class="btn" onclick={download}><Download size={15} />Save as file</button>
@@ -87,6 +87,15 @@
 		font: 0.9375rem/1.8 var(--mono);
 		text-align: center;
 		user-select: all;
+	}
+	/* It comes to light a few letters at a time. */
+	@media (prefers-reduced-motion: no-preference) {
+		output span {
+			animation: clear 0.7s calc(var(--i) * 90ms) var(--ease) backwards;
+		}
+	}
+	@keyframes clear {
+		from { opacity: 0; filter: blur(8px); }
 	}
 	.row {
 		display: grid;

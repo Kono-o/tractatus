@@ -743,6 +743,7 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 }
 /* Given which one of how many, the pill behind it slides over. */
 .segments[style*='--at'] {
+	grid-auto-columns: minmax(0, 1fr);
 	position: relative;
 	isolation: isolate;
 }
@@ -758,12 +759,13 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 	translate: calc(100% * var(--at));
 	transition: translate 0.35s var(--ease);
 }
-.segments[style*='--at'] > [aria-checked='true'] {
+.segments[style*='--at'] > :is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) {
 	background: none;
 	box-shadow: none;
 }
 .segments > * {
 	min-height: 2.25rem;
+	white-space: nowrap;
 	padding-inline: 1rem;
 	border-radius: 99px;
 	font: 520 0.875rem/1.2 var(--ui);
@@ -839,18 +841,29 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 		min-height: 3rem;
 	}
 }
+/* What is in a menu follows it out. */
+@media (prefers-reduced-motion: no-preference) {
+	.action-menu:popover-open > * {
+		animation: rise-in 0.36s var(--ease) backwards;
+	}
+	.action-menu:popover-open > :nth-child(2) { animation-delay: 25ms; }
+	.action-menu:popover-open > :nth-child(3) { animation-delay: 50ms; }
+	.action-menu:popover-open > :nth-child(4) { animation-delay: 75ms; }
+	.action-menu:popover-open > :nth-child(5) { animation-delay: 100ms; }
+	.action-menu:popover-open > :nth-child(n + 6) { animation-delay: 120ms; }
+}
 /* Popovers and dialogs live in the top layer, which they must hold on to until they have faded. */
 [popover]:not(dialog) {
 	opacity: 0;
-	scale: 0.96;
-	translate: 0 -6px;
+	scale: 0.9;
+	translate: 0 -8px;
 	transform-origin: var(--from, top right);
 	transition:
-		opacity 0.18s,
-		scale 0.28s var(--ease),
-		translate 0.28s var(--ease),
-		overlay 0.28s allow-discrete,
-		display 0.28s allow-discrete;
+		opacity 0.16s,
+		scale 0.22s var(--ease),
+		translate 0.22s var(--ease),
+		overlay 0.22s allow-discrete,
+		display 0.22s allow-discrete;
 }
 /* An old Android would show every one of them all the time. */
 @supports not selector(:popover-open) {
@@ -858,16 +871,19 @@ input[type='checkbox'][role='switch']:not(.prose *):checked::before {
 		display: none;
 	}
 }
+/* Out of the corner it was asked from, a little past its size and back; gone quicker than it came. */
 [popover]:not(dialog):popover-open {
 	opacity: 1;
 	scale: 1;
 	translate: 0 0;
+	transition-duration: 0.2s, 0.42s, 0.42s, 0.42s, 0.42s;
+	transition-timing-function: ease, var(--spring), var(--ease), ease, ease;
 }
 @starting-style {
 	[popover]:not(dialog):popover-open {
 		opacity: 0;
-		scale: 0.96;
-		translate: 0 -6px;
+		scale: 0.9;
+		translate: 0 -8px;
 	}
 }
 

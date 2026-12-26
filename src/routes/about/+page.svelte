@@ -2,6 +2,7 @@
 	import Credits from '$lib/components/Credits.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import Paper from '$lib/components/Paper.svelte';
+	import { apiDocs } from '$lib/site';
 </script>
 
 <Meta title="About" image="/api/og?of=about" description="What Tractatus is, and how to use it." />
@@ -28,7 +29,7 @@
 	<p>Every author has an RSS feed. Paste a profile’s address into your feed reader, or add <code>/feed.xml</code> to the end of it. The <a href="/feed.xml" data-sveltekit-reload>feed of everything</a> works too.</p>
 
 	<h2>Your own tools</h2>
-	<p>Everything in your account can be read and changed from a script, a spreadsheet or another app. <a href="/developers">The API page</a> shows how.</p>
+	<p>Everything in your account can be read and changed from a script, a spreadsheet or another app. <a {...apiDocs()}>The API page</a> shows how.</p>
 
 	<h2>Leaving</h2>
 	<p>Settings lets you download everything you have made here as ordinary files, and delete your account. Deleting is immediate and complete.</p>

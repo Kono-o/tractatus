@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test';
 const SIZE = 9_300_000;
 const NOTES = '**A calmer library.** Shelves open faster.\n\n- Better covers\n- Fewer taps';
 
-export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string; apps?: { words: string[]; pictures: string[] } }
+export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string; first?: boolean; apps?: { words: string[]; pictures: string[] } }
 
 export interface Sent { app?: string; title?: string; text?: string; picture?: string }
 
 /** The Android shell as the page sees it: a bridge, and the few native things updating needs. */
-export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0', apps = { words: [], pictures: [] } }: Phone = {}): Promise<void> {
+export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0', first = false, apps = { words: [], pictures: [] } }: Phone = {}): Promise<void> {
 	await page.route('https://api.github.com/**', (route) =>
 		route.fulfill({
 			json: {
@@ -18,7 +18,8 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 		})
 	);
 	await page.addInitScript(
-		({ canInstall, metered, here, fail, seen, size, apps }) => {
+		({ canInstall, metered, here, fail, seen, first, size, apps }) => {
+			if (!first) localStorage.setItem('tractatus:met', '1');
 			if (seen && !localStorage.getItem('tractatus:version')) localStorage.setItem('tractatus:version', seen);
 			const listeners: Record<string, ((data: unknown) => void)[]> = {};
 			const fake = { calls: [] as string[], canInstall, here, emit: (name: string, data: unknown = {}) => listeners[name]?.forEach((f) => f(data)), finish: () => {}, saved: null as null | { name: string; type: string; data: string }, sent: null as null | Sent };
@@ -72,7 +73,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 				}
 			});
 		},
-		{ canInstall, metered, here, fail, seen, size: SIZE, apps }
+		{ canInstall, metered, here, fail, seen, first, size: SIZE, apps }
 	);
 }
 

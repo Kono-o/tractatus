@@ -6,10 +6,13 @@
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { arrive, direction, hintFrom, pick, setDown } from '$lib/journey';
+	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
+	import { profileHref } from '$lib/links';
 	import { isNativeApp, startNativeShell } from '$lib/native';
+	import { isNew, met } from '$lib/met';
 	import { hold } from '$lib/paint';
+	import { apiDocs } from '$lib/site';
 	import { forgetResources, refreshResources } from '$lib/resource.svelte';
 	import { leaving, startViews, type View } from '$lib/view.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -51,9 +54,12 @@
 	const welcome = () => import('$lib/components/Welcome.svelte');
 	const shareSheet = () => import('$lib/components/ShareSheet.svelte');
 	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
+	const intro = () => import('$lib/components/Intro.svelte');
 	let native = $state(false);
 	/** The app has just been opened. A website is simply there. */
 	let booting = $state(isNativeApp());
+	/** And for the first time ever, by somebody we do not know. */
+	let meeting = $state(isNativeApp() && isNew());
 
 	/** What the page shows. It may still be on its way, and the page waits for it here. */
 	const view = $derived(page.error ? undefined : (page.data.view as View<Record<string, any>> | undefined));
@@ -66,7 +72,7 @@
 	/** The server cannot know the hour where the reader is. */
 	let hour = $state(18);
 	const known = $derived(view?.ready ? view.value : waiting && hint.title ? { book: { title: hint.title, cover: hint.cover }, log: { title: hint.title, coverUrl: hint.cover } } : {});
-	const lit = $derived(lightOf(page.error ? null : page.route.id, known, hour));
+	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour));
 	// What glows elsewhere takes its colours from the same light.
 	$effect(() => void (light.colours = lit.mood.slice(1)));
 
@@ -86,6 +92,7 @@
 	$effect(() => {
 		if (waiting) return void (late = true);
 		if (late) {
+			if (stage) bloom(stage, untrack(() => Boolean(hint.title || hint.seed)));
 			try {
 				document.getElementById(decodeURIComponent(untrack(() => page.url.hash)).slice(1))?.scrollIntoView();
 			} catch {
@@ -124,6 +131,11 @@
 		if (results[0] === false) toasts.error('Could not refresh. Check your connection and try again.');
 	}
 
+	// Whoever is signed in knows what this is, also after they have signed out.
+	$effect(() => {
+		if (meeting && auth.signedIn) (meeting = false), met();
+	});
+
 	$effect(() => {
 		const reader = auth.userId;
 		untrack(() => {
@@ -155,9 +167,12 @@
 		const opening = isBook(to?.route.id) && !isBook(from?.route.id);
 		const carried = opening ? pick(pressed?.closest('a, article, li')?.querySelector<HTMLElement>('span.cover'))
 			: back && isBook(from?.route.id) ? pick(stage?.querySelector<HTMLElement>('.jacket span.cover')) : null;
+		const part = stage?.querySelector('[data-stage]');
 		return () => {
+			const kept = part?.isConnected ? part : null;
 			if (carried) setDown(carried, () => stage?.querySelector(opening ? '.jacket span.cover' : `a[href="${CSS.escape(here)}"] span.cover`));
-			if (stage) arrive([stage], direction(here, there, back));
+			// Some pages keep what is around them, and only a part of them is new.
+			if (stage) arrive(kept ?? stage, direction(here, there, back, auth.username ? profileHref(auth.username) : undefined));
 		};
 	});
 
@@ -208,18 +223,19 @@
 			</div>
 		</main>
 		<footer>
-			<p><a href="/about">About</a>{#if !native}<a href="/app">App</a>{/if}<a href="/developers">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
+			<p><a href="/about">About</a>{#if !native}<a href="/app">App</a>{/if}<a {...apiDocs()}>API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{#if !native}<a href="/feed.xml" data-sveltekit-reload>RSS</a>{/if}</p>
 			<a class="maker" href={MAKER.href} target="_blank" rel="noopener">Made by<img src={MAKER.face} alt="" width="20" height="20" loading="lazy" /><b>{MAKER.name}</b></a>
 			<a href={SOURCE} target="_blank" rel="noopener">Version {__APP_VERSION__}</a>
 		</footer>
 	</div>
-	<TabBar />
 	{#if !native}<GetApp />{/if}
 {/if}
+<!-- By itself, so that it can sink out of sight while the editor is already there. -->
+{#if !focused}<TabBar />{/if}
 
 {#if dialogs.signIn}
 	<Sheet title="Tractatus" onclose={() => (dialogs.signIn = null)}>
-		<AuthForm reason={dialogs.signIn.reason} ondone={() => (dialogs.signIn = null)} />
+		<AuthForm reason={dialogs.signIn.reason} join={dialogs.signIn.join} ondone={() => (dialogs.signIn = null)} />
 	</Sheet>
 {/if}
 {#if dialogs.log}
@@ -243,6 +259,9 @@
 {#if dialogs.recovery && auth.signedIn}<RecoverySheet />{/if}
 {#if dialogs.welcome && auth.signedIn}
 	{#await welcome() then { default: Welcome }}<Welcome />{/await}
+{/if}
+{#if meeting && !booting && auth.ready && !auth.signedIn && page.url.pathname === '/'}
+	{#await intro() then { default: Intro }}<Intro onend={() => (meeting = false)} />{/await}
 {/if}
 {#if native && !booting}<UpdatePrompt writing={focused} />{/if}
 <Toasts />

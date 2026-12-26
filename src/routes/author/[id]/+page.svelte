@@ -5,6 +5,7 @@
 	import { BOOK_SORTS, getAuthor, type BookSummary } from '$lib/api/books';
 	import { count } from '$lib/format';
 	import { authorHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import BookRow from '$lib/components/BookRow.svelte';
 	import LoadMore from '$lib/components/LoadMore.svelte';
@@ -58,7 +59,7 @@
 			<button type="button" aria-current={data.sort === id ? 'true' : undefined} onclick={() => goto(`${authorHref(author.id)}${id === 'popular' ? '' : `?sort=${id}`}`, { replaceState: true, noScroll: true, keepFocus: true })}>{BOOK_SORTS[id]}</button>
 		{/each}
 	</div>
-	<ul class="books">{#each books as book (book.olid)}<BookRow {book} showAuthor={false} />{/each}</ul>
+	<ul class="books" {@attach turned(() => ['popular', 'new', 'old'].indexOf(data.sort))}>{#each books as book (book.olid)}<BookRow {book} showAuthor={false} />{/each}</ul>
 	<LoadMore more={live ? live.more : author.books.hasMore} load={more} />
 </div>
 

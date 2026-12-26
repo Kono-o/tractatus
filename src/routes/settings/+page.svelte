@@ -28,6 +28,7 @@
 	import type { Favorite } from '$lib/api/schema';
 	import { rpc } from '$lib/api/supabase';
 	import { saveFile } from '$lib/download';
+	import { spark } from '$lib/touch';
 	import { unfold } from '$lib/motion';
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
@@ -146,10 +147,12 @@
 		});
 	};
 
-	const download = () =>
+	const download = ({ currentTarget }: MouseEvent) =>
 		run('export', async () => {
 			const [data, { archive }] = await Promise.all([exportOwnData(), import('$lib/export')]);
-			await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip');
+			if (!(await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip'))) return;
+			saved('export');
+			spark(currentTarget as Element, 'glints');
 		});
 
 	const unblock = (person: { userId: string; username: string }) =>
@@ -326,7 +329,7 @@
 							</p>
 							<Note of={errors.export} top="0.75rem" />
 						</div>
-						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{#if busy === 'export'}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else}<Download size={15} />Download{/if}</button>
+						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{#if busy === 'export'}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else if kept === 'export'}<Check size={15} />Packed{:else}<Download size={15} />Download{/if}</button>
 					</div>
 					<div class="line">
 						<div>

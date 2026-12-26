@@ -12,8 +12,8 @@ export type About = { author: AuthorRef } & ({ kind: 'essay'; item: EssayCard } 
 
 /** Sheets that any page can open. The layout renders one of each. */
 class Dialogs {
-	/** Why the reader is being asked to sign in; null when closed. */
-	signIn = $state<{ reason: string } | null>(null);
+	/** Why the reader is being asked to sign in; null when closed. `join` is for someone who has no account yet. */
+	signIn = $state<{ reason: string; join?: boolean } | null>(null);
 	log = $state<{ book: LogTarget; existing: LogCard | null; reading: boolean } | null>(null);
 	/** Choosing a book first, for actions that start without one. */
 	pick = $state<{ title: string; onpick: (book: LogTarget) => void } | null>(null);

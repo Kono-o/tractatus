@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
@@ -28,7 +31,7 @@
 	</a>
 {/snippet}
 
-<div class={["tabbar", { docked, making }]} {@attach bathed}>
+<div class={["tabbar", { docked, making }]} {@attach bathed} transition:fly={{ y: 72, opacity: 1, duration: prefersReducedMotion.current ? 0 : 320, easing: cubicOut }}>
 <nav aria-label="Main">
 	<i class="here" style:--at={at} hidden={at < 0}></i>
 	{@render place(NAV[0])}

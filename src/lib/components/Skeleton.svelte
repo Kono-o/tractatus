@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { standIn } from '$lib/motion';
+
 	/** The shape of what is coming, so nothing moves when it does. */
 	let { rows = 5, kind = 'rows' }: { rows?: number; kind?: 'rows' | 'reviews' | 'people' | 'covers' | 'lists' } = $props();
 </script>
 
-<div class={['skeleton', kind]} role="status" aria-label="Loading">
+<div class={['skeleton', kind]} role="status" aria-label="Loading" {@attach standIn}>
 	{#each { length: rows }, i (i)}
 		<div style:--i={i}>
 			{#if kind === 'covers'}<i class="cover"></i>

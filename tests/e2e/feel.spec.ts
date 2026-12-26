@@ -29,7 +29,9 @@ test('a book is seen going to the shelf, and can be put back on it', async ({ pa
 		const past = ((window as unknown as { past: number[] }).past = [] as number[]);
 		new MutationObserver((all) => all.forEach(({ addedNodes }) => addedNodes.forEach((n) => (n as Element).classList?.contains('flier') && past.push((n as HTMLElement).clientWidth)))).observe(document.body, { childList: true, subtree: true });
 	});
-	await button.click();
+	// By its place, as a finger does it. Asked for by name it is scrolled to first, clear of the room kept for the bar, and the cover is gone.
+	const { x, y, width, height } = (await button.boundingBox())!;
+	await page.mouse.click(x + width / 2, y + height / 2);
 	await expect.poll(() => page.evaluate(() => (window as unknown as { past: number[] }).past.length)).toBe(1);
 	await expect(page.locator(LOOSE)).toHaveCount(0);
 	await expect(button).toHaveText('On your shelf');

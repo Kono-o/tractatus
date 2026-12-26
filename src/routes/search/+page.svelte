@@ -17,6 +17,7 @@
 	import Cover from '$lib/components/Cover.svelte';
 	import { count } from '$lib/format';
 	import { bookHref, profileHref, searchHref, tagHref } from '$lib/links';
+	import { turned } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -123,7 +124,7 @@
 		{/each}
 	</nav>
 
-	<div class={{ stale: busy }} aria-live="polite">
+	<div class={{ stale: busy }} aria-live="polite" {@attach turned(() => TABS.findIndex(({ id }) => id === data.scope))}>
 		{#if data.problem}
 			<LoadError message={data.problem} retry={() => void loaded.view.refresh()} />
 		{:else if !results}

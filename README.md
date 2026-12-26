@@ -103,7 +103,9 @@ curl https://tractatus-opal.vercel.app/api/v1/me/diary \
   -d '{ "book": "The Waves", "rating": 4.5 }'
 ```
 
-**5.21** &ensp; [The API page](https://tractatus-opal.vercel.app/developers) explains every endpoint and lets you try it there. Lists also come as `.csv`, essays as `.md`, and tools can read [`openapi.json`](https://tractatus-opal.vercel.app/api/v1/openapi.json).
+**5.21** &ensp; [The documentation](https://tractatus-opal.vercel.app/developers) shows every call with what it takes and what comes back, and you can try it there. [Things to make](https://tractatus-opal.vercel.app/developers/examples) has scripts to copy: your diary in a spreadsheet, what you are reading on your own site, essays published with a push.
+
+**5.22** &ensp; Lists also come as `.csv` and essays as `.md`. For tools there is [`openapi.json`](https://tractatus-opal.vercel.app/api/v1/openapi.json), and for an AI assistant [all of the documentation in one file](https://tractatus-opal.vercel.app/developers.md).
 
 <br>
 

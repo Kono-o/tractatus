@@ -138,6 +138,9 @@ describe('reads a program needs', () => {
 		expect(await titles({ p_reviewed: true })).toEqual(['Dune']);
 		expect(await titles({ p_liked: true })).toEqual(['Dune']);
 		expect(await titles({ p_since: new Date(Date.now() + 60_000).toISOString() })).toEqual([]);
+		// Logged within the same second, and still one after another.
+		expect(await titles({ p_sort: 'added', p_ascending: true })).toEqual(['Dune', 'Emma', 'Persuasion', 'Ulysses']);
+		expect(await titles({ p_sort: 'updated' })).toEqual(['Ulysses', 'Persuasion', 'Emma', 'Dune']);
 		expect(await titles({ p_limit: 2, p_offset: 1 })).toEqual(['Persuasion', 'Dune']);
 		expect((await db.rpc(ada, 'my_diary', { p_limit: 1 })).total).toBe(4);
 		const [dune] = (await db.rpc(ada, 'my_diary', { p_book: '/works/OL893415W' })).items;

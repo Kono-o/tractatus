@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -11,9 +12,9 @@
 	import Eye from './Eye.svelte';
 	import Note from './Note.svelte';
 
-	let { reason = '', ondone }: { reason?: string; ondone?: () => void } = $props();
+	let { reason = '', join = false, ondone }: { reason?: string; join?: boolean; ondone?: () => void } = $props();
 
-	let mode = $state<'in' | 'up' | 'reset'>('in');
+	let mode = $state<'in' | 'up' | 'reset'>(untrack(() => join) ? 'up' : 'in');
 	let code = $state('');
 	let username = $state('');
 	let password = $state('');
@@ -72,7 +73,7 @@
 	{#if mode === 'reset'}
 		<p class="reason">Use the recovery code you saved to set a new password. It works once, and signs you out everywhere else.</p>
 	{:else}
-	<div class="segments" role="tablist" aria-label="Account">
+	<div class="segments" role="tablist" aria-label="Account" style:--at={mode === 'in' ? 0 : 1} style:--of={2}>
 		<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => ((mode = 'in'), (error = ''))}>Sign in</button>
 		<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => ((mode = 'up'), (error = ''))}>Create account</button>
 	</div>

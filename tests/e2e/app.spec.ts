@@ -51,3 +51,28 @@ test('the icon changes without the app being told to close', async ({ page }) =>
 	await expect(page.locator('html')).not.toHaveClass(/dark/);
 	expect((await calls(page)).filter((c) => c === 'setIcon')).toHaveLength(before);
 });
+
+test('opened for the first time, it says what it is for, once', async ({ page }) => {
+	await phone(page, { ...NEWEST, first: true });
+	await page.goto('/');
+	const intro = page.getByRole('dialog', { name: 'Tractatus' });
+	await expect(intro.getByRole('heading', { name: 'Every book you read' })).toBeInViewport();
+	await intro.getByRole('button', { name: 'In good company' }).click();
+	await expect(intro.getByRole('heading', { name: 'In good company' })).toBeInViewport();
+	// Each way in leads to the right half of the form.
+	await intro.getByRole('button', { name: 'Create an account' }).click();
+	await expect(page.getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('heading', { name: 'In good company' })).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator('main article').first()).toBeVisible();
+	await expect(page.locator('.boot')).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('it can be looked at without an account', async ({ page }) => {
+	await phone(page, { ...NEWEST, first: true });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Look around' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.locator('main article').first()).toBeVisible();
+});

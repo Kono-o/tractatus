@@ -36,13 +36,24 @@ The session is kept in the browser, and sent only with the few requests that nee
 
 ## The API
 
-All of it comes from one table, `src/lib/api/v1.ts`. To add an endpoint:
+All of it comes from one table, `src/lib/api/v1.ts`: the routes, the checks on what is sent, `openapi.json`, the pages under `/developers` and the same in one file at `/developers.md`. To add a call:
 
-1. Describe it there. Its documentation and its place in `openapi.json` follow from that.
+1. Describe it there. If it gives something new, describe its fields in `things.ts`.
 2. Allow its function in `api_call`, in a new migration.
 3. Write its handler in `src/lib/server/api/handlers.ts`.
+4. Run `WRITE=1 npx vitest run tests/api-answers.test.ts`.
+
+The last step makes every call against the test database and records what came back in `answers.json`, which is what the documentation shows. Without `WRITE` the same test fails when an answer has a field nobody described, or lacks one that is.
+
+What surrounds the calls is in `guides.ts`: keys, how everything behaves, and things to make. The documentation is only on the website. The Android build leaves its pages out, and the app links to them.
 
 Keys are stored as hashes. None can change a password, a username or other keys, or delete the account.
+
+## What moves
+
+`src/lib/motion.ts` has the movements, and `journey.ts` uses them between pages. A page comes in from where it lies: sideways between the places in the bar, up for something that was opened. Under a row of tabs `turned` does the same. What replaces a `Skeleton` comes in by itself.
+
+Only transforms, opacity and clip paths are animated, and only what can be seen. Whoever asked their device for less movement gets none.
 
 ## Share images
 

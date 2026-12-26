@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BookOpenText from '@lucide/svelte/icons/book-open-text';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
@@ -9,6 +10,7 @@
 	import { ago, longDate } from '$lib/format';
 	import { unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
+	import { apiDocs } from '$lib/site';
 	import { apiKey } from '$lib/stores/apikey.svelte';
 	import Confirm from './Confirm.svelte';
 	import Eye from './Eye.svelte';
@@ -68,7 +70,6 @@
 				<h3>Copy your key now</h3>
 				<Note tone="warn" of="This is the only time it is shown. Treat it like a password." />
 				<Snippet text={made.key} label="Copy the key" wrap />
-				<p><a class="link" href="/developers">See what it can do</a></p>
 			</div>
 		{/if}
 	</form>
@@ -91,6 +92,10 @@
 			{/each}
 		</ul>
 	{:else if keys.error}<Note of={keys.error} />{/if}
+	<div class="docs">
+		<p>What a key can do, with examples to copy.</p>
+		<a class="btn" {...apiDocs()}><BookOpenText size={15} />Read the documentation</a>
+	</div>
 </div>
 
 {#if deleting}
@@ -140,8 +145,12 @@
 		gap: 0.5rem;
 		margin-top: 1.25rem;
 	}
-	.made .link {
-		color: var(--ink);
+	.docs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
 	}
 	li {
 		display: flex;

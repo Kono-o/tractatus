@@ -4,12 +4,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ENDPOINTS, exampleUrl, sample } from '../src/lib/api/v1';
 import { handle } from '../src/lib/server/api';
 import { fromMarkdown } from '../src/lib/server/api/request';
+import { fetcherFor } from './support/api';
 import { createDb, type Db } from './support/db';
 
 const ORIGIN = 'https://tractatus.test';
 const CATALOGUE = [
 	{ key: '/works/OL893415W', title: 'Dune', author_name: ['Frank Herbert'], author_key: ['OL79034A'], cover_i: 11481354, first_publish_year: 1965, edition_count: 5 },
-	{ key: '/works/OL66534W', title: 'Emma', author_name: ['Jane Austen'], cover_i: 9278312, first_publish_year: 1815, edition_count: 5 },
+	{ key: '/works/OL66534W', title: 'Emma', author_name: ['Jane Austen'], cover_i: 9278312, first_publish_year: 1815, edition_count: 5, isbn: '9780141439587' },
 	{ key: '/works/OL66560W', title: 'Persuasion', author_name: ['Jane Austen'], first_publish_year: 1817, edition_count: 5 }
 ];
 vi.mock('$env/static/public', () => ({ PUBLIC_SUPABASE_URL: 'https://db.test', PUBLIC_SUPABASE_ANON_KEY: 'anon' }));
@@ -17,28 +18,7 @@ let db: Db;
 let key: string;
 let readOnly: string;
 let trips = 0;
-
-const fetcher = (async (input: string | URL, init?: RequestInit) => {
-	const url = new URL(String(input));
-	const fn = /\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname)?.[1];
-	if (fn) {
-		trips++;
-		const args = JSON.parse(String(init?.body ?? '{}'));
-		for (const name in args) if (args[name] && typeof args[name] === 'object') args[name] = JSON.stringify(args[name]);
-		try {
-			return Response.json((await db.rpc(null, fn, args)) ?? null);
-		} catch (e: any) {
-			return Response.json({ code: e.code, message: e.message }, { status: e.code === '42501' ? 403 : 400 });
-		}
-	}
-	if (url.pathname === '/search.json') {
-		const q = url.searchParams.get('q')!.toLowerCase();
-		const docs = CATALOGUE.filter((d) => q.includes(d.title.toLowerCase()) || q.includes(d.key.toLowerCase()) || (q === 'isbn:9780141439587' && d.title === 'Emma'));
-		return Response.json({ numFound: docs.length, docs });
-	}
-	const work = CATALOGUE.find((d) => url.pathname === `${d.key}.json`);
-	return work ? Response.json({ title: work.title, description: 'A book.' }) : new Response('', { status: 404 });
-}) as typeof fetch;
+let fetcher: typeof fetch;
 
 async function raw(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
 	const request = new Request(`${ORIGIN}/api/v1${path}`, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
@@ -51,6 +31,7 @@ async function api(method: string, path: string, body?: unknown, by: string | nu
 
 beforeAll(async () => {
 	db = await createDb();
+	fetcher = fetcherFor(db, CATALOGUE, () => trips++);
 	const [ada, bertrand] = [await db.user('ada'), await db.user('bertrand')];
 	key = (await db.rpc(ada, 'create_api_key', { p_name: 'script', p_write: true })).key;
 	readOnly = (await db.rpc(ada, 'create_api_key', { p_name: 'sheet' })).key;
@@ -272,7 +253,8 @@ describe('manners', () => {
 	it('shows examples that are real addresses', () => {
 		for (const e of Object.values(ENDPOINTS)) expect(exampleUrl(ORIGIN, e)).not.toMatch(/[{}]/);
 		const { createList: e } = ENDPOINTS;
-		expect(sample('Python', e, 'https://x.test', 'k')).toContain('json={"title": "Short and strange"');
-		expect(sample('curl', { method: 'POST', example: { a: "it's" } }, 'https://x.test', null)).toBe(`curl "https://x.test" \\\n  -d '{"a":"it'\\''s"}'`);
+		expect(sample('Python', e, 'https://x.test', 'k')).toContain('    json={\n        "title": "Short and strange",\n        "books": [');
+		expect(sample('JavaScript', { method: 'POST', example: { a: "it's", b: null } }, 'https://x.test', null)).toContain("body: JSON.stringify({ a: 'it\\'s', b: null })");
+		expect(sample('curl', { method: 'POST', example: { a: "it's" } }, 'https://x.test', null)).toBe(`curl "https://x.test" \\\n  -d '{"a": "it'\\''s"}'`);
 	});
 });
