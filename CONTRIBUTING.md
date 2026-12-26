@@ -52,17 +52,22 @@ It is drawn once, in `src/lib/eye.ts`. The logo and the link cards read it from 
 
 ```bash
 node scripts/icons.ts          # the browser tab, the home screen and Android
-node scripts/readme/banner.ts  # the top of the README
 ```
 
 and raise `DESIGN` in `src/lib/components/Meta.svelte`, or old link cards stay for a month.
 
 ## The pictures in the README
 
-They are the real app, driven by a script, with invented readers in it. After changing how something looks:
+The screenshots and animations use the local app with fictional accounts and reading histories from [world.ts](scripts/readme/world.ts). Install Google Chrome, FFmpeg with animated WebP support and ImageMagick (the `convert` command). Run these commands from the repository root in separate terminals.
 
 ```bash
-node scripts/readme/banner.ts
-MOCK_WORLD=scripts/readme/world.ts npm run dev:mock     # leave it running
-node scripts/readme/record.ts                           # in another terminal; needs ffmpeg
+# Start a fresh mock server with the README data
+MOCK_WORLD=scripts/readme/world.ts npm run dev:mock
 ```
+
+```bash
+# Once the site is ready, capture all four scenes
+node scripts/readme/record.ts
+```
+
+Pass `feed`, `book`, `phones` or `write` to refresh a single scene. The feed uses J. M. W. Turner’s [Norham Castle, Sunrise](https://commons.wikimedia.org/wiki/File:Jmw_turner,_norham_castle,_alba,_1845_ca.jpg). Allow network access for the painting and Open Library covers. Check the results in `.github/readme/` before committing. Stop the demo before running browser tests so they start with the usual accounts.

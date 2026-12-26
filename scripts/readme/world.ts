@@ -30,32 +30,21 @@ type Book = keyof typeof BOOKS;
 
 const ESSAYS: { by: string; on: string; title: string; tags: string[]; cover?: keyof typeof PAINTINGS; text: string }[] = [
 	{
-		by: 'ines', on: '2026-12-24', title: 'What the ladder is for', tags: ['wittgenstein', 'language'], cover: 'harbour',
-		text: `For a year I read the *Tractatus* as if it were hiding something. Then I gave it a whole winter, a few propositions a night, and found that it had been telling me all along.
+		by: 'ines', on: '2026-12-24', title: 'Looking at the duck twice', tags: ['wittgenstein', 'language'], cover: 'castle',
+		text: `My copy of Wittgenstein’s *Philosophical Investigations* has a pencil mark beside the duck-rabbit. A previous reader has written, in very small letters, ==ears==.
 
-> He must so to speak throw away the ladder, after he has climbed up on it.
+I saw the rabbit first. It took me a good minute to find the duck, and by then I was a little annoyed with the stranger who had tipped the balance.
 
-It is an odd thing to be handed by somebody who says there is nowhere to go. But nobody climbs this one to get to a place. You climb it to ==see where you were standing==, and that is the only view it has.[^1]
+## The second look
 
-## A few a night
+Try it with the Turner at the top of this page. Find the castle on the far bank. Now look at the patch of blue just below it. How long did it take you to see the water as a reflection?
 
-There are five hundred and twenty-six of them. Most take a minute. Some take a week.
+I can remember the moment the duck appeared. What I can’t remember is what the drawing looked like just before it did. Even when I see the rabbit again, I know exactly where the beak is.
 
-- Read the number as well: it says what leans on what
-- Stop when you agree, not when you are tired
-- Write down the one you would have argued with
-
-> [!tip] For the first week
-> Begin with the last page. He tells you there how to read all the others.
-
-## What stays
-
-Not the theory, which he gave up himself. What stays is a way of stopping: of hearing that a question has come to its end, and letting it.
-
-[^1]: Proposition 6.54, the last but one.`
+I put a slip of paper over the pencil mark before lending the book to my sister. She turned the page sideways and asked me what I thought the duck was eating.`
 	},
 	{
-		by: 'wren', on: '2026-12-22', title: 'The morning star is the evening star', tags: ['frege', 'logic'], cover: 'castle',
+		by: 'wren', on: '2026-12-22', title: 'The morning star is the evening star', tags: ['frege', 'logic'], cover: 'harbour',
 		text: `For a long time people had two names for two lights, one before the sun and one after it. Then somebody noticed that it was a single light, and that it was not even a star.
 
 Frege wants to know what it was that they found out. Not that Venus is Venus: nobody needed the sky for that. The two names had one bearer from the first night, and still it was news. So a name has to carry something besides what it names, and he called that its sense.
@@ -137,11 +126,11 @@ export default async function world(db: Db, person: (name: string) => Promise<st
 	await db.rpc(ids.ines, 'set_reading_goal', { p_year: 2026, p_goal: 12 });
 
 	const pick = (keys: Book[]) => keys.map((key) => ({ bookId: BOOKS[key][0], title: BOOKS[key][1], bookAuthor: BOOKS[key][2], coverUrl: null }));
-	await db.rpc(ids.ines, 'save_profile', { p_bio: 'A few propositions a night. Writes about logic, language and the sea.', p_link: '', p_favorites: JSON.stringify(pick(['zarathustra', 'tractatus', 'trembling', 'evil'])) });
-	await db.rpc(ids.ines, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: pick(['tractatus', 'investigations', 'zarathustra', 'trembling', 'will']) });
+	await db.rpc(ids.ines, 'save_profile', { p_bio: 'Reading Wittgenstein with a book club in Lisbon. I write about language and painting.', p_link: '', p_favorites: JSON.stringify(pick(['zarathustra', 'tractatus', 'trembling', 'evil'])) });
+	await db.rpc(ids.ines, 'save_list', { p_id: null, p_title: 'Reading Wittgenstein', p_description: 'Two books by Wittgenstein and three to read alongside them.', p_ranked: true, p_public: true, p_books: pick(['tractatus', 'investigations', 'zarathustra', 'trembling', 'will']) });
 
 	for (const [who, whom] of [['wren', 'ines'], ['tobias', 'ines'], ['odile', 'ines'], ['ines', 'wren'], ['ines', 'odile'], ['tobias', 'wren']]) await db.rpc(ids[who], 'set_follow', { p_username: whom, p_on: true });
-	for (const who of ['wren', 'tobias', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['What the ladder is for'], p_on: true });
+	for (const who of ['wren', 'tobias', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['Looking at the duck twice'], p_on: true });
 	for (const who of ['ines', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['A short defence of the egoist'], p_on: true });
-	await db.rpc(ids.odile, 'add_comment', { p_kind: 'essay', p_id: essays['What the ladder is for'], p_body: 'I kept the ladder. You never know.' });
+	await db.rpc(ids.odile, 'add_comment', { p_kind: 'essay', p_id: essays['Looking at the duck twice'], p_body: 'I saw the duck first. Now I want to know what the next reader will write.' });
 }

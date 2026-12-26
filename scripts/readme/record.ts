@@ -1,13 +1,6 @@
 /**
- * The README's other pictures, taken from the real app in both themes.
- *
- *   MOCK_WORLD=scripts/readme/world.ts npm run dev:mock      # in one terminal
- *   node scripts/readme/record.ts [write|book|feed|phones|cards]   # in another; needs ffmpeg
- *
- * The cards only show pictures from our own storage, so for `cards` the paintings have to pass for that:
- * start the app with R2_PUBLIC_URL=https://upload.wikimedia.org/wikipedia/commons.
- *
- * Moving ones are recorded as somebody using it: typing, waiting, turning a page.
+ * Capture the README from a local mock app. See CONTRIBUTING.md for setup.
+ * Pass a scene name to refresh just one image.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,8 +12,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 const APP = process.env.APP ?? 'http://127.0.0.1:5173';
 const OUT = fileURLToPath(new URL('../../.github/readme/', import.meta.url));
 const only = process.argv[2];
-const THEMES = ['dark', 'light'] as const;
-type Theme = (typeof THEMES)[number];
+type Theme = 'dark' | 'light';
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const QUIET = 'html{scrollbar-gutter:auto!important}*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
@@ -33,6 +25,7 @@ async function open(browser: Browser, theme: Theme, size: { width: number; heigh
 		addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: css })));
 	}, [String(theme === 'light'), QUIET]);
 	const page = await context.newPage();
+	page.setDefaultNavigationTimeout(90000);
 	if (!options.guest) {
 		await page.goto(`${APP}/settings`);
 		await page.getByLabel('Username').fill('ines');
@@ -45,13 +38,13 @@ async function open(browser: Browser, theme: Theme, size: { width: number; heigh
 
 async function visit(page: Page, path: string) {
 	await page.goto(APP + path, { waitUntil: 'load' });
-	await page.waitForLoadState('networkidle').catch(() => {});
+	await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 	await page.mouse.move(0, 0);
 	await pause(1800);
 }
 
-/** Films what `act` does, and writes it as a looping WebP with the corners of a window. */
-async function film(page: Page, name: string, act: () => Promise<void>, { width = 1200, fps = 15, quality = 86, radius = 22 } = {}) {
+/** Films what `act` does, and writes it as a loop with the corners of a window. */
+async function film(page: Page, name: string, act: () => Promise<void>, { width = 1200, fps = 15, quality = 86, radius = 22, gif = false } = {}) {
 	const dir = mkdtempSync(join(tmpdir(), 'readme-'));
 	// The light behind the page would be all of the file, so it holds still.
 	await page.evaluate(() => { WebGLRenderingContext.prototype.drawArrays = () => {}; });
@@ -70,12 +63,26 @@ async function film(page: Page, name: string, act: () => Promise<void>, { width 
 	filming = false;
 	const end = Date.now() / 1000;
 	await session.send('Page.stopScreencast');
+	if (end - frames[0].at > 40) throw new Error('Capture stalled. Retry when the machine is less busy.');
 	const list = frames.map(({ file, at }, i) => `file '${file}'\nduration ${Math.max(0.001, (frames[i + 1]?.at ?? end) - at).toFixed(4)}`).join('\n');
 	writeFileSync(join(dir, 'list.txt'), `${list}\nfile '${frames.at(-1)!.file}'\n`);
 	const corner = `if(gt(hypot(max(max(${radius}-X-.5,X+.5-W+${radius}),0),max(max(${radius}-Y-.5,Y+.5-H+${radius}),0)),${radius}),0,255)`;
-	execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'),
-		'-filter_complex', `[0]fps=${fps},scale=${width}:-2:flags=lanczos,format=rgb24,split[a][b];[b]trim=end_frame=1,format=gray,geq=lum='${corner}',loop=-1:1[m];[a][m]alphamerge=shortest=1,format=yuva420p`,
-		'-c:v', 'libwebp_anim', '-quality', String(quality), '-compression_level', '6', '-loop', '0', join(OUT, `${name}.webp`)]);
+	const scaled = `[0]fps=${fps},scale=${width}:-2:flags=lanczos,format=rgb24`;
+	const filter = gif ? scaled : `${scaled},split[a][b];[b]trim=end_frame=1,format=gray,geq=lum='${corner}',loop=-1:1[m];[a][m]alphamerge=shortest=1`;
+	const input = ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt')];
+	if (gif) {
+		// Generate the palette separately so ffmpeg never buffers an entire uncompressed movie.
+		const palette = join(dir, 'palette.png');
+		execFileSync('ffmpeg', [...input, '-filter_complex', filter + ',palettegen=max_colors=96', '-frames:v', '1', palette]);
+		execFileSync('ffmpeg', [...input, '-i', palette, '-filter_complex', filter + '[v];[v][1:v]paletteuse=dither=none:diff_mode=rectangle', '-loop', '0', join(OUT, name + '.gif')]);
+	} else {
+		execFileSync('ffmpeg', [...input, '-filter_complex', filter + ',format=yuva420p', '-c:v', 'libwebp_anim', '-quality', String(quality), '-compression_level', '6', '-loop', '0', join(OUT, name + '.webp')]);
+	}
+	// The book page before opening and the finished draft are useful without motion.
+	const poster = gif
+		? [join(OUT, name + '.gif'), '-coalesce', '-delete', '0--2']
+		: [join(OUT, name + '.webp[0]')];
+	execFileSync('convert', [...poster, '-quality', '90', join(OUT, name + '-still.webp')]);
 	rmSync(dir, { recursive: true });
 	console.log(name, frames.length, 'frames');
 }
@@ -88,41 +95,40 @@ async function type(page: Page, text: string, speed = 1) {
 	}
 }
 
-const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> = {
-	async write(browser, theme) {
-		const page = await open(browser, theme, { width: 1120, height: 700 }, { scale: 1.5 });
+const scenes: Record<string, (browser: Browser) => Promise<void>> = {
+	async write(browser) {
+		const page = await open(browser, 'light', { width: 1120, height: 700 }, { scale: 1.5 });
 		await visit(page, '/write/new');
-		await film(page, `write-${theme}`, async () => {
+		await film(page, 'write', async () => {
 			const title = page.getByLabel('Title').first();
 			await title.click();
 			await pause(500);
-			await type(page, 'The last proposition');
+			await type(page, 'A ladder in the margin');
 			await page.keyboard.press('Enter');
 			await pause(300);
-			await type(page, 'Everyone remembers how the book begins. I keep ==the way it ends==');
+			await type(page, 'At 6.54, Wittgenstein asks us to ==throw away the ladder==');
 			await pause(500);
-			await type(page, ', and the hour I got there.');
+			await type(page, '.');
 			await pause(400);
 			await page.keyboard.press('Enter');
-			await type(page, '> Whereof one cannot speak, thereof one must be silent.');
+			await type(page, 'What would it mean to keep it?');
 			await pause(500);
 			await page.keyboard.press('Enter');
-			await page.keyboard.press('Enter');
 			await pause(300);
-			await type(page, '/tip');
+			await type(page, '/note');
 			await pause(1000);
 			await page.keyboard.press('Enter');
 			await pause(500);
-			await type(page, 'Say it once, and then stop.');
-			await pause(2600);
-		});
+			await type(page, 'Compare the preface with the final page.');
+			await pause(2200);
+		}, { gif: true, width: 960, fps: 10 });
 		await page.context().close();
 	},
 
-	async book(browser, theme) {
-		const page = await open(browser, theme, { width: 1120, height: 700 }, { scale: 1.5, guest: true });
+	async book(browser) {
+		const page = await open(browser, 'dark', { width: 1120, height: 700 }, { scale: 1.5, guest: true });
 		await visit(page, '/book/OL1410381W');
-		await film(page, `book-${theme}`, async () => {
+		await film(page, 'book', async () => {
 			const book = page.getByRole('button', { name: /^Preview/ });
 			const at = (await book.boundingBox())!;
 			await pause(500);
@@ -132,9 +138,9 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 			}
 			await pause(300);
 			await book.click();
-			await page.locator('.jacket img.loaded').waitFor();
+			await page.getByRole('dialog', { name: 'Book preview' }).locator('.jacket img.loaded').waitFor();
 			await pause(1300);
-			for (let i = 0; i < 3; i++) {
+			for (let i = 0; i < 2; i++) {
 				await page.getByRole('button', { name: 'Next page' }).click();
 				await pause(1700);
 			}
@@ -145,27 +151,31 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 		await page.context().close();
 	},
 
-	async feed(browser, theme) {
-		const desktop = await open(browser, theme, { width: 1280, height: 820 });
+	async feed(browser) {
+		const desktop = await open(browser, 'dark', { width: 1280, height: 820 });
 		await visit(desktop, '/');
-		const phone = await open(browser, theme, { width: 390, height: 844 });
-		await visit(phone, '/@ines/what-the-ladder-is-for');
-		const [a, b] = [await desktop.screenshot(), await phone.screenshot()];
+		await desktop.getByText('Looking at the duck twice').first().waitFor();
+		const a = await desktop.screenshot();
+		await desktop.context().close();
+		const phone = await open(browser, 'dark', { width: 390, height: 844 });
+		await visit(phone, '/@ines/looking-at-the-duck-twice');
+		await phone.getByRole('heading', { name: 'Looking at the duck twice' }).waitFor();
+		const b = await phone.screenshot();
 		const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1.6 });
-		const [edge, shade] = theme === 'dark' ? ['#2a2a2e', '#000'] : ['#dcd9d2', '#4a40302e'];
-		await page.setContent(`<style>body{margin:0;background:none}img{position:absolute;box-shadow:0 0 0 1px ${edge},0 30px 60px -20px ${shade}}</style>
+		const edge = '#303033';
+		await page.setContent(`<style>body{margin:0;background:none}img{position:absolute;box-shadow:0 0 0 1px ${edge},0 30px 60px -20px #0009}</style>
 			<img src="data:image/png;base64,${a.toString('base64')}" style="left:8px;top:8px;width:1112px;border-radius:18px">
-			<img src="data:image/png;base64,${b.toString('base64')}" style="right:8px;bottom:16px;width:290px;border-radius:40px;box-shadow:0 0 0 7px ${theme === 'dark' ? '#0c0c0e' : '#fff'},0 0 0 8px ${edge},0 30px 60px -10px ${shade}">`);
-		await still(page, `feed-${theme}`);
-		await Promise.all([desktop.context().close(), phone.context().close(), page.close()]);
+			<img src="data:image/png;base64,${b.toString('base64')}" style="right:8px;bottom:16px;width:290px;border-radius:40px;box-shadow:0 0 0 7px #0c0c0e,0 0 0 8px ${edge},0 30px 60px -10px #0009">`);
+		await still(page, 'feed');
+		await Promise.all([phone.context().close(), page.close()]);
 	},
 
-	async phones(browser, theme) {
-		const phone = await open(browser, theme, { width: 390, height: 844 });
+	async phones(browser) {
+		const phone = await open(browser, 'light', { width: 390, height: 844 });
 		const shots: Buffer[] = [];
-		for (const path of ['/@ines', '/diary', '/book/OL1410381W']) {
+		for (const path of ['/diary', '/diary#stats', '/@ines']) {
 			await visit(phone, path);
-			if (path === '/diary') {
+			if (path === '/diary#stats') {
 				await phone.getByRole('button', { name: 'Stats' }).click();
 				await phone.mouse.move(0, 0);
 				await pause(1500);
@@ -173,18 +183,10 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 			shots.push(await phone.screenshot());
 		}
 		const page = await browser.newPage({ viewport: { width: 1200, height: 860 }, deviceScaleFactor: 1.6 });
-		const edge = theme === 'dark' ? '#2a2a2e' : '#dcd9d2';
+		const edge = '#dcd9d2';
 		await page.setContent(`<style>body{margin:0;display:flex;justify-content:space-between;padding:12px}img{width:376px;border-radius:44px;box-shadow:0 0 0 1px ${edge}}</style>${shots.map((shot) => `<img src="data:image/png;base64,${shot.toString('base64')}">`).join('')}`);
-		await still(page, `phones-${theme}`);
+		await still(page, 'phones');
 		await Promise.all([phone.context().close(), page.close()]);
-	},
-
-	async cards(browser, theme) {
-		if (theme === 'light') return;
-		const page = await browser.newPage({ viewport: { width: 1200, height: 652 }, deviceScaleFactor: 1.6 });
-		await page.setContent(`<style>body{margin:0;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:16px}img{width:100%;border-radius:16px;display:block}</style>${['ines', 'ines/what-the-ladder-is-for', 'ines/book/OL98130W', 'tobias/a-short-defence-of-the-egoist'].map((of) => `<img src="${APP}/api/og/${of}">`).join('')}`, { waitUntil: 'networkidle' });
-		await still(page, 'cards');
-		await page.close();
 	}
 };
 
@@ -199,5 +201,9 @@ async function still(page: Page, name: string) {
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
-for (const [name, scene] of Object.entries(scenes)) if (!only || only === name) for (const theme of THEMES) await scene(browser, theme);
-await browser.close();
+try {
+	if (only && !Object.hasOwn(scenes, only)) throw new Error('Unknown scene: ' + only);
+	for (const [name, scene] of Object.entries(scenes)) if (!only || only === name) await scene(browser);
+} finally {
+	await browser.close();
+}
