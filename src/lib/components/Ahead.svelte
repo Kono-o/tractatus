@@ -15,8 +15,8 @@
 
 <script lang="ts">
 	import Avatar from './Avatar.svelte';
+	import Banner from './Banner.svelte';
 	import Cover from './Cover.svelte';
-	import Marble from './Marble.svelte';
 	import Skeleton from './Skeleton.svelte';
 
 	/** A page before it has been read: laid out as it will be, with whatever is known of it already in place. */
@@ -47,7 +47,7 @@
 		<div class="wide lines">{#each [96, 100, 92, 97, 64] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 		<div class="wide"><Skeleton kind="reviews" rows={2} /></div>
 	{:else if kind === 'person'}
-		<div class="paper">{#if hint.seed}<Marble seed={hint.seed} ratio={6} across={16} />{/if}</div>
+		<div class="paper">{#if hint.seed}<Banner of={{ avatarSeed: hint.seed, avatarUrl: hint.picture }} />{/if}</div>
 		<div class="face">{#if hint.seed}<Avatar of={{ avatarSeed: hint.seed, avatarUrl: hint.picture }} size={104} eager />{/if}</div>
 		<h1>@{name}</h1>
 		<i style:width="14rem"></i>

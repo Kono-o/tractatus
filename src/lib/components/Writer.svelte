@@ -29,7 +29,7 @@
 	import type { EssaySession } from '$lib/editor/session.svelte';
 	import { count, readTime, shortDate } from '$lib/format';
 	import { essayHref } from '$lib/links';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { come, swap, unfold } from '$lib/motion';
@@ -63,6 +63,7 @@
 	let filePicker = $state<HTMLInputElement>();
 	let deleted = false;
 
+	const sharing = (href: string): Sharing => [href, session.title || 'Untitled', session.savedAt, session.cover];
 	const href = $derived(auth.username && session.slug ? essayHref(auth.username, session.slug) : null);
 	const status = $derived.by(() => {
 		switch (session.status) {
@@ -257,7 +258,7 @@
 		<div class="action-menu" id="writer-menu" popover bind:this={menu} onclick={() => menu?.hidePopover?.()}>
 			{#if session.isPublic && href}
 				<a {href}><ExternalLink size={17} />View</a>
-				<button type="button" onclick={() => share(href, session.title || 'Untitled', Date.now())}><Share2 size={17} />Share</button>
+				<button type="button" onclick={() => share(...sharing(href))} {@attach readyToShare(() => sharing(href))}><Share2 size={17} />Share</button>
 				<button type="button" onclick={() => (confirming = 'unpublish')}><EyeOff size={17} />Unpublish</button>
 			{/if}
 			{#if session.isPublic}<button type="button" onclick={() => (sheet = 'publish')}><Tag size={17} />How it is shown</button>{/if}

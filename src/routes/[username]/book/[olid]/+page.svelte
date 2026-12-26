@@ -11,7 +11,7 @@
 	import { longDate } from '$lib/format';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
 	import { focus } from '$lib/motion';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
@@ -31,7 +31,8 @@
 	const hidden = $derived(Boolean(log.spoilers) && !mine && !prefs.spoilers && revealed !== log.id);
 	const plain = $derived(log.spoilers ? '' : log.review);
 
-	const shareIt = () => share(reviewHref(author.username, log.bookId), `${log.title}, reviewed by @${author.username}`, log.updatedAt);
+	const sharing = (): Sharing => [reviewHref(author.username, log.bookId), `${log.title}, reviewed by @${author.username}`, log.updatedAt];
+	const shareIt = () => share(...sharing());
 
 	let seen = dialogs.logsRevision;
 	$effect(() => {
@@ -75,7 +76,7 @@
 	</div>
 	<div class="body">
 		{#if hidden && log.review}
-			<div class="spoiler"><p><EyeOff size={16} />@{author.username} says this review gives things away.</p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
+			<div class="held"><p><EyeOff size={16} /><span>@{author.username} says this review gives things away.</span></p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
 		{:else if log.review}<p class="review" in:focus>{log.review}</p>{:else}<p class="none">No written review.</p>{/if}
 		<div class="actions">
 			{#if mine}<button type="button" class="btn" onclick={() => dialogs.editLog(log, log)}><Pencil size={15} />Edit</button>
@@ -83,7 +84,7 @@
 			<a class="btn btn--quiet" href={bookHref(log.bookId)}><MessageSquareText size={15} />All reviews</a>
 			<PersonMenu person={author} kind="log" id={log.id} what="this review" />
 		</div>
-		<div class="after">{#key log.id}<Discussion kind="log" id={log.id} owner={author.userId} onshare={shareIt} />{/key}</div>
+		<div class="after" {@attach readyToShare(sharing)}>{#key log.id}<Discussion kind="log" id={log.id} owner={author.userId} onshare={shareIt} />{/key}</div>
 	</div>
 </div>
 
@@ -138,7 +139,7 @@
 		font: 400 1.1875rem/1.55 var(--text);
 		white-space: pre-line;
 	}
-	.spoiler {
+	.held {
 		display: grid;
 		justify-items: start;
 		gap: 0.75rem;
@@ -146,6 +147,14 @@
 		border-radius: 1.25rem;
 		background: var(--rose-tint);
 		color: var(--muted);
+	}
+	.held p {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.held p :global(svg) {
+		flex: none;
+		margin-top: 0.25rem;
 	}
 	.none {
 		color: var(--hint);

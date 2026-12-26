@@ -17,7 +17,7 @@
 	import { fromTitle } from '$lib/light';
 	import { reviewHref } from '$lib/links';
 	import { keepReviewDraft, readReviewDraft } from '$lib/review-draft';
-	import { share } from '$lib/share';
+	import { drawAhead, share, type Sharing } from '$lib/share';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
 	import { light } from '$lib/stores/light.svelte';
@@ -149,7 +149,9 @@
 				const finished = Boolean(log.endDate && !before?.endDate);
 				const year = log.endDate?.slice(0, 4) ?? '';
 				const read = diary.items.filter((l) => l.endDate?.startsWith(year)).length;
-				const shared = path ? { label: 'Share', run: () => share(path, title, Date.now()) } : undefined;
+				const sharing: Sharing | null = path ? [path, title, Date.now()] : null;
+				if (sharing) drawAhead(...sharing);
+				const shared = sharing ? { label: 'Share', run: () => share(...sharing) } : undefined;
 				if (finished && diary.status === 'ready' && social.goals[Number(year)] === read) toasts.show(`That makes ${read}. You met your goal for ${year}.`, { mark: 'goal', spark: 'scraps', action: shared });
 				else if (offShelf) toasts.show('Saved to your diary, and off your shelf', { mark: 'book', spark: finished ? 'glints' : undefined, action: { label: 'Put it back', run: () => void shelf.add(offShelf) } });
 				else toasts.show('Saved to your diary', { mark: 'book', spark: finished ? 'glints' : undefined, action: shared });

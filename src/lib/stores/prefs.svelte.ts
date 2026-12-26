@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { isIcon, type IconId } from '$lib/icons';
 
 /** What a reader has set for this device. Theme and drafts keep keys of their own, which are older. */
 interface Prefs {
@@ -8,8 +9,8 @@ interface Prefs {
 	buzz: boolean;
 	/** Where the app opens. */
 	start: '/' | '/books' | '/diary';
-	/** The picture on the home screen. */
-	icon: 'dark' | 'light' | 'match';
+	/** The picture on the home screen. `match` is Dusk by night and Dawn by day. */
+	icon: IconId | 'match';
 	/** Size of the words in an essay, one of SIZES. */
 	reading: string;
 	/** Reviews that give something away are shown without asking. */
@@ -27,7 +28,7 @@ function read(): Prefs {
 	if (!browser) return DEFAULTS;
 	try {
 		const kept: Prefs = { ...DEFAULTS, reading: localStorage.getItem(OLD_SIZE) ?? '1', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-		return SIZES.includes(kept.reading) ? kept : { ...kept, reading: '1' };
+		return { ...kept, reading: SIZES.includes(kept.reading) ? kept.reading : '1', icon: kept.icon === 'match' || isIcon(kept.icon) ? kept.icon : 'dark' };
 	} catch {
 		return DEFAULTS;
 	}

@@ -16,7 +16,7 @@
 	import { theme } from '$lib/stores/theme.svelte';
 	import { profileHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
-	import Marble from './Marble.svelte';
+	import Banner from './Banner.svelte';
 
 	let menu = $state<HTMLElement>();
 
@@ -39,7 +39,7 @@
 	<div class="action-menu" id="account-menu" popover bind:this={menu} onclick={(e) => (e.target as HTMLElement).closest('a') && close()}>
 		{#if auth.username && auth.profile}
 			<a class="who" href={profileHref(auth.username)} aria-current={page.url.pathname === profileHref(auth.username) ? 'page' : undefined}>
-				<span class="paper"><Marble seed={auth.profile.avatarSeed || auth.profile.userId} ratio={3.6} across={13} /></span>
+				<span class="paper"><Banner of={auth.profile} from="2.25rem 100%" /></span>
 				<Avatar of={auth.profile} size={48} eager />
 				<span><b>@{auth.username}</b><small>View profile</small></span>
 			</a>

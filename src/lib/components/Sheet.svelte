@@ -25,8 +25,8 @@
 	const CARD = { dark: [14 / 255, 14 / 255, 16 / 255], light: [1, 1, 1] };
 	const glow = $derived(lit ?? { mood: pageSky.mood, strength: 0.42 });
 
-	/** What is in it comes up a little after the sheet, once that is open and can be measured. */
-	const follow = (body: HTMLElement) => queueMicrotask(() => come(body, { y: 18, gap: 38, delay: 70, duration: 460, seen: false }));
+	/** What is in it is there from the start, and only trails a little behind the sheet. */
+	const follow = (body: HTMLElement) => queueMicrotask(() => come(body, { y: 14, gap: 22, duration: 520, seen: false, dim: 1 }));
 
 	let pressedOnBackdrop = false;
 	/** How far the sheet has been pulled down on a phone. */
@@ -92,7 +92,9 @@
 		max-height: none;
 		background: none;
 		color: var(--ink);
+		/* Clipped and not hidden, which would let the browser scroll the sheet up to its first button while it is still on its way. */
 		overflow: hidden;
+		overflow: clip;
 	}
 	dialog:is([open], :popover-open) {
 		display: grid;

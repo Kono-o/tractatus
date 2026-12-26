@@ -10,14 +10,15 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import { auth } from '$lib/api/auth.svelte';
-	import { coverUrl, getAuthor, resizeCover } from '$lib/api/books';
+	import { coverIndex, coverUrl, getAuthor, resizeCover } from '$lib/api/books';
+	import { faceOf } from '$lib/covers';
 	import { count, stamp } from '$lib/format';
 	import { flip } from 'svelte/animate';
 	import { authorHref, bookHref, searchHref } from '$lib/links';
 	import { resource } from '$lib/resource.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { social } from '$lib/stores/social.svelte';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import BookPreview from '$lib/components/BookPreview.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -30,11 +31,13 @@
 
 	let { data: loaded } = $props();
 	const data = $derived(loaded.view.value);
-	const book = $derived(data.book);
+	const face = $derived(faceOf(data.book.olid));
+	const book = $derived(face ? { ...data.book, cover: face, coverI: coverIndex(face) } : data.book);
 	const reviews = $derived(data.community.reviews);
 	const stats = $derived(data.stats);
 	const average = $derived(stats?.average ?? 0);
 	const target = $derived({ bookId: book.olid, title: book.title, bookAuthor: book.author, coverUrl: resizeCover(book.cover, 'M') });
+	const sharing = (): Sharing => [bookHref(book.olid), book.title, data.community.reviewCount];
 	let expanded = $state(false);
 
 	$effect(() => void diary.need(auth.userId));
@@ -125,7 +128,7 @@
 		<div class="minor">
 			{#if !mine}<button type="button" class="btn btn--quiet" onclick={() => log(true)}><BookOpen size={15} />Start reading</button>{/if}
 			<button type="button" class="btn btn--quiet" onclick={addToList}><ListPlus size={15} />Add to list</button>
-			<button type="button" class="btn btn--quiet" onclick={() => share(bookHref(book.olid), book.title, data.community.reviewCount)}><Share2 size={15} />Share</button>
+			<button type="button" class="btn btn--quiet" onclick={() => share(...sharing())} {@attach readyToShare(sharing)}><Share2 size={15} />Share</button>
 		</div>
 	</div>
 

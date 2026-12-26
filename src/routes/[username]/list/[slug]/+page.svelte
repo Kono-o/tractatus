@@ -7,7 +7,7 @@
 	import { coverIndex, resizeCover } from '$lib/api/books';
 	import { count, shortDate } from '$lib/format';
 	import { bookHref, editListHref, listHref, profileHref } from '$lib/links';
-	import { share } from '$lib/share';
+	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { diary } from '$lib/stores/diary.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -19,6 +19,7 @@
 	let { data: loaded } = $props();
 	const data = $derived(loaded.view.value);
 	const list = $derived(data.list);
+	const sharing = (): Sharing => [listHref(list.author.username, list.slug), list.title, list.updatedAt];
 	const author = $derived(list.author);
 	const mine = $derived(auth.userId === author.userId);
 	const read = $derived(list.books.filter((b) => diary.of(b.bookId)?.endDate).length);
@@ -48,7 +49,7 @@
 			<p>{count(list.bookCount, 'book')}, updated {shortDate(list.updatedAt)}{read ? `. You have read ${read}.` : ''}</p>
 			{#if read}<span class={['through', { all: read === list.bookCount }]} style:--far={read / list.bookCount} aria-hidden="true"><i class="flow"></i></span>{/if}
 			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
-			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title, list.updatedAt)}><Share2 size={15} />Share</button>
+			<button type="button" class="btn" onclick={() => share(...sharing())} {@attach readyToShare(sharing)}><Share2 size={15} />Share</button>
 			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
 		</div>
 	</header>
@@ -129,7 +130,8 @@
 		animation: far 1.1s var(--ease) 0.2s backwards;
 	}
 	.through.all i {
-		--to: var(--sage);
+		--from: var(--ok);
+		--to: color-mix(in oklab, var(--ok), var(--bg) 45%);
 	}
 	@keyframes far {
 		from { width: 0; }

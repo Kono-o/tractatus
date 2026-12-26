@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { BookError, getBook, normalizeOlid, resizeCover, type BookDetails } from '$lib/api/books';
+import { BookError, coverUrl, getBook, normalizeOlid, resizeCover, usualCover, type BookDetails } from '$lib/api/books';
 import { getBookPage, getBookStats } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { cachePublicly, required } from '$lib/load';
@@ -32,6 +32,6 @@ export const load = view(async (event: PageLoadEvent) => {
 		return { book, community, stats };
 	}
 	cachePublicly(event);
-	const cover = details.coverI ? `https://covers.openlibrary.org/b/id/${details.coverI}-L.jpg` : resizeCover(review?.coverUrl, 'L');
-	return { book: { ...details, cover }, community, stats };
+	const coverI = usualCover(community.reviews) ?? details.coverI;
+	return { book: { ...details, coverI, cover: coverUrl(coverI, 'L') ?? resizeCover(review?.coverUrl, 'L') }, community, stats };
 });

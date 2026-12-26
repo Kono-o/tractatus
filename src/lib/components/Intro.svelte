@@ -72,7 +72,7 @@
 							<div class="stars">{#each { length: 5 }, n (n)}<i style:--n={n}><Stars value={1} quiet size={26} /></i>{/each}<i class="love" style:--n={6}><Heart size={26} fill="var(--heart)" color="var(--heart)" /></i></div>
 						{:else if i === 1}
 							<div class="sheet">
-								<div class="art"><Marble seed="on the limits of language" ratio={2.2} across={14} alive={false} /></div>
+								<div class="art"><Marble seed="on the limits of language" large={false} /></div>
 								<b>On the limits<br />of language</b>
 								{#each [96, 88, 97, 64] as width, n (n)}<i style:--n={n} style:--wide="{width}%"></i>{/each}
 							</div>
@@ -107,7 +107,7 @@
 		max-height: none;
 		background: none;
 		color: var(--ink);
-		overflow: hidden;
+		overflow: clip;
 	}
 	.page {
 		position: relative;

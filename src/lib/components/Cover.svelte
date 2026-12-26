@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '$lib/stamps.css';
+	import { untrack } from 'svelte';
 	import { cloth, fit } from '$lib/cloth';
+	import { far, isMissing, likeness, near, recall, remember, setMissing } from '$lib/covers';
 
 	/** A book's cover. One without a picture gets a cloth binding with something stamped on it. */
 	let {
@@ -11,21 +13,48 @@
 	}: { src: string | null; title: string; author?: string | null; eager?: boolean } = $props();
 
 	const binding = $derived(cloth(title));
+	/** Our copy of this one could not be had, so it comes from where we get them. */
+	let direct = $state.raw<{ of: string; at: string } | null>(null);
+	const elsewhere = $derived(direct !== null && direct.of === src ? direct.at : null);
+	const address = $derived(src ? (elsewhere ?? near(src)) : null);
 	let failed = $state<string | null>(null);
 	let loaded = $state<string | null>(null);
-	/** The picture has faded in, and what was under it can go. */
+	/** Came before there was anything to soften. */
+	let instant = $state<string | null>(null);
+	/** The picture is all there, and what was under it can go. */
 	let settled = $state<string | null>(null);
-	const pictured = $derived(Boolean(src) && failed !== src);
+	const pictured = $derived(address !== null && failed !== address && !isMissing(address));
+	/** Seen before: it is simply there. */
+	const known = $derived(address !== null && recall(address) !== undefined);
+	/** Seen in another size, which will do until this one has come. */
+	const like = $derived(address !== null && !known ? likeness(address) : null);
 
-	function check(event: Event) {
-		// Open Library answers some missing covers with a 1×1 pixel instead of an error.
-		if ((event.currentTarget as HTMLImageElement).naturalWidth < 5) failed = src;
-		else loaded = src;
+	function lose() {
+		if (!src || !address) return;
+		const at = elsewhere ? null : far(address);
+		if (at) return void (direct = { of: src, at });
+		for (const one of [address, near(src)]) setMissing(one);
+		failed = address;
 	}
+	/** Watches for the picture. It may have come before the page woke up. */
+	const hung = (image: HTMLImageElement) => {
+		const began = performance.now();
+		const take = () => {
+			if (!address) return;
+			// Open Library answers some missing covers with a 1×1 pixel instead of an error.
+			if (image.naturalWidth < 5) return lose();
+			remember(address, image);
+			if (performance.now() - began < 120) instant = settled = address;
+			loaded = address;
+		};
+		if (image.complete && image.naturalWidth) return untrack(take);
+		image.addEventListener('load', take);
+		return () => image.removeEventListener('load', take);
+	};
 </script>
 
 <span class="cover" data-title={title} data-author={author}>
-	{#if !pictured || settled !== src}
+	{#if !pictured || !(known || like || settled === address)}
 		<span
 			class={['plain', binding.stamp, `stamp-${binding.stamp}`, { waiting: pictured }]}
 			aria-hidden="true"
@@ -39,19 +68,23 @@
 			{#if author}<i>{author}</i>{/if}
 		</span>
 	{/if}
-	{#if src && failed !== src}
-		<img
-			{src}
-			alt=""
-			width="200"
-			height="300"
-			loading={eager ? 'eager' : 'lazy'}
-			decoding="async"
-			class={{ loaded: loaded === src }}
-			onload={check}
-			onerror={() => (failed = src)}
-			ontransitionend={() => loaded === src && (settled = src)}
-		/>
+	{#if pictured}
+		{#if like && settled !== address}<img src={like} alt="" class="like" crossorigin="anonymous" decoding="sync" />{/if}
+		{#key address}
+			<img
+				src={address}
+				alt=""
+				width="200"
+				height="300"
+				crossorigin={elsewhere ? undefined : 'anonymous'}
+				loading={eager || known ? 'eager' : 'lazy'}
+				decoding={known ? 'sync' : 'async'}
+				class={{ loaded: known || loaded === address, instant: known || instant === address }}
+				onerror={lose}
+				ontransitionend={() => loaded === address && (settled = address)}
+				{@attach hung}
+			/>
+		{/key}
 	{/if}
 </span>
 
@@ -69,17 +102,25 @@
 			0 3px 10px -4px rgb(0 0 0 / 0.35);
 		container-type: inline-size;
 	}
-	/* Art settles onto the binding instead of snapping in. */
+	/* Art settles onto the binding the first time, instead of snapping in. */
 	img {
 		position: relative;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 		opacity: 0;
-		transition: opacity 0.45s ease-out;
+		transition: opacity 0.35s ease-out;
 	}
-	img.loaded {
+	.loaded,
+	.like {
 		opacity: 1;
+	}
+	.instant {
+		transition: none;
+	}
+	.like {
+		position: absolute;
+		inset: 0;
 	}
 	@media (scripting: none) {
 		img {
@@ -118,7 +159,7 @@
 	/* A picture is on its way: only the cloth, unless it takes long. */
 	.waiting > *,
 	.waiting::before {
-		animation: late 0.5s 1.6s backwards;
+		animation: late 0.5s 2.4s backwards;
 	}
 	@keyframes late {
 		from { opacity: 0; }

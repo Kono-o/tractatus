@@ -23,10 +23,10 @@ describe('cloth', () => {
 describe('marble', () => {
 	it('gives each seed its own sheet, and the same one every time', () => {
 		expect(new Set(titles.map((t) => marble(t).draw('a'))).size).toBe(titles.length);
-		expect(marble('ada', { ratio: 2 }).draw('a')).toBe(marble('ada', { ratio: 2 }).draw('a'));
+		expect(marble('ada').draw('a')).toBe(marble('ada').draw('a'));
 	});
 	it('draws only numbers', () => {
-		for (const title of titles.slice(0, 60)) for (const ratio of [1, 3]) expect(marble(title, { ratio }).draw('a')).not.toMatch(/NaN|Infinity/);
+		for (const title of titles.slice(0, 60)) expect(marble(title).draw('a')).not.toMatch(/NaN|Infinity/);
 	});
 });
 

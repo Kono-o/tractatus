@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Download from '@lucide/svelte/icons/download';
+	import { ICONS } from '$lib/icons';
 	import { isNativeApp, setLauncherIcon } from '$lib/native';
 	import { swap } from '$lib/motion';
 	import { prefs } from '$lib/stores/prefs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { buzz } from '$lib/touch';
-	import Eye from './Eye.svelte';
+	import AppIcon from './AppIcon.svelte';
 	import ReadingTools from './ReadingTools.svelte';
 
 	/** What is kept on this phone or computer, and needs no account. */
@@ -20,9 +21,9 @@
 	const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']] as const;
 	const MOTIONS = [['lively', 'Lively'], ['calm', 'Calm'], ['still', 'Still']] as const;
 	const STARTS = [['/', 'Feed'], ['/books', 'Books'], ['/diary', 'Diary']] as const;
-	const ICONS = [['dark', 'Dark'], ['light', 'Light'], ['match', 'Match the theme']] as const;
+	const iconName = $derived(ICONS.find(({ id }) => id === prefs.icon)?.name ?? 'Follows the theme');
 
-	function setIcon(icon: (typeof ICONS)[number][0]) {
+	function setIcon(icon: typeof prefs.icon) {
 		prefs.set({ icon });
 		buzz('tick');
 		void setLauncherIcon(icon === 'match' ? (theme.light ? 'light' : 'dark') : icon);
@@ -51,11 +52,15 @@
 </div>
 {#if native}
 	<div class="row">
-		<div><h3>App icon</h3><p>{#key prefs.icon}<span in:swap>{prefs.icon === 'match' ? 'Follows the theme' : prefs.icon === 'light' ? 'Light' : 'Dark'}, once you leave the app</span>{/key}</p></div>
+		<div><h3>App icon</h3><p>{#key prefs.icon}<span in:swap>{iconName}, once you leave the app</span>{/key}</p></div>
 		<div class="icons" role="radiogroup" aria-label="App icon">
-			{#each ICONS as [icon, label] (icon)}
-				<button type="button" class={['icon', icon]} role="radio" aria-checked={prefs.icon === icon} aria-label={label} title={label} onclick={() => setIcon(icon)}><Eye open={icon === 'dark' ? 0 : 1} size={24} /></button>
+			{#each ICONS as { id, name } (id)}
+				<button type="button" class="icon" role="radio" aria-checked={prefs.icon === id} aria-label={name} title={name} onclick={() => setIcon(id)}><AppIcon icon={id} size="100%" /></button>
 			{/each}
+			<!-- Half of each, for the one that changes. -->
+			<button type="button" class="icon" role="radio" aria-checked={prefs.icon === 'match'} aria-label="Match the theme" title="Match the theme" onclick={() => setIcon('match')}>
+				<AppIcon icon="dark" size="100%" /><span><AppIcon icon="light" size="100%" /></span>
+			</button>
 		</div>
 	</div>
 	<div class="row">
@@ -125,27 +130,27 @@
 		background: var(--btn);
 	}
 	.icons {
-		display: flex;
-		gap: 0.625rem;
+		flex: 1 0 100%;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 3.25rem));
+		justify-content: space-between;
+		gap: 0.75rem 0.625rem;
+		padding-block: 0.375rem;
+	}
+	@media (min-width: 640px) {
+		.icons {
+			grid-template-columns: repeat(10, minmax(0, 3.25rem));
+		}
 	}
 	.icon {
-		display: grid;
-		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
-		border-radius: 0.875rem;
-		background: #000;
-		color: #fff;
-		box-shadow: 0 0 0 1px var(--feed-rule);
+		position: relative;
+		border-radius: 22%;
 		transition: scale 0.3s var(--spring), box-shadow 0.25s;
 	}
-	.icon.light {
-		background: #fbfaf7;
-		color: #17150f;
-	}
-	.icon.match {
-		background: linear-gradient(135deg, #000 50%, #fbfaf7 50%);
-		color: #8d8a92;
+	.icon span {
+		position: absolute;
+		inset: 0;
+		clip-path: polygon(100% 0, 100% 100%, 0 100%);
 	}
 	.icon:active {
 		scale: 0.92;

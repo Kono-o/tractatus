@@ -35,7 +35,6 @@ export const raster = (svg: string): Pixels => {
 	const { width, height, pixels } = render(svg);
 	return { width, height, data: pixels };
 };
-export const rasterPng = (svg: string): Buffer => render(svg).asPng();
 
 /** From nothing at one number to everything at the other. */
 const smooth = (from: number, to: number, x: number) => {
@@ -96,10 +95,19 @@ function light({ mood, source = 0.5, fall = 0.72, moment = 0 }: Glow, { width, h
 	return out;
 }
 
-/** The words and everything beside them, laid on the light. A photograph's worth of bytes, not a drawing's. */
-export function compose(glow: Glow, over: Pixels): Uint8Array {
+/** A sheet that lies on the light, under everything else, with round corners. */
+export interface Paper {
+	pixels: Pixels;
+	left: number;
+	top: number;
+	radius: number;
+}
+
+/** The light, a sheet on it, and over both the words and everything beside them. */
+export function compose(glow: Glow, over: Pixels, paper?: Paper): Pixels {
 	const { width, height } = over;
 	const under = light(glow, over);
+	if (paper) lay(under, width, paper);
 	const data = new Uint8Array(width * height * 4);
 	for (let i = 0; i < width * height; i++) {
 		// What resvg draws has its transparency multiplied in already.
@@ -107,5 +115,21 @@ export function compose(glow: Glow, over: Pixels): Uint8Array {
 		for (let n = 0; n < 3; n++) data[i * 4 + n] = Math.min(255, over.data[i * 4 + n] + under[i * 3 + n] * rest);
 		data[i * 4 + 3] = 255;
 	}
-	return jpeg.encode({ data, width, height }, 90).data;
+	return { width, height, data };
 }
+
+function lay(under: Uint8Array, across: number, { pixels: { width, height, data }, left, top, radius }: Paper): void {
+	for (let y = 0; y < height; y++)
+		for (let x = 0; x < width; x++) {
+			// How far into the rounded part of a corner this is, if it is in one.
+			const dx = Math.max(radius - x - 0.5, x + 0.5 - (width - radius), 0);
+			const dy = Math.max(radius - y - 0.5, y + 0.5 - (height - radius), 0);
+			const share = dx && dy ? Math.min(1, Math.max(0, radius + 0.5 - Math.hypot(dx, dy))) : 1;
+			if (!share) continue;
+			const [from, to] = [(y * width + x) * 4, ((y + top) * across + x + left) * 3];
+			for (let n = 0; n < 3; n++) under[to + n] += (data[from + n] - under[to + n]) * share;
+		}
+}
+
+/** A photograph's worth of bytes, not a drawing's. */
+export const encode = ({ data, width, height }: Pixels, quality: number): Uint8Array => jpeg.encode({ data, width, height }, quality).data;

@@ -42,8 +42,6 @@
 	const missing = $derived(PASSWORD.min - password.length);
 	const turnTo = (next: typeof mode) => ((mode = next), (error = ''));
 
-	let [width, height] = $state([0, 0]);
-	const ratio = $derived(width && height ? Math.round((width / height) * 10) / 10 : 2.4);
 
 	$effect(() => {
 		availability = 'idle';
@@ -89,8 +87,8 @@
 </script>
 
 <div class={['auth', { page: title }]}>
-	<div class="paper" bind:clientWidth={width} bind:clientHeight={height}>
-		<Marble seed={title ?? 'Tractatus'} {ratio} across={ratio < 1 ? 26 : 14} />
+	<div class="paper">
+		<Marble seed={title ?? 'Tractatus'} />
 		<div class="onlooker">
 			<span><Eye bind:this={onlooker} open={secret && !show ? 0 : 1} from={0} mood={busy ? 'reading' : 'still'} lively size={title ? 132 : 84} stroke={1.35} /></span>
 			{#if name}

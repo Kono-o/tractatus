@@ -1,4 +1,5 @@
 import { cloth } from './cloth';
+import type { Dye } from './dye';
 import { inks } from './marble';
 
 /**
@@ -112,35 +113,14 @@ export function fromTitle(title: string): Mood {
 	const main = a[1] > b[1] ? a : b;
 	return between(main, [main[0] + 38, main[1], 0.5]);
 }
-export function fromSeed(seed: string): Mood {
-	const colours = inks(seed).map((hex) => toHsl(parse(hex))).filter(([, s]) => s > 0.12).sort((a, b) => warmth(b) - warmth(a));
-	return between(colours[colours.length - 1], colours[0]);
+/** The coolest of some colours and the warmest. Null when all of them are grey. */
+function ofColours(all: readonly string[]): Mood | null {
+	const found = all.map((hex) => toHsl(parse(hex))).filter(([, s]) => s > 0.12).sort((a, b) => warmth(b) - warmth(a));
+	return found.length ? between(found[found.length - 1], found[0]) : null;
 }
-
-const covers = new Map<string, Mood | null>();
-/** Reads a cover's colours in the browser. Open Library lets other sites look at its pixels. */
-export function fromCover(src: string): Promise<Mood | null> {
-	const known = covers.get(src);
-	if (known !== undefined) return Promise.resolve(known);
-	return new Promise((resolve) => {
-		const done = (mood: Mood | null) => (covers.set(src, mood), resolve(mood));
-		const image = new Image();
-		image.crossOrigin = 'anonymous';
-		image.onerror = () => done(null);
-		image.onload = () => {
-			try {
-				const canvas = document.createElement('canvas');
-				[canvas.width, canvas.height] = [24, 36];
-				const paint = canvas.getContext('2d', { willReadFrequently: true })!;
-				paint.drawImage(image, 0, 0, 24, 36);
-				done(image.naturalWidth < 5 ? null : fromPixels(paint.getImageData(0, 0, 24, 36).data));
-			} catch {
-				done(null);
-			}
-		};
-		image.src = src;
-	});
-}
+export const fromSeed = (seed: string): Mood => ofColours(inks(seed))!;
+/** A picture in black and white gives a light like it. */
+export const fromDye = (dye: Dye): Mood => ofColours(dye) ?? ['#1d1d1f', '#454548', '#88888b', '#bebec0', '#dcdcdd'];
 
 export interface Lit {
 	mood: Mood;
@@ -150,13 +130,17 @@ export interface Lit {
 	cover?: string | null;
 }
 
-/** Which light a page stands in, from its address and what it shows. */
-export function lightOf(route: string | null, data: Record<string, any>, hour: number): Lit {
+/** Which light a page stands in, from its address and what it shows. `dyeOf` knows the colours of a reader's picture. */
+export function lightOf(route: string | null, data: Record<string, any>, hour: number, dyeOf: (picture: string | null | undefined) => Dye | null | undefined = () => null): Lit {
+	const whose = (person: Record<string, any>) => {
+		const dye = dyeOf(person.avatarUrl);
+		return dye ? fromDye(dye) : fromSeed(person.avatarSeed || person.userId);
+	};
 	const book = route === '/book/[olid]' ? data.book : route === '/[username]/book/[olid]' ? data.log : null;
 	if (book) return { mood: fromTitle(book.title), strength: 1, cover: book.cover ?? book.coverUrl };
-	if (route === '/[username]' && data.profile) return { mood: fromSeed(data.profile.avatarSeed || data.profile.userId), strength: 0.8 };
+	if (route === '/[username]' && data.profile) return { mood: whose(data.profile), strength: 0.8 };
 	if (route === '/[username]/[slug]' && data.essay?.cover?.colors?.length === 5) return { mood: data.essay.cover.colors, strength: 0.7 };
-	if (route === '/[username]/[slug]' && data.essay) return { mood: fromSeed(data.essay.author.avatarSeed || data.essay.author.userId), strength: 0.6 };
+	if (route === '/[username]/[slug]' && data.essay) return { mood: whose(data.essay.author), strength: 0.6 };
 	switch (route) {
 		case '/':
 			return { mood: hourly(hour), strength: 1 };

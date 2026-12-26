@@ -2,11 +2,14 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Expand from '@lucide/svelte/icons/expand';
+	import X from '@lucide/svelte/icons/x';
+	import { fade } from 'svelte/transition';
 	import type { BookDetails } from '$lib/api/books';
 	import type { BookPage } from '$lib/api/schema';
 	import { count } from '$lib/format';
+	import { modal } from '$lib/modal';
+	import { outOf, swap } from '$lib/motion';
 	import Cover from './Cover.svelte';
-	import Sheet from './Sheet.svelte';
 	import Stars from './Stars.svelte';
 
 	let { book, reviews }: {
@@ -14,11 +17,16 @@
 		reviews: BookPage['reviews'];
 	} = $props();
 
+	/** It is taken off the page, opened, and put back where it was. */
 	let open = $state(false);
-
-	const close = () => (open = false);
+	/** And until it is back, its place on the page is empty. */
+	let away = $state(false);
+	let model: HTMLButtonElement;
+	const place = () => model;
 
 	let index = $state(0);
+	/** However far it was read, it shuts on its way back. */
+	const close = () => ((index = 0), (open = false));
 	const notes = $derived(reviews.filter((r) => r.review?.trim() && !r.spoilers).slice(0, 5));
 	const last = $derived(notes.length + 1);
 	const current = $derived(Math.min(index, last));
@@ -61,19 +69,21 @@
 
 <button type="button" class="model" aria-label="Preview {book.title}" title="Preview cover and details"
 	onpointermove={tilt} onpointerleave={reset} onpointercancel={reset}
-	onclick={() => { index = 0; open = true; }}>
-	<span class="volume" aria-hidden="true">
+	bind:this={model} onclick={() => { index = 0; open = away = true; }}>
+	<span class={['volume', { away }]} aria-hidden="true">
 		<span class="edge"></span>
 		<span class="foot"></span>
 		<Cover src={book.cover} title={book.title} author={book.author} eager />
 		<span class="gloss"></span>
 	</span>
-	<span class="expand"><Expand size={14} /></span>
+	<span class={['expand', { away }]}><Expand size={14} /></span>
 </button>
 
 {#if open}
-	<Sheet title="Book preview" onclose={close}>
-		<div class="stage" role="group" aria-label="Book pages"
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+	<dialog {@attach modal(close)} aria-label="Book preview" oncancel={(e) => (e.preventDefault(), close())} onclick={(e) => (e.target as Element).matches('dialog, .dark') && close()}>
+		<div class="dark" transition:fade|global={{ duration: 280 }}></div>
+		<div class="stage" role="group" aria-label="Book pages" in:outOf|global={{ place, turn: -14, duration: 560 }} out:outOf|global={{ place, turn: -14, duration: 380 }} onoutroend={(e) => e.target === e.currentTarget && (away = false)}
 			ontouchstart={(e) => (start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
 			ontouchend={swipe} ontouchcancel={() => (start = null)}>
 			{#each Array(last + 1) as _, i (i)}
@@ -104,14 +114,13 @@
 				</div>
 			{/each}
 		</div>
-		{#snippet footer()}
-			<div class="controls">
-				<button type="button" class="btn" aria-label="Previous page" disabled={current === 0} onclick={() => turn(-1)}><ArrowLeft size={17} /></button>
-				<span aria-live="polite">{label}, {current + 1} of {last + 1}</span>
-				<button type="button" class="btn" aria-label="Next page" disabled={current === last} onclick={() => turn(1)}><ArrowRight size={17} /></button>
-			</div>
-		{/snippet}
-	</Sheet>
+		<button type="button" class="iconbtn shut" aria-label="Close" onclick={close} transition:fade|global={{ duration: 200 }}><X size={20} /></button>
+		<div class="controls" in:swap|global={{ duration: 380, y: 24 }} out:swap|global={{ duration: 160, y: 12 }}>
+			<button type="button" class="btn" aria-label="Previous page" disabled={current === 0} onclick={() => turn(-1)}><ArrowLeft size={17} /></button>
+			<span aria-live="polite">{label}, {current + 1} of {last + 1}</span>
+			<button type="button" class="btn" aria-label="Next page" disabled={current === last} onclick={() => turn(1)}><ArrowRight size={17} /></button>
+		</div>
+	</dialog>
 {/if}
 
 <style>
@@ -178,11 +187,44 @@
 			scale: 1;
 		}
 	}
+	.away {
+		visibility: hidden;
+	}
+	dialog {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		background: none;
+		color: var(--ink);
+		overflow: clip;
+	}
+	dialog::backdrop {
+		background: none;
+	}
+	dialog:is([open], :popover-open) {
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 1.75rem;
+		padding: calc(var(--safe-top) + 3.5rem) var(--pad) calc(var(--safe-bottom) + 1rem);
+	}
+	.dark {
+		position: absolute;
+		inset: 0;
+		background: var(--bg);
+	}
+	.shut {
+		position: absolute;
+		top: calc(0.75rem + var(--safe-top));
+		right: 0.75rem;
+	}
 	.stage {
 		position: relative;
-		width: min(96%, max(10rem, 39dvh));
+		width: min(84vw, 25rem, (100dvh - 13rem) * 2 / 3);
 		aspect-ratio: 2 / 3;
-		margin: 0.5rem auto 1rem;
 		perspective: 75rem;
 		touch-action: pan-y pinch-zoom;
 		border-radius: 4px;
@@ -240,8 +282,8 @@
 		text-align: left;
 		white-space: pre-line;
 	}
-	.controls { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-	.controls span { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+	.controls { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; }
+	.controls span { min-width: 8rem; text-align: center; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 	@media (prefers-reduced-motion: no-preference) {
 		.model:active .volume { transform: rotateY(-4deg) scale(0.98); }
 		.leaf { transition: transform 420ms cubic-bezier(.33, .05, .35, 1), visibility 420ms; }

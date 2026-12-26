@@ -2,11 +2,13 @@
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { createServer } from 'vite';
+import type { Mood } from '../src/lib/light.ts';
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
-const { MOODS, channels } = (await vite.ssrLoadModule('/src/lib/light.ts')) as typeof import('../src/lib/light');
+export const { MOODS, channels } = (await vite.ssrLoadModule('/src/lib/light.ts')) as typeof import('../src/lib/light');
 export const { matrix } = (await vite.ssrLoadModule('/src/lib/matrix.ts')) as typeof import('../src/lib/matrix');
 export const { eye, IRIS, LASHES, LID, SHUT, STROKE, UNDER } = (await vite.ssrLoadModule('/src/lib/eye.ts')) as typeof import('../src/lib/eye');
+export const { sheetOf } = (await vite.ssrLoadModule('/src/lib/server/sheet.ts')) as typeof import('../src/lib/server/sheet');
 await vite.close();
 
 const smooth = (a: number, b: number, v: number) => {
@@ -16,9 +18,15 @@ const smooth = (a: number, b: number, v: number) => {
 const drift = (x: number, t: number) => Math.sin(x * 2.1 + t * 0.23) * 0.5 + Math.sin(x * 3.7 - t * 0.17 + 1.3) * 0.3 + Math.sin(x * 6.1 + t * 0.11 + 4) * 0.13;
 const [linear, gamma] = [(v: number) => v ** 2.2, (v: number) => v ** (1 / 2.2)];
 
-/** The shader in Light.svelte at one moment, as a JPEG address. `centre` is where it falls from, 0 to 1. */
-export function light(paper: boolean, time: number, { w = 320, h = 140, centre = 0.76, spread = 1.7, reach: far = 1 } = {}): string {
-	const flat = channels(paper ? MOODS.dawn : MOODS.dusk, paper, [0.022, 0.085, 0.19, 0.31, 0.4], [0.5, 0.72]).map(linear);
+/** Dots as an address, to be put in a drawing. */
+export const address = (data: Uint8Array, width: number, height: number, quality = 92): string => `data:image/jpeg;base64,${jpeg.encode({ data, width, height }, quality).data.toString('base64')}`;
+
+/**
+ * The shader in Light.svelte at one moment, as a JPEG address. `centre` is where it falls from, 0 to 1.
+ * With `spare` it goes on for that share of its size beyond every edge.
+ */
+export function light(paper: boolean, time: number, { w = 320, h = 140, centre = 0.76, spread = 1.7, reach: far = 1, mood = paper ? MOODS.dawn : MOODS.dusk, spare = 0 }: { w?: number; h?: number; centre?: number; spread?: number; reach?: number; mood?: Mood; spare?: number } = {}): string {
+	const flat = channels(mood, paper, [0.022, 0.085, 0.19, 0.31, 0.4], [0.5, 0.72]).map(linear);
 	const colors = [0, 1, 2, 3, 4].map((i) => flat.slice(i * 3, i * 3 + 3));
 	const page = (paper ? [251, 250, 247] : [0, 0, 0]).map((v) => linear(v / 255));
 	// The app keeps its paper pale because words lie on it. Here there is room for more.
@@ -27,7 +35,8 @@ export function light(paper: boolean, time: number, { w = 320, h = 140, centre =
 	const data = Buffer.alloc(w * h * 4, 255);
 	for (let j = 0; j < h; j++)
 		for (let i = 0; i < w; i++) {
-			const [u, y] = [(i + 0.5) / w, (j + 0.5) / h];
+			const at = (n: number, of: number) => ((n + 0.5) / of) * (1 + 2 * spare) - spare;
+			const [u, y] = [at(i, w), Math.max(0, at(j, h))];
 			const x = (u - centre - 0.06 * Math.sin(time * 0.09)) * spread;
 			const reach = far * (0.2 + 0.86 * Math.exp(-x * x * 1.6) + 0.13 * drift(u * 1.6 + y * 0.7, time));
 			let heat = Math.min(1, Math.max(0, 1 - y / Math.max(reach, 0.08)));
@@ -40,7 +49,7 @@ export function light(paper: boolean, time: number, { w = 320, h = 140, centre =
 			const a = smooth(0, 0.5, heat);
 			for (let k = 0; k < 3; k++) data[(j * w + i) * 4 + k] = Math.min(255, Math.round(255 * gamma(Math.max(page[k] + (color[k] - page[k]) * a * depth, 0))));
 		}
-	return `data:image/jpeg;base64,${jpeg.encode({ data, width: w, height: h }, 92).data.toString('base64')}`;
+	return address(data, w, h);
 }
 
 /** A tile of grain. */

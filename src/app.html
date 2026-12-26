@@ -4,7 +4,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 		<meta name="theme-color" content="#000000" />
-		<link rel="icon" type="image/svg+xml" href="/icon-dark.svg" id="favicon" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" type="image/svg+xml" href="/tab-dark.svg" id="favicon" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="author" type="text/plain" href="/humans.txt" />
 		<link rel="manifest" href="/manifest.webmanifest" />
@@ -15,7 +16,7 @@
 				if (eye === 'true' || (eye === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {
 					document.documentElement.classList.remove('dark');
 					document.querySelector('meta[name=theme-color]').content = '#fbfaf7';
-					document.getElementById('favicon').href = '/icon-light.svg';
+					document.getElementById('favicon').href = '/tab-light.svg';
 				}
 				// The app opens where its reader likes it to.
 				var start = JSON.parse(localStorage.getItem('tractatus:prefs') || '{}').start;

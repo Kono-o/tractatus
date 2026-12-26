@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { coverUrl, normalizeOlid, openLibraryBook, resizeCover } from '$lib/api/books';
+import { coverUrl, normalizeOlid, openLibraryBook, resizeCover, usualCover } from '$lib/api/books';
 import { getBookPage, getBookStats } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { brief, card, clip, facts, found, heading, passage, roomOf, sheet, shelf, sizeOf, titleSize, verdict, volume } from '$lib/server/og';
@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	const full = book?.title ?? review?.title ?? error(404, 'Nothing here.');
 	const title = clip(full, 110);
 	const author = book?.author ?? review?.bookAuthor;
-	const art = await volume(full, author, coverUrl(book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'));
+	const art = await volume(full, author, coverUrl(usualCover(community.reviews) ?? book?.coverI, 'L') ?? resizeCover(review?.coverUrl, 'L'));
 	return card(size, {
 		kind: 'Book',
 		mood: art.mood,

@@ -17,6 +17,11 @@ export interface Pane {
 	canvas?: HTMLCanvasElement;
 }
 
+/** How fast its hours go by. At a real sky's pace nobody would see it move. */
+const PACE = 5.5;
+/** How fast each of its colours goes to another, from where it dies away to where it is hottest: a new light spreads from its source. */
+const SPREAD = [2.2, 2.6, 3.2, 4.2, 5.4];
+
 const PAPER = [251, 250, 247].map((v) => v / 255);
 const BLACK = [0, 0, 0];
 
@@ -38,21 +43,31 @@ export class Sky {
 	#swelling = 0;
 	#swells = light.swells;
 
-	/** `glow` is for a light on a card, whose colour is not the page's. */
-	constructor(private isLight: () => boolean, private ground?: () => readonly number[]) {}
+	/** `ground` is for a light on a card, whose colour is not the page's. One that comes `after` another goes on from where that is. */
+	constructor(private isLight: () => boolean, private ground?: () => readonly number[], private after?: Sky) {}
 
 	get mood(): Mood {
 		return this.#lit.mood;
 	}
 	turn(lit: Pick<Lit, 'strength'> & { mood: Mood }): void {
+		const other = this.#lit.mood !== lit.mood && this.#now.length > 0;
 		this.#lit = lit;
 		this.#aim();
 		if (isStill()) this.snap();
+		else if (other) this.#stir = 0.7;
 	}
+	/** Seconds that it is still livelier for, because its colours have just changed. */
+	#stir = 0;
+
 	#aim(): void {
 		const paper = this.isLight();
 		this.#goal = [...channels(this.#lit.mood, paper), ...(this.ground?.() ?? (paper ? PAPER : BLACK)), this.#lit.strength * (paper ? 1 : 0.88)];
-		if (!this.#now.length) this.#now = this.#goal.slice();
+		if (this.#now.length) return;
+		this.#now = this.#goal.slice();
+		const before = this.after;
+		if (!before || !before.#now.length) return;
+		this.#time = before.#time;
+		this.#now.splice(0, 15, ...before.#now.slice(0, 15));
 	}
 	/** Straight to where it was going. */
 	snap(): void {
@@ -93,11 +108,14 @@ export class Sky {
 			this.#swelling = 1;
 		}
 		this.#swelling = Math.max(0, this.#swelling - passed / 1.6);
-		const wanted = Math.max(this.#swelling > 0 ? 1 : 0, this.busy ? 0.45 : 0);
+		this.#stir = Math.max(0, this.#stir - passed);
+		const wanted = Math.max(this.#swelling > 0 ? 1 : 0, this.busy ? 0.5 : 0, this.#stir > 0 ? 0.4 : 0);
 		this.#energy += (wanted - this.#energy) * (1 - Math.exp(-passed * (wanted > this.#energy ? 3.5 : 1.1)));
-		this.#time += passed * (1 + this.#energy * 4);
-		const share = 1 - Math.exp(-passed * 3.2);
-		this.#now = this.#now.map((v, i) => (Math.abs(this.#goal[i] - v) < 0.002 ? this.#goal[i] : v + (this.#goal[i] - v) * share));
+		this.#time += passed * PACE * (1 + this.#energy * 1.6);
+		this.#now = this.#now.map((v, i) => {
+			const left = this.#goal[i] - v;
+			return Math.abs(left) < 0.002 ? this.#goal[i] : v + left * (1 - Math.exp(-passed * (i < 15 ? SPREAD[Math.floor(i / 3)] : 5)));
+		});
 		this.#draw();
 	}
 
