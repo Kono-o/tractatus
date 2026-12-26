@@ -42,10 +42,11 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-		gap: 1rem;
+		gap: 0.875rem;
 		align-items: center;
-		padding-block: 1rem;
-		border-bottom: 1px solid var(--rule);
+		padding-block: 0.625rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	h2 {
 		font-size: 1.1875rem;
@@ -63,7 +64,7 @@
 		inset: 0;
 	}
 	p {
-		margin-top: 0.1875rem;
+		margin-top: 0.0625rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}

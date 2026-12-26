@@ -15,7 +15,7 @@
 	{@render children()}
 {:else}
 	<div class="gate">
-		<div class="paper"><Marble seed={title} ratio={3.4} across={14} /></div>
+		<div class="paper"><Marble seed={title} ratio={4.4} across={18} /></div>
 		<h1>{title}</h1>
 		<AuthForm {reason} />
 	</div>
@@ -29,17 +29,17 @@
 		width: 100%;
 		max-width: calc(26rem + 2 * var(--pad));
 		margin-inline: auto;
-		padding: clamp(1.5rem, 7vh, 4.5rem) var(--pad);
+		padding: clamp(0.75rem, 6vh, 4rem) var(--pad);
 		animation: rise-in 0.5s var(--ease) backwards;
 	}
 	.paper {
-		aspect-ratio: 3.4;
+		aspect-ratio: 4.4;
 		border-radius: 1.25rem;
 		overflow: hidden;
 	}
 	h1 {
-		margin-block: 1.75rem 0.375rem;
-		font-size: 2.25rem;
+		margin-block: 1.125rem 0.25rem;
+		font-size: 2rem;
 		font-weight: 380;
 		letter-spacing: -0.028em;
 		line-height: 1.05;

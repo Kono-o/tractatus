@@ -171,7 +171,8 @@
 		grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
 		gap: 0.125rem 1.25rem;
 		padding-block: 0.5rem;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 		font-size: 0.875rem;
 	}
 	dt {

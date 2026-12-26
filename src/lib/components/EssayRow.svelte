@@ -47,7 +47,7 @@
 <style>
 	article {
 		position: relative;
-		padding: 1.5rem 0 1.625rem;
+		padding: 0.875rem 0 1rem;
 	}
 	.meta {
 		display: flex;
@@ -106,20 +106,20 @@
 		flex: none;
 		width: 11rem;
 		aspect-ratio: 3 / 2;
-		margin-top: 0.75rem;
-		border-radius: 1rem;
+		margin-top: 0.5rem;
+		border-radius: 0.875rem;
 	}
 	.hero {
 		display: block;
 		aspect-ratio: 2;
-		margin-bottom: 1.25rem;
-		border-radius: 1.5rem;
+		margin-bottom: 0.75rem;
+		border-radius: 1.25rem;
 	}
 	article:hover :is(.thumb, .hero) :global(img) {
 		scale: 1.035;
 	}
 	h2 {
-		margin-top: 0.625rem;
+		margin-top: 0.25rem;
 		font-size: 1.4375rem;
 		line-height: 1.2;
 	}
@@ -140,25 +140,25 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
-		margin-top: 0.5rem;
+		margin-top: 0.3125rem;
 		overflow: hidden;
-		font: 400 1.0625rem/1.55 var(--text);
+		font: 400 1.0625rem/1.45 var(--text);
 		color: var(--muted);
 	}
 	.counts {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.625rem 1rem;
-		margin-top: 0.875rem;
+		gap: 0.5rem 1rem;
+		margin-top: 0.625rem;
 		line-height: 1;
 	}
 	.featured {
-		padding: 1.75rem 0 2rem;
+		padding: 1rem 0 1.25rem;
 	}
 	.featured h2 {
-		margin-top: 0.875rem;
-		font-size: clamp(2rem, 1.5rem + 2vw, 2.875rem);
+		margin-top: 0.375rem;
+		font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
 		font-weight: 380;
 		line-height: 1.05;
 		letter-spacing: -0.028em;
@@ -166,7 +166,7 @@
 	.featured .excerpt {
 		-webkit-line-clamp: 6;
 		line-clamp: 6;
-		margin-top: 0.875rem;
+		margin-top: 0.5rem;
 	}
 	.hero ~ .row .excerpt {
 		-webkit-line-clamp: 4;
@@ -198,10 +198,11 @@
 	}
 	@media (max-width: 599px) {
 		.length span { display: none; }
-		.featured { padding-block: 1.25rem 1.5rem; }
-		.row { gap: 1rem; }
-		.thumb { width: 6rem; aspect-ratio: 1; border-radius: 0.875rem; }
-		.hero { aspect-ratio: 16 / 9; border-radius: 1.25rem; }
+		.featured { padding-block: 0.75rem 1rem; }
+		.featured .excerpt { -webkit-line-clamp: 4; line-clamp: 4; }
+		.row { gap: 0.875rem; }
+		.thumb { width: 5.25rem; aspect-ratio: 1; margin-top: 0.375rem; border-radius: 0.75rem; }
+		.hero { aspect-ratio: 16 / 9; border-radius: 1.125rem; }
 	}
 	@media (max-width: 359px) {
 		.length { display: none; }

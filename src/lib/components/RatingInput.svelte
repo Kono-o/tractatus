@@ -10,18 +10,21 @@
 	/** Where the finger or the mouse is, in stars. The ones near it lean in. */
 	let near = $state<number | null>(null);
 	let pressed = $state(false);
+	/** What it was when the finger came down. The same star again takes it back. */
+	let before: number | null = null;
 	let track = $state<HTMLElement>();
 	const shown = $derived(hover ?? value ?? 0);
 
 	/** Half a star to five, as one would say it. */
-	const WORDS = ['Dreadful', 'Bad', 'Poor', 'Weak', 'So-so', 'Fine', 'Good', 'Very good', 'Superb', 'One of the best'];
+	const WORDS = ['Dreadful', 'Bad', 'Poor', 'Weak', 'So-so', 'Fine', 'Good', 'Very good', 'Superb', 'A favourite'];
 	const word = $derived(shown ? WORDS[shown * 2 - 1] : '');
 
 	const lean = (n: number) => (near === null ? 1 : 1 + 0.3 * Math.max(0, 1 - Math.abs(near - (n - 0.5)) / 1.4));
 
 	/** A slider in all but looks: left half of a star is .5, arrows move by .5. */
-	function at(event: PointerEvent, el: HTMLElement): number {
+	function at(event: PointerEvent, el: HTMLElement): number | null {
 		const { left, width } = el.getBoundingClientRect();
+		if (event.clientX < left - 6) return (near = null);
 		near = Math.max(0, Math.min(5, ((event.clientX - left) / width) * 5));
 		return Math.max(0.5, Math.min(5, Math.ceil(near * 2) / 2));
 	}
@@ -61,6 +64,7 @@
 		onpointerdown={(e) => {
 			e.currentTarget.setPointerCapture(e.pointerId);
 			pressed = true;
+			before = value;
 			give(at(e, e.currentTarget));
 		}}
 		onpointermove={(e) => {
@@ -69,7 +73,11 @@
 			if (e.buttons) give(next);
 			hover = e.pointerType === 'mouse' ? next : null;
 		}}
-		onpointerup={(e) => (e.pointerType === 'mouse' ? (pressed = false) : away())}
+		onpointerup={(e) => {
+			if (e.pointerType === 'mouse') return void (pressed = false);
+			if (value !== null && value === before && near !== null) give(null);
+			away();
+		}}
 		onpointercancel={away}
 		onpointerleave={away}
 	>
@@ -83,7 +91,7 @@
 	</div>
 	{#if shown}
 		<output>{#key shown}<b in:swap={{ duration: 180, y: 6 }}>{shown}</b>{/key}<small aria-hidden="true">{#key word}<span in:swap={{ duration: 220, y: 4 }}>{word}</span>{/key}</small></output>
-		{#if value}<button type="button" class="iconbtn" aria-label="Clear rating" onclick={() => give(null)}><X size={14} /></button>{/if}
+		{#if value}<button type="button" class="iconbtn clear" aria-label="Clear rating" onclick={() => give(null)}><X size={14} /></button>{/if}
 	{/if}
 </div>
 
@@ -143,13 +151,15 @@
 	small span {
 		display: inline-block;
 	}
+	/* On a phone the stars fill their row, and the same star again takes them away. */
 	@media (max-width: 480px) {
-		.rating { grid-column: 1 / -1; gap: 0.25rem; }
-		.track { width: min(15rem, 66%); }
-		.star { display: grid; place-items: center; width: 20%; height: 2.75rem; padding: 0; }
+		.rating { gap: 0.375rem; min-height: 0; }
+		.track { flex: 0 1 11.25rem; margin-left: -0.1875rem; }
+		.star { display: grid; place-items: center; flex: 1; height: 2.75rem; padding: 0; }
 		.on { inset: 0; display: grid; place-items: center; }
-		output { flex-direction: column; align-items: flex-end; gap: 0.1875rem; margin-left: auto; }
-		b { min-width: 0; font-size: 1.25rem; }
+		output { flex-direction: column; gap: 0.1875rem; margin-left: auto; text-align: right; align-items: flex-end; }
+		b { min-width: 0; font-size: 1.125rem; }
 		small { font-size: 0.6875rem; line-height: 1; }
+		.clear { display: none; }
 	}
 </style>

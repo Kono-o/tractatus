@@ -10,7 +10,6 @@
 	import { unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { apiKey } from '$lib/stores/apikey.svelte';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import Confirm from './Confirm.svelte';
 	import Eye from './Eye.svelte';
 	import Note from './Note.svelte';
@@ -52,7 +51,6 @@
 		if (apiKey.value.endsWith(gone.hint)) apiKey.value = '';
 		deleting = null;
 		keys.reload();
-		toasts.show('Key deleted', { mark: 'gone' });
 	}
 </script>
 
@@ -110,7 +108,8 @@
 		padding-block: 1.375rem;
 	}
 	.panel > * + * {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	h3 {
 		font: 520 0.9375rem/1.4 var(--ui);

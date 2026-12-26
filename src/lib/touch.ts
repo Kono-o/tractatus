@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from 'svelte/motion';
+import { prefs } from './stores/prefs.svelte';
 
 /**
  * Small answers to what a hand does: a tick in the glass, a few sparks, a book that is seen going
@@ -10,7 +11,7 @@ const BEATS = { tick: 5, tap: 11, done: [12, 55, 20], wrong: [26, 60, 26] };
 
 /** Felt more than noticed. Phones only, and only once the page has been touched. */
 export function buzz(beat: keyof typeof BEATS): void {
-	if (prefersReducedMotion.current || !matchMedia('(pointer: coarse)').matches) return;
+	if (!prefs.buzz || prefersReducedMotion.current || !matchMedia('(pointer: coarse)').matches) return;
 	if (navigator.userActivation?.hasBeenActive === false) return;
 	navigator.vibrate?.(BEATS[beat]);
 }

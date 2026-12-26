@@ -19,7 +19,8 @@
 		display: block;
 		padding: 0.25rem 0.6875rem;
 		border-radius: 99px;
-		background: var(--surf);
+		background: var(--btn);
+		box-shadow: var(--rim);
 		font: 480 0.8125rem/1.4 var(--ui);
 		color: var(--muted);
 		transition: background-color 0.2s, color 0.2s;

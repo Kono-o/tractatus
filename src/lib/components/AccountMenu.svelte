@@ -13,7 +13,6 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import { profileHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
 	import Marble from './Marble.svelte';
@@ -27,7 +26,6 @@
 	async function signOut() {
 		close();
 		await auth.signOut();
-		toasts.show('Signed out', { mark: 'out' });
 		await goto('/');
 	}
 </script>
@@ -94,8 +92,9 @@
 		inset: -5px;
 	}
 	.empty {
-		background: var(--surf);
-		color: var(--muted);
+		background: var(--btn);
+		box-shadow: var(--rim);
+		color: var(--ink);
 	}
 	[popover] {
 		top: var(--menu-top);
@@ -108,25 +107,23 @@
 		align-items: end;
 		gap: 0 0.75rem;
 		margin-bottom: 0.375rem;
-		padding: 0 0.75rem 0.625rem;
-		overflow: hidden;
+		padding: 0 0.75rem 0.5rem;
+	}
+	.who > :last-child {
+		min-width: 0;
 	}
 	.paper {
 		grid-column: 1 / -1;
-		height: 4.5rem;
+		height: 4.25rem;
 		margin: 0 -0.75rem;
 		border-radius: 0.875rem;
 		overflow: hidden;
 	}
-	.paper :global(svg) {
-		transition: scale 0.8s var(--ease);
-	}
-	.who:hover .paper :global(svg) {
-		scale: 1.06;
-	}
 	.who > :global(.avatar) {
-		margin-top: -1.375rem;
-		box-shadow: 0 0 0 4px var(--card);
+		position: relative;
+		z-index: 1;
+		margin-top: -1.625rem;
+		box-shadow: 0 0 0 3px var(--card), 0 6px 18px 2px rgb(0 0 0 / 0.55), 0 2px 5px rgb(0 0 0 / 0.4);
 	}
 	b {
 		display: block;

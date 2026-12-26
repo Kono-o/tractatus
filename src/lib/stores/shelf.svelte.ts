@@ -53,7 +53,6 @@ class Shelf {
 			if (!result.ok) throw new Error(result.message);
 			this.items = this.items.map((i) => (i.id === placeholder.id ? result : i));
 			light.swell();
-			toasts.show('Added to your shelf', { mark: 'shelf' });
 		});
 	}
 

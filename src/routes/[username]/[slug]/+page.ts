@@ -2,9 +2,10 @@ import { getEssay, listEssays } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { cachePublicly, required, usernameParam } from '$lib/load';
 import { renderEssay } from '$lib/markdown/render';
-import type { PageLoad } from './$types';
+import { view } from '$lib/view.svelte';
+import type { PageLoadEvent } from './$types';
 
-export const load: PageLoad = async (event) => {
+export const load = view(async (event: PageLoadEvent) => {
 	const username = usernameParam(event);
 	const call = publicRpc(event.fetch);
 	const [essay, others] = await Promise.all([
@@ -17,4 +18,4 @@ export const load: PageLoad = async (event) => {
 		rendered: await renderEssay(essay.content),
 		more: (others?.items ?? []).filter((e) => e.id !== essay.id).slice(0, 3)
 	};
-};
+});

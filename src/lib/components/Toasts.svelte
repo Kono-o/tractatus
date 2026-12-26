@@ -4,7 +4,6 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
-	import Ban from '@lucide/svelte/icons/ban';
 	import BookCheck from '@lucide/svelte/icons/book-check';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Check from '@lucide/svelte/icons/check';
@@ -15,17 +14,12 @@
 	import Flag from '@lucide/svelte/icons/flag';
 	import Hourglass from '@lucide/svelte/icons/hourglass';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Link2 from '@lucide/svelte/icons/link-2';
-	import List from '@lucide/svelte/icons/list';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import PenLine from '@lucide/svelte/icons/pen-line';
-	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
-	import UserRoundCheck from '@lucide/svelte/icons/user-round-check';
-	import Wifi from '@lucide/svelte/icons/wifi';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { toasts, type Mark, type Toast } from '$lib/stores/toasts.svelte';
 	import { spark } from '$lib/touch';
@@ -34,7 +28,6 @@
 	const MARKS: Record<Mark, [icon: Component<any>, hue: string]> = {
 		done: [Check, 'sage'],
 		book: [BookCheck, 'butter'],
-		shelf: [LibraryBig, 'sage'],
 		link: [Link2, 'sky'],
 		copied: [Copy, 'sky'],
 		gone: [Trash2, 'rose'],
@@ -42,16 +35,11 @@
 		pen: [PenLine, 'lilac'],
 		published: [Feather, 'lilac'],
 		back: [Undo2, 'sky'],
-		list: [List, 'apricot'],
-		added: [Plus, 'apricot'],
 		file: [FileCheck, 'sky'],
-		person: [UserRoundCheck, 'rose'],
-		blocked: [Ban, 'apricot'],
 		key: [KeyRound, 'butter'],
 		out: [LogOut, 'sky'],
 		flag: [Flag, 'apricot'],
 		goal: [Trophy, 'butter'],
-		online: [Wifi, 'sage'],
 		error: [CircleAlert, 'danger'],
 		offline: [WifiOff, 'sky'],
 		wait: [Hourglass, 'butter']

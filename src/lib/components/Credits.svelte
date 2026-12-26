@@ -41,7 +41,7 @@
 	</a>
 	{#if native}
 		<div class="updates">
-			<label><span>Update by itself<small>Downloads on Wi-Fi{updates.silent ? ', and goes in while you are away' : ''}</small></span><input type="checkbox" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} /></label>
+			<label><span>Update by itself<small>Downloads on Wi-Fi{updates.silent ? ', and goes in while you are away' : ''}</small></span><input type="checkbox" role="switch" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} /></label>
 			<button type="button" class="btn" disabled={updates.checking} onclick={look}>{#if updates.checking}<Eye open={1} from={0} mood="searching" size={16} />Looking…{:else}<RefreshCw size={15} />Look for a new version{/if}</button>
 		</div>
 	{/if}
@@ -51,9 +51,9 @@
 <style>
 	.credits {
 		overflow: hidden;
-		border-radius: 1.5rem;
-		background: var(--card);
-		box-shadow: 0 0 0 1px var(--rule);
+		border-radius: 1.375rem;
+		background: color-mix(in srgb, var(--card) 88%, transparent);
+		box-shadow: var(--rim);
 		font: 520 0.9375rem/1.4 var(--ui);
 	}
 	a {
@@ -67,7 +67,8 @@
 	a + a,
 	.updates,
 	p {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	a:hover {
 		background: var(--surf);

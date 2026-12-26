@@ -69,7 +69,7 @@
 	button {
 		display: flex;
 		align-items: end;
-		height: 5rem;
+		height: 4rem;
 		padding-inline: 1.5px;
 	}
 	button:focus-visible {

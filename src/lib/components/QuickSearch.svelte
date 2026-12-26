@@ -29,6 +29,7 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
+	import { bathed } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from './Avatar.svelte';
 	import BookLine from './BookLine.svelte';
@@ -126,7 +127,7 @@
 	}}
 	onclick={(e) => e.target === e.currentTarget && close()}
 >
-	<div class="panel lit" out:leave|global>
+	<div class="panel lit" out:leave|global {@attach bathed}>
 		<div class="box">
 			<Search size={18} />
 			<!-- svelte-ignore a11y_autofocus -->
@@ -206,7 +207,6 @@
 	}
 	dialog::backdrop {
 		background: var(--veil);
-		backdrop-filter: blur(6px);
 		animation: fade-in 0.2s;
 	}
 	dialog:popover-open::backdrop {
@@ -233,7 +233,8 @@
 		gap: 0.75rem;
 		height: 4rem;
 		padding-inline: 1.25rem 0.75rem;
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 		color: var(--hint);
 	}
 	.box > :global(svg) {
@@ -333,7 +334,8 @@
 		align-items: center;
 		gap: 0.25rem;
 		padding: 0.5rem 1rem;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 		font-size: 0.75rem;
 		color: var(--hint);
 	}

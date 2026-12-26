@@ -16,6 +16,11 @@ export function swap(_node: Element, { duration = 200, y = 6 } = {}): Transition
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};transform:translateY(${u * y}px)` };
 }
 
+/** One panel after another: in from the side one is going to, out the other way. Lay them over each other. */
+export function glide(_node: Element, { by = 40, duration = 380, delay = 0 } = {}): TransitionConfig {
+	return { duration: ms(duration), delay: ms(delay), easing: cubicOut, css: (t, u) => `opacity:${t * t};transform:translateX(${u * by}px)` };
+}
+
 /** Words that were hidden come into focus. */
 export function focus(_node: Element, { duration = 520 } = {}): TransitionConfig {
 	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };

@@ -1,10 +1,24 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
+	import { bathed } from '$lib/stores/light.svelte';
 	import { NAV, isCurrent } from './nav';
 
 	const path = $derived(page.url.pathname);
+	/** On a book's page something of its own lies along the bar. */
+	const docked = $derived(page.route.id === '/book/[olid]');
+	/** The menu the button opens is up. It belongs to the header. */
+	let making = $state(false);
+	onMount(() => {
+		const menu = document.getElementById('create-menu');
+		const turned = (e: Event) => (making = (e as ToggleEvent).newState === 'open');
+		menu?.addEventListener('beforetoggle', turned);
+		return () => menu?.removeEventListener('beforetoggle', turned);
+	});
+	/** Which of the five columns holds the page. The one in the middle is a button. */
+	const at = $derived(isCurrent(NAV[0].href, path) ? 0 : isCurrent(NAV[1].href, path) ? 1 : path === '/search' ? 3 : isCurrent(NAV[2].href, path) ? 4 : -1);
 </script>
 
 {#snippet place({ href, label, icon: Icon }: (typeof NAV)[number])}
@@ -14,8 +28,9 @@
 	</a>
 {/snippet}
 
-<div class="tabbar">
+<div class={["tabbar", { docked, making }]} {@attach bathed}>
 <nav aria-label="Main">
+	<i class="here" style:--at={at} hidden={at < 0}></i>
 	{@render place(NAV[0])}
 	{@render place(NAV[1])}
 	<button type="button" aria-label="Create" popovertarget="create-menu"><Plus size={21} /></button>
@@ -31,9 +46,19 @@
 		position: fixed;
 		inset: auto 0 0;
 		z-index: 20;
-		background: color-mix(in srgb, var(--bg) 78%, transparent);
-		backdrop-filter: blur(22px) saturate(1.5);
-		border-top: 1px solid var(--rule);
+		background: var(--bg);
+	}
+	/* What scrolls under it is gone before it gets there. */
+	.tabbar::before {
+		content: '';
+		position: absolute;
+		inset: auto 0 100%;
+		height: 1.75rem;
+		background: linear-gradient(transparent, var(--bg));
+		pointer-events: none;
+	}
+	.docked::before {
+		display: none;
 	}
 	nav {
 		position: relative;
@@ -43,9 +68,6 @@
 		grid-auto-columns: minmax(0, 1fr);
 		height: calc(var(--tabbar-h) + var(--safe-bottom));
 		padding-bottom: var(--safe-bottom);
-		anchor-scope: --here;
-		/* Not on the bar itself: a named element cannot blur what is behind it. */
-		view-transition-name: tabbar;
 	}
 	button { position: relative; display: grid; place-items: center; }
 	/* The light of the page gathers under it. */
@@ -53,16 +75,18 @@
 		content: '';
 		position: absolute;
 		z-index: -1;
-		width: 3.25rem;
-		height: 3.25rem;
-		border-radius: 50%;
-		background: conic-gradient(var(--lit-2, #9a5fd0), var(--lit-3, #ee6f6a), var(--lit-4, #f08a3c), var(--lit-1, #2450e0), var(--lit-2, #9a5fd0));
-		filter: blur(11px);
-		opacity: 0.42;
+		width: 5.25rem;
+		height: 5.25rem;
+		background:
+			radial-gradient(circle at 40% 42%, color-mix(in srgb, var(--lit-2) 46%, transparent), transparent 34%),
+			radial-gradient(circle at 60% 42%, color-mix(in srgb, var(--lit-3) 46%, transparent), transparent 34%),
+			radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--lit-4) 42%, transparent), transparent 34%);
+		opacity: 0.6;
 		transition: opacity 0.35s, scale 0.5s var(--spring);
+		animation: spin 11s linear infinite;
 	}
 	button:active::before,
-	:global(body:has(#create-menu:popover-open)) button::before { opacity: 0.85; scale: 1.18; }
+	.making button::before { opacity: 1; scale: 1.22; }
 	button :global(svg) {
 		width: 2.75rem;
 		height: 2.75rem;
@@ -73,7 +97,7 @@
 		transition: rotate 0.4s var(--spring), scale 0.2s var(--ease);
 	}
 	button:active :global(svg) { scale: 0.9; }
-	:global(body:has(#create-menu:popover-open)) button :global(svg) { rotate: 135deg; }
+	.making button :global(svg) { rotate: 135deg; }
 	a {
 		display: grid;
 		place-content: center;
@@ -96,21 +120,23 @@
 		60% { transform: rotate(-7deg); }
 	}
 	/* A pill behind the current place, which slides to the next one. */
-	@supports (left: anchor(left)) and (anchor-scope: --here) {
-		a[aria-current] :global(svg) { anchor-name: --here; }
-		nav:has(a[aria-current])::before {
-			content: '';
-			position: absolute;
-			z-index: -1;
-			position-anchor: --here;
-			top: calc(anchor(top) - 5px);
-			left: calc(anchor(left) - 15px);
-			width: 50px;
-			height: 30px;
-			border-radius: 99px;
-			background: linear-gradient(color-mix(in srgb, var(--lit-3, var(--raised)) 16%, var(--raised)), var(--raised));
-			transition: left 0.45s var(--spring);
-		}
+	.here {
+		position: absolute;
+		z-index: -1;
+		top: 0.5rem;
+		left: 0;
+		display: grid;
+		justify-items: center;
+		width: 20%;
+		translate: calc(var(--at) * 100%) 0;
+		transition: translate 0.45s var(--spring);
+	}
+	.here::before {
+		content: '';
+		width: 3.25rem;
+		height: 2rem;
+		border-radius: 99px;
+		background: linear-gradient(color-mix(in srgb, var(--lit-3, var(--raised)) 16%, var(--raised)), var(--raised));
 	}
 	@media (min-width: 900px) {
 		.tabbar { display: none; }

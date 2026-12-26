@@ -18,15 +18,15 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const feed = pager(
-		() => data.feed,
+		() => loaded.view, 'feed',
 		(cursor) => getFeed(publicRpc(fetch), { kind: 'log', limit: 20, cursor })
 	);
 	const lists = $derived(data.lists.filter((l) => l.bookCount && !social.blocks(l.author.userId)).slice(0, 3));
-	export const snapshot = feed.snapshot;
 	/** An extra for those who follow someone. If it cannot be read, the page is whole without it. */
-	const friends = resource(() => auth.userId, () => followingFeed({ kind: 'log', limit: 12 }));
+	const friends = resource(() => auth.userId, () => followingFeed({ kind: 'log', limit: 12 }), 'friends/');
 	const theirs = $derived((friends.data?.items ?? []).flatMap((i) => (i.kind === 'log' && !social.blocks(i.author.userId) ? [i] : [])).slice(0, 6));
 </script>
 
@@ -40,9 +40,10 @@
 		</div>
 	</header>
 	<BookFinder ideas={data.popular.slice(0, 6).map((book) => book.title)} />
-	{#if theirs.length}
+	{#if theirs.length || (friends.loading && !friends.data && !social.alone)}
 		<h2 class="section-title">From readers you follow <a href="/?feed=following">All activity</a></h2>
-		<ul class="popular" style:--columns={6}>
+		{#if !theirs.length}<div class="popular coming" style:--columns={6} role="status" aria-label="Loading">{#each { length: 6 }, i (i)}<i style:--i={i}></i>{/each}</div>
+		{:else}<ul class="popular" style:--columns={6}>
 			{#each theirs as log (log.id)}
 				<li>
 					<a href={reviewHref(log.author.username, log.bookId)}>
@@ -54,7 +55,7 @@
 					</a>
 				</li>
 			{/each}
-		</ul>
+		</ul>{/if}
 	{/if}
 	{#if data.popular.length > 3}
 		<h2 class="section-title">Popular here</h2>
@@ -86,19 +87,19 @@
 
 <style>
 	.shell > :global(form) {
-		margin-bottom: 0.75rem;
+		margin-bottom: 0.5rem;
 	}
 	.section-title {
-		padding-top: 1rem;
+		padding-top: 0.75rem;
 		scroll-margin-top: calc(var(--header-h) + var(--safe-top));
 	}
 	.popular {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: 7rem;
-		gap: 1rem;
+		grid-auto-columns: 6.5rem;
+		gap: 0.875rem;
 		margin-inline: calc(var(--pad) * -1);
-		padding: 0.25rem var(--pad) 2rem;
+		padding: 0.25rem var(--pad) 1rem;
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
 		scroll-padding-inline: var(--pad);
@@ -117,8 +118,8 @@
 		white-space: nowrap;
 	}
 	.popular b {
-		margin-top: 0.75rem;
-		font: 430 1.0625rem/1.3 var(--title);
+		margin-top: 0.5rem;
+		font: 430 1rem/1.3 var(--title);
 		letter-spacing: -0.012em;
 	}
 	.popular span {
@@ -129,18 +130,27 @@
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-		margin-block: 0.75rem 0.4375rem;
+		margin-block: 0.5rem 0.25rem;
 		font-weight: 500;
 		color: var(--ink);
 	}
 	.popular a > span:last-child { margin-top: 0.25rem; }
+	/* As tall as what is on its way: the cover, whose it was, the marks and the day. */
+	.coming i {
+		display: block;
+		aspect-ratio: 2 / 3;
+		margin-bottom: 4.375rem;
+		border-radius: 4px;
+		background: var(--raised);
+		animation: dim 1.8s ease-in-out calc(var(--i) * 0.12s) infinite;
+	}
 	.lists {
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: min(17rem, 78vw);
-		gap: 1.5rem;
+		gap: 1.25rem;
 		margin-inline: calc(var(--pad) * -1);
-		padding: 0.25rem var(--pad) 2rem;
+		padding: 0.25rem var(--pad) 1rem;
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
 		scroll-padding-inline: var(--pad);
@@ -154,7 +164,8 @@
 		padding-top: 0.5rem;
 	}
 	.grid > :global(*) {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	@media (min-width: 900px) {
 		.section-title { padding-top: 1.75rem; padding-bottom: 1rem; }

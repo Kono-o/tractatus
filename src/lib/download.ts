@@ -1,16 +1,16 @@
 import { isNativeApp } from '$lib/native';
 import { toasts } from '$lib/stores/toasts.svelte';
 
-/** Hands the reader a file: a download in a browser, the Documents folder in the Android app. */
+interface FilesPlugin {
+	save(options: { name: string; type: string; data: string }): Promise<{ saved: boolean }>;
+}
+
+/** Hands the reader a file: a download in a browser. In the Android app the phone asks where to put it. */
 export async function saveFile(name: string, content: string | Uint8Array<ArrayBuffer>, type: string): Promise<void> {
 	if (isNativeApp()) {
-		const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-		await Filesystem.writeFile({
-			path: name,
-			directory: Directory.Documents,
-			...(typeof content === 'string' ? { data: content, encoding: Encoding.UTF8 } : { data: base64(content) })
-		});
-		toasts.show(`Saved to Documents as ${name}`, { mark: 'file' });
+		const { registerPlugin } = await import('@capacitor/core');
+		const { saved } = await registerPlugin<FilesPlugin>('Files').save({ name, type, data: base64(typeof content === 'string' ? new TextEncoder().encode(content) : content) });
+		if (saved) toasts.show('Saved', { mark: 'file' });
 		return;
 	}
 	const url = URL.createObjectURL(new Blob([content], { type }));

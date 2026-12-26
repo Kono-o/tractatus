@@ -60,9 +60,24 @@
 		gap: 0;
 		padding: 1rem 0.875rem 0.875rem;
 		border-radius: 0.875rem;
-		/* Each has a small lamp of its own behind the icon. */
-		background: radial-gradient(7rem 6rem at 1.75rem 1.5rem, color-mix(in srgb, var(--hue) 24%, transparent), transparent) var(--tint);
+		isolation: isolate;
+		background: var(--tint);
 		transition: box-shadow 0.3s, scale 0.25s var(--ease);
+	}
+	/* Each has a small lamp of its own behind the icon. */
+	[popover] > *::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -4.5rem auto auto -5.25rem;
+		width: 14rem;
+		height: 12rem;
+		background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 28%, transparent), transparent);
+		animation: lamp 4.5s ease-in-out infinite alternate;
+	}
+	[popover] > :nth-child(even)::before { animation-delay: -2.2s; }
+	@keyframes lamp {
+		to { transform: translate(1.75rem, 0.75rem) scale(1.15); opacity: 0.7; }
 	}
 	[popover] > :is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 45%, transparent), 0 10px 34px -14px var(--hue); }
 	[popover] > :active { scale: 0.97; }

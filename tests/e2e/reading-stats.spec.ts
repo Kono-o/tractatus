@@ -57,5 +57,5 @@ test('rating and finish date shortcuts fit the narrow log sheet', async ({ page 
 	await sheet.getByRole('button', { name: 'Today' }).click();
 	await expect(sheet.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true');
 	expect(await sheet.locator('.body').evaluate((body) => body.scrollWidth - body.clientWidth)).toBe(0);
-	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	await sheet.getByRole('button', { name: 'Close' }).click();
 });

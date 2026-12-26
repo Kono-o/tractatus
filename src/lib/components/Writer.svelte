@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { scrollY } from 'svelte/reactivity/window';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Check from '@lucide/svelte/icons/check';
@@ -37,7 +36,7 @@
 	import Confirm from './Confirm.svelte';
 	import EssayCover from './EssayCover.svelte';
 	import Eye from './Eye.svelte';
-	import { gathered } from './nav';
+	import Pane from './Pane.svelte';
 	import CoverSheet from './editor/CoverSheet.svelte';
 	import HelpSheet from './editor/HelpSheet.svelte';
 	import PublishSheet from './editor/PublishSheet.svelte';
@@ -155,11 +154,10 @@
 		const wasEmpty = !session.content.trim();
 		if (wasEmpty || raw || !editor) session.replace({ title: session.title.trim() ? session.title : title, content: wasEmpty ? content : `${session.content.trimEnd()}\n\n${content}` });
 		else editor.insertMarkdown(content);
-		toasts.show(`Added ${file.name}`, { mark: 'file' });
 	}
 
 	const asMarkdown = () => (editor?.flush(), `${session.title.trim() ? `# ${session.title.trim()}\n\n` : ''}${session.content.trim()}\n`);
-	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').then(() => toasts.show('Downloaded', { mark: 'file' }), () => toasts.error('It could not be saved to this device.'));
+	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').catch(() => toasts.error('It could not be saved to this device.'));
 	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.show('Copied as markdown', { mark: 'copied' }), () => toasts.error('Your browser did not allow copying.'));
 
 	function toggleRaw() {
@@ -185,7 +183,6 @@
 		deleted = true;
 		session.discard();
 		void auth.refreshProfile();
-		toasts.show('Deleted', { mark: 'gone' });
 		await goto('/write', { replaceState: true });
 	}
 
@@ -233,7 +230,8 @@
 <svelte:document {onvisibilitychange} />
 
 <div class="writer">
-	<header class="frost" style:--gathered={gathered(scrollY.current)}>
+	<header>
+		<Pane />
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
 		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{#if session.status === 'saving'}<Eye open={1} mood="reading" size={15} />{:else if session.exists || session.status !== 'saved'}<Sign size={14} strokeWidth={2.25} />{/if}{status}</span>{/key}</span>
 		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
@@ -385,6 +383,9 @@
 		gap: 0.5rem;
 		height: calc(var(--header-h) + var(--safe-top));
 		padding: var(--safe-top) 0.75rem 0;
+	}
+	header .btn {
+		min-height: 2.375rem;
 	}
 	@media (min-width: 900px) {
 		/* One pane for the bar and the tools under it. */

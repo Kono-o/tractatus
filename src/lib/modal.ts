@@ -1,6 +1,9 @@
 import { untrack } from 'svelte';
 import { dialogs } from '$lib/stores/dialogs.svelte';
 
+/** The page behind holds still while anything is open over it. */
+const still = () => document.documentElement.classList.toggle('held', document.querySelector('dialog[open]:not([popover])') !== null);
+
 /**
  * Opens a native modal dialog for as long as it is mounted: the browser supplies the focus trap,
  * Escape and the inert page behind. Android's Back button closes it through `onclose`.
@@ -13,6 +16,7 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
 	});
 	const unregister = dialogs.register(onclose);
+	still();
 
 	/**
 	 * The page is the reader's again the moment the dialog starts to go. What is left of it plays
@@ -25,6 +29,7 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		// The browser hands focus back by itself, and would scroll to it.
 		const { scrollX, scrollY } = window;
 		dialog.close();
+		still();
 		window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
 		if ('showPopover' in dialog && dialog.isConnected) {
 			dialog.popover = 'manual';
@@ -43,5 +48,6 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		dialog.removeEventListener('outrostart', leaving, true);
 		release();
 		unregister();
+		still();
 	};
 };

@@ -3,9 +3,10 @@ import { BookError, getBook, normalizeOlid, resizeCover, type BookDetails } from
 import { getBookPage, getBookStats } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { cachePublicly, required } from '$lib/load';
-import type { PageLoad } from './$types';
+import { view } from '$lib/view.svelte';
+import type { PageLoadEvent } from './$types';
 
-export const load: PageLoad = async (event) => {
+export const load = view(async (event: PageLoadEvent) => {
 	const olid = normalizeOlid(event.params.olid);
 	if (!olid) error(404, 'There is nothing at this address.');
 
@@ -33,4 +34,4 @@ export const load: PageLoad = async (event) => {
 	cachePublicly(event);
 	const cover = details.coverI ? `https://covers.openlibrary.org/b/id/${details.coverI}-L.jpg` : resizeCover(review?.coverUrl, 'L');
 	return { book: { ...details, cover }, community, stats };
-};
+});

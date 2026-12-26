@@ -24,14 +24,15 @@
 		display: block;
 		height: 0.75rem;
 		border-radius: 99px;
-		background: linear-gradient(100deg, var(--surf) 35%, var(--raised) 50%, var(--surf) 65%) 100% 0 / 300% 100%;
-		animation: sheen 1.8s ease-in-out infinite;
-		animation-delay: calc(var(--i) * 90ms);
+		background: var(--raised);
 	}
-	@keyframes sheen {
-		to {
-			background-position: 0 0;
-		}
+	/* Each breathes a little after the one above it. Only its opacity changes, which costs a phone nothing. */
+	.skeleton > div {
+		animation: breathe 1.5s ease-in-out calc(var(--i) * 110ms) infinite alternate;
+	}
+	@keyframes breathe {
+		from { opacity: 0.9; }
+		to { opacity: 0.42; }
 	}
 	.title {
 		height: 1.25rem;
@@ -39,8 +40,7 @@
 	}
 	.rows > div,
 	.reviews > div {
-		padding: 1.5rem 0;
-		border-bottom: 1px solid var(--rule);
+		padding: 1.125rem 0;
 	}
 	.rows > div,
 	span {
@@ -56,8 +56,8 @@
 	.people > div {
 		display: grid;
 		grid-template-columns: 2.75rem 1fr;
-		gap: 1rem;
-		padding: 1rem 0;
+		gap: 0.875rem;
+		padding: 0.625rem 0;
 	}
 	.face {
 		height: 2.75rem;

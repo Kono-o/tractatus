@@ -3,9 +3,8 @@ import { buzz, type Sparks } from '$lib/touch';
 
 /** What a message is about, which picks its icon and colour. */
 export type Mark =
-	| 'done' | 'book' | 'shelf' | 'link' | 'copied' | 'gone' | 'kept' | 'pen' | 'published' | 'back'
-	| 'list' | 'added' | 'file' | 'person' | 'blocked' | 'key' | 'out' | 'flag' | 'goal' | 'online'
-	| 'error' | 'offline' | 'wait';
+	| 'done' | 'book' | 'link' | 'copied' | 'gone' | 'kept' | 'pen' | 'published' | 'back' | 'file' | 'key'
+	| 'out' | 'flag' | 'goal' | 'error' | 'offline' | 'wait';
 
 export interface Toast {
 	id: number;
@@ -46,6 +45,11 @@ class Toasts {
 		if (!this.items.length) this.held = false;
 	}
 
+	/** What a message was about is over. */
+	drop(mark: Mark): void {
+		for (const { id, mark: about } of this.items) if (about === mark) this.dismiss(id);
+	}
+
 	hold(): void {
 		if (this.held) return;
 		this.held = true;
@@ -65,10 +69,8 @@ class Toasts {
 	}
 
 	#push(toast: Toast): void {
-		// The same failure twice in a row is one message, not a stack of them, and "back online" answers
-		// "offline".
-		const stale = (t: Toast) => t.message === toast.message || (toast.mark === 'online' && t.mark === 'offline');
-		this.items = [...this.items.filter((t) => !stale(t)), toast].slice(-3);
+		// The same failure twice in a row is one message, not a stack of them.
+		this.items = [...this.items.filter((t) => t.message !== toast.message), toast].slice(-3);
 		if (this.held) this.#clocks.set(toast.id, { timer: setTimeout(() => {}), ends: toast.lasts });
 		else this.#wind(toast.id, toast.lasts);
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -33,10 +34,12 @@
 		}
 	}
 
+	let copied = $state(false);
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(code);
-			toasts.show('Code copied', { mark: 'copied' });
+			copied = true;
+			setTimeout(() => (copied = false), 2000);
 		} catch {
 			toasts.error('Could not copy. Select the code and copy it by hand.');
 		}
@@ -55,7 +58,7 @@
 		<div in:swap>
 			<output>{code}</output>
 			<div class="row">
-				<button type="button" class="btn" onclick={copy}><Copy size={15} />Copy</button>
+				<button type="button" class="btn" onclick={copy}>{#if copied}<Check size={15} />Copied{:else}<Copy size={15} />Copy{/if}</button>
 				<button type="button" class="btn" onclick={download}><Download size={15} />Save as file</button>
 			</div>
 			<Note tone="warn" of="Keep it in a password manager or write it down. It will not be shown again." />

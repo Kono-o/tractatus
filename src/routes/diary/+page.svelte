@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import { onMount } from 'svelte';
 	import Sliders from '@lucide/svelte/icons/sliders-horizontal';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -118,7 +117,6 @@
 
 <SignInGate title="Your diary" reason="Sign in to keep a record of what you read.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead head">
 			<h1>Diary</h1>
 		</header>
@@ -214,23 +212,22 @@
 </SignInGate>
 
 <style>
-	section[aria-label='Reading now'] { margin-bottom: 1.5rem; }
+	section[aria-label='Reading now'] { margin-bottom: 0.75rem; }
 	.reading {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-		gap: 1.5rem 3rem;
+		gap: 0.625rem 1rem;
 	}
 
 	/* ── The row that chooses what is listed ── */
 	.bar {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		border-bottom: 1px solid var(--rule);
+		gap: 0.25rem;
 	}
 	.bar .tabs {
-		border: 0;
 		min-width: 0;
+		mask-image: linear-gradient(90deg, #000 calc(100% - 1.25rem), transparent);
 	}
 	.views {
 		display: flex;
@@ -255,8 +252,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1rem;
-		padding-block: 0.875rem;
+		gap: 0.5rem 1rem;
+		padding-block: 0.5rem;
 	}
 	.filters .input {
 		flex: 1 1 14rem;
@@ -285,7 +282,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.75rem;
+		padding-block: 0.375rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
@@ -294,10 +291,11 @@
 
 	/* ── Statistics ── */
 	.panel {
-		margin-top: 1rem;
-		padding: 1.25rem;
+		margin-top: 0.625rem;
+		padding: 1rem 1.125rem;
 		border-radius: 1.25rem;
 		background: var(--card);
+		box-shadow: var(--rim);
 	}
 	:global(html:not(.dark)) .panel { background: var(--surf); }
 	.figures {
@@ -306,7 +304,7 @@
 	dl {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 1.25rem 1rem;
+		gap: 0.875rem 1rem;
 		height: 100%;
 		align-content: space-between;
 	}
@@ -326,25 +324,16 @@
 	}
 
 	/* ── Entries ── */
-	.month { padding-top: 1.75rem; }
-	.month h2 {
-		position: sticky;
-		top: calc(var(--header-h) + var(--safe-top));
-		z-index: 21;
-		padding-block: 0.625rem;
-		font-size: 1.5rem;
-		font-weight: 400;
+	.month {
+		padding-top: 1rem;
+		/* Months off the screen are not laid out until they are near it. */
+		content-visibility: auto;
+		contain-intrinsic-size: auto 14rem;
 	}
-	/* Goes on from the pane of the header above it. */
-	.month h2::before {
-		content: '';
-		position: absolute;
-		inset: -0.75rem calc(-1 * var(--pad)) 0;
-		z-index: -1;
-		background: color-mix(in srgb, var(--bg) 80%, transparent);
-		backdrop-filter: blur(22px);
-		mask: linear-gradient(transparent, #000 0.75rem calc(100% - 0.75rem), transparent);
-		pointer-events: none;
+	.month h2 {
+		padding-bottom: 0.25rem;
+		font-size: 1.375rem;
+		font-weight: 400;
 	}
 	.section-title span {
 		font: 400 0.875rem var(--ui);
@@ -354,8 +343,8 @@
 	.covers {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
-		gap: 1.25rem 0.875rem;
-		padding-top: 0.5rem;
+		gap: 0.875rem 0.75rem;
+		padding-top: 0.25rem;
 	}
 	.covers button {
 		display: block;
@@ -368,17 +357,18 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 2.25rem 2.75rem minmax(0, 1fr);
-		gap: 0.875rem;
+		gap: 0.75rem;
 		align-items: center;
-		padding-block: 0.75rem;
+		padding-block: 0.5rem;
 		border: 0;
 	}
 	/* The rule starts under the title, so the dates read as one column. */
 	.rows li + li::before {
 		content: '';
 		position: absolute;
-		inset: 0 0 auto 6.75rem;
-		border-top: 1px solid var(--rule);
+		inset: 0 0 auto 6.5rem;
+		border-top: 1px solid;
+		border-image: linear-gradient(90deg, var(--rule), transparent 90%) 1;
 	}
 	.rows li::after {
 		content: '';
@@ -422,16 +412,18 @@
 	.review { display: none; }
 	@media (max-width: 599px) {
 		.library-page .head { padding: 0; }
-		section[aria-label='Reading now'] { padding-top: 1.25rem; }
-		.rows li + li::before { right: calc(-1 * var(--pad)); }
+		section[aria-label='Reading now'] { padding-top: 0.625rem; }
 		.book p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-		.bar .tabs { gap: 1rem; }
 		.views { gap: 0; margin-right: -0.625rem; }
 		.stat-toggle { min-height: 2.75rem; }
-		.chips { width: 100%; justify-content: space-between; }
+		.chips { width: 100%; justify-content: space-between; gap: 0; }
+		.chips button { padding-inline: clamp(0.5rem, 3.2vw, 0.875rem); }
+	}
+	@media (max-width: 349px) {
+		.chips button :global(svg) { display: none; }
 	}
 	@media (min-width: 600px) {
-		.panel { padding: 1.5rem; }
+		.panel { padding: 1.25rem 1.375rem; }
 		.figures { grid-template-columns: 1fr 1.4fr; column-gap: 1rem; }
 		.wide { grid-column: 1 / -1; }
 		.book { grid-template-columns: minmax(0, 1fr) 9rem; column-gap: 1.5rem; align-items: center; }

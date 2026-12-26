@@ -3,9 +3,10 @@ import { getLog } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { normalizeOlid } from '$lib/api/books';
 import { cachePublicly, required, usernameParam } from '$lib/load';
-import type { PageLoad } from './$types';
+import { view } from '$lib/view.svelte';
+import type { PageLoadEvent } from './$types';
 
-export const load: PageLoad = async (event) => {
+export const load = view(async (event: PageLoadEvent) => {
 	const username = usernameParam(event);
 	const olid = normalizeOlid(event.params.olid);
 	if (!olid) error(404, 'There is nothing at this address.');
@@ -13,4 +14,4 @@ export const load: PageLoad = async (event) => {
 	const log = await required(getLog(publicRpc(event.fetch), username, olid), `@${username} has not logged this book.`);
 	cachePublicly(event);
 	return { log };
-};
+});

@@ -11,11 +11,15 @@
 		<script>
 			// Before first paint, so a light-theme reader never sees a dark flash.
 			try {
-				if (localStorage.getItem('logoEyeOpen') === 'true') {
+				var eye = localStorage.getItem('logoEyeOpen');
+				if (eye === 'true' || (eye === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {
 					document.documentElement.classList.remove('dark');
 					document.querySelector('meta[name=theme-color]').content = '#fbfaf7';
 					document.getElementById('favicon').href = '/icon-light.svg';
 				}
+				// The app opens where its reader likes it to.
+				var start = JSON.parse(localStorage.getItem('tractatus:prefs') || '{}').start;
+				if (start && start !== '/' && location.pathname === '/' && window.Capacitor && window.Capacitor.isNativePlatform()) history.replaceState(null, '', start);
 			} catch (_) {}
 		</script>
 		%sveltekit.head%

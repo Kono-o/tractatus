@@ -3,11 +3,12 @@ import { ApiError } from '$lib/api/errors';
 import { searchEssays, searchLogs, searchReaders } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { cachePublicly } from '$lib/load';
-import type { PageLoad } from './$types';
+import { view } from '$lib/view.svelte';
+import type { PageLoadEvent } from './$types';
 
 const SCOPES = ['books', 'essays', 'reviews', 'readers'] as const;
 
-export const load: PageLoad = async (event) => {
+export const load = view(async (event: PageLoadEvent) => {
 	const query = (event.url.searchParams.get('q') ?? '').trim().slice(0, 200);
 	const asked = event.url.searchParams.get('in');
 	const scope = SCOPES.find((s) => s === asked) ?? 'books';
@@ -30,4 +31,4 @@ export const load: PageLoad = async (event) => {
 		if (e instanceof BookError || e instanceof ApiError) return { query, scope, sort, results: null, problem: e.message };
 		throw e;
 	}
-};
+});

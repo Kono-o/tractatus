@@ -89,7 +89,8 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	.card div {
 		display: grid;

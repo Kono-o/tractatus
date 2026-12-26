@@ -178,7 +178,8 @@
 .prose .footnotes {
 	margin-top: 3em;
 	padding-top: 1.25em;
-	border-top: 1px solid var(--rule);
+	border-top: 1px solid;
+	border-image: var(--hair);
 	font-size: 0.875em;
 	color: var(--muted);
 }

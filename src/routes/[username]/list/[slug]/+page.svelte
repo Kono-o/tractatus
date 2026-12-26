@@ -16,7 +16,8 @@
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import ShelfButton from '$lib/components/ShelfButton.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const list = $derived(data.list);
 	const author = $derived(list.author);
 	const mine = $derived(auth.userId === author.userId);
@@ -45,7 +46,7 @@
 		{#if list.description}<p class="about">{list.description}</p>{/if}
 		<div class="foot">
 			<p>{count(list.bookCount, 'book')}, updated {shortDate(list.updatedAt)}{read ? `. You have read ${read}.` : ''}</p>
-			{#if read}<span class={['through', { all: read === list.bookCount }]} style:--far={read / list.bookCount} aria-hidden="true"><i></i></span>{/if}
+			{#if read}<span class={['through', { all: read === list.bookCount }]} style:--far={read / list.bookCount} aria-hidden="true"><i class="flow"></i></span>{/if}
 			{#if mine}<a class="btn" href={editListHref(list.slug)}><Pencil size={15} />Edit</a>{/if}
 			<button type="button" class="btn" onclick={() => share(listHref(author.username, list.slug), list.title)}><Link2 size={15} />Share</button>
 			<PersonMenu person={author} kind="list" id={list.id} what="this list" />
@@ -75,13 +76,13 @@
 <style>
 	.page {
 		max-width: 44rem;
-		padding-block: 1.75rem 1rem;
+		padding-block: 1rem;
 	}
 	.who {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		margin-bottom: 1rem;
+		margin-bottom: 0.5rem;
 		font-size: 0.9375rem;
 		font-weight: 520;
 	}
@@ -92,8 +93,8 @@
 		letter-spacing: -0.03em;
 	}
 	.about {
-		margin-top: 0.75rem;
-		font: 400 1.1875rem/1.55 var(--text);
+		margin-top: 0.5rem;
+		font: 400 1.125rem/1.48 var(--text);
 		color: var(--muted);
 		white-space: pre-line;
 	}
@@ -103,9 +104,10 @@
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-		margin-block: 1.25rem 0.5rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin-block: 0.875rem 0.25rem;
+		padding-bottom: 0.75rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	@media (max-width: 599px) {
 		.foot p {
@@ -122,13 +124,13 @@
 		display: block;
 		width: calc(var(--far) * 100%);
 		height: 100%;
-		border-radius: 3px;
-		background: linear-gradient(90deg, var(--apricot), var(--butter));
+		--from: var(--apricot);
+		--to: var(--butter);
 		box-shadow: 0 0 12px color-mix(in srgb, var(--apricot) 55%, transparent);
 		animation: far 1.1s var(--ease) 0.2s backwards;
 	}
 	.through.all i {
-		background: linear-gradient(90deg, var(--apricot), var(--butter), var(--sage));
+		--to: var(--sage);
 	}
 	@keyframes far {
 		from { width: 0; }
@@ -143,8 +145,9 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		padding-block: 0.875rem;
-		border-bottom: 1px solid var(--rule);
+		padding-block: 0.625rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	li > div {
 		flex: 1;
@@ -159,7 +162,7 @@
 	}
 	.cover {
 		flex: none;
-		width: 3.75rem;
+		width: 3.25rem;
 	}
 	h2 {
 		font-size: 1.25rem;
@@ -196,7 +199,7 @@
 	}
 	@media (min-width: 900px) {
 		.page {
-			padding-top: 3rem;
+			padding-top: 2.25rem;
 		}
 		.cover {
 			width: 4.5rem;

@@ -49,10 +49,11 @@ describe('messages', () => {
 		expect(said()).toEqual([]);
 	});
 
-	it('are answered: back online takes offline away', () => {
+	it('go when what they were about is over', () => {
 		toasts.show('You are offline', { mark: 'offline' });
-		toasts.show('Back online', { mark: 'online' });
-		expect(said()).toEqual(['Back online']);
+		toasts.show('Link copied', { mark: 'link' });
+		toasts.drop('offline');
+		expect(said()).toEqual(['Link copied']);
 	});
 
 	it('wear the icon of what went wrong', () => {

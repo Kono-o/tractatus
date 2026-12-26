@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import GoalLine from '$lib/components/GoalLine.svelte';
 	import Ratings from '$lib/components/Ratings.svelte';
@@ -17,6 +16,7 @@
 	import { bookHref, profileHref, reviewHref, essayHref } from '$lib/links';
 	import { resizeCover } from '$lib/api/books';
 	import { errorMessage } from '$lib/api/errors';
+	import { bathed } from '$lib/stores/light.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { share } from '$lib/share';
@@ -37,15 +37,16 @@
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { resource } from '$lib/resource.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const profile = $derived(data.profile);
 	const mine = $derived(auth.userId === profile.userId);
 	const essays = pager(
-		() => data.essays,
+		() => loaded.view, 'essays',
 		(cursor) => listEssays(publicRpc(fetch), profile.username, { limit: 20, cursor })
 	);
 	const logs = pager(
-		() => data.logs,
+		() => loaded.view, 'logs',
 		(cursor) => listLogs(publicRpc(fetch), profile.username, { limit: 30, cursor })
 	);
 	const tab = $derived(page.url.searchParams.get('tab') ?? 'overview');
@@ -73,10 +74,9 @@
 />
 
 <div class="shell library-page">
-	{#if mine}<LibraryNav />{/if}
 	<header>
 		<div class="paper"><Marble seed={profile.avatarSeed || profile.userId} ratio={6} across={16} /></div>
-		<div class="face"><Avatar of={profile} size={104} eager /></div>
+		<div class="face" {@attach bathed}><Avatar of={profile} size={104} eager /></div>
 		<div class="actions">
 			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" />
 			<button type="button" class="btn" onclick={() => share(base, `@${profile.username}`)} aria-label="Share"><Link2 size={15} /><span>Share</span></button>
@@ -222,11 +222,11 @@
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		column-gap: 1.25rem;
-		padding-top: 1rem;
+		padding-top: 0.625rem;
 	}
 	.paper {
 		grid-column: 1 / -1;
-		height: clamp(6.5rem, 17vw, 10.5rem);
+		height: clamp(5.75rem, 15vw, 10rem);
 		border-radius: 1.25rem;
 		overflow: hidden;
 	}
@@ -235,7 +235,7 @@
 		place-self: start;
 		margin: -3.25rem 0 0 1.125rem;
 		border-radius: 50%;
-		box-shadow: 0 0 0 5px var(--bg);
+		box-shadow: 0 0 0 4px var(--bg), 0 10px 26px 4px rgb(0 0 0 / 0.45);
 		z-index: 1;
 		transition: scale 0.5s var(--spring);
 	}
@@ -250,11 +250,12 @@
 		filter: blur(16px);
 		opacity: 0.55;
 		pointer-events: none;
+		animation: spin 14s linear infinite;
 	}
 	.face::after {
 		content: '';
 		position: absolute;
-		inset: -5px;
+		inset: -4px;
 		z-index: -1;
 		border-radius: 50%;
 		background: var(--bg);
@@ -273,12 +274,12 @@
 		align-items: center;
 		justify-content: end;
 		gap: 0.375rem;
-		padding-top: 0.875rem;
+		padding-top: 0.625rem;
 	}
 	.who {
 		grid-column: 1 / -1;
 		min-width: 0;
-		margin-top: 0.875rem;
+		margin-top: 0.5rem;
 	}
 	h1 {
 		font-size: clamp(2.25rem, 1.8rem + 1.8vw, 3rem);
@@ -289,12 +290,12 @@
 	}
 	.bio {
 		max-width: 38rem;
-		margin-top: 0.5rem;
+		margin-top: 0.25rem;
 		overflow-wrap: anywhere;
 	}
 	.bio p {
 		white-space: pre-line;
-		font: 400 1.125rem/1.5 var(--text);
+		font: 400 1.125rem/1.42 var(--text);
 		color: var(--muted);
 	}
 	.bio a {
@@ -305,8 +306,8 @@
 	.follows {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1.125rem;
-		margin-top: 0.875rem;
+		gap: 0.125rem 1rem;
+		margin-top: 0.5rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
@@ -322,7 +323,7 @@
 		grid-column: 1 / -1;
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		margin-block: 1.5rem 0.75rem;
+		margin-block: 0.875rem 0.25rem;
 	}
 	dl div {
 		position: relative;
@@ -337,7 +338,7 @@
 	}
 	dd,
 	strong {
-		font: 340 2.25rem/1.1 var(--title);
+		font: 340 2rem/1.1 var(--title);
 		letter-spacing: -0.035em;
 		font-variant-numeric: lining-nums;
 		color: var(--ink);
@@ -358,7 +359,7 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.section-title {
-		margin-top: 2.25rem;
+		margin-top: 1.5rem;
 	}
 	.section-title a {
 		position: relative;
@@ -385,10 +386,11 @@
 	.essay {
 		display: grid;
 		gap: 0.25rem;
-		padding-block: 0.875rem;
+		padding-block: 0.625rem;
 		font: 430 1.1875rem/1.25 var(--title);
 		letter-spacing: -0.014em;
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 		overflow-wrap: anywhere;
 	}
 	.section-title + .essay {
@@ -408,8 +410,8 @@
 	.lists {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-		gap: 2.25rem;
-		padding-top: 1.75rem;
+		gap: 1.25rem 2rem;
+		padding-top: 1rem;
 	}
 	.lists > :global(.empty) {
 		grid-column: 1 / -1;
@@ -443,7 +445,7 @@
 			margin-block: 0;
 		}
 		.actions { grid-column: 2 / -1; }
-		section { margin-top: 1.75rem; }
+		section { margin-top: 1rem; }
 		.overview {
 			grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
 			gap: clamp(2.5rem, 5vw, 4rem);

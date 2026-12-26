@@ -157,7 +157,7 @@
 	.bar {
 		display: flex;
 		gap: 0.375rem;
-		margin-bottom: 2.5rem;
+		margin-bottom: 1.125rem;
 	}
 	.bar button {
 		display: inline-flex;
@@ -168,14 +168,15 @@
 		min-width: 2.75rem;
 		padding-inline: 0.875rem;
 		border-radius: 99px;
-		background: var(--surf);
+		background: var(--btn);
+		box-shadow: var(--rim);
 		font: 520 0.875rem var(--ui);
 		font-variant-numeric: tabular-nums;
 		color: var(--muted);
 		transition: color 0.2s, background-color 0.2s, scale 0.2s var(--ease);
 	}
 	.bar button:hover:not(:disabled) {
-		background: var(--raised);
+		background: var(--btn-over);
 		color: var(--ink);
 	}
 	.bar button:first-child:is(:hover:not(:disabled), .liked) {
@@ -219,19 +220,20 @@
 	}
 	.new,
 	.quiet {
-		padding-block: 0.5rem 1.25rem;
+		padding-block: 0.25rem 0.75rem;
 	}
 	.quiet {
 		color: var(--hint);
 	}
 	.thread + .thread {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	.comment {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		gap: 0.875rem;
-		padding-block: 1.25rem 0.875rem;
+		padding-block: 0.75rem 0.5rem;
 		border-radius: 1rem;
 	}
 	.comment:target {
@@ -299,11 +301,12 @@
 	}
 	.replies {
 		margin-left: 1.0625rem;
-		padding: 0 0 0.875rem 1.75rem;
-		border-left: 1.5px solid var(--rule);
+		padding: 0 0 0.5rem 1.5rem;
+		border-left: 1.5px solid;
+		border-image: linear-gradient(var(--feed-rule), transparent) 1;
 	}
 	.replies .comment {
-		padding-top: 0.625rem;
+		padding-top: 0.375rem;
 	}
 	@media print {
 		.discussion {

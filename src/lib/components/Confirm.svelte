@@ -92,13 +92,13 @@
 		border-radius: 1rem;
 		background: var(--danger-bg);
 		color: var(--danger);
-		box-shadow: 0 0 32px -6px color-mix(in srgb, var(--danger) 55%, transparent);
+		box-shadow: 0 0 16px -4px color-mix(in srgb, var(--danger) 60%, transparent);
 		transition: box-shadow 0.4s, scale 0.4s var(--spring);
 	}
 	/* The word is right: from here it can really happen. */
 	.armed {
 		scale: 1.08;
-		box-shadow: 0 0 44px 0 color-mix(in srgb, var(--danger) 60%, transparent);
+		box-shadow: 0 0 18px 0 color-mix(in srgb, var(--danger) 60%, transparent);
 	}
 	.glyph :global(.lucide-trash > :nth-child(n + 4)) {
 		transition: transform 0.5s var(--spring);

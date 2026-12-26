@@ -80,7 +80,7 @@
 		{:else}
 			<div in:swap>
 				<p>{#if log.page}Page {log.page}{#if log.pageCount}{' '}of {log.pageCount}<span class="share">{#if turned}<small>{count(turned, 'page')} on</small>{/if}<Digits of={Math.round(share * 100)} />%</span>{/if}{:else}Just started{/if}</p>
-				<div class="track" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(share * 100)}><i class={{ turned }} style:width="{share * 100}%" style:--far={share}></i></div>
+				<div class="track" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(share * 100)}><i class={{ turned }} style:width="{share * 100}%" style:--far={share}><b class="flow"></b></i></div>
 				<div class="acts">
 					<button type="button" class="btn" onclick={open}><Bookmark size={14} />Update page</button>
 					<button type="button" class="btn btn--quiet" onclick={finish}><BookCheck size={14} />I finished it</button>
@@ -93,17 +93,18 @@
 <style>
 	article {
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1fr);
-		gap: 1.125rem;
+		grid-template-columns: 3.75rem minmax(0, 1fr);
+		gap: 0.875rem;
 		align-items: center;
+		padding: 0.6875rem 0.875rem 0.6875rem 0.6875rem;
+		border-radius: 1.125rem;
+		background: var(--btn);
+		box-shadow: var(--rim);
 	}
 	.bare {
 		grid-template-columns: minmax(0, 1fr);
-		padding: 1rem 1.125rem;
-		border-radius: 1rem;
-		background: var(--surf);
+		padding: 0.875rem 1rem;
 	}
-	.bare .btn { background: var(--raised); }
 	h3 {
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -124,9 +125,9 @@
 	}
 	.track {
 		height: 4px;
-		margin-block: 0.5rem 0.75rem;
+		margin-block: 0.4375rem 0.625rem;
 		border-radius: 99px;
-		background: var(--raised);
+		background: var(--btn-over);
 	}
 	i {
 		position: relative;
@@ -134,9 +135,13 @@
 		min-width: 4px;
 		height: 100%;
 		border-radius: 99px;
-		background: linear-gradient(90deg, color-mix(in srgb, var(--sky) 45%, transparent), var(--sky));
 		box-shadow: 0 0 12px -1px color-mix(in srgb, var(--sky) calc(20% + var(--far, 0) * 40%), transparent);
 		transition: width 0.7s var(--ease);
+	}
+	.flow {
+		--from: color-mix(in srgb, var(--sky) 55%, var(--bg));
+		--to: var(--sky);
+		height: 100%;
 	}
 	.share {
 		display: inline-flex;
@@ -182,11 +187,12 @@
 	.acts {
 		display: flex;
 		gap: 0.25rem;
-		flex-wrap: wrap;
 	}
 	.acts .btn {
+		min-width: 0;
 		min-height: 2rem;
-		padding: 0.25rem 0.8125rem;
+		gap: 0.3125rem;
+		padding: 0.25rem 0.6875rem;
 		font-size: 0.8125rem;
 	}
 	form {
@@ -212,6 +218,6 @@
 		appearance: textfield;
 	}
 	@media (pointer: coarse) {
-		.acts .btn { min-height: 2.5rem; }
+		.acts .btn { min-height: 2.25rem; }
 	}
 </style>

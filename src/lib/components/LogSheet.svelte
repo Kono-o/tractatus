@@ -3,15 +3,18 @@
 	import BookCheck from '@lucide/svelte/icons/book-check';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import X from '@lucide/svelte/icons/x';
 	import { getBook, resizeCover } from '$lib/api/books';
 	import { errorMessage } from '$lib/api/errors';
 	import { deleteLog, saveLog } from '$lib/api/mutations';
 	import type { LogCard } from '$lib/api/schema';
 	import { auth } from '$lib/api/auth.svelte';
 	import { today } from '$lib/format';
+	import { fromTitle } from '$lib/light';
 	import { reviewHref } from '$lib/links';
 	import { keepReviewDraft, readReviewDraft } from '$lib/review-draft';
 	import { share } from '$lib/share';
@@ -21,11 +24,12 @@
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { social } from '$lib/stores/social.svelte';
-	import { swap, unfold } from '$lib/motion';
+	import { swap } from '$lib/motion';
 	import { buzz, spark } from '$lib/touch';
 	import Eye from './Eye.svelte';
 	import Confirm from './Confirm.svelte';
 	import Cover from './Cover.svelte';
+	import DateChip from './DateChip.svelte';
 	import Note from './Note.svelte';
 	import RatingInput from './RatingInput.svelte';
 	import Sheet from './Sheet.svelte';
@@ -64,6 +68,8 @@
 	let restored = $state(false);
 	let deleting = $state(false);
 	let formEl = $state<HTMLFormElement>();
+	const lit = $derived({ mood: fromTitle(book.title), cover: resizeCover(book.coverUrl, 'M') ?? undefined, strength: 0.6 });
+	const along = $derived(form.page && form.pageCount ? Math.min(1, form.page / form.pageCount) : 0);
 	const reviewed = $derived(form.review.trim() !== (JSON.parse(pristine) as typeof form).review.trim());
 
 	onMount(() => {
@@ -180,11 +186,10 @@
 		void auth.refreshProfile();
 		close();
 		keepReviewDraft(user, bookId, null);
-		toasts.show('Removed from your diary', { mark: 'gone' });
 	}
 </script>
 
-<Sheet title={form.id ? 'Edit your log' : form.reading ? 'Start reading' : 'Log a book'} onclose={dismiss} wide>
+<Sheet title={form.id ? 'Edit your log' : form.reading ? 'Start reading' : 'Log a book'} onclose={dismiss} wide {lit}>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<form
 		id="log-form"
@@ -198,12 +203,10 @@
 		}}
 	>
 		<div class="book">
-			<div class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} eager /></div>
-			<div>
-				<div>
-					<h3>{book.title}</h3>
-					{#if book.bookAuthor}<p>{book.bookAuthor}</p>{/if}
-				</div>
+			<div class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></div>
+			<div class="about">
+				<h3>{book.title}</h3>
+				{#if book.bookAuthor}<p>{book.bookAuthor}</p>{/if}
 				<RatingInput bind:value={form.rating} />
 			</div>
 		</div>
@@ -216,61 +219,59 @@
 			<label><input type="radio" name="state" checked={form.reading} onchange={() => (form.reading = true)} /><BookOpen size={15} />Still reading</label>
 		</div>
 
-		<div class="dates">
-			<label class="field">
-				<span>Started</span>
-				<input class="input" type="date" max={today()} bind:value={form.startDate} aria-invalid={field === 'startDate'} />
-			</label>
+		<div class="when">
 			{#if form.reading}
-				<div class="field" in:swap>
-					<span>On page</span>
+				<div class="line" in:swap>
+					<span class="name">On page</span>
 					<div class="pages">
-						<input class="input" type="number" inputmode="numeric" min="0" max={form.pageCount ?? 50000} aria-label="On page" aria-invalid={field === 'page'} bind:value={form.page} />
+						<input type="number" inputmode="numeric" min="0" max={form.pageCount ?? 50000} aria-label="On page" aria-invalid={field === 'page'} placeholder="0" bind:value={form.page} />
 						<span>of</span>
-						<input class="input" type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" bind:value={form.pageCount} />
+						<input type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" placeholder="–" bind:value={form.pageCount} />
 					</div>
+					<div class="track" aria-hidden="true"><i class="flow" style:scale="{along} 1"></i></div>
 				</div>
 			{:else}
-				<div class="field" in:swap>
-					<span><label for="log-finished">Finished</label></span>
-					<input id="log-finished" class="input" type="date" min={form.startDate || undefined} max={today()} bind:value={form.endDate} aria-invalid={field === 'endDate'} />
-				</div>
-				<div class="split" role="group" transition:unfold aria-label="Set finish date">
+				<div class="line" in:swap role="group" aria-label="Set finish date">
+					<span class="name">Finished</span>
 					{#each [['Today', 0], ['Yesterday', 1]] as const as [label, n] (label)}
-						<button type="button" aria-pressed={form.endDate === daysAgo(n)} disabled={Boolean(form.startDate && form.startDate > daysAgo(n))}
+						<button type="button" class="chip" aria-pressed={form.endDate === daysAgo(n)} disabled={Boolean(form.startDate && form.startDate > daysAgo(n))}
 							onclick={() => (form.endDate = daysAgo(n))}>{label}</button>
 					{/each}
+					<DateChip label="Finished" bind:value={form.endDate} empty="Other" chosen={Boolean(form.endDate) && form.endDate !== daysAgo(0) && form.endDate !== daysAgo(1)}
+						min={form.startDate || undefined} max={today()} invalid={field === 'endDate'} />
 				</div>
 			{/if}
+			<div class="line">
+				<span class="name">Started</span>
+				<DateChip label="Started" bind:value={form.startDate} max={(!form.reading && form.endDate) || today()} invalid={field === 'startDate'} />
+				{#if form.startDate}<button type="button" class="iconbtn" aria-label="Clear the start date" in:swap onclick={() => (form.startDate = '')}><X size={14} /></button>{/if}
+			</div>
 		</div>
 
-		<label class="field">
-			<span>{form.reading ? 'Notes so far' : 'Review'}</span>
-			<textarea class="input" rows="5" maxlength={REVIEW_MAX} placeholder={form.reading ? 'First impressions' : 'What stayed with you?'} bind:value={form.review}></textarea>
-			{#if form.review.length > REVIEW_MAX * 0.8}<p class="help">{(REVIEW_MAX - form.review.length).toLocaleString('en-GB')} characters left</p>{/if}
-		</label>
-
-		<div class="toggles">
-			<button type="button" class="btn" data-hue="rose" aria-pressed={form.liked === true} onclick={(e) => {
-				form.liked = form.liked ? null : true;
-				buzz(form.liked ? 'tap' : 'tick');
-				if (form.liked) spark(e.currentTarget.querySelector('svg'), 'hearts');
-			}}>
-				<Heart size={15} fill={form.liked ? 'var(--heart)' : 'none'} color={form.liked ? 'var(--heart)' : 'currentColor'} />Loved it
-			</button>
-			<button type="button" class="btn" data-hue="sky" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
-				<RotateCcw size={15} />Reread
-			</button>
-			{#if form.review.trim()}<button type="button" class="btn" data-hue="apricot" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Contains spoilers</button>{/if}
+		<div class="words">
+			<textarea rows="3" maxlength={REVIEW_MAX} aria-label={form.reading ? 'Notes so far' : 'Review'} placeholder={form.reading ? 'First impressions' : 'What stayed with you?'} bind:value={form.review}></textarea>
+			{#if form.review.length > REVIEW_MAX * 0.8}<p class="left">{(REVIEW_MAX - form.review.length).toLocaleString('en-GB')} characters left</p>{/if}
+			<div class="toggles">
+				<button type="button" data-hue="rose" aria-pressed={form.liked === true} onclick={(e) => {
+					form.liked = form.liked ? null : true;
+					buzz(form.liked ? 'tap' : 'tick');
+					if (form.liked) spark(e.currentTarget.querySelector('svg'), 'hearts');
+				}}>
+					<Heart size={15} fill={form.liked ? 'var(--heart)' : 'none'} color={form.liked ? 'var(--heart)' : 'currentColor'} />Loved it
+				</button>
+				<button type="button" data-hue="sky" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
+					<RotateCcw size={15} />Reread
+				</button>
+				{#if form.review.trim()}<button type="button" data-hue="apricot" aria-label="Contains spoilers" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Spoilers</button>{/if}
+			</div>
 		</div>
 		<Note of={error} />
 	</form>
 	{#snippet footer()}
 		{#if form.id}
-			<button type="button" class="btn btn--quiet remove" onclick={() => (deleting = true)}><Trash2 size={15} />Delete</button>
+			<button type="button" class="iconbtn remove" aria-label="Delete" title="Delete" onclick={() => (deleting = true)}><Trash2 size={17} /></button>
 		{/if}
-		<button type="button" class="btn" onclick={dismiss}>Cancel</button>
-		<button type="submit" form="log-form" class="btn btn--primary" title="Ctrl+Enter" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{/if}{busy ? 'Saving…' : 'Save'}</button>
+		<button type="submit" form="log-form" class="btn btn--primary save" title="Ctrl+Enter" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Check size={16} strokeWidth={2.4} />{/if}{busy ? 'Saving…' : 'Save'}</button>
 	{/snippet}
 </Sheet>
 
@@ -281,61 +282,46 @@
 <style>
 	form {
 		display: grid;
-		gap: 1.25rem;
+		gap: 0.875rem;
 	}
 	.book {
 		display: grid;
-		grid-template-columns: 5.5rem minmax(0, 1fr);
-		gap: 1.25rem;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		gap: 1rem;
 		align-items: center;
 	}
-	.book p {
+	/* It lies on the sheet with its own colour under it. */
+	.cover {
+		rotate: -1.5deg;
+		filter: drop-shadow(0 7px 7px rgb(0 0 0 / 0.34));
+	}
+	.about p {
 		margin-top: 0.125rem;
 		font-size: 0.875rem;
-		color: var(--hint);
-	}
-	h3 {
-		font-size: 1.4375rem;
-		line-height: 1.15;
-	}
-	.toggles {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-	.toggles .btn {
 		color: var(--muted);
 	}
-	.toggles [aria-pressed='true'] {
-		background: var(--tint);
-		color: var(--hue);
-	}
-	.toggles [aria-pressed='true'] :global(svg) {
-		scale: 1.1;
-		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue) 55%, transparent));
-	}
-	.toggles :global(svg) {
-		transition: scale 0.35s var(--spring);
-	}
-	.toggles [data-hue='sky'][aria-pressed='true'] :global(svg) {
-		rotate: -360deg;
-		transition: rotate 0.6s var(--ease);
+	h3 {
+		font-size: 1.375rem;
+		line-height: 1.12;
+		text-wrap: balance;
 	}
 	/* One pill slides between the two answers. */
 	.state {
 		position: relative;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		padding: 0.25rem;
+		padding: 0.1875rem;
 		border-radius: 99px;
-		background: var(--surf);
+		background: var(--btn);
+		box-shadow: var(--rim);
 	}
 	.state::before {
 		content: '';
 		position: absolute;
-		inset: 0.25rem 50% 0.25rem 0.25rem;
+		inset: 0.1875rem 50% 0.1875rem 0.1875rem;
 		border-radius: 99px;
-		background: var(--raised);
+		background: var(--btn-over);
+		box-shadow: var(--rim);
 		transition: translate 0.35s var(--ease);
 	}
 	.state.reading::before {
@@ -364,81 +350,183 @@
 		position: absolute;
 		opacity: 0;
 	}
-	.pages {
+	.when {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		gap: 0.5rem;
+	}
+	.line {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		min-height: 2.25rem;
+	}
+	.name {
+		width: 4rem;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.line .iconbtn {
+		width: 2rem;
+		height: 2rem;
+	}
+	.chip {
+		min-height: 2.25rem;
+		padding-inline: 0.8125rem;
+		border-radius: 99px;
+		background: var(--btn);
+		box-shadow: var(--rim);
+		font: 500 0.8125rem/1 var(--ui);
+		color: var(--muted);
+		transition: background-color 0.2s, color 0.2s, scale 0.25s var(--spring);
+	}
+	.chip:active:not(:disabled) {
+		scale: 0.95;
+	}
+	.chip:disabled {
+		opacity: 0.4;
+	}
+	.chip[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.pages {
+		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.pages input {
-		padding-inline: 0.625rem;
+		width: 4.25rem;
+		min-height: 2.25rem;
+		padding-inline: 0.5rem;
+		border-radius: 99px;
+		background: var(--btn);
+		box-shadow: var(--rim);
+		font: 520 0.875rem/1 var(--ui);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
 		color: var(--ink);
 		appearance: textfield;
 	}
-	.split {
-		grid-column: 1 / -1;
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.25rem;
-		margin-block: -0.25rem -0.5rem;
+	.pages input::-webkit-inner-spin-button {
+		appearance: none;
 	}
-	.split button {
-		min-height: 2rem;
-		padding-inline: 0.75rem;
-		border-radius: 99px;
-		font: 500 0.8125rem var(--ui);
-		color: var(--hint);
-		transition: background-color 0.2s, color 0.2s;
+	.pages input:focus {
+		outline: 1.5px solid var(--ink);
 	}
-	.split button:disabled {
-		opacity: 0.5;
+	.pages input[aria-invalid='true'] {
+		outline: 1.5px solid var(--danger);
 	}
-	.split button:hover:not(:disabled) {
-		color: var(--ink);
+	/* How far through, as it is typed. */
+	.track {
+		flex: 1;
+		min-width: 2.5rem;
+		height: 3px;
+		margin-left: 0.5rem;
+		border-radius: 2px;
+		background: var(--btn);
+		overflow: hidden;
 	}
-	.split button[aria-pressed='true'] {
-		background: var(--surf);
-		color: var(--ink);
+	.track i {
+		display: block;
+		height: 100%;
+		--from: var(--sky);
+		--to: var(--lilac);
+		transform-origin: 0;
+		transition: scale 0.5s var(--ease);
 	}
-	.dates input {
-		min-width: 0;
+	/* What one has to say, and what goes with it, on one sheet of paper. */
+	.words {
+		border-radius: 1.125rem;
+		background: color-mix(in srgb, var(--ink) 5%, transparent);
+		box-shadow: var(--rim);
+		transition: background-color 0.25s, box-shadow 0.25s;
 	}
-	.dates {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		gap: 0.75rem;
+	.words:has(textarea:focus) {
+		background: color-mix(in srgb, var(--ink) 7%, transparent);
+		box-shadow: inset 0 0 0 1px var(--feed-rule);
 	}
 	textarea {
-		min-height: 8rem;
-		max-height: 22rem;
+		display: block;
+		width: 100%;
+		min-height: 5.25rem;
+		max-height: 16rem;
+		padding: 0.75rem 1rem 0.25rem;
 		field-sizing: content;
-		font: 400 1.0625rem/1.55 var(--text);
+		resize: none;
+		background: none;
+		outline: none;
+		font: 400 1.0625rem/1.5 var(--text);
+	}
+	.left {
+		padding-inline: 1rem;
+		font-size: 0.75rem;
+		color: var(--hint);
+	}
+	.toggles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.125rem;
+		padding: 0.25rem 0.375rem 0.375rem;
+	}
+	.toggles button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 2.125rem;
+		padding-inline: 0.6875rem;
+		border-radius: 99px;
+		font: 500 0.8125rem/1 var(--ui);
+		color: var(--hint);
+		transition: background-color 0.25s, color 0.25s, scale 0.25s var(--spring);
+	}
+	.toggles button:active {
+		scale: 0.94;
+	}
+	.toggles [aria-pressed='true'] {
+		background: var(--tint);
+		color: var(--hue);
+	}
+	.toggles :global(svg) {
+		transition: scale 0.35s var(--spring);
+	}
+	.toggles [aria-pressed='true'] :global(svg) {
+		scale: 1.1;
+		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue) 55%, transparent));
+	}
+	.toggles [data-hue='sky'][aria-pressed='true'] :global(svg) {
+		rotate: -360deg;
+		transition: rotate 0.6s var(--ease);
 	}
 	.remove {
 		margin-right: auto;
 		color: var(--danger);
 	}
+	.save {
+		min-width: 8rem;
+	}
+	@media (hover: hover) {
+		.chip:hover:not(:disabled, [aria-pressed='true']),
+		.toggles button:hover:not([aria-pressed='true']) {
+			background: var(--btn-over);
+			color: var(--ink);
+		}
+		.remove:hover:not(:disabled) {
+			background: var(--danger-bg);
+			color: var(--danger);
+		}
+	}
 	@media (max-width: 480px) {
-		.book {
-			grid-template-columns: 4rem minmax(0, 1fr);
-			gap: 0.75rem 1rem;
-		}
-		.book > div:last-child {
-			display: contents;
-		}
-		.remove {
-			padding-inline: 0.5rem;
-		}
+		.name { width: 3.5rem; }
+		.save { flex: 1; }
+	}
+	@media (max-width: 349px) {
+		.name { width: 100%; margin-bottom: -0.25rem; }
 	}
 	@media (pointer: coarse) {
 		.state label,
-		.split button {
-			min-height: 2.75rem;
-		}
-		.dates input[type='date'] {
-			padding-inline: 0.5rem;
-		}
+		.toggles button { min-height: 2.5rem; }
 	}
 </style>

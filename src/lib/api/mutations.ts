@@ -1,5 +1,15 @@
 import type { ApiKey, BookList, Comment, EssayCover, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
-import { rpc } from './supabase';
+import { outdate } from '$lib/era';
+import { rpc as call } from './supabase';
+
+/** Pages that were read before a change are read again when they are next seen. */
+const rpc: typeof call = async (fn, args) => {
+	try {
+		return await call(fn, args);
+	} finally {
+		outdate();
+	}
+};
 
 export interface EssayWrite {
 	/** The row's id, which the client chooses for a new essay so a retried create cannot duplicate it. */

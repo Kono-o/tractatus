@@ -18,11 +18,13 @@
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
 	import Lightbox from '$lib/components/Lightbox.svelte';
 	import Meta from '$lib/components/Meta.svelte';
+	import { prefs } from '$lib/stores/prefs.svelte';
 	import ReadingTools from '$lib/components/ReadingTools.svelte';
 	import SaveButton from '$lib/components/SaveButton.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const essay = $derived(data.essay);
 	const author = $derived(essay.author);
 	const toc = $derived(data.rendered.toc.length > 2 ? data.rendered.toc : []);
@@ -34,7 +36,7 @@
 	let bar = $state<HTMLElement>();
 	let active = $state('');
 
-	let scale = $state('1');
+	const scale = $derived(prefs.reading);
 	let done = $state(false);
 	function finish(node: HTMLElement) {
 		void data.essay.id;
@@ -106,7 +108,7 @@
 	</ol>
 {/snippet}
 
-<div class="progress" bind:this={bar} aria-hidden="true"></div>
+<div class="progress flow" bind:this={bar} aria-hidden="true"></div>
 
 <div class="shell layout">
 	<nav class="toc" aria-label="Contents">
@@ -127,7 +129,7 @@
 					<p><time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time><span>{readTime(essay.wordCount)}</span></p>
 				</div>
 				<span class="tools">
-					<ReadingTools bind:scale />
+					<ReadingTools />
 					<SaveButton id={essay.id} title={essay.title || 'Untitled'} />
 					{#if auth.userId === author.userId}<a class="iconbtn" href={editHref(essay.id)} aria-label="Edit"><Pencil size={16} /></a>{/if}
 					<button type="button" class="iconbtn" aria-label="Share" onclick={shareIt}><Link2 size={17} /></button>
@@ -183,7 +185,8 @@
 		left: 0;
 		width: 100%;
 		height: 2px;
-		background: linear-gradient(90deg, var(--sky), var(--lilac) 45%, var(--rose));
+		--from: var(--sky);
+		--to: var(--rose);
 		box-shadow: 0 0 12px color-mix(in srgb, var(--lilac) 60%, transparent);
 		transform-origin: left;
 		scale: 0 1;
@@ -191,7 +194,7 @@
 	.end {
 		display: grid;
 		place-items: center;
-		margin-top: 2.75rem;
+		margin-top: 1.75rem;
 		color: var(--hint);
 		transition: color 0.8s, filter 0.8s;
 	}
@@ -206,13 +209,12 @@
 		width: 100%;
 		max-width: 42rem;
 		margin-inline: auto;
-		padding-block: 2.25rem 1rem;
+		padding-block: 1.5rem 1rem;
 	}
 	.hero {
 		aspect-ratio: 2;
 		margin: -0.75rem calc(-1 * var(--out)) 2.25rem;
 		border-radius: 1.5rem;
-		view-transition-name: jacket;
 	}
 	h1 {
 		font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
@@ -221,16 +223,17 @@
 		letter-spacing: -0.032em;
 	}
 	header {
-		margin-bottom: 2rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin-bottom: 1.125rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 	}
 	.byline {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.375rem 0.75rem;
-		margin-top: 1.5rem;
+		margin-top: 0.875rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}
@@ -250,12 +253,13 @@
 		margin-right: -0.625rem;
 	}
 	.topics {
-		margin-bottom: 1.75rem;
+		margin-bottom: 1.125rem;
 	}
 	.inline-toc {
-		margin: -0.75rem 0 2rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--rule);
+		margin: -0.5rem 0 1.25rem;
+		padding-bottom: 0.625rem;
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 		font-size: 0.875rem;
 		color: var(--muted);
 	}
@@ -300,19 +304,20 @@
 		cursor: zoom-in;
 	}
 	.after {
-		margin-bottom: 3rem;
+		margin-bottom: 1.75rem;
 	}
 	footer {
-		margin-top: 3rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--rule);
+		margin-top: 1.75rem;
+		padding-top: 1.125rem;
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	.author {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-bottom: 2.25rem;
+		margin-bottom: 1.375rem;
 	}
 	.author a {
 		display: inline-flex;
@@ -334,7 +339,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.875rem;
+		padding-block: 0.625rem;
 	}
 	footer li b {
 		font: 430 1.1875rem/1.3 var(--title);
@@ -353,13 +358,15 @@
 	@media (max-width: 720px) {
 		.hero {
 			aspect-ratio: 16 / 9;
-			margin: -2.25rem calc(-1 * var(--pad)) 1.75rem;
+			margin: -2.5rem calc(-1 * var(--pad)) 1.125rem;
 			border-radius: 0;
+			/* It comes out of the light at the top, and its foot goes over into the page. */
+			mask-image: linear-gradient(transparent, #000 5rem 72%, transparent);
 		}
 	}
 	@media (min-width: 900px) {
 		article {
-			padding-top: 4.5rem;
+			padding-top: 3.25rem;
 		}
 		article:has(> .hero) {
 			padding-top: 2.5rem;
@@ -380,7 +387,7 @@
 			top: var(--header-h);
 			align-self: start;
 			max-height: calc(100dvh - var(--header-h));
-			padding-block: 5rem 2rem;
+			padding-block: 3.75rem 2rem;
 			overflow-y: auto;
 			scrollbar-width: none;
 		}

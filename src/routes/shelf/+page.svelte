@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Dices from '@lucide/svelte/icons/dices';
@@ -73,7 +72,6 @@
 
 <SignInGate title="Your shelf" reason="Sign in to keep a list of books you mean to read.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead">
 			<div>
 				<h1>Shelf</h1>
@@ -146,7 +144,7 @@
 	.chosen i {
 		display: block;
 		border-radius: 4px;
-		box-shadow: 0 20px 60px -14px color-mix(in srgb, var(--sage) 55%, transparent);
+		box-shadow: 0 0 22px -5px color-mix(in srgb, var(--sage) 55%, transparent);
 		transition: box-shadow 0.6s;
 	}
 	.dealing i {
@@ -175,15 +173,16 @@
 		padding-block: 0.375rem;
 		border-radius: 99px;
 		padding-left: 1.125rem;
+		background-color: var(--btn);
 	}
 	.tools .btn:hover :global(svg) {
 		transform: rotate(200deg);
 	}
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-		gap: 1.75rem 1rem;
-		padding-top: 0.5rem;
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+		gap: 0.75rem;
+		padding-top: 0.25rem;
 	}
 	li {
 		display: flex;
@@ -201,22 +200,21 @@
 	b {
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
-		margin-top: 0.75rem;
-		font: 430 1.0625rem/1.22 var(--title);
+		margin-top: 0.5rem;
+		font: 430 1rem/1.18 var(--title);
 		letter-spacing: -0.012em;
 	}
 	li > a > span:last-child {
 		-webkit-line-clamp: 1;
 		line-clamp: 1;
-		margin-top: 0.1875rem;
-		font-size: 0.8125rem;
+		margin-top: 0.125rem;
+		font-size: 0.75rem;
 		color: var(--hint);
 	}
 	.actions {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-top: 0.375rem;
 	}
 	.start {
 		display: inline-flex;
@@ -241,7 +239,7 @@
 		.tools { grid-template-columns: minmax(9rem, 14rem) auto auto; }
 		ul {
 			grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-			gap: 2.5rem 2rem;
+			gap: 1.75rem 1.5rem;
 		}
 	}
 </style>

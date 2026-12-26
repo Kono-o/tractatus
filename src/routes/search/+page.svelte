@@ -6,7 +6,7 @@
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Newspaper from '@lucide/svelte/icons/newspaper';
 	import Star from '@lucide/svelte/icons/star';
-	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { BOOK_SORTS, searchBooks, type BookSort, type BookSummary } from '$lib/api/books';
@@ -29,7 +29,8 @@
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
 	import SearchField from '$lib/components/SearchField.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 
 	const TABS = [
 		{ id: 'books', label: 'Books' },
@@ -80,7 +81,7 @@
 	});
 
 	/** Something to pick up before a word is typed. */
-	const popular = resource(() => (!data.query && data.scope === 'books') || null, () => getPopularBooks(publicRpc(fetch)));
+	const popular = resource(() => (!data.query && data.scope === 'books') || null, () => getPopularBooks(publicRpc(fetch)), 'popular/');
 	const results = $derived(data.results);
 	let extra = $state.raw<{ of: unknown; items: BookSummary[]; page: number; more: boolean } | null>(null);
 	const live = $derived(extra && extra.of === results ? extra : null);
@@ -124,7 +125,7 @@
 
 	<div class={{ stale: busy }} aria-live="polite">
 		{#if data.problem}
-			<LoadError message={data.problem} retry={() => void invalidateAll()} />
+			<LoadError message={data.problem} retry={() => void loaded.view.refresh()} />
 		{:else if !results}
 			{#if recent.items.length}
 				<h2 class="section-title recents">Recent <button type="button" onclick={recent.clear}>Clear</button></h2>
@@ -199,11 +200,11 @@
 		max-width: 64rem;
 	}
 	form {
-		margin-block: 1.5rem 0.75rem;
+		margin-block: 1.25rem 0.625rem;
 	}
 	@media (max-width: 599px) {
 		form {
-			margin-top: 1rem;
+			margin-top: 0.5rem;
 		}
 	}
 	.page > div {
@@ -219,7 +220,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		min-height: 2.75rem;
-		padding-top: 0.75rem;
+		padding-top: 0.25rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
@@ -233,19 +234,30 @@
 		color: var(--ink);
 	}
 	.recents {
-		margin-top: 2rem;
+		margin-top: 1rem;
 	}
 	.popular {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(clamp(4.5rem, 20vw, 8.5rem), 1fr));
 		gap: clamp(0.75rem, 2vw, 1.5rem);
 	}
+	/* One row to push along, not a second one with a single book in it. */
+	@media (max-width: 639px) {
+		.popular {
+			grid: auto / auto-flow 5.75rem;
+			margin-inline: calc(-1 * var(--pad));
+			padding: 0.25rem var(--pad) 1rem;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+		}
+	}
 	.recent {
 		display: flex;
 		align-items: center;
 		gap: 0.875rem;
 		width: 100%;
-		min-height: 3.25rem;
+		min-height: 2.75rem;
 		font: 430 1.125rem var(--title);
 		letter-spacing: -0.012em;
 		text-align: left;
@@ -258,7 +270,7 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		padding-block: 1rem;
+		padding-block: 0.625rem;
 	}
 	.reader :global(.avatar) {
 		transition: scale 0.35s var(--spring);

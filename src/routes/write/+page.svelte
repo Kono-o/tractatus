@@ -1,6 +1,5 @@
 <script lang="ts">
 	import EssayCover from '$lib/components/EssayCover.svelte';
-	import LibraryNav from '$lib/components/LibraryNav.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Eye from '@lucide/svelte/icons/eye';
@@ -29,7 +28,8 @@
 
 	const essays = resource(
 		() => auth.username,
-		() => myEssays(auth.username!)
+		() => myEssays(auth.username!),
+		'essays/'
 	);
 	let tab = $state<'all' | 'drafts' | 'published'>('all');
 	let doomed = $state<{ id: string; title: string; isPublic: boolean; unsent: boolean } | null>(null);
@@ -76,7 +76,6 @@
 		}
 		localCopies(auth.userId!).clear(id);
 		unsentVersion++;
-		toasts.show('Deleted', { mark: 'gone' });
 	}
 </script>
 
@@ -84,7 +83,6 @@
 
 <SignInGate title="Your essays" reason="Sign in to write. Drafts are private until you publish them.">
 	<div class="shell library-page">
-		<LibraryNav />
 		<header class="pagehead">
 			<div>
 				<h1>Essays</h1>
@@ -162,7 +160,7 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 1rem;
 		align-items: center;
-		padding-block: 1.375rem;
+		padding-block: 0.8125rem;
 	}
 	li:has(.thumb) {
 		grid-template-columns: minmax(0, 1fr) auto auto;
@@ -173,8 +171,8 @@
 		border-radius: 0.75rem;
 	}
 	h2 {
-		font-size: 1.4375rem;
-		line-height: 1.2;
+		font-size: 1.3125rem;
+		line-height: 1.18;
 	}
 	h2 a {
 		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
@@ -192,14 +190,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 1rem;
-		margin-top: 0.5rem;
+		gap: 0 0.75rem;
+		margin-top: 0.3125rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
 	.excerpt {
 		display: block;
-		margin-top: 0.25rem;
+		margin-top: 0.125rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

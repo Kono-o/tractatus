@@ -10,7 +10,6 @@
 	import { count } from '$lib/format';
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import LoadError from './LoadError.svelte';
 	import Note from './Note.svelte';
 	import Sheet from './Sheet.svelte';
@@ -55,7 +54,6 @@
 		try {
 			const result = await saveList({ id: null, title, description: '', ranked: false, isPublic: true, books: [{ ...book, note: '' }] });
 			if (!result.ok) throw new Error(result.message);
-			toasts.show(`Added to “${title.trim()}”`, { mark: 'list' });
 			dialogs.lists = null;
 		} catch (e) {
 			error = errorMessage(e);
@@ -95,7 +93,8 @@
 		padding-block: 0.625rem;
 	}
 	li + li {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	b {
 		display: block;

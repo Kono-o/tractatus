@@ -78,5 +78,5 @@ test('report and block', async ({ page }) => {
 
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Unblock' }).click();
-	await expect(page.getByText('@bertrand is unblocked')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
 });

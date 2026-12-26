@@ -15,7 +15,7 @@
 	import Skeleton from './Skeleton.svelte';
 
 	/** Essays and reviews by the people you follow, newest first. */
-	const feed = resource<Page<FeedItem>>(() => auth.userId, () => followingFeed());
+	const feed = resource<Page<FeedItem>>(() => auth.userId, () => followingFeed(), 'following/');
 
 	async function more() {
 		const page = feed.data;

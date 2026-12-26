@@ -25,8 +25,9 @@
 	--glass: #ffffff;
 	--surf: #f2f0eb;
 	--raised: #e9e6df;
-	--rule: #e7e4dd;
-	--feed-rule: #d5d1c8;
+	/* Lines are thin and let what is behind them through. */
+	--rule: rgb(23 21 15 / 0.1);
+	--feed-rule: rgb(23 21 15 / 0.2);
 	--ink: #17150f;
 	--ink-hover: #3b382f;
 	--muted: #524e46;
@@ -43,7 +44,11 @@
 	--code-bg: #f2f0eb;
 	--code-head: #e9e6df;
 	--shadow: 0 1px 2px rgb(23 21 15 / 0.05), 0 18px 48px -16px rgb(23 21 15 / 0.24);
-	--veil: rgb(23 21 15 / 0.32);
+	--veil: rgb(23 21 15 / 0.36);
+	/* A button on anything: it lightens or darkens whatever it lies on. */
+	--btn: rgb(23 21 15 / 0.075);
+	--btn-over: rgb(23 21 15 / 0.125);
+	--rim: inset 0 0 0 1px rgb(23 21 15 / 0.06);
 
 	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
 	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
@@ -69,12 +74,14 @@
 	/* The second of each comes from the Android app, for a WebView that does not know the first. */
 	--safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
 	--safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
-	--pad: clamp(1rem, 5vw, 2rem);
+	/* A line between two things: it fades out before it gets to the edge. For `border-image`. */
+	--hair: linear-gradient(90deg, transparent, var(--rule) 14%, var(--rule) 74%, transparent) 1;
+	--pad: clamp(1rem, 4.6vw, 2rem);
 	--radius: 0.75rem;
 	--menu-top: calc(var(--header-h) + var(--safe-top) + 0.5rem);
 	--edge: max(var(--pad), calc((100vw - 76rem) / 2 + var(--pad)));
-	--header-h: 3.5rem;
-	--tabbar-h: 4rem;
+	--header-h: 3.25rem;
+	--tabbar-h: 3.625rem;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
 	/* A little past the mark and back, for things that pop. */
 	--spring: linear(0, 0.36 14%, 0.86 30%, 1.05 42%, 1.07 50%, 1.02 66%, 0.995 80%, 1);
@@ -87,8 +94,8 @@
 	--glass: #1c1c20;
 	--surf: #161619;
 	--raised: #222226;
-	--rule: #222225;
-	--feed-rule: #323237;
+	--rule: rgb(255 255 255 / 0.1);
+	--feed-rule: rgb(255 255 255 / 0.22);
 	--ink: #f6f4f1;
 	--ink-hover: #dad7d2;
 	--muted: #bcb9b4;
@@ -104,7 +111,10 @@
 	--code-bg: #0e0e10;
 	--code-head: #1a1a1d;
 	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -16px rgb(0 0 0 / 0.9);
-	--veil: rgb(0 0 0 / 0.66);
+	--veil: rgb(0 0 0 / 0.72);
+	--btn: rgb(255 255 255 / 0.13);
+	--btn-over: rgb(255 255 255 / 0.2);
+	--rim: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.05);
 	--sky: #b7d5ee;
 	--lilac: #cfc5f3;
 	--sage: #c0dcc0;
@@ -150,6 +160,8 @@ html {
 	scroll-padding-top: calc(var(--header-h) + var(--safe-top) + 1rem);
 	scrollbar-color: var(--feed-rule) transparent;
 	background: var(--bg);
+	/* Pulling the page down has its own answer. See PullToRefresh. */
+	overscroll-behavior-y: contain;
 }
 body {
 	min-height: 100dvh;
@@ -264,13 +276,36 @@ textarea {
 @keyframes turn {
 	to { --turn: 360deg; }
 }
+/* How far along something is, as a line of light. The colours in it keep moving, `--from` one `--to` the other. */
+.flow {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: 99px;
+}
+.flow::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	width: 200%;
+	background: linear-gradient(90deg, var(--from), var(--to), var(--from), var(--to), var(--from));
+	animation: flow 6s linear infinite;
+}
+@keyframes flow {
+	from { transform: translateX(-50%); }
+}
+@keyframes dim {
+	50% { opacity: 0.5; }
+}
+@keyframes spin {
+	to { transform: rotate(360deg); }
+}
 
-/* All but the eye in the logo, which has its own way of opening and shutting. */
-html.theme-transitioning *:not(.mark, .mark *) {
-	transition:
-		background-color 0.25s ease,
-		color 0.25s ease,
-		border-color 0.25s ease !important;
+/* While the theme changes nothing takes its own time over it, but for the eye in the logo. */
+html.snapping *:not(.mark, .mark *),
+html.snapping *::before,
+html.snapping *::after {
+	transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
 	*,
@@ -299,8 +334,8 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	align-items: end;
 	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: 0.75rem 1.5rem;
-	padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1rem, 2vw, 1.5rem);
+	gap: 0.625rem 1.5rem;
+	padding-block: clamp(0.875rem, 3vw, 2.5rem) clamp(0.75rem, 1.6vw, 1.25rem);
 }
 .pagehead h1 {
 	font-size: clamp(2.125rem, 1.6rem + 2vw, 3rem);
@@ -310,7 +345,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 }
 .pagehead p {
 	text-wrap: balance;
-	margin-top: 0.5rem;
+	margin-top: 0.25rem;
 	font-size: 0.875rem;
 	color: var(--hint);
 }
@@ -323,7 +358,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	.library-page .pagehead {
 		align-items: center;
 		flex-wrap: nowrap;
-		padding-block: 1rem;
+		padding-block: 0.625rem;
 	}
 	.library-page .pagehead h1 {
 		position: absolute;
@@ -341,7 +376,7 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 1rem;
-	padding-bottom: 0.75rem;
+	padding-bottom: 0.5rem;
 	font: 430 1.25rem/1.25 var(--title);
 	letter-spacing: -0.016em;
 	color: var(--ink);
@@ -357,7 +392,13 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	color: var(--ink);
 }
 .rows > * + * {
-	border-top: 1px solid var(--rule);
+	border-top: 1px solid;
+	border-image: var(--hair);
+}
+/* Rows off the screen are not laid out until they are near it. */
+:is(.rows, .grid) > article {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 11rem;
 }
 .link {
 	text-decoration: underline;
@@ -391,8 +432,9 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	min-height: 2.375rem;
 	padding: 0.4375rem 1rem;
 	border-radius: 99px;
-	background: var(--surf);
-	font: 520 0.875rem/1.2 var(--ui);
+	background: var(--btn);
+	box-shadow: var(--rim);
+	font: 540 0.875rem/1.2 var(--ui);
 	letter-spacing: -0.005em;
 	white-space: nowrap;
 	transition:
@@ -408,18 +450,21 @@ html.theme-transitioning *:not(.mark, .mark *) {
 /* A finger leaves its hover behind on what it tapped. */
 @media (hover: hover) {
 	.btn:hover:not(:disabled) {
-		background: var(--raised);
+		background: var(--btn-over);
 	}
 }
 .btn:active:not(:disabled) {
-	scale: 0.965;
+	scale: 0.955;
+	transition-duration: 0.2s, 0.2s, 0.2s, 0.08s;
 }
 .btn:disabled {
 	opacity: 0.45;
 }
 .btn--primary {
 	background: var(--accent);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 6px 20px -10px color-mix(in srgb, var(--accent) 60%, transparent);
 	color: var(--bg);
+	font-weight: 580;
 }
 @media (hover: hover) {
 	.btn--primary:hover:not(:disabled) {
@@ -428,10 +473,11 @@ html.theme-transitioning *:not(.mark, .mark *) {
 }
 .btn--quiet {
 	background: none;
+	box-shadow: none;
 	color: var(--muted);
 }
 .btn--quiet:hover:not(:disabled) {
-	background: var(--surf);
+	background: var(--btn);
 	color: var(--ink);
 }
 .btn--danger {
@@ -451,18 +497,21 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	width: 2.375rem;
 	height: 2.375rem;
 	border-radius: 50%;
-	color: var(--hint);
+	color: var(--muted);
 	transition:
 		color 0.2s,
 		background-color 0.2s,
-		scale 0.2s var(--ease);
+		scale 0.35s var(--spring);
 }
-.iconbtn:hover:not(:disabled) {
-	color: var(--ink);
-	background: var(--surf);
+@media (hover: hover) {
+	.iconbtn:hover:not(:disabled) {
+		color: var(--ink);
+		background: var(--btn);
+	}
 }
 .iconbtn:active:not(:disabled) {
-	scale: 0.88;
+	scale: 0.86;
+	color: var(--ink);
 }
 @media (pointer: coarse) {
 	.btn {
@@ -493,6 +542,8 @@ html.theme-transitioning *:not(.mark, .mark *) {
 	border: 1px solid transparent;
 	border-radius: var(--radius);
 	background: var(--surf);
+	background-clip: padding-box;
+	box-shadow: var(--rim);
 	font-size: 0.9375rem;
 	line-height: 1.5;
 	transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
@@ -549,6 +600,41 @@ input[type='checkbox']:not(.prose *):checked {
 input[type='checkbox']:not(.prose *):checked::before {
 	scale: 1;
 }
+/* On or off, at once: a knob in a slot. */
+input[type='checkbox'][role='switch']:not(.prose *) {
+	place-content: center start;
+	width: 2.75rem;
+	height: 1.625rem;
+	padding-inline: 0.1875rem;
+	border: 0;
+	border-radius: 99px;
+	background: var(--btn-over);
+	box-shadow: var(--rim);
+	cursor: pointer;
+}
+input[type='checkbox'][role='switch']:not(.prose *)::before {
+	width: 1.25rem;
+	height: 1.25rem;
+	border-radius: 50%;
+	clip-path: none;
+	background: var(--ink);
+	opacity: 0.75;
+	scale: 0.86;
+	box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+	transition: translate 0.32s var(--spring), scale 0.2s, background-color 0.2s;
+}
+input[type='checkbox'][role='switch']:not(.prose *):active::before {
+	scale: 1.02 0.86;
+}
+input[type='checkbox'][role='switch']:not(.prose *):checked {
+	background: var(--accent);
+}
+input[type='checkbox'][role='switch']:not(.prose *):checked::before {
+	translate: 1.125rem;
+	scale: 1;
+	opacity: 1;
+	background: var(--bg);
+}
 .help {
 	margin-top: 0.4375rem;
 	font-size: 0.8125rem;
@@ -570,11 +656,15 @@ input[type='checkbox']:not(.prose *):checked::before {
 	color: var(--ok);
 }
 
+/* Places beside each other. The one you are in lies on a pill, which slides to the next. */
 .tabs {
 	position: relative;
+	isolation: isolate;
 	display: flex;
-	gap: 1.5rem;
-	border-bottom: 1px solid var(--rule);
+	gap: 0.125rem;
+	padding-block: 0.25rem;
+	/* Its first word lines up with the page, not its first pill. */
+	margin-inline: -0.375rem;
 	overflow-x: auto;
 	scrollbar-width: none;
 	anchor-scope: --tab;
@@ -582,46 +672,58 @@ input[type='checkbox']:not(.prose *):checked::before {
 .tabs > * {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.375rem;
 	flex: none;
-	padding: 0.625rem 0;
-	min-height: 2.875rem;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.875rem;
 	outline-offset: -2px;
-	border-bottom: 2px solid transparent;
-	font: 480 0.9375rem/1.4 var(--ui);
+	border-radius: 99px;
+	font: 500 0.9375rem/1.4 var(--ui);
 	color: var(--hint);
-	transition: color 0.2s;
+	transition: color 0.25s, scale 0.3s var(--spring);
 }
 .tabs > *:hover {
-	color: var(--muted);
-}
-.tabs > [aria-current],
-.tabs > [aria-selected='true'] {
 	color: var(--ink);
-	border-color: var(--accent);
+}
+.tabs > *:active {
+	scale: 0.95;
+}
+.tabs > :is([aria-current], [aria-selected='true']) {
+	background: var(--btn);
+	box-shadow: var(--rim);
+	color: var(--ink);
 }
 .tabs small {
 	font-size: 0.75rem;
 	color: var(--hint);
 }
-/* One underline that travels, instead of one that blinks out here and in there. */
 @supports (left: anchor(left)) and (anchor-scope: --tab) {
-	.tabs > [aria-current],
-	.tabs > [aria-selected='true'] {
+	.tabs > :is([aria-current], [aria-selected='true']) {
 		anchor-name: --tab;
-		border-color: transparent;
+		background: none;
+		box-shadow: none;
 	}
 	.tabs:has(> [aria-current], > [aria-selected='true'])::after {
 		content: '';
 		position: absolute;
+		z-index: -1;
 		position-anchor: --tab;
-		left: anchor(left);
-		right: anchor(right);
-		bottom: 0;
-		height: 2px;
-		border-radius: 2px;
-		background: var(--accent);
-		transition: left 0.35s var(--ease), right 0.35s var(--ease);
+		inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+		border-radius: 99px;
+		background: var(--btn);
+		box-shadow: var(--rim);
+		transition: left 0.42s var(--spring), right 0.42s var(--spring);
+	}
+}
+@media (pointer: coarse) {
+	/* Thin to look at, but not to hit. */
+	.tabs > * {
+		position: relative;
+	}
+	.tabs > *::before {
+		content: '';
+		position: absolute;
+		inset: -0.3125rem 0;
 	}
 }
 
@@ -630,9 +732,31 @@ input[type='checkbox']:not(.prose *):checked::before {
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
-	padding: 0.25rem;
+	padding: 0.1875rem;
 	border-radius: 99px;
-	background: var(--surf);
+	background: var(--btn);
+	box-shadow: var(--rim);
+}
+/* Given which one of how many, the pill behind it slides over. */
+.segments[style*='--at'] {
+	position: relative;
+	isolation: isolate;
+}
+.segments[style*='--at']::before {
+	content: '';
+	position: absolute;
+	inset: 0.1875rem auto 0.1875rem 0.1875rem;
+	z-index: -1;
+	width: calc((100% - 0.375rem) / var(--of));
+	border-radius: 99px;
+	background: var(--btn-over);
+	box-shadow: var(--rim);
+	translate: calc(100% * var(--at));
+	transition: translate 0.35s var(--ease);
+}
+.segments[style*='--at'] > [aria-checked='true'] {
+	background: none;
+	box-shadow: none;
 }
 .segments > * {
 	min-height: 2.25rem;
@@ -646,24 +770,9 @@ input[type='checkbox']:not(.prose *):checked::before {
 	color: var(--ink);
 }
 .segments > :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
-	background: var(--raised);
+	background: var(--btn-over);
+	box-shadow: var(--rim);
 	color: var(--ink);
-}
-
-/*
- * A bar at the top of the page. At the start there is nothing to it, and the light goes on behind.
- * As the page moves it becomes a frosted pane, which has no lower edge.
- */
-.frost::before {
-	content: '';
-	position: absolute;
-	inset: 0 0 calc(-1.75rem - var(--reach, 0rem));
-	z-index: -1;
-	background: color-mix(in srgb, var(--bg) 66%, transparent);
-	backdrop-filter: blur(22px) saturate(1.5);
-	mask: linear-gradient(#000 calc(100% - 2.5rem), rgb(0 0 0 / 0.55) calc(100% - 1.375rem), transparent);
-	opacity: var(--gathered, 0);
-	pointer-events: none;
 }
 
 /* ── Menus ──────────────────────────────────────────────────────────────── */
@@ -735,6 +844,12 @@ input[type='checkbox']:not(.prose *):checked::before {
 		overlay 0.28s allow-discrete,
 		display 0.28s allow-discrete;
 }
+/* An old Android would show every one of them all the time. */
+@supports not selector(:popover-open) {
+	[popover]:not(dialog) {
+		display: none;
+	}
+}
 [popover]:not(dialog):popover-open {
 	opacity: 1;
 	scale: 1;
@@ -791,9 +906,6 @@ input[type='checkbox']:not(.prose *):checked::before {
 	box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.55);
 }
 /* The theme changes from the eye outwards as it opens, and back into it as it shuts. */
-html.revealing * {
-	view-transition-name: none !important;
-}
 html.revealing::view-transition {
 	pointer-events: none;
 }
@@ -819,37 +931,14 @@ html.revealing.dark::view-transition-old(root) {
 	animation: rise-in 0.45s var(--ease) backwards;
 	animation-delay: calc(min(var(--i, 0), 10) * 35ms);
 }
-/* Pages fade through each other while the bars stay put. */
-::view-transition-group(*) {
-	animation-duration: 0.4s;
-	animation-timing-function: var(--ease);
-}
-::view-transition-old(root) {
-	animation: 0.12s ease-out both fade-out;
-}
-::view-transition-new(root) {
-	animation: 0.36s var(--ease) 0.05s both page-in;
-}
-::view-transition-old(header),
-::view-transition-old(tabbar),
-::view-transition-old(rooms) {
-	display: none;
-}
-::view-transition-new(header),
-::view-transition-new(tabbar),
-::view-transition-new(rooms) {
-	animation: none;
-}
 @keyframes fade-out {
 	to {
 		opacity: 0;
 	}
 }
-@keyframes page-in {
-	from {
-		opacity: 0;
-		transform: translateY(10px);
-	}
+/* The place a cover is on its way to is empty until it gets there. See journey.ts. */
+html.carrying .jacket span.cover {
+	visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
 	.bookmark > svg {
@@ -865,6 +954,6 @@ html.revealing.dark::view-transition-old(root) {
 html {
 	scrollbar-gutter: stable;
 }
-html:has(dialog[open]) {
+html.held {
 	overflow: hidden;
 }

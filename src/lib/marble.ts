@@ -9,6 +9,10 @@ export interface Sheet {
 	ground: string;
 	/** SVG on a square 100 high and `100 * ratio` wide. `id` keeps its gradients apart from others on the page. */
 	draw: (id: string) => string;
+	/** The same in the same measure on a canvas, going on for `spare` beyond every edge. */
+	paint: (ctx: CanvasRenderingContext2D, spare: number) => void;
+	/** Roughly that, as a CSS background, for before there is a script to draw it. */
+	wash: string;
 }
 
 /** The field, its shade, its light, a second colour for the light to turn into, and the warmth at the heart. */
@@ -41,6 +45,7 @@ export const inks = (seed: string) => INKS[Math.floor(generator(seed)() * INKS.l
 
 type Stops = [at: number, colour: string, opacity: number][];
 const n = (v: number) => +v.toFixed(1);
+const hex = (opacity: number) => Math.round(opacity * 255).toString(16).padStart(2, '0');
 const stop = ([at, colour, opacity]: Stops[number]) => `<stop offset="${at}" stop-color="${colour}" stop-opacity="${opacity}"/>`;
 
 const sheets = new Map<string, Sheet>();
@@ -57,10 +62,21 @@ export function marble(seed: string, { ratio = 1 }: { ratio?: number } = {}): Sh
 	// A long sheet is only a small part of a long bed, so things in it are larger.
 	const scale = ratio > 1.5 ? 1.75 : 1;
 	const parts: ((id: string) => string)[] = [];
+	const strokes: ((ctx: CanvasRenderingContext2D) => void)[] = [];
+	const washes: string[] = [];
 
 	/** A round glow, soft without being blurred. */
 	const glow = ([x, y]: Point, reach: number, colour: string, opacity: number) => {
 		const i = parts.length;
+		// CSS measures such a circle by the corner farthest from its centre.
+		const corner = Math.hypot(Math.max(x, width - x), Math.max(y, 100 - y));
+		washes.unshift(`radial-gradient(circle at ${n(x / ratio)}% ${n(y)}%,${colour}${hex(opacity * 0.9)},${colour}00 ${n((reach / corner) * 100)}%)`);
+		strokes.push((ctx) => {
+			const fill = ctx.createRadialGradient(x, y, 0, x, y, reach);
+			for (const [at, strength] of [[0, opacity], [0.5, opacity * 0.45], [1, 0]]) fill.addColorStop(at, colour + hex(strength));
+			ctx.fillStyle = fill;
+			ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+		});
 		parts.push((id) => `<radialGradient id="${id}${i}" gradientUnits="userSpaceOnUse" cx="${n(x)}" cy="${n(y)}" r="${n(reach)}">${stop([0, colour, opacity])}${stop([0.5, colour, opacity * 0.45])}${stop([1, colour, 0])}</radialGradient><circle cx="${n(x)}" cy="${n(y)}" r="${n(reach)}" fill="url(#${id}${i})"/>`);
 	};
 	/** A petal from `from`, leaning to one side as it goes, coloured along its length. */
@@ -69,6 +85,12 @@ export function marble(seed: string, { ratio = 1 }: { ratio?: number } = {}): Sh
 		const [ax, ay] = [Math.cos(angle), Math.sin(angle)];
 		const at = (along: number, across: number) => `${n(x + ax * along * length - ay * (across + bend * along * along))} ${n(y + ay * along * length + ax * (across + bend * along * along))}`;
 		const d = `M${at(0, 0)}C${at(0.25, -girth * 0.3)} ${at(0.55, -girth * 0.75)} ${at(0.82, -girth * 0.5)}S${at(1.04, -girth * 0.12)} ${at(1, 0)}S${at(0.97, girth * 0.45)} ${at(0.8, girth * 0.5)}S${at(0.22, girth * 0.3)} ${at(0, 0)}z`;
+		strokes.push((ctx) => {
+			const fill = ctx.createLinearGradient(x, y, x + ax * length, y + ay * length);
+			for (const [at, colour, opacity] of stops) fill.addColorStop(at, colour + hex(opacity));
+			ctx.fillStyle = fill;
+			ctx.fill(new Path2D(d));
+		});
 		parts.push((id) => `<linearGradient id="${id}${i}" gradientUnits="userSpaceOnUse" x1="${n(x)}" y1="${n(y)}" x2="${n(x + ax * length)}" y2="${n(y + ay * length)}">${stops.map(stop).join('')}</linearGradient><path d="${d}" fill="url(#${id}${i})"/>`);
 	};
 
@@ -109,7 +131,16 @@ export function marble(seed: string, { ratio = 1 }: { ratio?: number } = {}): Sh
 		}
 	}
 
-	const sheet = { ground, draw: (id: string) => parts.map((part) => part(id)).join('') };
+	const sheet: Sheet = {
+		ground,
+		draw: (id) => parts.map((part) => part(id)).join(''),
+		paint(ctx, spare) {
+			ctx.fillStyle = ground;
+			ctx.fillRect(-spare, -spare, width + spare * 2, 100 + spare * 2);
+			for (const stroke of strokes) stroke(ctx);
+		},
+		wash: [...washes, ground].join(',')
+	};
 	if (sheets.size > 400) sheets.clear();
 	sheets.set(key, sheet);
 	return sheet;

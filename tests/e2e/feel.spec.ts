@@ -24,8 +24,13 @@ test('a book is seen going to the shelf, and can be put back on it', async ({ pa
 	await signIn(page, 'gottlob');
 	await page.goto('/book/OL102749W');
 	const button = page.locator('button.bookmark:visible').first();
+	// It is gone again before a second look, so what flies past is written down.
+	await page.evaluate(() => {
+		const past = ((window as unknown as { past: number[] }).past = [] as number[]);
+		new MutationObserver((all) => all.forEach(({ addedNodes }) => addedNodes.forEach((n) => (n as Element).classList?.contains('flier') && past.push((n as HTMLElement).clientWidth)))).observe(document.body, { childList: true, subtree: true });
+	});
 	await button.click();
-	await expect(page.locator('.flier')).toBeVisible();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { past: number[] }).past.length)).toBe(1);
 	await expect(page.locator(LOOSE)).toHaveCount(0);
 	await expect(button).toHaveText('On your shelf');
 	await button.click();
@@ -75,12 +80,11 @@ test('what went wrong comes with a sign as well as a colour', async ({ page }) =
 	await expect(alert.locator('svg')).toBeVisible();
 });
 
-test('it says when the connection goes, and when it is back', async ({ page, context }) => {
+test('it says when the connection goes, and stops when it is back', async ({ page, context }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	await context.setOffline(true);
 	await expect(page.getByText('You are offline')).toBeVisible();
 	await context.setOffline(false);
-	await expect(page.getByText('Back online')).toBeVisible();
 	await expect(page.getByText('You are offline')).toHaveCount(0);
 });

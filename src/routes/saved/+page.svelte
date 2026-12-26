@@ -12,7 +12,7 @@
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 
-	const saved = resource<Page<FeedItem>>(() => auth.userId, () => myBookmarks());
+	const saved = resource<Page<FeedItem>>(() => auth.userId, () => myBookmarks(), 'saved/');
 
 	async function more() {
 		const page = saved.data;

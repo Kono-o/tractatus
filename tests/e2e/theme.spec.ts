@@ -1,20 +1,21 @@
 import { expect, test } from './support';
 
-test('black theme uses white accents and preserves avatar geometry across themes', async ({ page }) => {
+test('it starts out black with a white accent, and the sheets stay the same in the light', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	const theme = page.locator('meta[name="theme-color"]');
-	const underline = page.locator('main .tabs').first();
-	const ornament = page.locator('main .avatar svg').first();
+	const button = page.locator('main .btn--primary, .tabbar button svg, header .btn--primary').filter({ visible: true }).first();
+	const sheet = page.locator('main .avatar canvas').first();
+	const drawing = () => sheet.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
-	await expect(underline).toHaveCSS('background-color', 'rgb(255, 255, 255)', { pseudo: 'after' });
+	await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 	await expect(theme).toHaveAttribute('content', '#000000');
-	await expect(ornament).toBeVisible();
-	const shape = await ornament.innerHTML();
+	await expect(sheet).toBeVisible();
+	const before = await drawing();
 	await page.getByRole('button', { name: 'Switch to the light theme' }).click();
 	await expect(theme).toHaveAttribute('content', '#fbfaf7');
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(251, 250, 247)');
-	expect(await ornament.innerHTML()).toBe(shape);
+	expect(await drawing()).toBe(before);
 	await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
 	await expect(theme).toHaveAttribute('content', '#000000');
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
@@ -22,7 +23,7 @@ test('black theme uses white accents and preserves avatar geometry across themes
 
 test('the light goes on behind the bar at the top until the page moves', async ({ page }) => {
 	await page.goto('/');
-	const pane = () => page.locator('header').first().evaluate((bar) => Number(getComputedStyle(bar, '::before').opacity));
+	const pane = () => page.locator('header').first().evaluate((bar) => Number(getComputedStyle(bar.querySelector('.pane')!).opacity));
 	expect(await pane()).toBe(0);
 	await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await page.locator('main article, main li').nth(5).waitFor();

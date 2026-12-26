@@ -91,7 +91,7 @@ test('make a list, put it in order, share it', async ({ page }) => {
 	await page.getByRole('button', { name: 'Move Middlemarch up' }).click();
 	await noSideways(page);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText('List made')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 	await page.goto(`/@${name}/list/long-winters`);
 	await expect(page.getByRole('heading', { name: 'Long winters' })).toBeVisible();
 	await expect(page.getByRole('main')).toContainText(/Middlemarch[\s\S]*Pride and Prejudice/);

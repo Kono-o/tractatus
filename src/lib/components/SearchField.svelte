@@ -8,6 +8,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { swap } from '$lib/motion';
+	import { bathed } from '$lib/stores/light.svelte';
 	import { isNativeApp } from '$lib/native';
 	import Eye from './Eye.svelte';
 	import ScanSheet from './ScanSheet.svelte';
@@ -61,7 +62,7 @@
 	}
 </script>
 
-<div class={['find lit', { small }]}>
+<div class={['find lit', { small }]} {@attach bathed}>
 	<span class="glyph">{#if busy}<Eye open={1} from={0} mood="searching" size={small ? 17 : 20} />{:else}<Search size={small ? 17 : 20} strokeWidth={1.75} />{/if}</span>
 	<span class="write">
 		<input
@@ -105,11 +106,10 @@
 		height: 4.25rem;
 		padding-inline: 1.5rem 0.875rem;
 		border-radius: 1.5rem;
-		background: color-mix(in srgb, var(--glass) 62%, transparent);
+		background: color-mix(in srgb, var(--glass) 58%, transparent);
 		box-shadow:
 			inset 0 0 0 1px color-mix(in srgb, var(--ink) 13%, transparent),
 			inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
-		backdrop-filter: blur(22px) saturate(1.5);
 		color: var(--muted);
 	}
 	.find:hover {

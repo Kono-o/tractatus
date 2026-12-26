@@ -2,14 +2,14 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
-	import { scrollY } from 'svelte/reactivity/window';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import CreateMenu from './CreateMenu.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import Logo from './Logo.svelte';
-	import { NAV, gathered, isCurrent } from './nav';
+	import Pane from './Pane.svelte';
+	import { NAV, isCurrent } from './nav';
 
 	/** With a keyboard to hand, search opens over the page. On a phone it is a page of its own. */
 	function openSearch(event: MouseEvent) {
@@ -19,7 +19,8 @@
 	}
 </script>
 
-<header class="frost" style:--gathered={gathered(scrollY.current)}>
+<header>
+	<Pane />
 	<div class="bar">
 		<Logo />
 		<nav aria-label="Main">
@@ -48,8 +49,6 @@
 		padding-top: var(--safe-top);
 	}
 	.bar {
-		/* Not on the header: that would keep the pane from blurring the page behind it. */
-		view-transition-name: header;
 		display: flex;
 		align-items: center;
 		gap: clamp(1rem, 3vw, 2.5rem);

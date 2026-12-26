@@ -13,7 +13,7 @@
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
 	import { uuid } from '$lib/id';
 	import { MOODS, fromSeed, type Mood } from '$lib/light';
-	import { swap } from '$lib/motion';
+	import { glide, swap } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { modal } from '$lib/modal';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -33,6 +33,13 @@
 	// A goal for a year with days left in it is no goal.
 	const STEPS = ['you', 'books', ...(new Date().getMonth() < 11 ? (['goal'] as const) : []), 'people', 'recovery'] as const;
 	let at = $state(0);
+	/** Which way it was turned last: on, or back. */
+	let way = $state(1);
+	function turn(to: number) {
+		way = to > at ? 1 : -1;
+		error = '';
+		at = to;
+	}
 	const step = $derived(STEPS[at]);
 
 	let seed = $state(auth.profile?.avatarSeed || auth.userId || 'reader');
@@ -88,7 +95,7 @@
 		error = '';
 		try {
 			if (save) await keep();
-			if (at < STEPS.length - 1) at++;
+			if (at < STEPS.length - 1) turn(at + 1);
 			else {
 				dialogs.welcome = false;
 				if (!code) dialogs.recovery = true;
@@ -128,13 +135,13 @@
 >
 	<div class="page" out:swap|global={{ duration: 280, y: 0 }}>
 		<div class="paper" aria-hidden="true">
-			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} /></div>{/key}
+			{#key seed}<div in:swap={{ duration: 700, y: 0 }}><Marble {seed} ratio={2} alive /></div>{/key}
 		</div>
 		<Light lit={{ mood, strength: 0.8 }} from="bottom" {busy} />
 		<div class="side">
 			<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
-			{#key step}
-				<div class="step" in:swap={{ duration: 420, y: 14 }}>
+			<div class="stage">{#key step}
+				<div class="step" in:glide={{ by: 56 * way, duration: 460, delay: 90 }} out:glide={{ by: -56 * way, duration: 240 }}>
 					{#if step === 'you'}
 						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, ${auth.username}` : ''}</h2>
 						<p>This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.</p>
@@ -180,9 +187,9 @@
 					{/if}
 					<Note of={error} />
 				</div>
-			{/key}
+			{/key}</div>
 			<footer>
-				{#if at}<button type="button" class="btn btn--quiet" onclick={() => (at--, (error = ''))}>Back</button>
+				{#if at}<button type="button" class="btn btn--quiet" onclick={() => turn(at - 1)}>Back</button>
 				{:else}<button type="button" class="btn btn--quiet" onclick={done}>Skip setup</button>{/if}
 				{#if error && at < STEPS.length - 1}<button type="button" class="btn btn--quiet" onclick={() => next(false)}>Skip this step</button>{/if}
 				<button type="button" class="btn btn--primary" disabled={busy} onclick={() => next(true)}>{at < STEPS.length - 1 ? 'Continue' : code ? 'Start reading' : 'Finish'}</button>
@@ -207,7 +214,7 @@
 		position: relative;
 		isolation: isolate;
 		display: grid;
-		grid-template-rows: clamp(5.5rem, 19vh, 11rem) minmax(0, 1fr);
+		grid-template: clamp(4.5rem, 15vh, 10rem) minmax(0, 1fr) / minmax(0, 1fr);
 		height: 100%;
 		background: var(--bg);
 		animation: fade-in 0.5s;
@@ -215,6 +222,7 @@
 	.paper {
 		position: relative;
 		overflow: hidden;
+		mask-image: linear-gradient(#000 45%, transparent);
 	}
 	.paper div {
 		position: absolute;
@@ -222,7 +230,7 @@
 	}
 	.side {
 		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
 		width: 100%;
 		max-width: 34rem;
 		margin-inline: auto;
@@ -230,26 +238,44 @@
 	.steps {
 		display: flex;
 		gap: 0.375rem;
-		padding: 1.25rem var(--pad) 0;
+		padding: 1rem var(--pad) 0;
 	}
 	.steps i {
 		flex: 1;
 		max-width: 3rem;
 		height: 3px;
 		border-radius: 99px;
-		background: var(--raised);
-		transition: background-color 0.5s;
+		background: var(--btn);
+		overflow: hidden;
 	}
-	.steps .on {
+	.steps i::before {
+		content: '';
+		display: block;
+		height: 100%;
+		border-radius: inherit;
 		background: var(--accent);
+		scale: 0 1;
+		transform-origin: 0;
+		transition: scale 0.5s var(--ease);
+	}
+	.steps .on::before {
+		scale: 1;
+	}
+	/* The one that leaves and the one that comes lie over each other. */
+	.stage {
+		display: grid;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		overflow: clip;
 	}
 	.step {
+		grid-area: 1 / 1;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
-		gap: 1.25rem;
+		gap: 1rem;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: clamp(1.25rem, 4vh, 2.75rem) var(--pad) 1.5rem;
+		padding: clamp(1rem, 3vh, 2.5rem) var(--pad) 1.25rem;
 	}
 	h2 {
 		margin-bottom: -0.5rem;
@@ -310,11 +336,12 @@
 	li {
 		display: flex;
 		align-items: center;
-		gap: 0.875rem;
-		padding-block: 0.6875rem;
+		gap: 0.75rem;
+		padding-block: 0.5rem;
 	}
 	li + li {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	li > span {
 		flex: 1;
@@ -338,7 +365,7 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 0.5rem;
-		padding: 0.875rem var(--pad) calc(1rem + var(--safe-bottom));
+		padding: 0.625rem var(--pad) calc(0.875rem + var(--safe-bottom));
 	}
 	footer .btn--quiet {
 		margin-left: -1rem;
@@ -354,6 +381,9 @@
 			grid-template-rows: auto auto auto;
 			align-content: center;
 			max-width: 32rem;
+		}
+		.paper {
+			mask-image: linear-gradient(90deg, #000 70%, transparent);
 		}
 		.step {
 			min-height: 26rem;

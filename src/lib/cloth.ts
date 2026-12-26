@@ -15,11 +15,17 @@ const CLOTHS = [
 /** How large a title may be set, as a share of the cover's width, so that its longest word stays whole. */
 export const fit = (title: string) => Math.min(0.13, 1.24 / Math.max(...title.split(/[\s-]+/).map((word) => word.length)));
 
-/** A title keeps its colour wherever it appears. */
-export function cloth(title: string): { paper: string; ink: string } {
+/** What can be stamped on the front. Cover.svelte draws them. */
+const STAMPS = ['frame', 'sun', 'waves', 'plate', 'quarter', 'bands', 'moons', 'rays'] as const;
+export type Stamp = (typeof STAMPS)[number];
+
+/** A title keeps its colour and its stamp wherever it appears. */
+export function cloth(title: string): { paper: string; ink: string; pale: string; deep: string; stamp: Stamp } {
 	let hash = 0;
 	for (const ch of title) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x9e3779b1);
 	hash ^= hash >>> 15;
-	const [paper, ink] = CLOTHS[(hash >>> 0) % CLOTHS.length];
-	return { paper, ink };
+	const at = (hash >>> 0) % CLOTHS.length;
+	const [paper, ink] = CLOTHS[at];
+	const [pale, deep] = at < 6 ? [paper, ink] : [ink, paper];
+	return { paper, ink, pale, deep, stamp: STAMPS[(Math.imul(hash, 0x85ebca6b) >>> 13) % STAMPS.length] };
 }

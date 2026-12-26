@@ -27,7 +27,7 @@
 	.fan {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr)) 1.25rem;
-		margin-bottom: 1rem;
+		margin-bottom: 0.625rem;
 	}
 	.fan > span {
 		position: relative;
@@ -56,9 +56,29 @@
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
-		margin-top: 0.25rem;
-		font-size: 0.875rem;
+		margin-top: 0.125rem;
+		font-size: 0.8125rem;
 		color: var(--hint);
+	}
+	/* On a phone it is a row: the books, and beside them what they have in common. */
+	@media (max-width: 599px) {
+		a {
+			display: grid;
+			grid-template-columns: 9rem minmax(0, 1fr);
+			align-items: center;
+			column-gap: 0.875rem;
+		}
+		.fan {
+			grid-row: 1 / 3;
+			margin: 0;
+		}
+		b {
+			align-self: end;
+			font-size: 1.1875rem;
+		}
+		small {
+			align-self: start;
+		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.fan > span {

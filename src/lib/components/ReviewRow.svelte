@@ -4,6 +4,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { resizeCover } from '$lib/api/books';
 	import { auth } from '$lib/api/auth.svelte';
+	import { prefs } from '$lib/stores/prefs.svelte';
 	import type { AuthorRef, LogCard } from '$lib/api/schema';
 	import { shortDate } from '$lib/format';
 	import { focus } from '$lib/motion';
@@ -24,7 +25,7 @@
 
 	let revealed = $state(false);
 	/** Nobody can spoil a book for themselves. */
-	const hidden = $derived(Boolean(log.spoilers) && !revealed && auth.userId !== author.userId);
+	const hidden = $derived(Boolean(log.spoilers) && !revealed && !prefs.spoilers && auth.userId !== author.userId);
 	const at = $derived(!log.endDate && log.page && log.pageCount ? `, ${Math.round((log.page / log.pageCount) * 100)}% in` : '');
 	const when = $derived(log.endDate ?? log.createdAt);
 </script>
@@ -65,15 +66,15 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 4.5rem minmax(0, 1fr);
-		gap: 1.125rem;
+		gap: 0.9375rem;
 		align-items: start;
-		padding: 1.375rem 0;
+		padding: 0.875rem 0;
 	}
 	.meta {
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
-		margin-bottom: 0.4375rem;
+		margin-bottom: 0.25rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
@@ -126,7 +127,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 1.125rem;
-		margin-top: 0.4375rem;
+		margin-top: 0.25rem;
 		font-size: 0.8125rem;
 		color: var(--hint);
 	}
@@ -139,8 +140,8 @@
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
 		overflow: hidden;
-		margin-top: 0.5625rem;
-		font: 400 1rem/1.5 var(--text);
+		margin-top: 0.375rem;
+		font: 400 1rem/1.45 var(--text);
 		color: var(--muted);
 	}
 	.spoiler {
@@ -148,7 +149,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.375rem;
-		margin-top: 0.5625rem;
+		margin-top: 0.375rem;
 		font-size: 0.875rem;
 		color: var(--hint);
 	}

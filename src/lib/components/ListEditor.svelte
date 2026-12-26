@@ -21,7 +21,6 @@
 	import type { BookListDetail, Favorite, ListBook } from '$lib/api/schema';
 	import { count } from '$lib/format';
 	import { listHref } from '$lib/links';
-	import { toasts } from '$lib/stores/toasts.svelte';
 	import { unfold } from '$lib/motion';
 	import { buzz } from '$lib/touch';
 	import BookPicker from './BookPicker.svelte';
@@ -58,7 +57,6 @@
 	function add(book: Favorite) {
 		if (form.books.length < MAX && !form.books.some((b) => b.bookId === book.bookId)) {
 			form.books.push({ ...book, note: '' });
-			toasts.show(`Added ${book.title}`, { mark: 'added' });
 		}
 	}
 	function move(from: number, to: number) {
@@ -98,8 +96,7 @@
 			const result = await saveList({ id: list?.id ?? null, ...$state.snapshot(form) });
 			if (!result.ok) throw new Error(result.message);
 			done = true;
-			toasts.show(list ? 'List saved' : 'List made', { mark: 'list' });
-			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true, invalidateAll: true });
+			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true });
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {
@@ -111,7 +108,6 @@
 		const result = await deleteList(list!.id);
 		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
 		done = true;
-		toasts.show('List deleted', { mark: 'gone' });
 		await goto('/lists', { replaceState: true });
 	}
 
@@ -243,7 +239,8 @@
 		align-items: center;
 		gap: 1rem;
 		padding-block: 0.875rem;
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 		border-radius: 0;
 		background: var(--bg);
 		transition: scale 0.3s var(--spring), background-color 0.2s, border-radius 0.2s, box-shadow 0.3s;

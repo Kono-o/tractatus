@@ -9,12 +9,12 @@
 	import Meta from '$lib/components/Meta.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
-	let { data } = $props();
+	let { data: loaded } = $props();
+	const data = $derived(loaded.view.value);
 	const feed = pager(
-		() => data.feed,
+		() => loaded.view, 'feed',
 		(cursor) => getTagFeed(publicRpc(fetch), data.tag, { cursor })
 	);
-	export const snapshot = feed.snapshot;
 </script>
 
 <Meta title="Essays on {data.tag.replaceAll('-', ' ')}" image="/api/og/tag/{data.tag}" description="Essays about {data.tag.replaceAll('-', ' ')} on Tractatus." noindex={!data.feed.items.length} />

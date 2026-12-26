@@ -33,7 +33,8 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding-block: 0.5625rem;
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid;
+		border-image: var(--hair);
 		font-size: 0.875rem;
 	}
 	kbd {

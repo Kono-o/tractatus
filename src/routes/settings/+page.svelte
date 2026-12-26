@@ -6,6 +6,7 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Upload from '@lucide/svelte/icons/upload';
 	import UserRoundX from '@lucide/svelte/icons/user-round-x';
@@ -39,6 +40,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
+	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
 	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
@@ -77,6 +79,13 @@
 		about = { bio: card.data.bio, link: card.data.link ?? '', favorites: card.data.favorites };
 	});
 
+	/** What was saved a moment ago. Its button says so. */
+	let kept = $state('');
+	function saved(section: string) {
+		kept = section;
+		setTimeout(() => kept === section && (kept = ''), 2400);
+	}
+
 	/** One action at a time per section, with its failure shown beside it. */
 	async function run(section: string, action: () => Promise<string | void>) {
 		if (busy) return;
@@ -96,7 +105,6 @@
 		file &&
 		run('avatar', async () => {
 			auth.patchProfile({ avatarUrl: await uploadAvatar(file) });
-			return 'Picture updated';
 		});
 
 	const shuffle = () =>
@@ -104,14 +112,12 @@
 			const result = await saveAvatarSeed(uuid());
 			if (!result.ok) throw new Error(result.message);
 			auth.patchProfile({ avatarSeed: result.avatarSeed });
-			return 'New pattern';
 		});
 
 	const clearPicture = () =>
 		run('avatar', async () => {
 			await removeAvatar();
 			auth.patchProfile({ avatarUrl: null });
-			return 'Picture removed';
 		});
 
 	const rename = (event: SubmitEvent) => {
@@ -126,7 +132,7 @@
 		void run('password', async () => {
 			await auth.changePassword(password);
 			password = '';
-			return 'Password changed';
+			saved('password');
 		});
 	};
 
@@ -136,7 +142,7 @@
 			const result = await saveProfile(about);
 			if (!result.ok) throw new Error(result.message);
 			about = { bio: result.bio, link: result.link ?? '', favorites: result.favorites };
-			return 'Profile saved';
+			saved('about');
 		});
 	};
 
@@ -144,7 +150,6 @@
 		run('export', async () => {
 			const [data, { archive }] = await Promise.all([exportOwnData(), import('$lib/export')]);
 			await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip');
-			return 'Your archive is ready';
 		});
 
 	const unblock = (person: { userId: string; username: string }) =>
@@ -180,6 +185,13 @@
 	</div>
 {/snippet}
 
+{#snippet device()}
+	<section id="device" {@attach toHash}>
+		{@render head(SlidersHorizontal, 'butter', 'This device', 'How it looks and feels here.')}
+		<div class="panel"><DeviceSettings /></div>
+	</section>
+{/snippet}
+
 <SignInGate title="Your account" reason="Sign in to change your profile, password and data.">
 	{#if auth.profile && auth.username}
 		{const profile = $derived(auth.profile)}
@@ -192,13 +204,14 @@
 				<a class="btn" href={profileHref(auth.username)}><User size={15} />View profile</a>
 			</header>
 
+			{@render device()}
+
 			<section>
 				{@render head(CircleUserRound, 'lilac', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
-						<Avatar of={profile} size={76} eager />
+						<Avatar of={profile} size={64} eager />
 						<div>
-							<h3>Picture</h3>
 							<div class="buttons">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 								<button type="button" class="btn" disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{busy === 'avatar' ? 'Working…' : 'Upload'}</button>
@@ -223,7 +236,7 @@
 								<FavoritesPicker bind:value={about.favorites} />
 							</div>
 							<Note of={errors.about} top="0.75rem" />
-							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{#if busy === 'about'}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />Save profile{/if}</button></div>
+							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{#if busy === 'about'}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />{kept === 'about' ? 'Profile saved' : 'Save profile'}{/if}</button></div>
 						</form>
 					{:else if card.error}<p>{card.error}</p>
 					{:else}<div class="wait" aria-label="Loading"></div>{/if}
@@ -249,7 +262,7 @@
 							<label class="label" for="set-password">New password</label>
 							<div class="row">
 								<input id="set-password" class="input" type="password" autocomplete="new-password" minlength={PASSWORD.min} maxlength={PASSWORD.max} bind:value={password} />
-								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}><LockKeyhole size={15} />Change</button>
+								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}>{#if kept === 'password'}<Check size={15} />Changed{:else}<LockKeyhole size={15} />Change{/if}</button>
 							</div>
 							<p class="help">At least {PASSWORD.min} characters.</p>
 							<Note of={errors.password} top="0.75rem" />
@@ -338,15 +351,20 @@
 		{/if}
 	{/if}
 </SignInGate>
+{#if auth.ready && !auth.signedIn}<div class="shell page">{@render device()}</div>{/if}
 
 <style>
 	.page {
 		max-width: 64rem;
 	}
+	.page .pagehead {
+		flex-wrap: nowrap;
+		align-items: center;
+	}
 	section {
 		display: grid;
-		gap: 1rem;
-		padding-block: 1.25rem;
+		gap: 0.75rem;
+		padding-block: 0.875rem;
 	}
 	section[id] {
 		scroll-margin-top: calc(var(--header-h) + 1rem);
@@ -360,8 +378,8 @@
 	}
 	.head .tile {
 		grid-row: span 2;
-		width: 2.625rem;
-		height: 2.625rem;
+		width: 2.375rem;
+		height: 2.375rem;
 		transition: box-shadow 0.5s, scale 0.4s var(--spring);
 	}
 	/* The part you are in has its lamp on. */
@@ -376,7 +394,7 @@
 		color: var(--apricot);
 	}
 	h2 {
-		font-size: 1.375rem;
+		font-size: 1.25rem;
 		line-height: 1.2;
 	}
 	h3 {
@@ -384,20 +402,22 @@
 		letter-spacing: -0.005em;
 	}
 	.panel {
-		border-radius: 1.5rem;
-		background: var(--card);
-		box-shadow: 0 0 0 1px var(--rule);
-		padding-inline: clamp(1.125rem, 4vw, 1.625rem);
+		border-radius: 1.375rem;
+		background: color-mix(in srgb, var(--card) 88%, transparent);
+		box-shadow: var(--rim);
+		padding-inline: clamp(1rem, 4vw, 1.5rem);
 	}
 	/* Everything in a panel is one row of it. */
 	.panel > :global(*) {
-		padding-block: 1.375rem;
+		padding-block: 0.875rem;
 	}
 	.panel > :global(* + *) {
-		border-top: 1px solid var(--rule);
+		border-top: 1px solid;
+		border-image: var(--hair);
 	}
 	section p {
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
+		line-height: 1.4;
 		color: var(--hint);
 		text-wrap: pretty;
 	}
@@ -406,14 +426,14 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.875rem 2rem;
+		gap: 0.625rem 2rem;
 	}
 	.line > div {
 		flex: 1 1 15rem;
 	}
 	.about {
 		display: grid;
-		gap: 1.25rem;
+		gap: 0.875rem;
 	}
 	.end {
 		display: flex;
@@ -434,8 +454,7 @@
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.125rem;
-		margin-top: 0.5rem;
+		gap: 0.25rem;
 	}
 	.buttons .btn {
 		padding-inline: 0.875rem;
@@ -461,12 +480,12 @@
 		section {
 			grid-template-columns: 17rem minmax(0, 1fr);
 			column-gap: 3rem;
-			padding-block: 1.5rem;
+			padding-block: 1.125rem;
 		}
 		.head {
 			position: sticky;
 			top: calc(var(--header-h) + 1.5rem);
-			padding-top: 1rem;
+			padding-top: 0.75rem;
 		}
 	}
 </style>
