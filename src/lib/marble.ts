@@ -50,14 +50,16 @@ const stop = ([at, colour, opacity]: Stops[number]) => `<stop offset="${at}" sto
 
 const sheets = new Map<string, Sheet>();
 
-export function marble(seed: string, { ratio = 1 }: { ratio?: number } = {}): Sheet {
-	const key = `${ratio}/${seed}`;
+/** `dye` is for a sheet that has to be in given colours, in the order of INKS. */
+export function marble(seed: string, { ratio = 1, dye }: { ratio?: number; dye?: readonly string[] } = {}): Sheet {
+	const key = `${ratio}/${dye ?? ''}/${seed}`;
 	const known = sheets.get(key);
 	if (known) return known;
 
 	const random = generator(seed);
 	const between = (low: number, high: number) => low + random() * (high - low);
-	const [ground, shade, light, tint, warm] = INKS[Math.floor(random() * INKS.length)];
+	const own = INKS[Math.floor(random() * INKS.length)];
+	const [ground, shade, light, tint, warm] = dye ?? own;
 	const width = 100 * ratio;
 	// A long sheet is only a small part of a long bed, so things in it are larger.
 	const scale = ratio > 1.5 ? 1.75 : 1;

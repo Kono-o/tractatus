@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
-	import Braces from '@lucide/svelte/icons/braces';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -37,7 +37,6 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
-	import ApiKeys from '$lib/components/ApiKeys.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
@@ -48,6 +47,12 @@
 	import Meta from '$lib/components/Meta.svelte';
 	import Note from '$lib/components/Note.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
+
+	// Where the API keys were until they had a page of their own.
+	const toKeys = () => {
+		if (location.hash === '#keys') void goto('/keys', { replaceState: true });
+	};
+	onMount(toKeys);
 
 	/** The page fills in after it loads, when the browser has given up looking for the #. */
 	const toHash = (node: HTMLElement) => {
@@ -178,6 +183,7 @@
 	}
 </script>
 
+<svelte:window onhashchange={toKeys} />
 <Meta title="Settings" description="Your account." noindex />
 
 {#snippet head(Icon: typeof KeyRound, hue: string, title: string, line: string)}
@@ -252,7 +258,7 @@
 					<form onsubmit={rename}>
 						<label class="label" for="set-name">Username</label>
 						<div class="row">
-							<input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max} bind:value={name} />
+							<span class="handle"><i aria-hidden="true">@</i><input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max + 1} bind:value={() => name, (typed) => (name = typed.replace(/^\s*@+/, ''))} /></span>
 							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
 						</div>
 						<p class="help">You sign in with this name, and it is part of your links. Links with your old name will still lead to you.</p>
@@ -297,18 +303,13 @@
 				<div class="panel"><ImportLibrary ondone={() => usage.reload()} /></div>
 			</section>
 
-			<section id="keys" {@attach toHash}>
-				{@render head(Braces, 'butter', 'API keys', 'Let your own scripts, sheets and apps in.')}
-				<ApiKeys />
-			</section>
-
 			{#if blocks.data?.length}
 				<section transition:unfold>
 					{@render head(UserRoundX, 'rose', 'Blocked readers', 'You do not see each other here.')}
 					<div class="panel">
 						<ul>
 							{#each blocks.data as person (person.userId)}
-								<li out:unfold><Avatar of={person} size={36} /><span>{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
+								<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
 							{/each}
 						</ul>
 						<Note of={errors.blocks} top="0.75rem" />
@@ -350,7 +351,7 @@
 		{#if confirming === 'everywhere'}
 			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" icon={LogOut} onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
 		{:else if confirming === 'delete'}
-			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase={auth.username} onconfirm={deleteAccount} onclose={() => (confirming = null)} />
+			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (confirming = null)} />
 		{/if}
 	{/if}
 </SignInGate>
@@ -383,12 +384,10 @@
 		grid-row: span 2;
 		width: 2.375rem;
 		height: 2.375rem;
-		transition: box-shadow 0.5s, scale 0.4s var(--spring);
+		transition: scale 0.4s var(--spring);
 	}
-	/* The part you are in has its lamp on. */
 	section:is(:hover, :focus-within) .tile {
 		scale: 1.05;
-		box-shadow: 0 0 30px -4px color-mix(in srgb, var(--hue) 55%, transparent);
 	}
 	.line p > :global(svg) {
 		display: inline;
@@ -406,8 +405,7 @@
 	}
 	.panel {
 		border-radius: 1.375rem;
-		background: color-mix(in srgb, var(--card) 88%, transparent);
-		box-shadow: var(--rim);
+		background: var(--surf);
 		padding-inline: clamp(1rem, 4vw, 1.5rem);
 	}
 	/* Everything in a panel is one row of it. */
@@ -464,6 +462,10 @@
 	}
 	.buttons .btn--quiet {
 		padding-inline: 0.625rem;
+	}
+	.row .handle {
+		flex: 1;
+		min-width: 0;
 	}
 	.row {
 		display: flex;

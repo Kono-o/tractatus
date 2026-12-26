@@ -186,7 +186,7 @@
 					<li>
 						<a class="reader" href={profileHref(reader.username)}>
 							<Avatar of={reader} size={48} />
-							<b>{reader.username}</b>
+							<b>@{reader.username}</b>
 							<span>{count(reader.essayCount, 'essay')}, {count(reader.logCount, 'book')}</span>
 						</a>
 					</li>

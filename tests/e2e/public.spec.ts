@@ -4,7 +4,7 @@ import { expect, noSideways, test } from './support';
 
 const ESSAY = '/@ada/on-the-limits-of-language';
 
-for (const path of ['/', '/books', '/search', '/@ada', '/@ada?tab=books', '/@ada?tab=followers', ESSAY, '/@ada/book/OL468431W', '/about', '/privacy', '/terms', '/notifications', '/@ada?tab=lists', '/@ada/list/books-that-end-well', '/tag/logic', '/lists', '/saved', '/diary', '/shelf']) {
+for (const path of ['/', '/books', '/search', '/@ada', '/@ada?tab=books', '/@ada?tab=followers', ESSAY, '/@ada/book/OL608737W', '/about', '/privacy', '/terms', '/notifications', '/@ada?tab=lists', '/@ada/list/ladders-to-throw-away', '/tag/logic', '/lists', '/saved', '/diary', '/shelf']) {
 	test(`${path} renders and fits`, async ({ page }) => {
 		expect((await page.goto(path))!.status()).toBe(200);
 		await expect(page.locator('main h1').first()).toBeAttached();
@@ -27,12 +27,12 @@ test('feeds, sitemap and health answer', async ({ request }) => {
 	expect(await own.text()).not.toContain('An unfinished thought');
 	expect(await (await request.get('/feed.xml')).text()).toContain('<item>');
 	expect(await (await request.get('/sitemap.xml')).text()).toContain('/@ada/book/');
-	expect(await (await request.get('/sitemap.xml')).text()).toContain('/@ada/list/books-that-end-well');
+	expect(await (await request.get('/sitemap.xml')).text()).toContain('/@ada/list/ladders-to-throw-away');
 	expect((await request.get('/api/health')).status()).toBe(200);
 });
 
 test('preview images are images', async ({ request }) => {
-	for (const path of ['/api/og', '/api/og/ada', '/api/og/@ada', '/api/og/ada/on-the-limits-of-language', '/api/og/ada/book/OL468431W', '/api/og/ada/list/books-that-end-well', '/api/og/tag/logic', '/api/og/ada/on-the-limits-of-language?shape=square', '/api/og/ada/book/OL468431W?shape=square', '/api/og?of=about', '/api/og?of=developers']) {
+	for (const path of ['/api/og', '/api/og/ada', '/api/og/@ada', '/api/og/ada/on-the-limits-of-language', '/api/og/ada/book/OL608737W', '/api/og/ada/list/ladders-to-throw-away', '/api/og/tag/logic', '/api/og/ada/on-the-limits-of-language?shape=square', '/api/og/ada/book/OL608737W?shape=square', '/api/og?of=about', '/api/og?of=developers']) {
 		const response = await request.get(path);
 		expect(response.headers()['content-type'], path).toBe('image/jpeg');
 		// WhatsApp leaves out a picture much heavier than this.
@@ -91,4 +91,19 @@ test.describe('offline', () => {
 			unplug();
 		}
 	});
+});
+
+test('nobody is named without an @', async ({ page }) => {
+	for (const path of ['/', '/books', '/@ada', '/@ada/on-the-limits-of-language', '/@ada/book/OL608737W', '/@ada/list/ladders-to-throw-away', '/book/OL608737W', '/tag/logic', '/search?q=a&in=readers', '/search?q=language&in=essays']) {
+		await page.goto(path);
+		await page.locator('main :is(h1, article, li)').filter({ visible: true }).first().waitFor();
+		const bare = await page.evaluate(() => {
+			const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			const found: string[] = [];
+			// Beside a "by" it would be one text with it.
+			while (texts.nextNode()) if (/(^|\s|by )(ada|bertrand|gottlob)(?![\w-])/.test(texts.currentNode.nodeValue ?? '') && texts.currentNode.parentElement?.checkVisibility()) found.push(texts.currentNode.nodeValue!.trim());
+			return found;
+		});
+		expect(bare, path).toEqual([]);
+	}
 });

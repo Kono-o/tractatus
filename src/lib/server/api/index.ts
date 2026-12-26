@@ -88,7 +88,7 @@ function connect(fetcher: typeof fetch, key: string | null, inAddress: boolean):
 function identify(request: Request, url: URL): [string | null, boolean] {
 	const header = request.headers.get('x-api-key') ?? /^Bearer\s+(.+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
 	const key = (header ?? url.searchParams.get('key'))?.trim() || null;
-	if (key && !key.startsWith(KEY_PREFIX)) throw new Fail('unauthenticated', `A key starts with ${KEY_PREFIX}. Make one in Settings, under API keys.`);
+	if (key && !key.startsWith(KEY_PREFIX)) throw new Fail('unauthenticated', `A key starts with ${KEY_PREFIX}. Make one on the website, under API keys.`);
 	return [key, header === undefined || header === null];
 }
 
@@ -121,7 +121,7 @@ async function answer(session: Session, fetcher: typeof fetch, method: string, u
 		throw new Fail('not_acceptable', `This comes as ${['json', ...(endpoint.formats ?? [])].join(' or ')}, not ${format}.`, 'format');
 	}
 	if (endpoint.access !== 'public' && !session.key) {
-		throw new Fail('unauthenticated', `This needs a key. Make one at ${url.origin}/settings#keys and send it as “Authorization: Bearer ${KEY_PREFIX}…”.`);
+		throw new Fail('unauthenticated', `This needs a key. Make one at ${url.origin}/keys and send it as “Authorization: Bearer ${KEY_PREFIX}…”.`);
 	}
 	if (session.inAddress && session.key && endpoint.access === 'write') throw new Fail('forbidden', 'Writing takes a key in the Authorization header, not in the address.');
 

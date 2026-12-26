@@ -183,8 +183,7 @@
 		margin-top: 1.25rem;
 		padding: 0.875rem 1.125rem;
 		border-radius: 1.125rem;
-		background: var(--card);
-		box-shadow: var(--rim);
+		background: var(--surf);
 		font: 400 0.9375rem/1.5 var(--ui);
 	}
 	.get {
@@ -250,7 +249,6 @@
 		height: 2rem;
 		border-radius: 50%;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 420 1rem/1 var(--title);
 		color: var(--ink);
 		transition: background-color 0.4s, color 0.4s, scale 0.5s var(--spring);
@@ -301,7 +299,7 @@
 		height: 3.5rem;
 		border-radius: 1.0625rem;
 		background: radial-gradient(circle at 50% -10%, #4a5ff0, #6a3fb0 34%, #000 72%);
-		box-shadow: 0 1rem 2.25rem -0.5rem #6a4bd8, inset 0 0 0 1px rgb(255 255 255 / 0.16);
+		box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.5);
 		color: #fff;
 		pointer-events: none;
 	}
@@ -314,7 +312,6 @@
 		width: 100%;
 		border-radius: 1.125rem;
 		background: #fff;
-		box-shadow: var(--rim);
 		fill: none;
 		stroke: #000;
 		stroke-width: 1;

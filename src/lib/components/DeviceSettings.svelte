@@ -123,7 +123,6 @@
 		display: flex;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 	}
 	.icons {
 		display: flex;
@@ -152,6 +151,6 @@
 		scale: 0.92;
 	}
 	.icon[aria-checked='true'] {
-		box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
+		box-shadow: 0 0 0 2px var(--surf), 0 0 0 4px var(--ink);
 	}
 </style>

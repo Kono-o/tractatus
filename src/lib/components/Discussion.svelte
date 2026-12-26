@@ -91,7 +91,7 @@
 			<a href={profileHref(c.author.username)} tabindex="-1" aria-hidden="true"><Avatar of={c.author} size={c === thread ? 36 : 28} /></a>
 			<div>
 				<p class="meta">
-					<a href={profileHref(c.author.username)}>{c.author.username}</a>
+					<a href={profileHref(c.author.username)}>@{c.author.username}</a>
 					{#if c.author.userId === owner}<b>Author</b>{/if}
 					<time datetime={c.createdAt}>{ago(c.createdAt)}</time>
 				</p>
@@ -137,7 +137,7 @@
 						{#each replies as r (r.id)}<div in:unfold>{@render comment(r, thread)}</div>{/each}
 						{#if replying?.thread === thread.id}
 							{#key replying}
-								<CommentBox label="Reply to {replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
+								<CommentBox label="Reply to @{replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
 							{/key}
 						{/if}
 					</div>
@@ -169,7 +169,6 @@
 		padding-inline: 0.875rem;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 520 0.875rem var(--ui);
 		font-variant-numeric: tabular-nums;
 		color: var(--muted);
@@ -203,10 +202,6 @@
 	}
 	.heart {
 		display: grid;
-		transition: filter 0.4s;
-	}
-	.liked .heart {
-		filter: drop-shadow(0 0 7px color-mix(in srgb, var(--heart) 55%, transparent));
 	}
 	/* It swells past its size and settles. */
 	@media (prefers-reduced-motion: no-preference) {

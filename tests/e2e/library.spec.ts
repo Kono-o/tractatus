@@ -1,8 +1,8 @@
 import { expect, newName, noSideways, signIn, signUp, test } from './support';
 
 const books = [
-	{ olid: 'OL66554W', title: 'Pride and Prejudice', author: 'Jane Austen', coverI: null, year: 1813, editions: 1 },
-	{ olid: 'OL98501W', title: 'Middlemarch', author: 'George Eliot', coverI: null, year: 1871, editions: 1 }
+	{ olid: 'OL1410380W', title: 'Philosophical Investigations', author: 'Ludwig Wittgenstein', coverI: null, year: 1953, editions: 1 },
+	{ olid: 'OL77609W', title: 'Being and Time', author: 'Martin Heidegger', coverI: null, year: 1927, editions: 1 }
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -19,8 +19,8 @@ test('keep track of a book, page by page, and finish it', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Create' }).click();
 	await page.getByRole('button', { name: /start/i }).click();
-	await page.getByLabel('Title or author').fill('middlemarch');
-	await page.getByRole('button', { name: /Middlemarch/ }).click();
+	await page.getByLabel('Title or author').fill('being and time');
+	await page.getByRole('button', { name: /Being and Time/ }).click();
 	const form = page.locator('#log-form');
 	await form.getByLabel('On page').fill('40');
 	await form.getByLabel('Pages in the book').fill('800');
@@ -44,13 +44,13 @@ test('find a book from the books page', async ({ page }) => {
 	await page.waitForLoadState('networkidle');
 	const form = page.getByRole('search', { name: 'Find a book' });
 	const box = form.getByRole('searchbox');
-	const found = form.getByRole('link', { name: /Middlemarch/ });
-	await box.fill('middle');
+	const found = form.getByRole('link', { name: /Being and Time/ });
+	await box.fill('being');
 	await expect(found).toBeVisible();
 	await noSideways(page);
 	await box.press('Escape');
 	await expect(found).toHaveCount(0);
-	await expect(box).toHaveValue('middle');
+	await expect(box).toHaveValue('being');
 
 	await box.fill('nothing like it');
 	await expect(form.getByText('Nothing found.')).toBeVisible();
@@ -58,21 +58,21 @@ test('find a book from the books page', async ({ page }) => {
 	await expect(box).toBeFocused();
 
 	// Logging from the list needs an account; Enter opens the first book.
-	await box.fill('middle');
-	await form.getByRole('button', { name: 'Log Middlemarch' }).click();
+	await box.fill('being');
+	await form.getByRole('button', { name: 'Log Being and Time' }).click();
 	await expect(page.getByRole('dialog')).toContainText('Sign in to log this book');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await box.fill('pride');
-	await expect(form.getByRole('link', { name: /Pride and Prejudice/ })).toBeVisible();
+	await box.fill('philos');
+	await expect(form.getByRole('link', { name: /Philosophical Investigations/ })).toBeVisible();
 	await box.press('Enter');
-	await expect(page).toHaveURL('/book/OL66554W');
+	await expect(page).toHaveURL('/book/OL1410380W');
 
 	await page.goto('/books');
 	await page.waitForLoadState('networkidle');
-	await box.fill('middle');
+	await box.fill('being');
 	await form.getByRole('link', { name: 'All results' }).click();
-	await expect(page).toHaveURL('/search?q=middle');
+	await expect(page).toHaveURL('/search?q=being');
 });
 
 test('make a list, put it in order, share it', async ({ page }) => {
@@ -88,13 +88,13 @@ test('make a list, put it in order, share it', async ({ page }) => {
 		await sheet.getByRole('button', { name: new RegExp(title) }).click();
 	}
 	await sheet.getByRole('button', { name: 'Done' }).click();
-	await page.getByRole('button', { name: 'Move Middlemarch up' }).click();
+	await page.getByRole('button', { name: 'Move Being and Time up' }).click();
 	await noSideways(page);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 	await page.goto(`/@${name}/list/long-winters`);
 	await expect(page.getByRole('heading', { name: 'Long winters' })).toBeVisible();
-	await expect(page.getByRole('main')).toContainText(/Middlemarch[\s\S]*Pride and Prejudice/);
+	await expect(page.getByRole('main')).toContainText(/Being and Time[\s\S]*Philosophical Investigations/);
 	await noSideways(page);
 });
 
@@ -117,17 +117,17 @@ test('quick search opens from the keyboard', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	await page.keyboard.press('Control+k');
-	await page.getByLabel('Search everything').fill('middlemarch');
-	await expect(page.getByRole('button', { name: /George Eliot/ })).toBeVisible();
+	await page.getByLabel('Search everything').fill('being and time');
+	await expect(page.getByRole('button', { name: /Martin Heidegger/ })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByLabel('Search everything')).toBeHidden();
 });
 
 test('a review that gives the ending away is covered until asked', async ({ page }) => {
-	await page.goto('/@gottlob/book/OL468431W');
-	await expect(page.getByText('swimming pool')).toBeHidden();
+	await page.goto('/@gottlob/book/OL608737W');
+	await expect(page.getByText('Russell writes him')).toBeHidden();
 	await page.getByRole('main').getByRole('button', { name: /show|spoiler|read/i }).first().click();
-	await expect(page.getByText('swimming pool')).toBeVisible();
+	await expect(page.getByText('Russell writes him')).toBeVisible();
 });
 
 test('bring a library over from Goodreads', async ({ page }) => {
@@ -135,8 +135,8 @@ test('bring a library over from Goodreads', async ({ page }) => {
 	await page.getByRole('button', { name: 'Not now' }).click();
 	const csv = [
 		'Title,Author,ISBN,ISBN13,My Rating,Date Read,Date Added,Exclusive Shelf,My Review,Read Count',
-		'"Pride and Prejudice (Penguin, #1)",Jane Austen,"=""""","=""""",5,2024/03/02,2024/01/01,read,"Perfect.<br/>Again.",1',
-		'Middlemarch,George Eliot,"=""""","=""""",0,,2024/01/01,to-read,,0',
+		'"Philosophical Investigations (Blackwell, #1)",Ludwig Wittgenstein,"=""""","=""""",5,2024/03/02,2024/01/01,read,"Perfect.<br/>Again.",1',
+		'Being and Time,Martin Heidegger,"=""""","=""""",0,,2024/01/01,to-read,,0',
 		'Nowhere to be found,Nobody,"=""""","=""""",0,,2024/01/01,to-read,,0'
 	].join('\n');
 	await page.getByLabel('Library file').setInputFiles({ name: 'goodreads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -147,12 +147,12 @@ test('bring a library over from Goodreads', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Nowhere to be found' })).toBeVisible();
 	await noSideways(page);
 	await page.getByRole('link', { name: 'Open your diary' }).click();
-	await expect(page.getByRole('main').getByRole('button', { name: /Pride and Prejudice/ }).first()).toBeVisible();
+	await expect(page.getByRole('main').getByRole('button', { name: /Philosophical Investigations/ }).first()).toBeVisible();
 });
 
 test('the pages of somebody with books fit', async ({ page }) => {
 	await signIn(page, 'ada');
-	for (const path of ['/shelf', '/diary', '/lists', '/saved', '/lists/books-that-end-well/edit', '/', '/@ada']) {
+	for (const path of ['/shelf', '/diary', '/lists', '/saved', '/lists/ladders-to-throw-away/edit', '/', '/@ada']) {
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
 		await noSideways(page);

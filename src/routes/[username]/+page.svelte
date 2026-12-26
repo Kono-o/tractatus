@@ -67,10 +67,10 @@
 <Meta
 	title="@{profile.username}"
 	feed="{base}/feed.xml"
-	schema={{ '@type': 'ProfilePage', mainEntity: { '@type': 'Person', name: profile.username, ...(profile.bio ? { description: profile.bio } : {}), url: base } }}
-	description={profile.bio || `${count(profile.essayCount, 'essay')} and ${count(profile.logCount, 'book')} by ${profile.username} on Tractatus.`}
+	schema={{ '@type': 'ProfilePage', mainEntity: { '@type': 'Person', name: `@${profile.username}`, ...(profile.bio ? { description: profile.bio } : {}), url: base } }}
+	description={profile.bio || `${count(profile.essayCount, 'essay')} and ${count(profile.logCount, 'book')} by @${profile.username} on Tractatus.`}
 	image="/api/og/@{profile.username}?v={stamp(profile.essayCount, profile.logCount, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites)}"
-	imageAlt="{profile.username} on Tractatus"
+	imageAlt="@{profile.username} on Tractatus"
 	type="profile"
 />
 
@@ -85,7 +85,7 @@
 			<FollowButton person={profile} onchange={(n) => (counted = { of: data.profile, n })} />
 		</div>
 		<div class="who">
-			<h1>{profile.username}</h1>
+			<h1>@{profile.username}</h1>
 		{#if profile.bio || profile.link}
 			<div class="bio">
 				{#if profile.bio}<p>{profile.bio}</p>{/if}
@@ -113,7 +113,7 @@
 		</Empty>
 	{:else}
 		<!-- Your own overview already sits under the library's tabs. -->
-		{#if !mine || tab !== 'overview'}<nav class="tabs" aria-label="{profile.username}'s work">
+		{#if !mine || tab !== 'overview'}<nav class="tabs" aria-label="@{profile.username}'s work">
 			<a href={base} aria-current={tab === 'overview' ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>Overview</a>
 			<a href="{base}?tab=essays" aria-current={tab === 'essays' ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>Essays</a>
 			<a href="{base}?tab=books" aria-current={tab === 'books' ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>Books</a>
@@ -238,7 +238,7 @@
 		place-self: start;
 		margin: -3.25rem 0 0 1.125rem;
 		border-radius: 50%;
-		box-shadow: 0 0 0 4px var(--bg), 0 10px 26px 4px rgb(0 0 0 / 0.45);
+		box-shadow: 0 0 0 4px var(--bg), 0 8px 22px rgb(0 0 0 / 0.35);
 		z-index: 1;
 		transition: scale 0.5s var(--spring);
 	}
@@ -251,7 +251,7 @@
 		border-radius: 50%;
 		background: conic-gradient(var(--lit-2, transparent), var(--lit-3, transparent), var(--lit-4, transparent), var(--lit-2, transparent));
 		filter: blur(16px);
-		opacity: 0.55;
+		opacity: 0.35;
 		pointer-events: none;
 		animation: spin 14s linear infinite;
 	}
@@ -270,7 +270,6 @@
 		display: inline;
 		vertical-align: -0.125em;
 		color: var(--butter);
-		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--butter) 60%, transparent));
 	}
 	.actions {
 		display: flex;

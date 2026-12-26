@@ -98,8 +98,7 @@
 		align-items: center;
 		padding: 0.6875rem 0.875rem 0.6875rem 0.6875rem;
 		border-radius: 1.125rem;
-		background: var(--btn);
-		box-shadow: var(--rim);
+		background: var(--surf);
 	}
 	.bare {
 		grid-template-columns: minmax(0, 1fr);
@@ -135,7 +134,6 @@
 		min-width: 4px;
 		height: 100%;
 		border-radius: 99px;
-		box-shadow: 0 0 12px -1px color-mix(in srgb, var(--sky) calc(20% + var(--far, 0) * 40%), transparent);
 		transition: width 0.7s var(--ease);
 	}
 	.flow {

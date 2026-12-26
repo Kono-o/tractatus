@@ -13,7 +13,7 @@
 	import Eye from './Eye.svelte';
 	import ScanSheet from './ScanSheet.svelte';
 
-	/** The box every search starts from: a pane of glass that lights up at the rim while it is typed in. */
+	/** The box every search starts from: it lights up round its edge while it is typed in. */
 	let {
 		value = $bindable(''),
 		input = $bindable(),
@@ -106,17 +106,14 @@
 		height: 4.25rem;
 		padding-inline: 1.5rem 0.875rem;
 		border-radius: 1.5rem;
-		background: color-mix(in srgb, var(--glass) 58%, transparent);
-		box-shadow:
-			inset 0 0 0 1px color-mix(in srgb, var(--ink) 13%, transparent),
-			inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+		background: var(--btn);
 		color: var(--muted);
 	}
 	.find:hover {
-		background: color-mix(in srgb, var(--glass) 78%, transparent);
+		background: var(--btn-over);
 	}
 	.find:focus-within {
-		background: color-mix(in srgb, var(--card) 88%, transparent);
+		background: var(--card);
 	}
 	.glyph {
 		display: grid;

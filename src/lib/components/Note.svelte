@@ -48,8 +48,7 @@
 		gap: 0.625rem;
 		padding: 0.75rem 0.9375rem 0.75rem 0.8125rem;
 		border-radius: var(--radius);
-		background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 9%, var(--tint)), var(--tint) 45%);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 16%, transparent);
+		background: var(--tint);
 		font-size: 0.875rem;
 		line-height: 1.45;
 		text-align: left;
@@ -71,14 +70,12 @@
 		place-items: center;
 		height: 1.45em;
 		color: var(--hue);
-		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue) 45%, transparent));
 	}
 	.slim {
 		gap: 0.375rem;
 		margin-top: 0.4375rem;
 		padding: 0;
 		background: none;
-		box-shadow: none;
 		font-size: 0.8125rem;
 		line-height: inherit;
 	}

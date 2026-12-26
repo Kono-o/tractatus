@@ -1,18 +1,26 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import ArrowBigUpDash from '@lucide/svelte/icons/arrow-big-up-dash';
 	import Check from '@lucide/svelte/icons/check';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import { auth } from '$lib/api/auth.svelte';
 	import { PASSWORD, USERNAME, normalizeUsername, passwordProblem, usernameProblem } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
-	import { swap } from '$lib/motion';
+	import { swap, unfold } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Eye from './Eye.svelte';
+	import Grow from './Grow.svelte';
+	import Marble from './Marble.svelte';
 	import Note from './Note.svelte';
 
-	let { reason = '', join = false, ondone }: { reason?: string; join?: boolean; ondone?: () => void } = $props();
+	/**
+	 * Signing in, joining, and getting back in. With a `title` it is a page, and has the sheet of paper
+	 * beside it where there is room; without one it is in a dialog, which has a title of its own.
+	 */
+	let { title, reason = '', join = false, ondone }: { title?: string; reason?: string; join?: boolean; ondone?: () => void } = $props();
+	const id = $props.id();
 
 	let mode = $state<'in' | 'up' | 'reset'>(untrack(() => join) ? 'up' : 'in');
 	let code = $state('');
@@ -23,10 +31,19 @@
 	let error = $state('');
 	/** On the password: open while it can be read. */
 	let eye: Eye;
+	/** On the paper: it looks on, and away from a password being typed. */
+	let onlooker: Eye;
+	let secret = $state(false);
+	let capitals = $state(false);
 	let availability = $state<'idle' | 'checking' | 'free' | 'taken'>('idle');
 
 	const name = $derived(normalizeUsername(username));
 	const nameProblem = $derived(mode === 'up' && name ? usernameProblem(username) : null);
+	const missing = $derived(PASSWORD.min - password.length);
+	const turnTo = (next: typeof mode) => ((mode = next), (error = ''));
+
+	let [width, height] = $state([0, 0]);
+	const ratio = $derived(width && height ? Math.round((width / height) * 10) / 10 : 2.4);
 
 	$effect(() => {
 		availability = 'idle';
@@ -61,110 +78,191 @@
 			ondone?.();
 		} catch (e) {
 			error = errorMessage(e);
-			eye.react('alarmed');
 		} finally {
 			busy = false;
 		}
+		if (!error) return;
+		// Once it has stopped reading, or it would not be heard.
+		await tick();
+		for (const one of [eye, onlooker]) one.react('alarmed');
 	}
 </script>
 
-<div class="auth">
-	{#if reason}<p class="reason">{reason}</p>{/if}
-	{#if mode === 'reset'}
-		<p class="reason">Use the recovery code you saved to set a new password. It works once, and signs you out everywhere else.</p>
-	{:else}
-	<div class="segments" role="tablist" aria-label="Account" style:--at={mode === 'in' ? 0 : 1} style:--of={2}>
-		<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => ((mode = 'in'), (error = ''))}>Sign in</button>
-		<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => ((mode = 'up'), (error = ''))}>Create account</button>
-	</div>
-	{/if}
-	<form onsubmit={submit} novalidate>
-		<label class="field">
-			<span>Username</span>
-			<input
-				class="input"
-				data-autofocus
-				name="username"
-				autocomplete="username"
-				autocapitalize="none"
-				spellcheck="false"
-				maxlength={USERNAME.max + 1}
-				aria-invalid={Boolean(nameProblem) || availability === 'taken'}
-				bind:value={username}
-			/>
-			{#if nameProblem}<p class="help help--error"><CircleAlert size={14} />{nameProblem}</p>
-			{:else if availability === 'taken'}<p class="help help--error"><CircleAlert size={14} />@{name} is not available.</p>
-			{:else if availability === 'free'}<p class="help help--ok"><CircleCheck size={14} />@{name} is yours if you want it.</p>
-			{:else if availability === 'checking'}<p class="help"><Eye open={1} from={0} mood="searching" size={14} />Looking whether it is free</p>
-			{:else if mode === 'up'}<p class="help">Letters, numbers, hyphens. It becomes your address.</p>{/if}
-		</label>
-		{#if mode === 'reset'}
-			<label class="field" in:swap>
-				<span>Recovery code</span>
-				<input class="input code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="T000-0000-…" bind:value={code} />
-			</label>
-		{/if}
-		<div class="field">
-			<label class="label" for="auth-password">{mode === 'reset' ? 'New password' : 'Password'}</label>
-			<div class="secret">
-				<input
-					id="auth-password"
-					class="input"
-					name="password"
-					type={show ? 'text' : 'password'}
-					autocomplete={mode === 'in' ? 'current-password' : 'new-password'}
-					maxlength={PASSWORD.max}
-					bind:value={password}
-				/>
-				<button type="button" aria-pressed={show} aria-label="Show password" title={show ? 'Hide' : 'Show'} onclick={() => (show = !show)}><Eye bind:this={eye} open={show ? 1 : 0} size={21} /></button>
-			</div>
-			{#if mode !== 'in'}
-				<p class="help">At least {PASSWORD.min} characters.</p>
+<div class={['auth', { page: title }]}>
+	<div class="paper" bind:clientWidth={width} bind:clientHeight={height}>
+		<Marble seed={title ?? 'Tractatus'} {ratio} across={ratio < 1 ? 26 : 14} />
+		<div class="onlooker">
+			<span><Eye bind:this={onlooker} open={secret && !show ? 0 : 1} from={0} mood={busy ? 'reading' : 'still'} lively size={title ? 132 : 84} stroke={1.35} /></span>
+			{#if name}
+				<div class="who" transition:unfold>
+					<b style:--long={name.length + 1}>@{name}</b>
+				</div>
 			{/if}
 		</div>
-		<Note of={error} />
-		<button class="btn btn--primary btn--block" disabled={busy || availability === 'taken'}>
-			{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{:else if availability === 'free'}<Check size={16} />{/if}
-			{mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in'}
-		</button>
-		{#if mode === 'up'}
-			<p class="help agree">By joining you accept the <a class="link" href="/terms" onclick={ondone}>terms</a> and <a class="link" href="/privacy" onclick={ondone}>privacy notice</a>.</p>
-		{:else}
-			<button type="button" class="switch" onclick={() => ((mode = mode === 'in' ? 'reset' : 'in'), (error = ''), (password = ''))}>{mode === 'in' ? 'Forgot your password?' : 'Back to signing in'}</button>
+	</div>
+
+	<div class="side"><Grow><div class="parts">
+		{#if title || reason || mode === 'reset'}
+			<div class="head">
+				{#if title}<h1>{mode === 'reset' ? 'A new password' : title}</h1>{/if}
+				<p>{mode === 'reset' ? 'With the recovery code you saved. It works once, and signs you out everywhere else.' : reason}</p>
+			</div>
 		{/if}
-	</form>
+		{#if mode !== 'reset'}
+			<div class="segments" role="tablist" aria-label="Account" style:--at={mode === 'in' ? 0 : 1} style:--of={2}>
+				<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => turnTo('in')}>Sign in</button>
+				<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => turnTo('up')}>Create account</button>
+			</div>
+		{/if}
+		<form onsubmit={submit} novalidate>
+			<div class="field">
+				<label class="label" for="{id}-name">Username</label>
+				<div class="handle">
+					<i aria-hidden="true">@</i>
+					<input
+						id="{id}-name"
+						class="input"
+						data-autofocus
+						name="username"
+						autocomplete="username"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="next"
+						maxlength={USERNAME.max + 1}
+						aria-invalid={Boolean(nameProblem) || availability === 'taken'}
+						aria-describedby="{id}-name-help"
+						bind:value={() => username, (typed) => (username = typed.replace(/^\s*@+/, ''))}
+					/>
+				</div>
+				<div id="{id}-name-help">
+					{#if nameProblem}<p class="help help--error"><CircleAlert size={14} />{nameProblem}</p>
+					{:else if availability === 'taken'}<p class="help help--error"><CircleAlert size={14} />@{name} is not available.</p>
+					{:else if availability === 'free'}<p class="help help--ok"><CircleCheck size={14} />@{name} is yours if you want it.</p>
+					{:else if availability === 'checking'}<p class="help"><Eye open={1} from={0} mood="searching" size={14} />Looking whether it is free</p>
+					{:else if mode === 'up'}<p class="help">Letters, numbers, hyphens. It becomes your address.</p>{/if}
+				</div>
+			</div>
+			{#if mode === 'reset'}
+				<div class="field" in:swap>
+					<label class="label" for="{id}-code">Recovery code</label>
+					<input id="{id}-code" class="input code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="T000-0000-…" bind:value={code} />
+				</div>
+			{/if}
+			<div class="field">
+				<label class="label" for="{id}-password">{mode === 'reset' ? 'New password' : 'Password'}</label>
+				<div class="secret">
+					<input
+						id="{id}-password"
+						class="input"
+						name="password"
+						type={show ? 'text' : 'password'}
+						autocomplete={mode === 'in' ? 'current-password' : 'new-password'}
+						enterkeyhint="go"
+						maxlength={PASSWORD.max}
+						aria-describedby="{id}-password-help"
+						onfocus={() => (secret = true)}
+						onblur={() => ((secret = false), (capitals = false))}
+						onkeyup={(e) => (capitals = e.getModifierState?.('CapsLock') ?? false)}
+						bind:value={password}
+					/>
+					<button type="button" aria-pressed={show} aria-label="Show password" title={show ? 'Hide' : 'Show'} onclick={() => (show = !show)}><Eye bind:this={eye} open={show ? 1 : 0} size={21} /></button>
+				</div>
+				<div id="{id}-password-help">
+					{#if capitals}<p class="help"><ArrowBigUpDash size={15} />Caps Lock is on.</p>
+					{:else if mode !== 'in' && missing <= 0}<p class="help help--ok"><CircleCheck size={14} />Long enough.</p>
+					{:else if mode !== 'in'}<p class="help">{password ? `${missing} more to go.` : `At least ${PASSWORD.min} characters.`}</p>{/if}
+				</div>
+			</div>
+			<Note of={error} />
+			<button class="btn btn--primary btn--block" disabled={busy || availability === 'taken'}>
+				{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{:else if availability === 'free'}<Check size={16} />{/if}
+				{mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in'}
+			</button>
+			{#if mode === 'up'}
+				<p class="help after">By joining you accept the <a class="link" href="/terms" onclick={ondone}>terms</a> and <a class="link" href="/privacy" onclick={ondone}>privacy notice</a>.</p>
+			{:else}
+				<button type="button" class="after" onclick={() => (turnTo(mode === 'in' ? 'reset' : 'in'), (password = ''))}>{mode === 'in' ? 'Forgot your password?' : 'Back to signing in'}</button>
+			{/if}
+		</form>
+	</div></Grow></div>
 </div>
 
 <style>
-	.auth,
+	.auth {
+		container-type: inline-size;
+	}
+	.paper {
+		position: relative;
+		height: 8.25rem;
+		margin-bottom: 1.25rem;
+		border-radius: 1.375rem;
+		overflow: hidden;
+		isolation: isolate;
+		color: #fff;
+	}
+	/* Some of these papers are pale, and what lies on them is white. */
+	.paper::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+		background: radial-gradient(90% 90% at 50% 55%, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.06) 75%);
+		pointer-events: none;
+	}
+	.onlooker {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+	}
+	.onlooker span {
+		display: grid;
+		/* The drawing leaves room above and below the lids. */
+		margin-block: -1.25rem;
+	}
+	.onlooker :global(svg) {
+		width: auto;
+		height: 5.5rem;
+	}
+	.who {
+		max-width: 100%;
+		padding-inline: 1rem;
+	}
+	.who b {
+		display: block;
+		padding-top: 0.625rem;
+		font: 400 min(1.375rem, calc(150cqi / var(--long))) / 1.3 var(--title);
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	.parts,
 	form {
 		display: grid;
 		gap: 1.125rem;
 	}
-	.secret button:hover {
-		color: var(--ink);
+	.head p {
+		color: var(--muted);
+		text-wrap: pretty;
+	}
+	h1 {
+		margin-bottom: 0.375rem;
+		font-size: 2rem;
+		font-weight: 380;
+		letter-spacing: -0.028em;
+		line-height: 1.05;
+	}
+	.input {
+		min-height: 3rem;
+		border-radius: 0.875rem;
 	}
 	.btn {
-		min-height: 2.875rem;
-	}
-	.reason {
-		color: var(--muted);
+		min-height: 3rem;
 	}
 	.code {
 		font-family: var(--mono);
-	}
-	.agree {
-		margin: 0;
-		text-align: center;
-	}
-	.switch {
-		justify-self: center;
-		min-height: 2rem;
-		font-size: 0.875rem;
-		color: var(--hint);
-	}
-	.switch:hover {
-		color: var(--ink);
 	}
 	.secret {
 		position: relative;
@@ -177,8 +275,81 @@
 		inset: 0 0 0 auto;
 		display: grid;
 		place-items: center;
-		width: 2.875rem;
+		width: 3rem;
 		color: var(--hint);
 		transition: color 0.2s;
+	}
+	.secret button:hover {
+		color: var(--ink);
+	}
+	.after {
+		justify-self: center;
+		min-height: 2rem;
+		margin: 0;
+		text-align: center;
+	}
+	button.after {
+		font-size: 0.875rem;
+		color: var(--hint);
+	}
+	button.after:hover {
+		color: var(--ink);
+	}
+
+	/* Beside each other, as on the cards that links to us are shown with. */
+	@media (min-width: 860px) {
+		.page {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+			gap: clamp(2.5rem, 6vw, 5rem);
+			align-items: center;
+		}
+		.page .paper {
+			order: 1;
+			height: min(35rem, calc(100dvh - 10rem));
+			margin: 0;
+			border-radius: 2rem;
+		}
+		.page .side {
+			max-width: 23rem;
+			width: 100%;
+			justify-self: center;
+		}
+		.page .onlooker span {
+			margin-block: -2rem;
+		}
+		.page .onlooker :global(svg) {
+			height: 11.5rem;
+		}
+		.page .who b {
+			padding-top: 1rem;
+			font-size: min(2.75rem, calc(40cqi / var(--long)));
+		}
+		.page h1 {
+			font-size: 2.625rem;
+		}
+		.page .parts {
+			gap: 1.375rem;
+		}
+	}
+	/* With the keyboard up there is only room for what is being filled in. */
+	@media (max-height: 27rem) and (max-width: 859px) {
+		.paper {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.page .paper {
+			animation: unroll 0.8s var(--ease) backwards;
+		}
+		.page .side {
+			animation: rise-in 0.55s 0.12s var(--ease) backwards;
+		}
+	}
+	@keyframes unroll {
+		from {
+			opacity: 0;
+			transform: scale(0.965);
+		}
 	}
 </style>

@@ -77,8 +77,7 @@
 	.demo {
 		position: relative;
 		border-radius: 1.75rem;
-		background: var(--card);
-		box-shadow: inset 0 0 0 1px var(--rule);
+		background: var(--surf);
 		overflow: hidden;
 	}
 	.top {
@@ -169,7 +168,6 @@
 		height: 0.4375rem;
 		border-radius: 50%;
 		background: var(--ok);
-		box-shadow: 0 0 0.625rem color-mix(in srgb, var(--ok) 70%, transparent);
 	}
 	@keyframes pop {
 		from { opacity: 0; scale: 0.8; }

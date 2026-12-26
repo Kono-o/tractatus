@@ -119,12 +119,11 @@
 		border-radius: 50%;
 		background: var(--hue);
 		opacity: 0.55;
-		transition: opacity 0.3s, scale 0.4s var(--spring), box-shadow 0.4s;
+		transition: opacity 0.3s, scale 0.4s var(--spring);
 	}
 	[aria-current='page'] i {
 		opacity: 1;
 		scale: 1.15;
-		box-shadow: 0 0 0.75rem color-mix(in srgb, var(--hue) 70%, transparent);
 	}
 	.calls {
 		padding: 0.25rem 0 0.5rem 1.0625rem;

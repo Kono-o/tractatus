@@ -296,10 +296,8 @@
 		margin-top: 0.625rem;
 		padding: 1rem 1.125rem;
 		border-radius: 1.25rem;
-		background: var(--card);
-		box-shadow: var(--rim);
+		background: var(--surf);
 	}
-	:global(html:not(.dark)) .panel { background: var(--surf); }
 	.figures {
 		display: grid;
 	}
@@ -327,7 +325,8 @@
 
 	/* ── Entries ── */
 	.month {
-		padding-top: 1rem;
+		margin-inline: -0.75rem;
+		padding: 1rem 0.75rem 0;
 		/* Months off the screen are not laid out until they are near it. */
 		content-visibility: auto;
 		contain-intrinsic-size: auto 14rem;
@@ -389,7 +388,7 @@
 		color: var(--hint);
 		transition: color 0.2s;
 	}
-	.rows li:hover .day { color: var(--butter); text-shadow: 0 0 18px color-mix(in srgb, var(--butter) 45%, transparent); }
+	.rows li:hover .day { color: var(--butter); }
 	.review :global(svg) { display: inline; margin-right: 0.375rem; vertical-align: -0.15em; }
 	h3 { font-size: 1.1875rem; }
 	h3 button {

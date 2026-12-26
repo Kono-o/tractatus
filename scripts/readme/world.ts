@@ -13,98 +13,98 @@ const PAINTINGS = {
 };
 
 const BOOKS = {
-	waves: ['OL39316W', 'The Waves', 'Virginia Woolf', 1931],
-	middlemarch: ['OL20867W', 'Middlemarch', 'George Eliot', 1871],
-	whale: ['OL102749W', 'Moby Dick', 'Herman Melville', 1851],
-	frankenstein: ['OL450063W', 'Frankenstein', 'Mary Shelley', 1818],
-	walden: ['OL55649W', 'Walden', 'Henry David Thoreau', 1854],
-	darkness: ['OL59800W', 'The Left Hand of Darkness', 'Ursula K. Le Guin', 1969],
-	austerlitz: ['OL46615W', 'Austerlitz', 'W. G. Sebald', 2001],
-	dalloway: ['OL39349W', 'Mrs. Dalloway', 'Virginia Woolf', 1925],
-	fire: ['OL627081W', 'Pale Fire', 'Vladimir Nabokov', 1962],
-	stoner: ['OL3511459W', 'Stoner', 'John Williams', 1965],
-	pride: ['OL66554W', 'Pride and Prejudice', 'Jane Austen', 1813],
-	animals: ['OL1168007W', 'Animal Farm', 'George Orwell', 1945]
+	tractatus: ['OL1410381W', 'Tractatus Logico-Philosophicus', 'Ludwig Wittgenstein', 1921],
+	investigations: ['OL1410380W', 'Philosophical Investigations', 'Ludwig Wittgenstein', 1953],
+	zarathustra: ['OL98130W', 'Thus Spoke Zarathustra', 'Friedrich Nietzsche', 1883],
+	evil: ['OL98174W', 'Beyond Good and Evil', 'Friedrich Nietzsche', 1886],
+	ego: ['OL1445824W', 'The Ego and Its Own', 'Max Stirner', 1844],
+	arithmetic: ['OL608737W', 'The Foundations of Arithmetic', 'Gottlob Frege', 1884],
+	will: ['OL1183657W', 'The World as Will and Representation', 'Arthur Schopenhauer', 1818],
+	trembling: ['OL112736W', 'Fear and Trembling', 'Søren Kierkegaard', 1843],
+	ethics: ['OL35989W', 'Ethics', 'Baruch Spinoza', 1677],
+	reason: ['OL99844W', 'Critique of Pure Reason', 'Immanuel Kant', 1781],
+	time: ['OL77609W', 'Being and Time', 'Martin Heidegger', 1927],
+	sisyphus: ['OL1230601W', 'The Myth of Sisyphus', 'Albert Camus', 1942]
 } as const;
 type Book = keyof typeof BOOKS;
 
 const ESSAYS: { by: string; on: string; title: string; tags: string[]; cover?: keyof typeof PAINTINGS; text: string }[] = [
 	{
-		by: 'ines', on: '2026-12-24', title: 'On reading slowly', tags: ['reading', 'attention'], cover: 'harbour',
-		text: `For a year I read as if somebody were counting. Then I gave a whole winter to one long novel, ten pages a night, and found that I remembered all of it.
+		by: 'ines', on: '2026-12-24', title: 'What the ladder is for', tags: ['wittgenstein', 'language'], cover: 'harbour',
+		text: `For a year I read the *Tractatus* as if it were hiding something. Then I gave it a whole winter, a few propositions a night, and found that it had been telling me all along.
 
-> The slowness was not the price of the book. It was the book.
+> He must so to speak throw away the ladder, after he has climbed up on it.
 
-A page read quickly tells you what happens. The same page read slowly tells you ==what it is like==, which is the only thing a novel knows that a summary does not.[^1]
+It is an odd thing to be handed by somebody who says there is nowhere to go. But nobody climbs this one to get to a place. You climb it to ==see where you were standing==, and that is the only view it has.[^1]
 
-## Ten pages
+## A few a night
 
-Ten pages is about twenty minutes. It is short enough to keep on a bad day and long enough to forget the day by the end of it.
+There are five hundred and twenty-six of them. Most take a minute. Some take a week.
 
-- Read where you cannot reach the phone
-- Stop in the middle of a scene, never at the end of one
-- Write down one sentence, even a dull one
+- Read the number as well: it says what leans on what
+- Stop when you agree, not when you are tired
+- Write down the one you would have argued with
 
 > [!tip] For the first week
-> Choose a book you have read before. There is nothing to find out, so there is no reason to hurry.
+> Begin with the last page. He tells you there how to read all the others.
 
 ## What stays
 
-I kept a list of the sentences. Most of them mean nothing now. A few I could say to you from memory, and I never tried to learn them.
+Not the theory, which he gave up himself. What stays is a way of stopping: of hearing that a question has come to its end, and letting it.
 
-[^1]: It is also the only thing a friend can tell you about a book that makes you want to read it.`
+[^1]: Proposition 6.54, the last but one.`
 	},
 	{
-		by: 'wren', on: '2026-12-22', title: 'A lighthouse at the end of the sentence', tags: ['woolf', 'craft'], cover: 'castle',
-		text: `Woolf builds a sentence the way weather builds. Nothing seems to be happening, and then you notice that the light has changed and that it changed some time ago.
+		by: 'wren', on: '2026-12-22', title: 'The morning star is the evening star', tags: ['frege', 'logic'], cover: 'castle',
+		text: `For a long time people had two names for two lights, one before the sun and one after it. Then somebody noticed that it was a single light, and that it was not even a star.
 
-Try to find the turn. You will go back three lines, then five, and it will not be there, because she did not put it anywhere. She put it everywhere, a little at a time, and let the full stop do the rest.
+Frege wants to know what it was that they found out. Not that Venus is Venus: nobody needed the sky for that. The two names had one bearer from the first night, and still it was news. So a name has to carry something besides what it names, and he called that its sense.
 
-I have spent a month copying her paragraphs out by hand. I can report that my wrist hurts and that I now distrust the semicolon rather less.`
+I think of this whenever somebody I have known for years is introduced to me by their job.`
 	},
 	{
-		by: 'tobias', on: '2026-12-19', title: 'A short defence of footnotes', tags: ['craft'],
-		text: `A footnote is the only honest place in an essay.[^1] Up here the writer is certain. Down there the writer admits to having looked it up, to having changed their mind, and to knowing a much better story that would not fit.
+		by: 'tobias', on: '2026-12-19', title: 'A short defence of the egoist', tags: ['stirner'],
+		text: `Stirner is the only honest author on the shelf.[^1] Everybody else there writes on behalf of something: God, mankind, the truth, the reader. He writes on behalf of Max Stirner, and says so on the first page.
 
-Take away the notes and you do not get a cleaner page. You get a page that is hiding something.[^2]
+Take away the causes and you do not get a worse person. You get a person who has to say *I want this* out loud.[^2]
 
-[^1]: This is not strictly true, which is why it is up there.
-[^2]: The better story involves a goat.`
+[^1]: It was not his real name, which is why that claim is up there.
+[^2]: He dedicated the book to his sweetheart, so there was one cause left.`
 	},
 	{
-		by: 'odile', on: '2026-12-15', title: 'What the tide keeps', tags: ['sea', 'memory'], cover: 'wave',
-		text: `My grandmother kept a book of tide tables by the telephone and read it for pleasure. High water, low water, a column for each. She said it was the only book in the house that had never been wrong.
+		by: 'odile', on: '2026-12-15', title: 'What comes round again', tags: ['nietzsche', 'memory'], cover: 'wave',
+		text: `Suppose a demon crept in one night, says Nietzsche, and told you that you would live this same life once more, and then innumerable times, with nothing new in it, down to the spider and the moonlight between the trees. Would you curse him?
 
-When she died we found that she had written in it. Not much: a name beside a date, the word *swam*, the word *didn't*. Sixty years of it. It is the best diary I have ever read, and there is not a sentence in it.`
+My grandmother lived by the tide tables and would not have seen what the fuss was about. High water, low water, the same again tomorrow and a little later. When she died we found that she had underlined her favourite days.`
 	},
 	{
-		by: 'wren', on: '2026-12-11', title: 'Letters to a borrowed book', tags: ['reading'], cover: 'blossom',
-		text: `To whoever had this before me: you underlined the wrong things. You underlined the wisdom. On page 212 there is a sentence about a wet dog that is worth all of it, and you went straight past.
+		by: 'wren', on: '2026-12-11', title: 'Philosophy with a hammer, gently', tags: ['nietzsche'], cover: 'blossom',
+		text: `Everybody pictures him smashing things. But that hammer is for tapping. You touch an idol with it as if with a tuning fork, and listen for whether it is hollow.
 
-I have marked it for the next person, in pencil, so that they may disagree.`
+I have been trying it on my own shelf. Most of it rings. One or two of the thick ones do not, and I will not say which.`
 	}
 ];
 
 const DIARY: [string, Book, string, number, string?][] = [
-	['ines', 'middlemarch', '2026-12-20', 5, 'Eight hundred pages about a small town, and by the end you would defend every one of its fools. The last sentence is the kindest in English.'],
-	['ines', 'waves', '2026-11-28', 4.5, 'Six voices and not one of them says a thing the way a person would. I believed all of them.'],
-	['ines', 'stoner', '2026-11-02', 4.5, 'Nothing happens to him, and it is devastating.'],
-	['ines', 'frankenstein', '2026-10-17', 4],
-	['ines', 'austerlitz', '2026-09-06', 5],
-	['ines', 'darkness', '2026-08-14', 4.5, 'The crossing of the ice is the best walk in fiction.'],
-	['ines', 'dalloway', '2026-07-03', 4],
-	['ines', 'pride', '2026-05-22', 5],
-	['ines', 'animals', '2026-04-09', 3.5],
-	['ines', 'walden', '2026-02-18', 3, 'He went home for lunch. It does not matter.'],
-	['wren', 'middlemarch', '2026-12-12', 4.5, 'I put this off for eleven years because of its size. Do not do that. It is a comedy, and nobody told me.'],
-	['wren', 'waves', '2026-12-05', 5, 'Read it aloud. It was never meant to sit still on a page.'],
-	['wren', 'fire', '2026-10-30', 4.5],
-	['tobias', 'fire', '2026-12-17', 5, 'A novel made of footnotes. I have never felt so understood.'],
-	['tobias', 'middlemarch', '2026-09-20', 4, 'Casaubon is a warning, and I have taken it personally.'],
-	['tobias', 'waves', '2026-08-03', 4, 'I understood it on the second reading, which was also when I began to like it.'],
-	['odile', 'waves', '2026-11-14', 5, 'The passages between the chapters are the best writing about the sea I know, and I grew up beside it.'],
-	['odile', 'whale', '2026-12-09', 4.5, 'The chapters about rope are the good ones.'],
-	['odile', 'middlemarch', '2026-06-11', 5]
+	['ines', 'zarathustra', '2026-12-20', 5, 'He comes down from the mountain with a gift, and the crowd would rather watch the tightrope walker. Nobody has ever been so lonely at such volume.'],
+	['ines', 'tractatus', '2026-11-28', 4.5, 'Seven propositions, and the last is a single sentence. I closed it and said nothing for a while, which I suppose is the point.'],
+	['ines', 'will', '2026-11-02', 4.5, 'The gloomiest book I know, and I have rarely been in better company.'],
+	['ines', 'arithmetic', '2026-10-17', 4],
+	['ines', 'trembling', '2026-09-06', 5],
+	['ines', 'evil', '2026-08-14', 4.5, 'He asks why we want truth, and why not rather untruth. I had no answer ready.'],
+	['ines', 'sisyphus', '2026-07-03', 4],
+	['ines', 'investigations', '2026-05-22', 5],
+	['ines', 'time', '2026-04-09', 3.5],
+	['ines', 'ethics', '2026-02-18', 4, 'Everything in it is proved, joy included.'],
+	['wren', 'zarathustra', '2026-12-12', 4.5, 'I put this off for eleven years because of the exclamation marks. Do not do that. He is funny, and nobody told me.'],
+	['wren', 'tractatus', '2026-12-05', 5, 'Read the numbers aloud as well. They are half of the music.'],
+	['wren', 'ego', '2026-10-30', 4.5],
+	['tobias', 'ego', '2026-12-17', 5, 'All things are nothing to him, and he is having a wonderful time.'],
+	['tobias', 'zarathustra', '2026-09-20', 4, 'The last man blinks. I have stopped blinking in public.'],
+	['tobias', 'tractatus', '2026-08-03', 4, 'I understood it on the second reading, which by its own account means that I can throw it away.'],
+	['odile', 'tractatus', '2026-11-14', 5, 'He builds a ladder out of sentences, climbs it, and tells you to throw it away. I have kept mine.'],
+	['odile', 'ethics', '2026-12-09', 4.5, 'Geometry, and then all at once it is about being happy.'],
+	['odile', 'zarathustra', '2026-06-11', 5]
 ];
 
 export default async function world(db: Db, person: (name: string) => Promise<string>) {
@@ -131,17 +131,17 @@ export default async function world(db: Db, person: (name: string) => Promise<st
 		});
 	};
 	for (const [who, key, on, rating, review = ''] of DIARY) await log(who, key, { p_rating: rating, p_liked: rating > 4 || null, p_review: review, p_end_date: on });
-	await log('ines', 'whale', { p_start_date: '2026-12-21', p_page: 212, p_page_count: 635 });
-	const [id, bookTitle, author, year] = BOOKS.fire;
+	await log('ines', 'reason', { p_start_date: '2026-12-21', p_page: 212, p_page_count: 785 });
+	const [id, bookTitle, author, year] = BOOKS.ego;
 	await db.rpc(ids.ines, 'add_to_shelf', { p_book_id: id, p_title: bookTitle, p_author: author, p_cover_i: null, p_first_publish_year: year });
 	await db.rpc(ids.ines, 'set_reading_goal', { p_year: 2026, p_goal: 12 });
 
 	const pick = (keys: Book[]) => keys.map((key) => ({ bookId: BOOKS[key][0], title: BOOKS[key][1], bookAuthor: BOOKS[key][2], coverUrl: null }));
-	await db.rpc(ids.ines, 'save_profile', { p_bio: 'Ten pages a night. Writes about books, attention and the sea.', p_link: '', p_favorites: JSON.stringify(pick(['middlemarch', 'waves', 'austerlitz', 'darkness'])) });
-	await db.rpc(ids.ines, 'save_list', { p_id: null, p_title: 'Books for a long winter', p_description: 'Start in November. Finish when the light does.', p_ranked: true, p_public: true, p_books: pick(['middlemarch', 'whale', 'waves', 'austerlitz', 'stoner']) });
+	await db.rpc(ids.ines, 'save_profile', { p_bio: 'A few propositions a night. Writes about logic, language and the sea.', p_link: '', p_favorites: JSON.stringify(pick(['zarathustra', 'tractatus', 'trembling', 'evil'])) });
+	await db.rpc(ids.ines, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: pick(['tractatus', 'investigations', 'zarathustra', 'trembling', 'will']) });
 
 	for (const [who, whom] of [['wren', 'ines'], ['tobias', 'ines'], ['odile', 'ines'], ['ines', 'wren'], ['ines', 'odile'], ['tobias', 'wren']]) await db.rpc(ids[who], 'set_follow', { p_username: whom, p_on: true });
-	for (const who of ['wren', 'tobias', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['On reading slowly'], p_on: true });
-	for (const who of ['ines', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['A short defence of footnotes'], p_on: true });
-	await db.rpc(ids.odile, 'add_comment', { p_kind: 'essay', p_id: essays['On reading slowly'], p_body: 'Stopping in the middle of a scene has ruined my sleep and saved my reading.' });
+	for (const who of ['wren', 'tobias', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['What the ladder is for'], p_on: true });
+	for (const who of ['ines', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['A short defence of the egoist'], p_on: true });
+	await db.rpc(ids.odile, 'add_comment', { p_kind: 'essay', p_id: essays['What the ladder is for'], p_body: 'I kept the ladder. You never know.' });
 }

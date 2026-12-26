@@ -29,7 +29,7 @@
 	<ul class="rows">
 		{#each people.data.items as person, i (person.id)}
 			<li class="arrive" style:--i={i}>
-				<a href={profileHref(person.username)}><Avatar of={person} size={44} /><span><b>{person.username}</b>{#if person.bio}<small>{person.bio}</small>{/if}</span></a>
+				<a href={profileHref(person.username)}><Avatar of={person} size={44} /><span><b>@{person.username}</b>{#if person.bio}<small>{person.bio}</small>{/if}</span></a>
 				<FollowButton {person} />
 			</li>
 		{/each}

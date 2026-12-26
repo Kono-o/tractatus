@@ -293,7 +293,7 @@
 	/* It lies on the sheet with its own colour under it. */
 	.cover {
 		rotate: -1.5deg;
-		filter: drop-shadow(0 7px 7px rgb(0 0 0 / 0.34));
+		filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
 	}
 	.about p {
 		margin-top: 0.125rem;
@@ -313,15 +313,13 @@
 		padding: 0.1875rem;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 	}
 	.state::before {
 		content: '';
 		position: absolute;
 		inset: 0.1875rem 50% 0.1875rem 0.1875rem;
 		border-radius: 99px;
-		background: var(--btn-over);
-		box-shadow: var(--rim);
+		background: var(--chosen);
 		transition: translate 0.35s var(--ease);
 	}
 	.state.reading::before {
@@ -375,7 +373,6 @@
 		padding-inline: 0.8125rem;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 500 0.8125rem/1 var(--ui);
 		color: var(--muted);
 		transition: background-color 0.2s, color 0.2s, scale 0.25s var(--spring);
@@ -403,7 +400,6 @@
 		padding-inline: 0.5rem;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 520 0.875rem/1 var(--ui);
 		font-variant-numeric: tabular-nums;
 		text-align: center;
@@ -440,13 +436,11 @@
 	/* What one has to say, and what goes with it, on one sheet of paper. */
 	.words {
 		border-radius: 1.125rem;
-		background: color-mix(in srgb, var(--ink) 5%, transparent);
-		box-shadow: var(--rim);
-		transition: background-color 0.25s, box-shadow 0.25s;
+		background: var(--btn);
+		transition: background-color 0.25s;
 	}
 	.words:has(textarea:focus) {
-		background: color-mix(in srgb, var(--ink) 7%, transparent);
-		box-shadow: inset 0 0 0 1px var(--feed-rule);
+		background: var(--btn-over);
 	}
 	textarea {
 		display: block;
@@ -497,7 +491,6 @@
 	}
 	.toggles [aria-pressed='true'] :global(svg) {
 		scale: 1.1;
-		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hue) 55%, transparent));
 	}
 	.toggles [data-hue='sky'][aria-pressed='true'] :global(svg) {
 		rotate: -360deg;

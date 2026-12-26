@@ -144,11 +144,6 @@
 	.chosen i {
 		display: block;
 		border-radius: 4px;
-		box-shadow: 0 0 22px -5px color-mix(in srgb, var(--sage) 55%, transparent);
-		transition: box-shadow 0.6s;
-	}
-	.dealing i {
-		box-shadow: none;
 	}
 	.dealing span {
 		opacity: 0.45;
@@ -173,7 +168,6 @@
 		padding-block: 0.375rem;
 		border-radius: 99px;
 		padding-left: 1.125rem;
-		background-color: var(--btn);
 	}
 	.tools .btn:hover :global(svg) {
 		transform: rotate(200deg);

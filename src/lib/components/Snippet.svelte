@@ -10,8 +10,8 @@
 	 * `tongue` colours it, `head` goes above it, and `tall` lets it scroll when there is much of it.
 	 */
 	let {
-		text, shown = text, label = 'Copy', wrap = false, tongue, head, tall = false
-	}: { text: string; shown?: string; label?: string; wrap?: boolean; tongue?: Tongue; head?: Part; tall?: boolean } = $props();
+		text, shown = text, label = 'Copy', wrap = false, tongue, head, tall = false, oncopy
+	}: { text: string; shown?: string; label?: string; wrap?: boolean; tongue?: Tongue; head?: Part; tall?: boolean; oncopy?: () => void } = $props();
 	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout>;
 	let code = $state<HTMLElement>();
@@ -25,6 +25,7 @@
 			return;
 		}
 		copied = true;
+		oncopy?.();
 		clearTimeout(timer);
 		timer = setTimeout(() => (copied = false), 1600);
 	}
@@ -46,7 +47,6 @@
 		align-items: start;
 		border-radius: var(--radius);
 		background: var(--code-bg);
-		box-shadow: inset 0 0 0 1px var(--rule);
 	}
 	pre {
 		overflow-x: auto;

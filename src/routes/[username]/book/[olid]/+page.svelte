@@ -31,7 +31,7 @@
 	const hidden = $derived(Boolean(log.spoilers) && !mine && !prefs.spoilers && revealed !== log.id);
 	const plain = $derived(log.spoilers ? '' : log.review);
 
-	const shareIt = () => share(reviewHref(author.username, log.bookId), `${log.title}, reviewed by ${author.username}`, log.updatedAt);
+	const shareIt = () => share(reviewHref(author.username, log.bookId), `${log.title}, reviewed by @${author.username}`, log.updatedAt);
 
 	let seen = dialogs.logsRevision;
 	$effect(() => {
@@ -43,10 +43,10 @@
 </script>
 
 <Meta
-	title="{log.title}, reviewed by {author.username}"
-	description={plain || `${author.username} ${log.endDate ? 'read' : 'is reading'} ${log.title}${log.bookAuthor ? ` by ${log.bookAuthor}` : ''}.`}
+	title="{log.title}, reviewed by @{author.username}"
+	description={plain || `@${author.username} ${log.endDate ? 'read' : 'is reading'} ${log.title}${log.bookAuthor ? ` by ${log.bookAuthor}` : ''}.`}
 	image="/api/og/@{author.username}/book/{log.bookId}?v={Date.parse(log.updatedAt)}"
-	imageAlt="{author.username}'s review of {log.title}"
+	imageAlt="@{author.username}'s review of {log.title}"
 	type="article"
 	schema={{
 		'@type': 'Review',
@@ -54,16 +54,16 @@
 		...(log.rating ? { reviewRating: { '@type': 'Rating', ratingValue: log.rating, bestRating: 5, worstRating: 0.5 } } : {}),
 		...(plain ? { reviewBody: plain } : {}),
 		datePublished: log.createdAt,
-		author: { '@type': 'Person', name: author.username, url: profileHref(author.username) }
+		author: { '@type': 'Person', name: `@${author.username}`, url: profileHref(author.username) }
 	}}
 	publishedAt={log.createdAt}
-	author={author.username}
+	author="@{author.username}"
 />
 
 <div class="shell layout">
 	<a class="cover jacket" href={bookHref(log.bookId)} aria-label="About {log.title}"><Cover src={resizeCover(log.coverUrl, 'L')} title={log.title} author={log.bookAuthor} eager /></a>
 	<div class="head">
-		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />{author.username}</a>
+		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />@{author.username}</a>
 		<h1><a href={bookHref(log.bookId)}>{log.title}</a></h1>
 		{#if log.bookAuthor}<p class="by">{log.bookAuthor}</p>{/if}
 		<div class="marks">
@@ -75,7 +75,7 @@
 	</div>
 	<div class="body">
 		{#if hidden && log.review}
-			<div class="spoiler"><p><EyeOff size={16} />{author.username} says this review gives things away.</p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
+			<div class="spoiler"><p><EyeOff size={16} />@{author.username} says this review gives things away.</p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
 		{:else if log.review}<p class="review" in:focus>{log.review}</p>{:else}<p class="none">No written review.</p>{/if}
 		<div class="actions">
 			{#if mine}<button type="button" class="btn" onclick={() => dialogs.editLog(log, log)}><Pencil size={15} />Edit</button>

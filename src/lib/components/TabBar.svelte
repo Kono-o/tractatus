@@ -6,7 +6,6 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
-	import { bathed } from '$lib/stores/light.svelte';
 	import { NAV, isCurrent } from './nav';
 
 	const path = $derived(page.url.pathname);
@@ -31,7 +30,7 @@
 	</a>
 {/snippet}
 
-<div class={["tabbar", { docked, making }]} {@attach bathed} transition:fly={{ y: 72, opacity: 1, duration: prefersReducedMotion.current ? 0 : 320, easing: cubicOut }}>
+<div class={["tabbar", { docked, making }]} transition:fly={{ y: 72, opacity: 1, duration: prefersReducedMotion.current ? 0 : 320, easing: cubicOut }}>
 <nav aria-label="Main">
 	<i class="here" style:--at={at} hidden={at < 0}></i>
 	{@render place(NAV[0])}
@@ -73,23 +72,6 @@
 		padding-bottom: var(--safe-bottom);
 	}
 	button { position: relative; display: grid; place-items: center; }
-	/* The light of the page gathers under it. */
-	button::before {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		width: 5.25rem;
-		height: 5.25rem;
-		background:
-			radial-gradient(circle at 40% 42%, color-mix(in srgb, var(--lit-2) 46%, transparent), transparent 34%),
-			radial-gradient(circle at 60% 42%, color-mix(in srgb, var(--lit-3) 46%, transparent), transparent 34%),
-			radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--lit-4) 42%, transparent), transparent 34%);
-		opacity: 0.6;
-		transition: opacity 0.35s, scale 0.5s var(--spring);
-		animation: spin 11s linear infinite;
-	}
-	button:active::before,
-	.making button::before { opacity: 1; scale: 1.22; }
 	button :global(svg) {
 		width: 2.75rem;
 		height: 2.75rem;
@@ -139,7 +121,7 @@
 		width: 3.25rem;
 		height: 2rem;
 		border-radius: 99px;
-		background: linear-gradient(color-mix(in srgb, var(--lit-3, var(--raised)) 16%, var(--raised)), var(--raised));
+		background: var(--btn-over);
 	}
 	@media (min-width: 900px) {
 		.tabbar { display: none; }

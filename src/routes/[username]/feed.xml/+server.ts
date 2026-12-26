@@ -20,9 +20,9 @@ export const GET: RequestHandler = async (event) => {
 			const full = await getEssay(call, username, e.slug).catch(() => null);
 			// Without KaTeX's stylesheet a formula reads better as its source, and nothing can be clicked.
 			const html = full ? renderMarkdown(full.content).html.replace(/<button[\s\S]*?<\/button>/g, '') : e.excerpt;
-			return { title: e.title, path: essayHref(username, e.slug), author: username, date: e.publishedAt, html, cover: e.cover?.url };
+			return { title: e.title, path: essayHref(username, e.slug), author: `@${username}`, date: e.publishedAt, html, cover: e.cover?.url };
 		})
 	);
 	const home = profileHref(username);
-	return rss(event.url.origin, `${home}/feed.xml`, { title: `${username} on Tractatus`, path: home, description: profile.bio || `Essays by ${username}.` }, items);
+	return rss(event.url.origin, `${home}/feed.xml`, { title: `@${username} on Tractatus`, path: home, description: profile.bio || `Essays by @${username}.` }, items);
 };

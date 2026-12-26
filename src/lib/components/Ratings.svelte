@@ -79,20 +79,17 @@
 		width: 100%;
 		height: max(3px, calc(var(--h) * 100%));
 		border-radius: 4px 4px 1px 1px;
-		/* Light collects at the top of each. */
-		background: linear-gradient(var(--hue), color-mix(in srgb, var(--hue) 62%, transparent));
+		background: var(--hue);
 		transform-origin: bottom;
 		animation: grow 0.6s var(--ease) backwards;
 		animation-delay: calc(var(--i) * 28ms);
-		transition: opacity 0.2s, box-shadow 0.3s, translate 0.3s var(--spring);
+		transition: opacity 0.2s, translate 0.3s var(--spring);
 	}
 	.on i {
 		translate: 0 -2px;
-		box-shadow: 0 -2px 18px color-mix(in srgb, var(--hue) 65%, transparent);
 	}
 	small {
 		color: var(--hue);
-		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hue) 60%, transparent));
 	}
 	.dim i {
 		opacity: 0.32;

@@ -6,7 +6,7 @@
 
 <div class={['line', { met: done >= goal }]} data-hue="sage" role="progressbar" aria-label="Reading goal" aria-valuemin="0" aria-valuemax={goal} aria-valuenow={Math.min(done, goal)} aria-valuetext="{done} of {goal} books">
 	{#each { length: marks }, i (i)}
-		<i class={{ last: marks > 1 && i === done - 1 }} style:--fill={marks > 1 ? Number(i < done) : Math.min(1, done / goal)} style:--i={i / marks}></i>
+		<i style:--fill={marks > 1 ? Number(i < done) : Math.min(1, done / goal)} style:--i={i / marks}></i>
 	{/each}
 </div>
 
@@ -43,17 +43,12 @@
 		animation: fill 0.4s var(--ease) backwards;
 		animation-delay: calc(var(--i) * 500ms);
 	}
-	/* The latest one is still wet, and a goal that is met shines from end to end. */
-	i.last::after {
-		box-shadow: 0 0 10px var(--hue);
-	}
 	.line {
 		border-radius: 99px;
-		transition: box-shadow 0.6s;
 	}
+	/* A goal that is met shines from end to end. */
 	.met {
 		position: relative;
-		box-shadow: 0 0 26px -4px color-mix(in srgb, var(--hue) 70%, transparent);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.met::after {

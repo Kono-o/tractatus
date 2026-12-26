@@ -22,7 +22,7 @@
 </script>
 
 {#if auth.userId !== person.userId && !social.blocks(person.userId)}
-	<button type="button" class={['btn', { 'btn--primary': !on, fresh: fresh && on }]} aria-pressed={on} aria-label="{on ? 'Following' : 'Follow'} {person.username}" onclick={toggle}>
+	<button type="button" class={['btn', { 'btn--primary': !on, fresh: fresh && on }]} aria-pressed={on} aria-label="{on ? 'Following' : 'Follow'} @{person.username}" onclick={toggle}>
 		{#key on}<span in:swap={{ duration: 240, y: 8 }}>{#if on}<Check size={15} strokeWidth={2.25} />Following{:else}<UserPlus size={15} />Follow{/if}</span>{/key}
 	</button>
 {/if}
@@ -47,7 +47,7 @@
 			position: absolute;
 			inset: 0;
 			border-radius: inherit;
-			box-shadow: 0 0 0 1.5px var(--rose), 0 0 22px 2px color-mix(in srgb, var(--rose) 60%, transparent);
+			box-shadow: 0 0 0 1.5px var(--rose);
 			pointer-events: none;
 			animation: ring 0.8s var(--ease) both;
 		}

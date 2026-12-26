@@ -10,8 +10,8 @@ test('follow, like, comment, reply, and hear about it', async ({ page, browser }
 	await page.goto('/?feed=following');
 	await expect(page.getByText('Quiet in here')).toBeVisible();
 	await page.goto(ESSAY);
-	await page.getByRole('button', { name: 'Follow ada' }).click();
-	await expect(page.getByRole('button', { name: 'Following ada' })).toBeVisible();
+	await page.getByRole('button', { name: 'Follow @ada' }).click();
+	await expect(page.getByRole('button', { name: 'Following @ada' })).toBeVisible();
 
 	const talk = page.getByRole('region', { name: 'Likes and comments' });
 	const like = talk.getByRole('button', { name: 'Like', exact: true });
@@ -35,18 +35,18 @@ test('follow, like, comment, reply, and hear about it', async ({ page, browser }
 	const ada = await context.newPage();
 	await signIn(ada, 'ada');
 	await ada.getByRole('link', { name: /Notifications, \d+ new/ }).click();
-	await expect(ada.getByRole('link', { name: `${name} started following you` })).toBeVisible();
-	await ada.getByRole('link', { name: `${name} commented on On the limits of language` }).click();
+	await expect(ada.getByRole('link', { name: `@${name} started following you` })).toBeVisible();
+	await ada.getByRole('link', { name: `@${name} commented on On the limits of language` }).click();
 	await expect(ada).toHaveURL(ESSAY);
 	await expect(ada.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible();
 	const theirs = ada.locator('.comment', { hasText: words });
 	await theirs.getByRole('button', { name: 'Reply' }).click();
-	await ada.getByLabel(`Reply to ${name}`).fill(`And down again, ${name}?`);
+	await ada.getByLabel(`Reply to @${name}`).fill(`And down again, ${name}?`);
 	await ada.getByRole('button', { name: 'Reply', exact: true }).last().click();
 	await expect(ada.getByText(`And down again, ${name}?`)).toBeVisible();
 
 	await page.goto('/notifications');
-	await expect(page.getByRole('link', { name: 'ada replied to you on On the limits of language' })).toBeVisible();
+	await expect(page.getByRole('link', { name: '@ada replied to you on On the limits of language' })).toBeVisible();
 	await noSideways(page);
 
 	// Deleting the parent leaves a place for the answer.
@@ -74,7 +74,7 @@ test('report and block', async ({ page }) => {
 	await expect(page.getByText('You blocked @bertrand')).toBeVisible();
 	await page.goto('/');
 	await expect(page.locator('main article').first()).toBeVisible();
-	await expect(page.locator('main .rows').first().getByRole('link', { name: 'bertrand' })).toHaveCount(0);
+	await expect(page.locator('main .rows').first().getByRole('link', { name: '@bertrand' })).toHaveCount(0);
 
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Unblock' }).click();

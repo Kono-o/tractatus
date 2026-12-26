@@ -69,7 +69,7 @@
 		{const [Icon, hue] = $derived(MARKS[toast.mark])}
 		{const by = $derived(pushed?.id === toast.id ? pushed.by : 0)}
 		<div
-			class={['toast', { special: toast.spark, moving: by }]}
+			class={['toast', { moving: by }]}
 			data-hue={hue}
 			style:translate={by ? `${by}px` : undefined}
 			style:opacity={by ? Math.max(0.15, 1 - Math.abs(by) / 180) : undefined}
@@ -121,10 +121,8 @@
 		gap: 0.6875rem;
 		min-height: 2.875rem;
 		padding: 0.4375rem 1.125rem 0.4375rem 0.5rem;
-		border: 1px solid color-mix(in srgb, var(--hue) 20%, var(--feed-rule));
 		border-radius: 1.4375rem;
-		/* Lit from its icon. */
-		background: radial-gradient(9rem 5rem at 1.25rem 50%, color-mix(in srgb, var(--hue) 15%, transparent), transparent) var(--card);
+		background: var(--card);
 		color: var(--ink);
 		font-weight: 500;
 		font-size: 0.875rem;
@@ -135,14 +133,11 @@
 		transition: translate 0.3s var(--ease), opacity 0.3s;
 	}
 	:global(.dark) .toast {
-		background-color: var(--raised);
+		background: var(--chosen);
 	}
 	.moving {
 		transition: none;
 		user-select: none;
-	}
-	.special {
-		box-shadow: var(--shadow), 0 0 44px -10px color-mix(in srgb, var(--hue) 60%, transparent);
 	}
 	[data-hue='danger'] {
 		--hue: var(--danger);

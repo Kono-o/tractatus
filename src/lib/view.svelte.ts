@@ -1,6 +1,7 @@
 import { isHttpError, isRedirect, type LoadEvent } from '@sveltejs/kit';
 import { browser } from '$app/environment';
 import { page } from '$app/state';
+import { ApiError, errorMessage } from './api/errors';
 import { era } from './era';
 
 /**
@@ -57,8 +58,10 @@ export class View<T> {
 					// Taken down since: there is no keeping it.
 					const gone = isHttpError(e) && [404, 410].includes(e.status);
 					if (gone) this.ready = false;
-					if (!this.ready) this.problem = isHttpError(e) ? { status: e.status, message: e.body.message } : { status: 500, message: 'Something went wrong on this page.' };
-					if (!isHttpError(e)) console.error(e);
+					// Nobody's mistake: the connection went, or the reader did before it was through.
+					const cut = e instanceof ApiError || (e instanceof TypeError && /fetch|network|load failed/i.test(e.message));
+					if (!this.ready) this.problem = isHttpError(e) ? { status: e.status, message: e.body.message } : { status: 500, message: cut ? errorMessage(e instanceof ApiError ? e : new ApiError('offline')) : 'Something went wrong on this page.' };
+					if (!isHttpError(e) && !cut) console.error(e);
 					return false;
 				}
 			)

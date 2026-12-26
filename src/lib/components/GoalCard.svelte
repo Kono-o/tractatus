@@ -125,7 +125,6 @@
 	}
 	.met :global(svg) {
 		color: var(--butter);
-		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--butter) 60%, transparent));
 	}
 	form {
 		display: flex;

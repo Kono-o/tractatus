@@ -37,7 +37,6 @@
 		padding-inline: 0.75rem 0.875rem;
 		border-radius: 99px;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 500 0.8125rem/1 var(--ui);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;

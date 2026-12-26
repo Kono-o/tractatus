@@ -135,7 +135,7 @@
 		overflow: hidden;
 		border-radius: 1.5rem;
 		background: #000;
-		box-shadow: 0 0 0 1px var(--feed-rule), 0 18px 44px -18px rgb(0 0 0 / 0.7);
+		box-shadow: 0 0 0 1px var(--rule);
 	}
 	img {
 		display: block;
@@ -189,7 +189,6 @@
 		height: 3.25rem;
 		border-radius: 50%;
 		background: var(--btn);
-		box-shadow: inset 0 0 0 1px var(--feed-rule);
 		color: var(--ink);
 		transition: scale 0.35s var(--spring), background-color 0.2s;
 	}

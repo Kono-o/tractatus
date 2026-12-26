@@ -187,8 +187,9 @@ export const saveProfile = (p: { bio: string; link: string; favorites: Favorite[
 export const reportContent = (kind: ReportKind, id: string, reason: ReportReason, note: string) =>
 	rpc<Result<object>>('report_content', { p_kind: kind, p_id: id, p_reason: reason, p_note: note });
 
-export const createApiKey = (name: string, canWrite: boolean) =>
-	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite });
+/** Without `days` it works until it is deleted. */
+export const createApiKey = (name: string, canWrite: boolean, days: number | null = null) =>
+	rpc<Result<ApiKey & { key: string }>>('create_api_key', { p_name: name, p_write: canWrite, p_days: days });
 
 export const deleteApiKey = (id: string) => rpc<Result<{ id: string }>>('delete_api_key', { p_id: id });
 

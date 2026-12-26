@@ -4,6 +4,9 @@
  *   MOCK_WORLD=scripts/readme/world.ts npm run dev:mock      # in one terminal
  *   node scripts/readme/record.ts [write|book|feed|phones|cards]   # in another; needs ffmpeg
  *
+ * The cards only show pictures from our own storage, so for `cards` the paintings have to pass for that:
+ * start the app with R2_PUBLIC_URL=https://upload.wikimedia.org/wikipedia/commons.
+ *
  * Moving ones are recorded as somebody using it: typing, waiting, turning a page.
  */
 import { execFileSync } from 'node:child_process';
@@ -93,15 +96,15 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 			const title = page.getByLabel('Title').first();
 			await title.click();
 			await pause(500);
-			await type(page, 'The last page');
+			await type(page, 'The last proposition');
 			await page.keyboard.press('Enter');
 			await pause(300);
-			await type(page, 'Everyone remembers how a book begins. I keep ==the way it ends==');
+			await type(page, 'Everyone remembers how the book begins. I keep ==the way it ends==');
 			await pause(500);
 			await type(page, ', and the hour I got there.');
 			await pause(400);
 			await page.keyboard.press('Enter');
-			await type(page, '> So we beat on, boats against the current.');
+			await type(page, '> Whereof one cannot speak, thereof one must be silent.');
 			await pause(500);
 			await page.keyboard.press('Enter');
 			await page.keyboard.press('Enter');
@@ -110,7 +113,7 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 			await pause(1000);
 			await page.keyboard.press('Enter');
 			await pause(500);
-			await type(page, 'Never finish one on a train.');
+			await type(page, 'Say it once, and then stop.');
 			await pause(2600);
 		});
 		await page.context().close();
@@ -118,7 +121,7 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 
 	async book(browser, theme) {
 		const page = await open(browser, theme, { width: 1120, height: 700 }, { scale: 1.5, guest: true });
-		await visit(page, '/book/OL39316W');
+		await visit(page, '/book/OL1410381W');
 		await film(page, `book-${theme}`, async () => {
 			const book = page.getByRole('button', { name: /^Preview/ });
 			const at = (await book.boundingBox())!;
@@ -146,7 +149,7 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 		const desktop = await open(browser, theme, { width: 1280, height: 820 });
 		await visit(desktop, '/');
 		const phone = await open(browser, theme, { width: 390, height: 844 });
-		await visit(phone, '/@ines/on-reading-slowly');
+		await visit(phone, '/@ines/what-the-ladder-is-for');
 		const [a, b] = [await desktop.screenshot(), await phone.screenshot()];
 		const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1.6 });
 		const [edge, shade] = theme === 'dark' ? ['#2a2a2e', '#000'] : ['#dcd9d2', '#4a40302e'];
@@ -160,7 +163,7 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 	async phones(browser, theme) {
 		const phone = await open(browser, theme, { width: 390, height: 844 });
 		const shots: Buffer[] = [];
-		for (const path of ['/@ines', '/diary', '/book/OL39316W']) {
+		for (const path of ['/@ines', '/diary', '/book/OL1410381W']) {
 			await visit(phone, path);
 			if (path === '/diary') {
 				await phone.getByRole('button', { name: 'Stats' }).click();
@@ -179,7 +182,7 @@ const scenes: Record<string, (browser: Browser, theme: Theme) => Promise<void>> 
 	async cards(browser, theme) {
 		if (theme === 'light') return;
 		const page = await browser.newPage({ viewport: { width: 1200, height: 652 }, deviceScaleFactor: 1.6 });
-		await page.setContent(`<style>body{margin:0;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:16px}img{width:100%;border-radius:16px;display:block}</style>${['ines', 'ines/on-reading-slowly', 'book/OL39316W', 'wren'].map((of) => `<img src="${APP}/api/og/${of}">`).join('')}`, { waitUntil: 'networkidle' });
+		await page.setContent(`<style>body{margin:0;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:16px}img{width:100%;border-radius:16px;display:block}</style>${['ines', 'ines/what-the-ladder-is-for', 'ines/book/OL98130W', 'tobias/a-short-defence-of-the-egoist'].map((of) => `<img src="${APP}/api/og/${of}">`).join('')}`, { waitUntil: 'networkidle' });
 		await still(page, 'cards');
 		await page.close();
 	}

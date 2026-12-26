@@ -44,7 +44,7 @@
 	<div class="text">
 		{#if byline}
 			<div class="meta">
-				<a class="who" href={profileHref(author.username)}><Avatar of={author} size={compact ? 18 : 24} />{author.username}</a>
+				<a class="who" href={profileHref(author.username)}><Avatar of={author} size={compact ? 18 : 24} />@{author.username}</a>
 				{#if showBook}<time datetime={when}>{shortDate(when)}</time>
 				{:else}<a class="permalink" href={reviewHref(author.username, log.bookId)}><time datetime={when}>{shortDate(when)}</time></a>{/if}
 			</div>

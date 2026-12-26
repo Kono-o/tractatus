@@ -23,7 +23,7 @@
 	{#if essay.cover && featured}<span class="hero"><EssayCover cover={essay.cover} sizes="(min-width: 46rem) 44rem, 100vw" eager /></span>{/if}
 	<div class="meta">
 		{#if byline}
-			<a class="who" href={profileHref(author.username)}><Avatar of={author} size={featured ? 28 : 24} eager={featured} /><span>{author.username}</span></a>
+			<a class="who" href={profileHref(author.username)}><Avatar of={author} size={featured ? 28 : 24} eager={featured} /><span>@{author.username}</span></a>
 		{/if}
 		<time datetime={essay.publishedAt}>{shortDate(essay.publishedAt)}</time>
 		<span class="length"><span>{count(essay.wordCount, 'word')}</span>{readTime(essay.wordCount)}</span>

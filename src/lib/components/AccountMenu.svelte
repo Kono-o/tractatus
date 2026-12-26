@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Info from '@lucide/svelte/icons/info';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -40,11 +41,12 @@
 			<a class="who" href={profileHref(auth.username)} aria-current={page.url.pathname === profileHref(auth.username) ? 'page' : undefined}>
 				<span class="paper"><Marble seed={auth.profile.avatarSeed || auth.profile.userId} ratio={3.6} across={13} /></span>
 				<Avatar of={auth.profile} size={48} eager />
-				<span><b>{auth.username}</b><small>View profile</small></span>
+				<span><b>@{auth.username}</b><small>View profile</small></span>
 			</a>
 		{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
 		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
+		<a href="/keys" data-hue="sage" aria-current={page.url.pathname === '/keys' ? 'page' : undefined}><span class="tile"><KeyRound size={16} /></span>API keys</a>
 		<button type="button" data-hue="butter" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
 		<a href="/about" data-hue="rose" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
 		<button type="button" data-hue="apricot" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
@@ -82,6 +84,7 @@
 		[popover]:popover-open > :global(:nth-child(4)) { animation-delay: 60ms; }
 		[popover]:popover-open > :global(:nth-child(5)) { animation-delay: 90ms; }
 		[popover]:popover-open > :global(:nth-child(6)) { animation-delay: 120ms; }
+		[popover]:popover-open > :global(:nth-child(7)) { animation-delay: 150ms; }
 	}
 	.tile { overflow: hidden; }
 	.tile i { display: grid; }
@@ -93,7 +96,6 @@
 	}
 	.empty {
 		background: var(--btn);
-		box-shadow: var(--rim);
 		color: var(--ink);
 	}
 	[popover] {
@@ -111,6 +113,7 @@
 	}
 	.who > :last-child {
 		min-width: 0;
+		padding-top: 0.375rem;
 	}
 	.paper {
 		grid-column: 1 / -1;
@@ -123,7 +126,7 @@
 		position: relative;
 		z-index: 1;
 		margin-top: -1.625rem;
-		box-shadow: 0 0 0 3px var(--card), 0 6px 18px 2px rgb(0 0 0 / 0.55), 0 2px 5px rgb(0 0 0 / 0.4);
+		box-shadow: 0 0 0 3px var(--card);
 	}
 	b {
 		display: block;

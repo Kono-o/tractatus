@@ -56,7 +56,7 @@ export type Group = keyof typeof GROUPS;
 const BOOK: Field = { type: 'book', about: 'A title, an ISBN or an Open Library id.', required: true, example: 'Dune' };
 const MY_BOOK: Field = { type: 'text', about: 'Its title, its Open Library id, or the id of the entry.', required: true, example: 'Dune' };
 const ESSAY: Field = { type: 'text', about: 'The id, or the last part of its address.', required: true, example: 'on-silence' };
-const LIST: Field = { type: 'text', about: 'The id, or the last part of its address.', required: true, example: 'books-that-end-well' };
+const LIST: Field = { type: 'text', about: 'The id, or the last part of its address.', required: true, example: 'ladders-to-throw-away' };
 const USERNAME: Field = { type: 'text', about: 'With or without the @.', required: true, example: 'ada' };
 const READER: Field = { ...USERNAME, example: 'bertrand' };
 const ID: Field = { type: 'id', about: 'The id it came with.', required: true, example: '3f2b8c1e-5d4a-4c7e-9b1a-2f6d8e0c4a57' };
@@ -125,7 +125,7 @@ const table = {
 	updateEntry: {
 		method: 'PATCH', path: '/me/diary/{book}', group: 'Diary', title: 'Change an entry', access: 'write', gives: 'entry',
 		about: 'Only the fields you send change. null clears one.',
-		params: { book: { ...MY_BOOK, example: 'Piranesi' } }, body: ENTRY, example: { page: 212 }
+		params: { book: { ...MY_BOOK, example: 'The Ego and Its Own' } }, body: ENTRY, example: { page: 212 }
 	},
 	deleteEntry: { method: 'DELETE', path: '/me/diary/{book}', group: 'Diary', title: 'Delete an entry', access: 'write', says: 'deleted, and the id and title of what went.', params: { book: MY_BOOK } },
 
@@ -134,8 +134,8 @@ const table = {
 		method: 'GET', path: '/me/shelf', group: 'Shelf', title: 'Read your shelf', access: 'read', gives: 'shelved', many: true, formats: ['csv'],
 		query: { q: { type: 'text', about: 'Words in the title or author.' }, ...paged(1000, 100) }
 	},
-	addToShelf: { method: 'POST', path: '/me/shelf', group: 'Shelf', title: 'Add a book', access: 'write', gives: 'shelved', says: '201 if it is new there, 200 if it was there.', body: { book: BOOK }, example: { book: '9780141439518' } },
-	removeFromShelf: { method: 'DELETE', path: '/me/shelf/{book}', group: 'Shelf', title: 'Take a book off', access: 'write', says: 'deleted, and the bookId.', params: { book: { ...MY_BOOK, about: 'The title or the Open Library id.', example: 'Middlemarch' } } },
+	addToShelf: { method: 'POST', path: '/me/shelf', group: 'Shelf', title: 'Add a book', access: 'write', gives: 'shelved', says: '201 if it is new there, 200 if it was there.', body: { book: BOOK }, example: { book: '9780140441185' } },
+	removeFromShelf: { method: 'DELETE', path: '/me/shelf/{book}', group: 'Shelf', title: 'Take a book off', access: 'write', says: 'deleted, and the bookId.', params: { book: { ...MY_BOOK, about: 'The title or the Open Library id.', example: 'Being and Time' } } },
 
 	// ── Essays ───────────────────────────────────────────────────────────────
 	essays: {
@@ -178,7 +178,7 @@ const table = {
 	createList: {
 		method: 'POST', path: '/me/lists', group: 'Lists', title: 'Make a list', access: 'write', gives: 'list', says: 'With its books.',
 		body: { title: { type: 'text', about: 'Up to 120 characters.', required: true }, ...LISTING },
-		example: { title: 'Short and strange', books: ['Pedro Páramo', { book: 'The Hour of the Star', note: 'Start here.' }] }
+		example: { title: 'Philosophy with a hammer', books: ['The Ego and Its Own', { book: 'Beyond Good and Evil', note: 'Start here.' }] }
 	},
 	list: { method: 'GET', path: '/me/lists/{list}', group: 'Lists', title: 'Read a list', access: 'read', gives: 'list', says: 'With its books.', params: { list: LIST } },
 	updateList: {
@@ -222,7 +222,7 @@ const table = {
 		method: 'POST', path: '/me/import', group: 'Account', title: 'Import books', access: 'write', says: 'How many went into the diary and onto the shelf, how many were skipped because you had them, and which could not be found, by their place in what you sent.',
 		about: 'Up to 100 at a time. A book you already have is left alone, and none of it shows up in anybody’s feed as new.',
 		body: { items: { type: 'objects', about: 'Each has a book and a status of read, reading or want, and may have rating, review, startDate, endDate, addedAt and reread.', required: true } },
-		example: { items: [{ book: 'Emma', status: 'read', rating: 4, endDate: '2019-07-02' }, { book: 'Middlemarch', status: 'want' }] }
+		example: { items: [{ book: 'Ethics Spinoza', status: 'read', rating: 4, endDate: '2019-07-02' }, { book: 'Being and Time', status: 'want' }] }
 	},
 
 	// ── People ──────────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ const table = {
 		method: 'POST', path: '/batch', group: 'Batch', title: 'Send up to 20 requests as one', access: 'public', says: 'results: the status and body of each, in the order you sent them.',
 		about: 'They run in order, and each gets its own status. One that fails does not stop the rest.',
 		body: { requests: { type: 'objects', about: 'Each has a path, and a method and body if it needs them.', required: true } },
-		example: { requests: [{ path: '/me/stats?year=2026' }, { method: 'POST', path: '/me/shelf', body: { book: 'Piranesi' } }] }
+		example: { requests: [{ path: '/me/stats?year=2026' }, { method: 'POST', path: '/me/shelf', body: { book: 'Being and Time' } }] }
 	}
 } as const satisfies Record<string, Endpoint>;
 

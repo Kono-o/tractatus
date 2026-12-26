@@ -113,12 +113,34 @@ const latin = (text: string) => !/[^\u0000-\u024f\u1e00-\u1eff\u2000-\u206f]/.te
 const TRANSLATED = 10;
 
 /**
+ * Works whose best English edition, as the index has it, is another book altogether, or none: Kant's first
+ * Critique comes back as his third, and Being and Time as a book of essays. The title, and a cover that has it.
+ */
+const KNOWN: Record<string, [title: string, coverI?: number]> = {
+	OL99844W: ['Critique of Pure Reason', 8462052],
+	OL77609W: ['Being and Time', 15221434],
+	OL35989W: ['Ethics', 103390],
+	OL98130W: ['Thus Spoke Zarathustra', 11161281],
+	OL98156W: ['The Gay Science'],
+	OL608737W: ['The Foundations of Arithmetic', 595115],
+	OL608739W: ['The Foundations of Arithmetic', 595115],
+	OL1183657W: ['The World as Will and Representation', 308780],
+	OL678515W: ['Phenomenology of Spirit', 4884275],
+	OL1230601W: ['The Myth of Sisyphus', 12726570],
+	OL1445824W: ['The Ego and Its Own']
+};
+const known = (doc: Doc) => KNOWN[normalizeOlid(doc.key) ?? ''] as (typeof KNOWN)[string] | undefined;
+
+/**
  * A work is filed under the title it was written with, so "Crime and Punishment" comes back in
  * Russian. Asked for English, the index also names the best English edition; its title is used when
  * the two have no word in common. Obscure works are left alone: their editions are badly catalogued.
  */
 function englishTitle(doc: Doc): { title: string; coverI: number | null } | null {
-	const edition = doc.editions?.docs?.[0];
+	if (!doc.editions) return null;
+	const [name, coverI = null] = known(doc) ?? [];
+	if (name) return fold(name) === fold(doc.title ?? '') ? null : { title: name, coverI };
+	const edition = doc.editions.docs?.[0];
 	const title = edition?.title?.replace(/[\s.,;:/]+$/, '');
 	if (!title || !doc.title || !edition?.language?.includes('eng') || (doc.edition_count ?? 0) < TRANSLATED) return null;
 	const words = new Set(fold(doc.title).split(' '));
@@ -236,7 +258,8 @@ const solr = (fetcher: typeof fetch, q: string, { page = 1, limit = 24, sort = '
 async function translated(fetcher: typeof fetch, docs: Doc[], query = ''): Promise<BookSummary[]> {
 	const asked = new Set(fold(query).split(' '));
 	// A title that repeats what was typed is one the reader can read. One without letters has no language.
-	const foreign = docs.filter((d) =>
+	const typed = (title: string) => fold(title).split(' ').every((w) => asked.has(w));
+	const foreign = docs.filter((d) => known(d) ? !typed(d.title ?? '') :
 		(d.edition_count ?? 0) >= TRANSLATED && d.title && /\p{L}/u.test(d.title) && !(latin(d.title) && fold(d.title).split(' ').some((w) => w.length > 3 && asked.has(w)))
 	);
 	if (foreign.length) {

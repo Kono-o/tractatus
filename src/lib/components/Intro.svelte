@@ -65,9 +65,9 @@
 					<div class="scene" aria-hidden="true">
 						{#if i === 0}
 							<div class="fan">
-								<span><Cover src={null} title="Walden" author="Henry David Thoreau" eager /></span>
-								<span><Cover src={null} title="Emma" author="Jane Austen" eager /></span>
-								<span><Cover src={null} title="Middlemarch" author="George Eliot" eager /></span>
+								<span><Cover src={null} title="The Ego and Its Own" author="Max Stirner" eager /></span>
+								<span><Cover src={null} title="The Foundations of Arithmetic" author="Gottlob Frege" eager /></span>
+								<span><Cover src={null} title="Beyond Good and Evil" author="Friedrich Nietzsche" eager /></span>
 							</div>
 							<div class="stars">{#each { length: 5 }, n (n)}<i style:--n={n}><Stars value={1} quiet size={26} /></i>{/each}<i class="love" style:--n={6}><Heart size={26} fill="var(--heart)" color="var(--heart)" /></i></div>
 						{:else if i === 1}
@@ -233,7 +233,7 @@
 		padding: 0.75rem 0.75rem 1.5rem;
 		border-radius: 1.375rem;
 		background: var(--card);
-		box-shadow: var(--shadow), var(--rim);
+		box-shadow: var(--shadow);
 		text-align: left;
 		rotate: 5deg;
 		translate: 0 1.5rem;

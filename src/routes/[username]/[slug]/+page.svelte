@@ -79,9 +79,9 @@
 
 <Meta
 	title={essay.title || 'Untitled'}
-	description={essay.excerpt || `An essay by ${author.username}`}
+	description={essay.excerpt || `An essay by @${author.username}`}
 	image="/api/og/@{author.username}/{essay.slug}?v={essay.rev}{essay.cover ? `-${essay.cover.url.length}${essay.cover.url.slice(-24).replace(/\W/g, '')}` : ''}"
-	imageAlt="{essay.title} by {author.username}"
+	imageAlt="{essay.title} by @{author.username}"
 	type="article"
 	feed="{profileHref(author.username)}/feed.xml"
 	schema={{
@@ -91,11 +91,11 @@
 		wordCount: essay.wordCount,
 		datePublished: essay.publishedAt,
 		dateModified: essay.updatedAt,
-		author: { '@type': 'Person', name: author.username, url: profileHref(author.username) }
+		author: { '@type': 'Person', name: `@${author.username}`, url: profileHref(author.username) }
 	}}
 	publishedAt={essay.publishedAt}
 	modifiedAt={essay.updatedAt}
-	author={author.username}
+	author="@{author.username}"
 />
 
 {#snippet contents()}
@@ -123,7 +123,7 @@
 			<div class="byline">
 				<a href={profileHref(author.username)} tabindex="-1" aria-hidden="true"><Avatar of={author} size={44} eager /></a>
 				<div>
-					<a href={profileHref(author.username)}>{author.username}</a>
+					<a href={profileHref(author.username)}>@{author.username}</a>
 					<p><time datetime={essay.publishedAt}>{longDate(essay.publishedAt)}</time><span>{readTime(essay.wordCount)}</span></p>
 				</div>
 				<span class="tools">
@@ -152,7 +152,7 @@
 			<div class="author">
 				<a href={profileHref(author.username)}>
 					<Avatar of={author} size={52} />
-					<span><small>Written by</small><b>{author.username}</b></span>
+					<span><small>Written by</small><b>@{author.username}</b></span>
 				</a>
 				<FollowButton person={author} />
 			</div>
@@ -160,7 +160,7 @@
 				{#key essay.id}<Discussion kind="essay" id={essay.id} owner={author.userId} onshare={shareIt} />{/key}
 			</div>
 			{#if data.more.length}
-				<h2 class="section-title">More from {author.username}</h2>
+				<h2 class="section-title">More from @{author.username}</h2>
 				<ul class="rows">
 					{#each data.more as other (other.id)}
 						<li><a href={essayHref(author.username, other.slug)}><b>{other.title}</b><span>{shortDate(other.publishedAt)}</span></a></li>
@@ -183,7 +183,6 @@
 		height: 2px;
 		--from: var(--sky);
 		--to: var(--rose);
-		box-shadow: 0 0 12px color-mix(in srgb, var(--lilac) 60%, transparent);
 		transform-origin: left;
 		scale: 0 1;
 	}

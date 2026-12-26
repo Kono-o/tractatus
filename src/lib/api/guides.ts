@@ -28,8 +28,8 @@ export const KEYS = ({ base, key }: Place): Topic[] => [
 		id: 'making',
 		title: 'Making one',
 		text: [
-			'Keys are made [in Settings](/settings#keys), under API keys. Name each one after what will use it, so that you know later which to delete. You can have twenty.',
-			'Decide there whether it may change things or only read them. For a spreadsheet or a website, reading is enough.',
+			'Keys are made on [the page for them](/keys), which is in the menu under your picture. Name each one after what will use it, so that you know later which to delete. You can have twenty.',
+			'Decide there whether it may change things or only read them, and how long it should work. For a spreadsheet or a website, reading is enough.',
 			'The key is shown once. We keep only a fingerprint of it, so it cannot be looked up again. If you lose it, make another.'
 		]
 	},
@@ -70,7 +70,7 @@ export const KEYS = ({ base, key }: Place): Topic[] => [
 		id: 'lost',
 		title: 'If somebody else gets it',
 		text: [
-			'Delete it in Settings, and it stops working at once. The list there says when each key was last used.',
+			'[Delete it](/keys), and it stops working at once. The list there says when each key was last used.',
 			'Do not put a key into a web page or an app that you give to others. Anybody who has the page has the key. Ask from a server of yours instead, or use the public calls, which need none.'
 		]
 	}
@@ -86,7 +86,7 @@ export const BASICS = ({ base, key, user }: Place): Topic[] => {
 				'Wherever a book is wanted, a title, an ISBN or an Open Library id will do. There is nothing to look up first. When many books share a title, add the author.',
 				'If nothing fits well enough, you get a 404 with the nearest guess rather than the wrong book. Your own books go by the title you know them under.'
 			],
-			code: [{ name: 'All of these are books', tongue: 'json', text: '{ "book": "Dune" }\n{ "book": "Emma Austen" }\n{ "book": "9780141439518" }\n{ "book": "OL893414W" }' }]
+			code: [{ name: 'All of these are books', tongue: 'json', text: '{ "book": "Dune" }\n{ "book": "Ethics Spinoza" }\n{ "book": "9780140441185" }\n{ "book": "OL893414W" }' }]
 		},
 		{
 			id: 'sending',
@@ -297,7 +297,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 		hue: 'apricot',
 		text: ['Up to twenty requests in one, in order. Each has its own status, and one that fails does not stop the rest. Good for phones and slow connections.'],
 		code: [
-			{ tongue: 'curl', text: `curl "${base}/batch" \\\n  -H "Authorization: Bearer ${key}" \\\n  -d '{\n    "requests": [\n      {"method": "POST", "path": "/me/diary", "body": {"book": "Piranesi", "rating": 5}},\n      {"method": "POST", "path": "/me/shelf", "body": {"book": "Middlemarch"}},\n      {"path": "/me/stats?year=2026"}\n    ]\n  }'` }
+			{ tongue: 'curl', text: `curl "${base}/batch" \\\n  -H "Authorization: Bearer ${key}" \\\n  -d '{\n    "requests": [\n      {"method": "POST", "path": "/me/diary", "body": {"book": "Beyond Good and Evil", "rating": 5}},\n      {"method": "POST", "path": "/me/shelf", "body": {"book": "Being and Time"}},\n      {"path": "/me/stats?year=2026"}\n    ]\n  }'` }
 		]
 	}
 ];

@@ -91,7 +91,6 @@
 		height: 0.5625rem;
 		border-radius: 50%;
 		background: var(--heart);
-		box-shadow: 0 0 10px color-mix(in srgb, var(--heart) 70%, transparent);
 		animation: land 0.5s var(--spring);
 	}
 	@keyframes land {
@@ -102,7 +101,7 @@
 	.search :is(span, kbd) {
 		display: none;
 	}
-	/* It rings when there is news, and the dot goes on glowing until it is read. */
+	/* It rings when there is news, and the dot goes on calling until it is read. */
 	@media (prefers-reduced-motion: no-preference) {
 		.bell:has(i) :global(svg) {
 			animation: do-ring 0.8s 0.6s var(--ease);
@@ -167,11 +166,11 @@
 			height: 2.25rem;
 			padding-inline: 0.75rem 0.5rem;
 			border-radius: 99px;
-			background: var(--surf);
+			background: var(--btn);
 			font-size: 0.875rem;
 		}
 		.search:hover {
-			background: var(--raised);
+			background: var(--btn-over);
 		}
 		.search :global(svg) {
 			width: 15px;
@@ -183,7 +182,7 @@
 			margin-left: auto;
 			padding: 0.1875rem 0.5rem;
 			border-radius: 99px;
-			background: var(--raised);
+			background: var(--chosen);
 			font: 0.6875rem/1.2 var(--mono);
 		}
 	}

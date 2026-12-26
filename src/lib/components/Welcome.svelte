@@ -186,7 +186,7 @@
 			<div class="stage">{#key step}
 				<div class="step" {@attach enter} out:glide={{ by: -70 * way, duration: 260 }}>
 					{#if step === 'you'}
-						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, ${auth.username}` : ''}</h2>
+						<h2 tabindex="-1" {@attach heading}>Welcome{auth.username ? `, @${auth.username}` : ''}</h2>
 						<p>This paper is yours. It was mixed for you out of a few inks, and stands in for your picture.</p>
 						<div class="face">
 							{#key seed}<span in:pop><Avatar of={me} size={92} eager /></span>{/key}
@@ -198,7 +198,7 @@
 						</div>
 						<label class="field">
 							<span>A line about you</span>
-							<textarea class="input" rows="2" maxlength="300" placeholder="Reads slowly. Writes about whales." bind:value={bio}></textarea>
+							<textarea class="input" rows="2" maxlength="300" placeholder="Reads slowly. Writes about logic and silence." bind:value={bio}></textarea>
 						</label>
 					{:else if step === 'books'}
 						<h2 tabindex="-1" {@attach heading}>Four books you love</h2>
@@ -230,7 +230,7 @@
 						{#if people.data}
 							<ul>
 								{#each people.data as { person, note }, i (person.userId)}
-									<li class="arrive person" style:--i={i}><Avatar of={person} size={44} /><span><b>{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
+									<li class="arrive person" style:--i={i}><Avatar of={person} size={44} /><span><b>@{person.username}</b><small>{note}</small></span><FollowButton {person} /></li>
 								{:else}<li class="person">You are among the first here.</li>{/each}
 							</ul>
 						{:else if people.error}<p class="help">{people.error}</p>
@@ -364,7 +364,6 @@
 	.face span {
 		display: block;
 		border-radius: 50%;
-		box-shadow: 0 0 2.75rem -0.5rem color-mix(in srgb, var(--lilac) 60%, transparent);
 	}
 	.books {
 		padding-top: 0.75rem;

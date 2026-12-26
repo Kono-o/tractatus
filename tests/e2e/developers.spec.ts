@@ -1,15 +1,34 @@
 import { calls, phone } from './android';
 import { expect, noSideways, signIn, test } from './support';
 
-test('a key made in Settings opens the API', async ({ page, request }) => {
+test('a key opens the API', async ({ page, request }) => {
 	await signIn(page, 'ada');
-	await page.goto('/settings#keys');
-	const keys = page.locator('#keys');
-	await keys.getByLabel('New key').fill('My script');
-	await keys.getByRole('button', { name: 'Create key' }).click();
-	const key = (await keys.locator('pre').textContent())!;
+	// Where they were before they had a page, from there and from elsewhere.
+	for (const from of ['/settings', '/']) {
+		await page.goto(from);
+		await page.goto('/settings#keys');
+		await expect(page).toHaveURL('/keys');
+	}
+	await page.getByRole('button', { name: 'New key' }).click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('button', { name: 'Create key' }).click();
+	await expect(sheet.getByRole('alert')).toContainText('Name it first');
+	await sheet.getByLabel('Name').fill('My script');
+	await sheet.getByRole('radio', { name: 'Read and change' }).click();
+	await sheet.getByRole('radio', { name: '30 days' }).click();
+	await expect(sheet).toContainText(/Until \d+ \w+ \d{4}\./);
+	await sheet.getByRole('button', { name: 'Create key' }).click();
+	const key = (await sheet.locator('pre').first().textContent())!;
 	expect(key).toMatch(/^trt_[0-9a-f]{48}$/);
-	await expect(keys.getByRole('listitem')).toContainText(['Reads and writes.']);
+
+	// It cannot be shown again, so leaving without it takes two tries.
+	await sheet.getByRole('button', { name: 'Done' }).click();
+	await expect(sheet).toContainText('You have not copied it yet');
+	await sheet.getByRole('button', { name: 'Close without it' }).click();
+	await expect(sheet).toHaveCount(0);
+	const mine = page.locator('main li').filter({ hasText: `trt_…${key.slice(-4)}` });
+	await expect(mine).toContainText('Reads and changes');
+	await expect(mine).toContainText('Works until');
 
 	const headers = { authorization: `Bearer ${key}` };
 	expect(await (await request.get('/api/v1/me', { headers })).json()).toMatchObject({ username: 'ada' });
@@ -18,7 +37,7 @@ test('a key made in Settings opens the API', async ({ page, request }) => {
 	expect(await saved.json()).toMatchObject({ 2025: 30 });
 
 	// The key goes along to the examples, but is not on show there.
-	await keys.getByRole('link', { name: 'Read the documentation' }).click();
+	await page.getByRole('link', { name: 'Read the documentation' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Take it with you' })).toBeVisible();
 	await expect(page.getByLabel('Your key')).toHaveValue(key);
 	await page.locator('main').getByRole('link', { name: /^Account/ }).last().click();
@@ -31,10 +50,11 @@ test('a key made in Settings opens the API', async ({ page, request }) => {
 	await call.getByRole('button', { name: 'Example' }).click();
 	await expect(call.getByRole('status')).toContainText('What comes back');
 
-	await page.goto('/settings#keys');
-	await keys.getByRole('button', { name: 'Delete My script' }).first().click();
+	await page.goto('/keys');
+	await mine.getByRole('button', { name: 'Delete My script' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete key' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(mine).toHaveCount(0);
 	expect((await request.get('/api/v1/me', { headers })).status()).toBe(401);
 });
 
@@ -96,13 +116,14 @@ test('every page of the documentation renders and fits', async ({ page, request 
 test('in the app, the documentation is on the website', async ({ page }) => {
 	await phone(page);
 	await signIn(page, 'ada');
-	const link = page.locator('#keys').getByRole('link', { name: 'Read the documentation' });
+	await page.goto('/keys');
+	const link = page.getByRole('link', { name: 'Read the documentation' });
 	await expect(link).toHaveAttribute('href', /^https:\/\/.+\/developers$/);
 	await expect(link).toHaveAttribute('target', '_blank');
 	await page.goto('/about');
 	for (const a of await page.locator('a[href*="/developers"]').all()) await expect(a).toHaveAttribute('href', /^https:/);
 	// An old link into it leads to the keys.
 	await page.goto('/developers/diary');
-	await expect(page).toHaveURL('/settings#keys');
+	await expect(page).toHaveURL('/keys');
 	expect(await calls(page)).not.toContain('minimizeApp');
 });

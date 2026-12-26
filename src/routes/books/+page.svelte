@@ -49,7 +49,7 @@
 					<a href={reviewHref(log.author.username, log.bookId)}>
 						<Cover src={resizeCover(log.coverUrl, 'M')} title={log.title} author={log.bookAuthor} />
 						<span class="sr-only">{log.title}</span>
-						<span class="reader"><Avatar of={log.author} size={20} />{log.author.username}</span>
+						<span class="reader"><Avatar of={log.author} size={20} />@{log.author.username}</span>
 						<LogMarks {log} compact />
 						<span>{shortDate(log.endDate ?? log.createdAt)}</span>
 					</a>

@@ -227,7 +227,7 @@ create or replace function public.is_reserved_username(p_username text)
 returns boolean language sql immutable set search_path = public as $$
   select lower(trim(coalesce(p_username, ''))) = any (array[
     'about', 'admin', 'administrator', 'api', 'app', 'assets', 'auth', 'author', 'authors', 'blog', 'book', 'books', 'callback',
-    'contact', 'developers', 'diary', 'essay', 'essays', 'feed', 'help', 'home', 'list', 'lists', 'login', 'logout', 'me',
+    'contact', 'developers', 'diary', 'essay', 'essays', 'feed', 'help', 'home', 'keys', 'list', 'lists', 'login', 'logout', 'me',
     'moderator', 'new', 'not-found', 'notifications', 'null', 'official', 'offline', 'privacy', 'reset', 'review', 'reviews',
     'root', 'saved', 'search', 'security', 'settings', 'shelf', 'signup', 'sign-up', 'sitemap', 'staff', 'status', 'support',
     'tag', 'tags', 'terms', 'tog', 'tractatus', 'undefined', 'user', 'users', 'write', 'www'

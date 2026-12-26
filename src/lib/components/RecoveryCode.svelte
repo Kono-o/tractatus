@@ -48,7 +48,7 @@
 	const download = () =>
 		saveFile(
 			`tractatus-recovery-${auth.username ?? 'code'}.txt`,
-			`Tractatus recovery code\n\nUsername: ${auth.username ?? ''}\nCode: ${code}\n\nIt sets a new password once. Anyone who has it can take the account.\n`,
+			`Tractatus recovery code\n\nUsername: @${auth.username ?? ''}\nCode: ${code}\n\nIt sets a new password once. Anyone who has it can take the account.\n`,
 			'text/plain'
 		).catch((e) => toasts.error(errorMessage(e)));
 </script>

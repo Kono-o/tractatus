@@ -219,7 +219,6 @@
 	/* Somebody is at it at this moment. */
 	.now :global(svg) {
 		color: var(--sky);
-		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sky) 60%, transparent));
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.now :global(svg) { animation: breathe 3s ease-in-out infinite; }

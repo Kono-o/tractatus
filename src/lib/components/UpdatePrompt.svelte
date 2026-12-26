@@ -186,7 +186,6 @@
 		padding: 0.75rem 0.875rem;
 		border-radius: 1.125rem;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 400 0.8125rem/1.35 var(--ui);
 		color: var(--hint);
 	}
@@ -250,7 +249,6 @@
 		gap: 0.625rem;
 		min-height: 2.75rem;
 		padding: 0 1.125rem 0 0.75rem;
-		border: 1px solid var(--feed-rule);
 		border-radius: 99px;
 		background: var(--raised);
 		box-shadow: var(--shadow);
@@ -274,9 +272,6 @@
 		color: var(--bg);
 		mask: none;
 		animation: done 0.6s var(--spring);
-	}
-	.ready {
-		box-shadow: var(--shadow), 0 0 34px -6px var(--ok);
 	}
 	@keyframes done {
 		from { scale: 0.3; rotate: -40deg; }

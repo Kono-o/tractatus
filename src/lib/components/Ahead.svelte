@@ -49,14 +49,14 @@
 	{:else if kind === 'person'}
 		<div class="paper">{#if hint.seed}<Marble seed={hint.seed} ratio={6} across={16} />{/if}</div>
 		<div class="face">{#if hint.seed}<Avatar of={{ avatarSeed: hint.seed, avatarUrl: hint.picture }} size={104} eager />{/if}</div>
-		<h1>{name}</h1>
+		<h1>@{name}</h1>
 		<i style:width="14rem"></i>
 		<div class="four">{#each { length: 4 }, i (i)}<span><i class="big"></i><i></i></span>{/each}</div>
 		<Skeleton kind="covers" rows={4} />
 	{:else if kind === 'essay'}
 		{#if hint.art}<img class="hero" src={hint.art.url} style:object-position={hint.art.at} alt="" />{/if}
 		{#if hint.title}<h1>{hint.title}</h1>{:else}<i class="big"></i><i class="big" style:width="60%"></i>{/if}
-		<div class="byline">{#if hint.seed}<Avatar of={{ avatarSeed: hint.seed, avatarUrl: hint.picture }} size={40} eager />{:else}<i class="dot"></i>{/if}<span><b>{name}</b><i style:width="8rem"></i></span></div>
+		<div class="byline">{#if hint.seed}<Avatar of={{ avatarSeed: hint.seed, avatarUrl: hint.picture }} size={40} eager />{:else}<i class="dot"></i>{/if}<span><b>@{name}</b><i style:width="8rem"></i></span></div>
 		<div class="lines">{#each [98, 94, 100, 91, 97, 58] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 		<div class="lines">{#each [95, 100, 93, 72] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 	{:else if kind === 'search'}

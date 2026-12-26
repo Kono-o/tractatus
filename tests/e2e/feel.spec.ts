@@ -22,7 +22,7 @@ test('a like throws a few hearts, and cleans up after itself', async ({ page }) 
 
 test('a book is seen going to the shelf, and can be put back on it', async ({ page }) => {
 	await signIn(page, 'gottlob');
-	await page.goto('/book/OL102749W');
+	await page.goto('/book/OL1183657W');
 	const button = page.locator('button.bookmark:visible').first();
 	// It is gone again before a second look, so what flies past is written down.
 	await page.evaluate(() => {

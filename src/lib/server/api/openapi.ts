@@ -89,12 +89,12 @@ export function openapi(origin: string) {
 	}
 	return {
 		openapi: '3.1.0',
-		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made in Settings. More at ${origin}/developers.`, contact: { name: MAKER.name, url: ISSUES } },
+		info: { title: 'Tractatus', version: '1', description: `Your essays, your diary and your shelf, from anywhere. Keys are made at ${origin}/keys. More at ${origin}/developers.`, contact: { name: MAKER.name, url: ISSUES } },
 		servers: [{ url: `${origin}${API_BASE}` }],
 		tags: Object.entries(GROUPS).map(([name, description]) => ({ name, description })),
 		paths,
 		components: {
-			securitySchemes: { key: { type: 'http', scheme: 'bearer', description: 'A key from Settings, like trt_…' } },
+			securitySchemes: { key: { type: 'http', scheme: 'bearer', description: 'A key of yours, like trt_…' } },
 			schemas: {
 				...Object.fromEntries(
 					Object.entries(THINGS).map(([id, t]) => [

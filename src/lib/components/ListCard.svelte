@@ -16,7 +16,7 @@
 		{#if !list.preview.length}<i></i>{/if}
 	</span>
 	<b>{list.title}</b>
-	<small>{#if !list.isPublic}<Lock size={11} aria-label="Private" />{/if}{count(list.bookCount, 'book')}{byline ? ` by ${list.author.username}` : ''}</small>
+	<small>{#if !list.isPublic}<Lock size={11} aria-label="Private" />{/if}{count(list.bookCount, 'book')}{byline ? ` by @${list.author.username}` : ''}</small>
 </a>
 
 <style>

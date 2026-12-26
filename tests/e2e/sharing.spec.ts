@@ -44,7 +44,7 @@ test('a panel asked for again while it goes comes back', async ({ page }) => {
 test('a review can go on a shelf or into a list from its card', async ({ page }) => {
 	await signIn(page, 'ada');
 	await page.goto('/books');
-	await page.locator('main article').getByRole('button', { name: 'More about The Great Gatsby' }).first().click();
+	await page.locator('main article').getByRole('button', { name: 'More about The Foundations of Arithmetic' }).first().click();
 	const more = page.getByRole('dialog');
 	await expect(more.getByRole('button', { name: 'Log this book' })).toBeVisible();
 	await more.getByRole('button', { name: 'Add to a list' }).click();

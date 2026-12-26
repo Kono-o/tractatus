@@ -13,7 +13,7 @@
 	function send() {
 		buzz('tap');
 		if (about.kind === 'essay') share(essayHref(about.author.username, about.item.slug), title, about.item.excerpt, about.item.cover);
-		else share(reviewHref(about.author.username, about.item.bookId), `${title}, reviewed by ${about.author.username}`, about.item.rating, about.item.review, about.item.endDate);
+		else share(reviewHref(about.author.username, about.item.bookId), `${title}, reviewed by @${about.author.username}`, about.item.rating, about.item.review, about.item.endDate);
 	}
 </script>
 

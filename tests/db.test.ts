@@ -299,6 +299,7 @@ describe('accounts', () => {
 		expect(await scalar('select email from auth.users where id = $1', [r])).toBe('person@mail.test');
 		await expect(db.rpc(s, 'rename_username', { p_new_username: 'ada' })).rejects.toThrow(/taken/);
 		await expect(db.rpc(s, 'rename_username', { p_new_username: 'settings' })).rejects.toThrow(/reserved/);
+		await expect(db.rpc(s, 'rename_username', { p_new_username: 'keys' })).rejects.toThrow(/reserved/);
 	});
 
 	it('deletes everything only on the right confirmation', async () => {

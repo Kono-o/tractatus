@@ -6,13 +6,13 @@ test('account, create and shelf actions stay on screen', async ({ page }, info) 
 	await page.goto('/shelf');
 	await noSideways(page);
 	const menu = page.locator(':popover-open');
-	for (const name of ['Your account', 'Create', 'More actions for Moby Dick']) {
+	for (const name of ['Your account', 'Create', 'More actions for The World as Will and Representation']) {
 		await page.getByRole('button', { name, exact: true }).click();
 		await expect(menu).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');
 		await expect(menu).toHaveCount(0);
 	}
-	await page.getByRole('button', { name: 'More actions for Moby Dick' }).click();
+	await page.getByRole('button', { name: 'More actions for The World as Will and Representation' }).click();
 	await menu.getByRole('button', { name: 'Add to list' }).click();
 	await expect(page.getByRole('dialog', { name: 'Add to a list' })).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -39,14 +39,14 @@ test('jump from recent activity to a filtered diary', async ({ page }, info) => 
 	await page.goto('/@ada');
 	const recent = page.getByRole('list', { name: 'Recent activity' });
 	await expect(recent.getByRole('link')).toHaveCount(4);
-	await expect(recent.getByRole('link', { name: /Pride and Prejudice/ })).toHaveAttribute('href', '/@ada/book/OL66554W');
+	await expect(recent.getByRole('link', { name: /Philosophical Investigations/ })).toHaveAttribute('href', '/@ada/book/OL1410380W');
 	await noSideways(page);
 	await page.getByRole('navigation', { name: 'Your library' }).getByRole('link', { name: 'Diary' }).click();
 	await page.getByRole('button', { name: 'Filter entries' }).click();
 	await page.getByRole('button', { name: 'Loved', exact: true }).click();
-	await page.getByLabel('Filter your diary').fill('Austen');
+	await page.getByLabel('Filter your diary').fill('Wittgenstein');
 	await expect(page.locator('.month')).toHaveCount(1);
-	await expect(page.locator('.month')).toContainText('Pride and Prejudice');
+	await expect(page.locator('.month')).toContainText('Philosophical Investigations');
 	await noSideways(page);
 	await page.getByRole('button', { name: 'Filter entries' }).click();
 	await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -67,7 +67,7 @@ test('the library keeps its place from room to room', async ({ page }, info) => 
 		expect(await rooms.boundingBox()).toEqual(start);
 	}
 	// One row of tabs on your own profile; a visitor's view has its own.
-	await expect(page.getByRole('navigation', { name: "ada's work" })).toHaveCount(0);
+	await expect(page.getByRole('navigation', { name: "@ada's work" })).toHaveCount(0);
 	await page.goto('/@bertrand');
 	await expect(rooms).toHaveCount(0);
 	await expect(page.getByRole('navigation', { name: "bertrand's work" })).toBeVisible();
@@ -88,6 +88,6 @@ test('books by readers you follow, and something to pick before searching', asyn
 	await expect(page.locator('a[href^="/@bertrand/book/"]').first()).toBeVisible();
 	await noSideways(page);
 	await page.goto('/search');
-	await page.getByRole('main').getByRole('link', { name: 'Pride and Prejudice' }).click();
-	await expect(page).toHaveURL('/book/OL66554W');
+	await page.getByRole('main').getByRole('link', { name: 'Philosophical Investigations' }).click();
+	await expect(page).toHaveURL('/book/OL1410380W');
 });

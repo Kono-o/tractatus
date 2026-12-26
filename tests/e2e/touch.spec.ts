@@ -46,7 +46,7 @@ test('the screen keeps its width while pages come and go', async ({ page }) => {
 test('nothing is cut off on a narrow phone', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
 	await signIn(page, 'ada');
-	for (const path of ['/', '/books', '/@ada', '/diary', '/shelf', '/lists', '/write', '/notifications', '/settings', '/search?q=austen', '/book/OL66554W', '/@ada/on-the-limits-of-language']) {
+	for (const path of ['/', '/books', '/@ada', '/diary', '/shelf', '/lists', '/write', '/notifications', '/settings', '/keys', '/search?q=wittgenstein', '/book/OL1410380W', '/@ada/on-the-limits-of-language']) {
 		await page.goto(path);
 		await page.waitForLoadState('networkidle');
 		const cut = await page.evaluate(() => {

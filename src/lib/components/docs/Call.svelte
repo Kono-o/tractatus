@@ -85,7 +85,7 @@
 			{#if needsKey && !apiKey.value}
 				<details>
 					<summary class="btn"><Play size={14} />Try it</summary>
-					<p>Paste a key to see your own answer. It stays in this tab. <a class="link" href="/settings#keys">Make one in Settings</a>.</p>
+					<p>Paste a key to see your own answer. It stays in this tab. <a class="link" href="/keys">Make one</a>.</p>
 					<KeyField />
 				</details>
 			{:else}
@@ -222,11 +222,9 @@
 		height: 0.4375rem;
 		border-radius: 50%;
 		background: var(--ok);
-		box-shadow: 0 0 0.625rem color-mix(in srgb, var(--ok) 70%, transparent);
 	}
 	.bad i {
 		background: var(--danger);
-		box-shadow: 0 0 0.625rem color-mix(in srgb, var(--danger) 70%, transparent);
 	}
 	.again {
 		display: inline-flex;

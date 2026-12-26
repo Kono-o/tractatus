@@ -29,4 +29,4 @@ export function gather(notices: Notice[]): News[] {
 
 /** What comes after the first name: "and bertrand", "and 4 others". */
 export const company = ({ others }: News): string =>
-	!others.length ? '' : others.length === 1 ? ` and ${others[0].username}` : ` and ${others.length} others`;
+	!others.length ? '' : others.length === 1 ? ` and @${others[0].username}` : ` and ${others.length} others`;

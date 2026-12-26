@@ -58,7 +58,6 @@
 		height: 0.5625rem;
 		border-radius: 50%;
 		background: var(--hue);
-		box-shadow: 0 0 0.875rem color-mix(in srgb, var(--hue) 60%, transparent);
 	}
 	p {
 		padding-top: 0.5rem;

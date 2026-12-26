@@ -6,6 +6,7 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Hash from '@lucide/svelte/icons/hash';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import List from '@lucide/svelte/icons/list';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
@@ -29,7 +30,6 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
-	import { bathed } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from './Avatar.svelte';
 	import BookLine from './BookLine.svelte';
@@ -63,6 +63,7 @@
 		{ label: 'Your essays', icon: FileText, hue: 'lilac', also: 'drafts', href: '/write' },
 		{ label: 'Saved essays', icon: Bookmark, hue: 'lilac', also: 'bookmarks', href: '/saved' },
 		{ label: 'Settings', icon: Settings, also: 'account password import export goodreads', href: '/settings' },
+		{ label: 'API keys', icon: KeyRound, hue: 'sage', also: 'developers token script', href: '/keys' },
 		{ label: 'Switch theme', icon: SunMoon, also: 'dark light', run: () => theme.toggle() }
 	];
 	const matches = (haystack: string) => {
@@ -127,7 +128,7 @@
 	}}
 	onclick={(e) => e.target === e.currentTarget && close()}
 >
-	<div class="panel lit" out:leave|global {@attach bathed}>
+	<div class="panel" out:leave|global>
 		<div class="box">
 			<Search size={18} />
 			<!-- svelte-ignore a11y_autofocus -->
@@ -167,13 +168,13 @@
 			{#if essays.length}
 				<h2>Essays</h2>
 				{#each essays as essay (essay.id)}
-					<button type="button" class="item" data-item onclick={() => go(essayHref(essay.author.username, essay.slug), true)}><i class="tile" data-hue="lilac"><FileText size={16} /></i><span>{essay.title}</span><small>{essay.author.username}</small></button>
+					<button type="button" class="item" data-item onclick={() => go(essayHref(essay.author.username, essay.slug), true)}><i class="tile" data-hue="lilac"><FileText size={16} /></i><span>{essay.title}</span><small>@{essay.author.username}</small></button>
 				{/each}
 			{/if}
 			{#if people.length}
 				<h2>Readers</h2>
 				{#each people as person (person.userId)}
-					<button type="button" class="item" data-item onclick={() => go(profileHref(person.username), true)}><Avatar of={person} size={32} /><span>{person.username}</span></button>
+					<button type="button" class="item" data-item onclick={() => go(profileHref(person.username), true)}><Avatar of={person} size={32} /><span>@{person.username}</span></button>
 				{/each}
 			{/if}
 			{#if commands.length}
@@ -311,13 +312,6 @@
 	.results:not(:has(.item:focus)) .item:first-child {
 		outline: none;
 		background: var(--surf);
-	}
-	/* The one that Enter would open has its lamp on. */
-	.item .tile {
-		transition: box-shadow 0.3s, scale 0.3s var(--spring), rotate 0.3s var(--spring);
-	}
-	:is(.item:hover, .item:focus, .results:not(:has(.item:focus)) .item:first-child) .tile {
-		box-shadow: 0 0 22px -3px color-mix(in srgb, var(--hue, var(--ink)) 50%, transparent);
 	}
 	.book {
 		padding-block: 0.375rem;

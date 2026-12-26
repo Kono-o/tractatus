@@ -79,7 +79,7 @@
 						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
-								<a class="to" href={href(n)}><b>{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
+								<a class="to" href={href(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
 							</p>
 							{#if n.body}<p class="body">{n.body}</p>{/if}
 						</div>
@@ -150,9 +150,6 @@
 		mask: linear-gradient(90deg, transparent, #000 4.375rem);
 		animation: dim 5s ease-in-out calc(var(--i, 0) * 0.7s) infinite;
 	}
-	.fresh .face i {
-		box-shadow: 0 0 0 2.5px var(--bg), 0 0 16px 2px color-mix(in srgb, var(--hue) 65%, transparent);
-	}
 	@media (prefers-reduced-motion: no-preference) {
 		.fresh .face i {
 			animation: stamp 0.55s var(--spring) backwards;
@@ -204,7 +201,6 @@
 		margin-left: 0.5rem;
 		border-radius: 50%;
 		background: var(--heart);
-		box-shadow: 0 0 9px color-mix(in srgb, var(--heart) 75%, transparent);
 		vertical-align: 0.0625rem;
 	}
 </style>

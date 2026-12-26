@@ -27,10 +27,10 @@
 </script>
 
 <Meta
-	title="{list.title}, a list by {author.username}"
-	description={list.description || list.books.slice(0, 8).map((b) => b.title).join(', ') || `A list by ${author.username}.`}
+	title="{list.title}, a list by @{author.username}"
+	description={list.description || list.books.slice(0, 8).map((b) => b.title).join(', ') || `A list by @${author.username}.`}
 	image="/api/og/@{author.username}/list/{list.slug}?v={Date.parse(list.updatedAt)}"
-	imageAlt="{list.title}, a list of books by {author.username}"
+	imageAlt="{list.title}, a list of books by @{author.username}"
 	schema={{
 		'@type': 'ItemList',
 		name: list.title,
@@ -41,7 +41,7 @@
 
 <div class="shell page">
 	<header>
-		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />{author.username}</a>
+		<a class="who" href={profileHref(author.username)}><Avatar of={author} size={32} eager />@{author.username}</a>
 		<h1>{list.title}</h1>
 		{#if list.description}<p class="about">{list.description}</p>{/if}
 		<div class="foot">
@@ -126,7 +126,6 @@
 		height: 100%;
 		--from: var(--apricot);
 		--to: var(--butter);
-		box-shadow: 0 0 12px color-mix(in srgb, var(--apricot) 55%, transparent);
 		animation: far 1.1s var(--ease) 0.2s backwards;
 	}
 	.through.all i {

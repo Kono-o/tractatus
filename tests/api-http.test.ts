@@ -99,7 +99,7 @@ describe('logging a book', () => {
 
 describe('keys', () => {
 	it('are asked for, and told apart', async () => {
-		expect(await api('GET', '/me', undefined, null)).toMatchObject({ status: 401, body: { error: { code: 'unauthenticated', message: expect.stringContaining('/settings#keys') } } });
+		expect(await api('GET', '/me', undefined, null)).toMatchObject({ status: 401, body: { error: { code: 'unauthenticated', message: expect.stringContaining('/keys') } } });
 		expect((await api('GET', '/me', undefined, 'hunter2')).body.error.message).toMatch(/starts with trt_/);
 		expect((await api('GET', '/me', undefined, 'trt_nope')).status).toBe(401);
 		expect(await api('POST', '/me/shelf', { book: 'Dune' }, readOnly)).toMatchObject({ status: 403, body: { error: { code: 'forbidden' } } });
@@ -253,7 +253,7 @@ describe('manners', () => {
 	it('shows examples that are real addresses', () => {
 		for (const e of Object.values(ENDPOINTS)) expect(exampleUrl(ORIGIN, e)).not.toMatch(/[{}]/);
 		const { createList: e } = ENDPOINTS;
-		expect(sample('Python', e, 'https://x.test', 'k')).toContain('    json={\n        "title": "Short and strange",\n        "books": [');
+		expect(sample('Python', e, 'https://x.test', 'k')).toContain('    json={\n        "title": "Philosophy with a hammer",\n        "books": [');
 		expect(sample('JavaScript', { method: 'POST', example: { a: "it's", b: null } }, 'https://x.test', null)).toContain("body: JSON.stringify({ a: 'it\\'s', b: null })");
 		expect(sample('curl', { method: 'POST', example: { a: "it's" } }, 'https://x.test', null)).toBe(`curl "https://x.test" \\\n  -d '{"a": "it'\\''s"}'`);
 	});

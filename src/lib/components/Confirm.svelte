@@ -18,7 +18,7 @@
 		title: string;
 		body: string;
 		action: string;
-		/** When set, it has to be typed first. */
+		/** When set, it has to be typed first. The @ of a name can be left out. */
 		phrase?: string | null;
 		/** What is about to happen, as a picture. The bin unless told otherwise. */
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +31,8 @@
 	let typed = $state('');
 	let busy = $state(false);
 	let error = $state('');
-	const armed = $derived(!phrase || typed.trim().toLowerCase() === phrase);
+	const plain = (text: string) => text.trim().toLowerCase().replace(/^@/, '');
+	const armed = $derived(!phrase || plain(typed) === plain(phrase));
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -92,13 +93,11 @@
 		border-radius: 1rem;
 		background: var(--danger-bg);
 		color: var(--danger);
-		box-shadow: 0 0 16px -4px color-mix(in srgb, var(--danger) 60%, transparent);
-		transition: box-shadow 0.4s, scale 0.4s var(--spring);
+		transition: scale 0.4s var(--spring);
 	}
 	/* The word is right: from here it can really happen. */
 	.armed {
 		scale: 1.08;
-		box-shadow: 0 0 18px 0 color-mix(in srgb, var(--danger) 60%, transparent);
 	}
 	.glyph :global(.lucide-trash > :nth-child(n + 4)) {
 		transition: transform 0.5s var(--spring);

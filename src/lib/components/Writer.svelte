@@ -69,13 +69,13 @@
 			case 'saving':
 				return 'Saving…';
 			case 'offline':
-				return session.backedUp ? 'Offline. Kept on this device' : 'Offline. Not saved';
+				return session.backedUp ? 'Kept on this device' : 'Offline. Not saved';
 			case 'error':
-				return session.backedUp ? 'Not saved. Kept on this device' : 'Not saved';
+				return session.backedUp ? 'Kept on this device' : 'Not saved';
 			case 'conflict':
 				return 'Changed elsewhere';
 			case 'dirty':
-				return session.isPublic ? 'Unpublished changes' : 'Editing';
+				return session.isPublic ? 'Not updated yet' : 'Editing';
 			default:
 				return !session.exists ? 'New draft' : session.isPublic ? 'Published' : 'Saved';
 		}
@@ -241,7 +241,7 @@
 	<header>
 		<Pane />
 		<a class="iconbtn" href="/write" aria-label="Back to your essays"><ArrowLeft size={19} /></a>
-		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{#if session.status === 'saving'}<Eye open={1} mood="reading" size={15} />{:else if session.exists || session.status !== 'saved'}<Sign size={14} strokeWidth={2.25} />{/if}{status}</span>{/key}</span>
+		<span class={['status', { bad: ['error', 'offline', 'conflict'].includes(session.status) }]} role="status" title={session.message ?? undefined}>{#key status}<span in:swap={{ duration: 220, y: 5 }}>{#if session.status === 'saving'}<Eye open={1} mood="reading" size={15} />{:else if session.exists || session.status !== 'saved'}<Sign size={14} strokeWidth={2.25} />{/if}<b>{status}</b></span>{/key}</span>
 		<span class="words">{#if selected}{selected.toLocaleString('en')} of {count(words, 'word')}{:else}{count(words, 'word')}, {readTime(words)}{/if}</span>
 		{#if session.isPublic}
 			<button type="button" class="btn btn--primary" disabled={publishing || !session.dirty || !!session.conflict} onclick={publish}>
@@ -404,17 +404,20 @@
 	.status {
 		min-width: 0;
 		margin-right: auto;
+		font-size: 0.8125rem;
+		color: var(--hint);
+	}
+	.status b {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.8125rem;
-		color: var(--hint);
+		font-weight: inherit;
 	}
 	.bad {
 		color: var(--danger);
 	}
 	.status > span {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
 		gap: 0.375rem;
 	}
@@ -448,8 +451,7 @@
 		margin: 0.75rem auto 0;
 		padding: 0.875rem 1.125rem;
 		border-radius: 1.25rem;
-		background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 10%, var(--tint)), var(--tint) 45%);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 16%, transparent);
+		background: var(--tint);
 		font-size: 0.875rem;
 		color: var(--ink);
 		--hue: var(--apricot);
@@ -462,7 +464,6 @@
 	.notice i {
 		align-self: start;
 		color: var(--hue);
-		filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hue) 45%, transparent));
 	}
 	.notice p {
 		flex: 1 1 14rem;
@@ -498,14 +499,13 @@
 		min-height: 2.25rem;
 		padding-inline: 0.9375rem;
 		border-radius: 99px;
-		background: rgb(0 0 0 / 0.6);
-		backdrop-filter: blur(12px) saturate(1.5);
+		background: #101012;
 		font: 520 0.8125rem/1 var(--ui);
 		color: #fff;
 		transition: background-color 0.2s;
 	}
 	.cover button:hover {
-		background: rgb(0 0 0 / 0.82);
+		background: #2a2a2f;
 	}
 	@media (hover: hover) {
 		.cover:not(:hover, :focus-within) figcaption {

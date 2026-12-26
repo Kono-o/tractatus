@@ -105,9 +105,9 @@
 			{@render row(ListPlus, 'sky', 'Add to a list', () => allowed('Sign in to make lists.') && then(() => (dialogs.lists = { bookId: log.bookId, title: log.title, bookAuthor: log.bookAuthor, coverUrl: log.coverUrl })))}
 		{/if}
 		{#if !mine}
-			{@render row(follows ? UserCheck : UserPlus, 'rose', `${follows ? 'Following' : 'Follow'} ${author.username}`, follow, { on: follows })}
+			{@render row(follows ? UserCheck : UserPlus, 'rose', `${follows ? 'Following' : 'Follow'} @${author.username}`, follow, { on: follows })}
 			{@render row(Flag, 'apricot', 'Report', () => allowed('Sign in to report something.') && then(() => (dialogs.report = { kind: about.kind, id: item.id, what: about.kind === 'essay' ? 'this essay' : 'this review' })))}
-			{@render row(Ban, 'danger', `Block ${author.username}`, () => allowed('Sign in to block a reader.') && then(() => (dialogs.block = author)), { danger: true })}
+			{@render row(Ban, 'danger', `Block @${author.username}`, () => allowed('Sign in to block a reader.') && then(() => (dialogs.block = author)), { danger: true })}
 		{/if}
 	</div>
 </Sheet>

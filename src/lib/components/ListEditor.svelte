@@ -126,7 +126,7 @@
 	</header>
 
 	<form id="list-form" onsubmit={save}>
-		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Books for a long winter" bind:value={form.title} /></label>
+		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Philosophy with a hammer" bind:value={form.title} /></label>
 		<label class="field"><span>Description</span><textarea class="input" rows="2" maxlength="1000" placeholder="What holds them together" bind:value={form.description}></textarea></label>
 		<div class="checks">
 			<label><input type="checkbox" bind:checked={form.ranked} /><ListOrdered size={16} />Numbered, best first</label>
@@ -252,7 +252,7 @@
 		scale: 1.02;
 		border-radius: 1rem;
 		background: var(--card);
-		box-shadow: 0 0 0 0.625rem var(--card), 0 0 0 calc(0.625rem + 1px) color-mix(in srgb, var(--apricot) 40%, transparent), 0 24px 60px -12px color-mix(in srgb, var(--apricot) 35%, rgb(0 0 0 / 0.5));
+		box-shadow: 0 0 0 0.625rem var(--card), 0 1rem 2.25rem rgb(0 0 0 / 0.3);
 	}
 	.dragged .cover {
 		cursor: grabbing;

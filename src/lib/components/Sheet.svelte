@@ -116,7 +116,6 @@
 		max-height: calc(100dvh - var(--safe-top) - 2rem);
 		background: var(--card);
 		border-radius: 1.625rem 1.625rem 0 0;
-		box-shadow: inset 0 1px 0 var(--rule), var(--shadow);
 		animation: rise 0.42s var(--ease);
 		transition: translate 0.25s var(--ease);
 	}
@@ -131,14 +130,6 @@
 	}
 	.glow :global(.light) {
 		height: 100%;
-	}
-	/* The edge of the card catches some of it. */
-	.glow::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		box-shadow: inset 0 1px 0 var(--feed-rule);
 	}
 	.held {
 		transition: none;
@@ -206,7 +197,7 @@
 			max-width: 27rem;
 			max-height: calc(100dvh - 4rem);
 			border-radius: 1.5rem;
-			box-shadow: inset 0 0 0 1px var(--rule), var(--shadow);
+			box-shadow: var(--shadow);
 			animation-name: pop;
 		}
 		.wide .panel {

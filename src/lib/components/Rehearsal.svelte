@@ -73,16 +73,16 @@
 								<i style:width="94%"></i><i style:width="70%"></i>
 							</article>
 							<article class="book">
-								<span><Cover src={null} title="Middlemarch" author="George Eliot" eager /></span>
-								<div><h4>Middlemarch</h4><p><Stars value={5} size={9} /><Heart size={9} fill="var(--heart)" color="var(--heart)" /></p><i style:width="96%"></i><i style:width="62%"></i></div>
+								<span><Cover src={null} title="Beyond Good and Evil" author="Friedrich Nietzsche" eager /></span>
+								<div><h4>Beyond Good and Evil</h4><p><Stars value={5} size={9} /><Heart size={9} fill="var(--heart)" color="var(--heart)" /></p><i style:width="96%"></i><i style:width="62%"></i></div>
 							</article>
 							<article>
-								<h4>Notes from a slow winter</h4>
+								<h4>The morning star at evening</h4>
 								<i style:width="88%"></i><i style:width="96%"></i><i style:width="54%"></i>
 							</article>
 							<article class="book">
-								<span><Cover src={null} title="Walden" author="Henry David Thoreau" eager /></span>
-								<div><h4>Walden</h4><p><Stars value={4} size={9} /></p><i style:width="80%"></i><i style:width="92%"></i></div>
+								<span><Cover src={null} title="The Ego and Its Own" author="Max Stirner" eager /></span>
+								<div><h4>The Ego and Its Own</h4><p><Stars value={4} size={9} /></p><i style:width="80%"></i><i style:width="92%"></i></div>
 							</article>
 						</div></div>
 						<nav><Newspaper size={13} /><BookOpen size={13} /><b><Plus size={13} /></b><Search size={13} /><LibraryBig size={13} /></nav>
@@ -167,7 +167,7 @@
 		width: 100%;
 		height: 100%;
 		border-radius: inherit;
-		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 0 1.75rem -0.25rem #6a5af0;
+		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
 		animation: drop 0.75s 0.35s var(--spring) backwards;
 	}
 	@keyframes drop {
@@ -202,7 +202,7 @@
 		padding: 0.625rem;
 		border-radius: 1.125rem;
 		background: #26262c;
-		box-shadow: 0 1rem 2rem -0.5rem rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+		box-shadow: 0 0.75rem 1.5rem -0.5rem rgb(0 0 0 / 0.6);
 		animation: fall 0.7s 0.35s var(--spring) backwards, press 0.4s 4s ease-out;
 	}
 	@keyframes fall {
@@ -276,7 +276,7 @@
 		overflow: hidden;
 		border-radius: 1.375rem;
 		background: #26262c;
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1.5rem 3rem -1rem #000;
+		box-shadow: 0 0.75rem 2rem -0.75rem #000;
 		text-align: center;
 		animation: ask 0.6s 0.4s var(--ease) backwards;
 	}

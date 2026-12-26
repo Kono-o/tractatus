@@ -35,7 +35,7 @@
 	<h1>Take it with you</h1>
 	<p>Your diary, shelf, essays and lists, from a script, a spreadsheet or any other app. What you can do with your library here, a program of yours can do too.</p>
 	<div>
-		<a class="btn btn--primary" href="/settings#keys"><KeyRound size={15} />Get a key</a>
+		<a class="btn btn--primary" href="/keys"><KeyRound size={15} />Get a key</a>
 		<a class="btn" href="{DOCS}/examples">Things to make</a>
 	</div>
 </header>
@@ -47,7 +47,7 @@
 	<ol>
 		<li>
 			<h3>Get a key</h3>
-			<p><a class="link" href="/settings#keys">Make one in Settings</a> and paste it here. The examples will use it. It stays in this tab, and closing the tab forgets it.</p>
+			<p><a class="link" href="/keys">Make one</a> and paste it here. The examples will use it. It stays in this tab, and closing the tab forgets it.</p>
 			<KeyField />
 		</li>
 		<li>
@@ -143,7 +143,6 @@
 		height: 1.875rem;
 		border-radius: 50%;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 520 0.875rem/1 var(--ui);
 	}
 	h3 {
@@ -179,9 +178,8 @@
 		height: 100%;
 		padding: 0.875rem;
 		border-radius: 1.25rem;
-		background: var(--card);
-		box-shadow: inset 0 0 0 1px var(--rule);
-		transition: background-color 0.25s, box-shadow 0.4s, scale 0.3s var(--spring);
+		background: var(--surf);
+		transition: background-color 0.25s, scale 0.3s var(--spring);
 	}
 	.tools a {
 		padding-left: 1.125rem;
@@ -207,15 +205,14 @@
 	}
 	@media (hover: hover) {
 		.parts a:hover {
-			background: color-mix(in srgb, var(--tint) 55%, var(--card));
-			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 26%, transparent), 0 1rem 2.5rem -1.5rem color-mix(in srgb, var(--hue) 55%, transparent);
+			background: var(--tint);
 		}
 		.parts a:hover .tile {
 			scale: 1.08;
 			rotate: -5deg;
 		}
 		.tools a:hover {
-			background: var(--surf);
+			background: var(--btn-over);
 		}
 		.tools a:hover :global(svg) {
 			color: var(--ink);

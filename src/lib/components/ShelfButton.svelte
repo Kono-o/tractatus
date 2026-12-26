@@ -51,6 +51,5 @@
 	}
 	[aria-pressed='true'] :global(svg) {
 		color: var(--sage);
-		filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sage) 45%, transparent));
 	}
 </style>

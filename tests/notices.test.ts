@@ -23,7 +23,7 @@ describe('gather', () => {
 	});
 	it('names the company', () => {
 		expect(gather([notice('like', 'a')]).map(company)).toEqual(['']);
-		expect(gather([notice('like', 'a'), notice('like', 'b')]).map(company)).toEqual([' and b']);
+		expect(gather([notice('like', 'a'), notice('like', 'b')]).map(company)).toEqual([' and @b']);
 		expect(gather(['a', 'b', 'c'].map((who) => notice('like', who))).map(company)).toEqual([' and 2 others']);
 	});
 });

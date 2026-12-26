@@ -78,7 +78,7 @@
 		padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 		border-radius: 1.25rem;
 		background: var(--raised);
-		box-shadow: var(--shadow), var(--rim);
+		box-shadow: var(--shadow);
 	}
 	a {
 		display: flex;

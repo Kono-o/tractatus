@@ -35,7 +35,7 @@ test('the welcome sets up a profile, a goal, company and a way back in', async (
 	await join(page, name);
 	const welcome = page.getByRole('dialog', { name: 'Welcome' });
 	const next = welcome.getByRole('button', { name: 'Continue' });
-	await expect(welcome.getByRole('heading', { name: `Welcome, ${name}` })).toBeFocused();
+	await expect(welcome.getByRole('heading', { name: `Welcome, @${name}` })).toBeFocused();
 	await welcome.getByRole('button', { name: 'Another paper' }).click();
 	await welcome.getByLabel('A line about you').fill('Reads on trains.');
 	await noSideways(page);
@@ -68,7 +68,7 @@ test('nobody is offered a way in that is not a username and a password', async (
 test('profile details show on the profile', async ({ page }) => {
 	const name = newName('writer');
 	await page.route('**/api/books/search?*', (route) =>
-		route.fulfill({ json: { total: 1, page: 1, hasMore: false, items: [{ olid: 'OL66554W', title: 'Pride and Prejudice', author: 'Jane Austen', coverI: null, year: 1813, editions: 1 }] } })
+		route.fulfill({ json: { total: 1, page: 1, hasMore: false, items: [{ olid: 'OL1410380W', title: 'Philosophical Investigations', author: 'Ludwig Wittgenstein', coverI: null, year: 1953, editions: 1 }] } })
 	);
 	await signUp(page, name);
 	await page.getByRole('button', { name: 'Not now' }).click();
@@ -80,8 +80,8 @@ test('profile details show on the profile', async ({ page }) => {
 	await expect(page.getByRole('alert')).toContainText('not a web address');
 	await page.getByLabel('Link', { exact: true }).fill('example.com/me');
 	await page.getByRole('button', { name: 'Add a favourite book' }).click();
-	await page.getByLabel('Title or author').fill('pride');
-	await page.getByRole('button', { name: /Pride and Prejudice/ }).click();
+	await page.getByLabel('Title or author').fill('philos');
+	await page.getByRole('button', { name: /Philosophical Investigations/ }).click();
 	await page.getByRole('button', { name: 'Save profile' }).click();
 	await expect(page.getByText('Profile saved', { exact: true })).toBeVisible();
 	await noSideways(page);
@@ -89,7 +89,7 @@ test('profile details show on the profile', async ({ page }) => {
 	await page.goto(`/@${name}`);
 	await expect(page.getByText('Mostly footnotes.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'example.com/me' })).toHaveAttribute('rel', /nofollow/);
-	await expect(page.getByRole('link', { name: 'Pride and Prejudice' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Philosophical Investigations' })).toBeVisible();
 });
 
 test('the export holds drafts, diary and shelf', async ({ page }) => {
@@ -99,7 +99,7 @@ test('the export holds drafts, diary and shelf', async ({ page }) => {
 	const file = await waiting;
 	const files = unzipSync(await readFile(await file.path()));
 	expect(Object.keys(files)).toEqual(expect.arrayContaining(['everything.json', 'diary.csv', 'shelf.csv', 'drafts/an-unfinished-thought.md', 'essays/on-the-limits-of-language.md']));
-	expect(strFromU8(files['diary.csv'])).toContain('Pride and Prejudice');
+	expect(strFromU8(files['diary.csv'])).toContain('Philosophical Investigations');
 });
 
 test('deleting an account removes it', async ({ page }) => {
@@ -112,4 +112,26 @@ test('deleting an account removes it', async ({ page }) => {
 	await page.getByRole('button', { name: 'Delete everything' }).click();
 	await expect(page).toHaveURL('/');
 	expect((await page.goto(`/@${name}`))!.status()).toBe(404);
+});
+
+test('the form looks away from a password, and knows a name with or without its @', async ({ page }) => {
+	await page.goto('/diary');
+	const [name, password] = [page.getByLabel('Username'), page.getByLabel('Password', { exact: true })];
+	const onlooker = page.locator('.onlooker');
+	await name.fill('@ada');
+	await expect(name).toHaveValue('ada');
+	await expect(onlooker).toHaveText('@ada');
+	await expect(onlooker.locator('circle')).toHaveCount(1);
+	await password.fill('passwor');
+	await expect(onlooker.locator('circle')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Show password' }).click();
+	await password.press('End');
+	await expect(onlooker.locator('circle')).toHaveCount(1);
+	await page.getByRole('tab', { name: 'Create account' }).click();
+	await expect(page.getByText('@ada is not available.')).toBeVisible();
+	await page.getByRole('tab', { name: 'Sign in' }).click();
+	await password.fill('password');
+	await password.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Diary', level: 1 })).toBeVisible();
+	await noSideways(page);
 });

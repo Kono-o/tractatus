@@ -57,4 +57,4 @@ Only transforms, opacity and clip paths are animated, and only what can be seen.
 
 ## Share images
 
-`src/lib/server/og.ts` sets the words with satori, and `scene.ts` draws what they stand beside: the light, the books, the paper and the shadows, pixel by pixel. They come out as JPEG in about a second and are then cached. Pictures are fetched only from our own storage and from Open Library, never from an address somebody typed.
+Every card is built the same way, by `card()` in `src/lib/server/og.ts`: our name and a word for what it is, the title and what follows from it, a line of facts at the foot, and beside them a sheet of paper with the thing itself on it. A route only says what goes where. The words are set as large as there is room for, and smaller when they would run into each other. satori lays it out, and `scene.ts` draws the light behind it. With `?shape=square` the sheet is above the words. They come out as JPEG in about a second and are then cached. Pictures are fetched only from our own storage and from Open Library, never from an address somebody typed.

@@ -71,7 +71,6 @@
 		padding: 0.75rem 1.125rem;
 		border-radius: 1.125rem;
 		background: var(--btn);
-		box-shadow: var(--rim);
 		font: 500 0.9375rem/1.35 var(--ui);
 		transition: background-color 0.2s, scale 0.3s var(--spring);
 	}
@@ -111,7 +110,7 @@
 		bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.625rem);
 		translate: -50% 0;
 		background: var(--raised);
-		box-shadow: var(--rim), var(--shadow);
+		box-shadow: var(--shadow);
 	}
 	@media (max-width: 999px) {
 		:global(html:has(.contents)) {

@@ -25,12 +25,12 @@ const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
 const CATALOGUE = [
 	{ key: '/works/OL893414W', title: 'Dune', author_name: ['Frank Herbert'], author_key: ['OL79034A'], cover_i: 11481354, first_publish_year: 1965, edition_count: 156, description: 'A family is sent to rule a desert planet, the only place where the most valuable thing in the empire can be found.', subjects: ['Science fiction', 'Deserts', 'Ecology'] },
-	{ key: '/works/OL66513W', title: 'Emma', author_name: ['Jane Austen'], author_key: ['OL21594A'], cover_i: 9278312, first_publish_year: 1815, edition_count: 2264 },
-	{ key: '/works/OL66554W', title: 'Pride and Prejudice', author_name: ['Jane Austen'], author_key: ['OL21594A'], cover_i: 14348537, first_publish_year: 1813, edition_count: 4051, isbn: '9780141439518' },
-	{ key: '/works/OL1731119W', title: 'Pedro Páramo', author_name: ['Juan Rulfo'], author_key: ['OL199285A'], cover_i: 5419076, first_publish_year: 1955, edition_count: 136 },
-	{ key: '/works/OL1002120W', title: 'The Hour of the Star', author_name: ['Clarice Lispector'], author_key: ['OL93118A'], cover_i: 650866, first_publish_year: 1977, edition_count: 35 },
-	{ key: '/works/OL20867W', title: 'Middlemarch', author_name: ['George Eliot'], author_key: ['OL24528A'], cover_i: 252882, first_publish_year: 1871, edition_count: 332 },
-	{ key: '/works/OL20893680W', title: 'Piranesi', author_name: ['Susanna Clarke'], author_key: ['OL1387961A'], cover_i: 10226290, first_publish_year: 2020, edition_count: 23 }
+	{ key: '/works/OL35989W', title: 'Ethics', author_name: ['Benedictus de Spinoza'], author_key: ['OL33963A'], cover_i: 103390, first_publish_year: 1677, edition_count: 76 },
+	{ key: '/works/OL98130W', title: 'Thus Spoke Zarathustra', author_name: ['Friedrich Nietzsche'], author_key: ['OL20157A'], cover_i: 11161281, first_publish_year: 1883, edition_count: 556, isbn: '9780140441185' },
+	{ key: '/works/OL98174W', title: 'Beyond Good and Evil', author_name: ['Friedrich Nietzsche'], author_key: ['OL20157A'], cover_i: 14444933, first_publish_year: 1886, edition_count: 415 },
+	{ key: '/works/OL1410381W', title: 'Tractatus Logico-Philosophicus', author_name: ['Ludwig Wittgenstein'], author_key: ['OL145574A'], cover_i: 5415771, first_publish_year: 1921, edition_count: 212 },
+	{ key: '/works/OL77609W', title: 'Being and Time', author_name: ['Martin Heidegger'], author_key: ['OL39465A'], cover_i: 15221434, first_publish_year: 1927, edition_count: 115 },
+	{ key: '/works/OL1445824W', title: 'The Ego and Its Own', author_name: ['Max Stirner'], author_key: ['OL151683A'], cover_i: 7261395, first_publish_year: 1844, edition_count: 123 }
 ];
 
 type Answer = { status: number; body: any };
@@ -54,14 +54,14 @@ beforeAll(async () => {
 	};
 
 	// A small library for it to be about.
-	await ask('PATCH', '/me', { bio: 'Reads slowly.', link: 'example.com/ada', favorites: ['Emma'] });
+	await ask('PATCH', '/me', { bio: 'Reads slowly.', link: 'example.com/ada', favorites: ['Tractatus Logico-Philosophicus'] });
 	const essay = (await ask('POST', '/me/essays', { title: 'On the limits of language', content: 'The limits of my language mean the limits of my world.', tags: ['philosophy', 'language'], summary: 'Where words run out.', isPublic: true })).body;
 	const theirs = (await ask('POST', '/me/essays', { title: 'On denoting', content: 'The present king of France is bald. Or is he? The question depends on language.', tags: ['philosophy'], isPublic: true }, 'bertrand')).body;
-	await ask('POST', '/me/diary', { book: 'Piranesi', page: 120, pageCount: 245, startDate: 'yesterday' });
-	await ask('POST', '/me/diary', { book: 'The Hour of the Star', rating: 5, review: 'Eighty pages, and it took me a week.', startDate: '2026-03-01', endDate: '2026-03-08', pageCount: 96 });
+	await ask('POST', '/me/diary', { book: 'The Ego and Its Own', page: 120, pageCount: 379, startDate: 'yesterday' });
+	await ask('POST', '/me/diary', { book: 'Tractatus Logico-Philosophicus', rating: 5, review: 'Seven sentences, and it took me a week.', startDate: '2026-03-01', endDate: '2026-03-08', pageCount: 166 });
 	const review = (await ask('POST', '/me/diary', { book: 'Dune', rating: 4, review: 'Long, and worth it.' }, 'bertrand')).body;
-	await ask('POST', '/me/shelf', { book: 'Pedro Páramo' });
-	await ask('POST', '/me/lists', { title: 'Books that end well', description: 'Not happily. Well.', ranked: true, books: [{ book: 'Emma', note: 'Of course.' }, 'Middlemarch'] });
+	await ask('POST', '/me/shelf', { book: 'Beyond Good and Evil' });
+	await ask('POST', '/me/lists', { title: 'Ladders to throw away', description: 'Climb them first.', ranked: true, books: [{ book: 'Tractatus Logico-Philosophicus', note: 'Of course.' }, 'Being and Time'] });
 	await ask('PUT', '/me/following/ada', undefined, 'bertrand');
 	await ask('PUT', `/essays/${essay.id}/like`, undefined, 'bertrand');
 	await ask('POST', `/essays/${essay.id}/comments`, { body: 'And what lies beyond them?' }, 'bertrand');

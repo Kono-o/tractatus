@@ -52,8 +52,7 @@
 	.credits {
 		overflow: hidden;
 		border-radius: 1.375rem;
-		background: color-mix(in srgb, var(--card) 88%, transparent);
-		box-shadow: var(--rim);
+		background: var(--surf);
 		font: 520 0.9375rem/1.4 var(--ui);
 	}
 	a {
@@ -71,7 +70,7 @@
 		border-image: var(--hair);
 	}
 	a:hover {
-		background: var(--surf);
+		background: var(--btn-over);
 	}
 	a > :global(svg) {
 		color: var(--hint);
