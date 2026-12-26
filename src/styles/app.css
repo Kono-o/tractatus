@@ -3,6 +3,7 @@
 @import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import './prose.css';
+@import '../lib/tome.css';
 @import './icons.css';
 
 /* The title face draws an @ as large as a capital, and in a name it drowns the name. This has nothing in it but another one, from the face of the buttons, no larger than a small letter. */
@@ -980,7 +981,7 @@ html.revealing.dark::view-transition-old(root) {
 	}
 }
 /* The place a cover is on its way to is empty until it gets there. See journey.ts. */
-html.carrying .jacket span.cover {
+html.carrying .jacket :is(span.cover, .volume) {
 	visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {

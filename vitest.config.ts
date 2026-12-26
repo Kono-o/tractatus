@@ -11,5 +11,6 @@ export default defineConfig({
 		conditions: ['browser'],
 		alias: { $lib: local('./src/lib'), '$app/navigation': local('./tests/support/navigation.ts') }
 	},
-	test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000, hookTimeout: 60_000 }
+	// Styles are left out of tests, except where one is read as text.
+	test: { include: ['tests/**/*.test.ts'], css: { include: /\.css\?raw$/ }, testTimeout: 30_000, hookTimeout: 60_000 }
 });

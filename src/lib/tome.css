@@ -1,0 +1,395 @@
+/*
+ * A book, wherever one is shown, seen from the front and a little from the right: the board with a picture
+ * or cloth on it, a thin edge of pages, and the small things binding.ts gives it. All of it is flat colour
+ * under one soft light. Global, because the books inside essays are plain HTML.
+ * Everything is measured in hundredths of its width (cqi), so a book is the same book in every size.
+ */
+@import './stamps.css';
+
+.tome,
+.bound {
+	/* How much of the pages can be seen, and how far the boards stand out over them. */
+	--deep-by: clamp(2px, calc(var(--thick, 4) * 1cqi), 1.25rem);
+	--lip: clamp(0.5px, 0.9cqi, 2.5px);
+	--hind: clamp(0.5px, 0.8cqi, 2px);
+	--fore: clamp(1.5px, 1.5cqi, 6px);
+	--spined: clamp(0.5px, 0.6cqi, 2px);
+	--leaf: #f2eee5;
+	--behind: #8b867c;
+}
+/* In paper covers: nothing stands out, and the back is as pale as the pages. */
+.soft {
+	--lip: 0px;
+	--behind: #d8d3c9;
+}
+.rounded {
+	--fore: clamp(3px, 5cqi, 1.25rem);
+}
+.tome {
+	display: block;
+	position: relative;
+	width: 100%;
+	aspect-ratio: 2 / 3;
+	border-radius: 0.5% 1.5% 1.5% 0.5% / 0.33% 1% 1% 0.33%;
+	background: var(--behind);
+	box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 4px 8px -3px rgb(0 0 0 / 0.16), 0 14px 22px -10px rgb(0 0 0 / 0.3);
+	container-type: inline-size;
+}
+.tome.rounded {
+	border-radius: 0.5% 5% 5% 0.5% / 0.33% 3.33% 3.33% 0.33%;
+}
+/* Where the front takes up all the room there is, the rest goes on beyond it. */
+.bound {
+	--most: 1.5rem;
+}
+.bound > .pages {
+	inset: 0 calc(var(--deep-by) * -1) 0 0;
+	border-radius: var(--spined) var(--fore) var(--fore) var(--spined);
+	background: var(--behind);
+}
+/* The pages, darkest where they go in under the front. */
+.tome::before,
+.bound > .pages::before {
+	content: '';
+	position: absolute;
+	inset: var(--lip) var(--hind) var(--lip) 0;
+	border-radius: 0 calc(var(--fore) * 0.8) calc(var(--fore) * 0.8) 0;
+	background:
+		linear-gradient(90deg, rgb(24 18 10 / 0.5), rgb(24 18 10 / 0.14) 28%, transparent 60%, rgb(24 18 10 / 0.12)) right / calc(var(--deep-by) - var(--hind)) 100% no-repeat,
+		var(--block, var(--leaf));
+}
+/* Dyed, in colours that run into each other. */
+.edge-dyed {
+	--block: linear-gradient(var(--one), var(--two) 52%, var(--three));
+}
+
+/* The front board, and what is on it. */
+.tome > .board {
+	position: absolute;
+	inset: 0 var(--deep-by) 0 0;
+	border-radius: var(--spined) var(--fore) var(--fore) var(--spined);
+	overflow: hidden;
+	background: var(--surf);
+}
+.tome .board > :is(img, canvas) {
+	display: block;
+	position: relative;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	margin: 0;
+	border-radius: 0;
+	object-fit: cover;
+}
+/* Only the front board, for where the pages and what is between them are drawn by somebody else. */
+.tome.bare::before {
+	display: none;
+}
+.tome.bare {
+	--deep-by: 0px;
+	background: none;
+	box-shadow: none;
+}
+
+.tome i,
+.bound > i {
+	position: absolute;
+	pointer-events: none;
+}
+/* The crease along the spine and a hairline round the edge, which also keeps a white book on a white page. */
+.tome .skin {
+	inset: 0;
+	border-radius: inherit;
+	background:
+		linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 1.6%, rgb(255 255 255 / 0.1) 3.6%, transparent 5%, rgb(0 0 0 / 0.17) 6.4%, rgb(0 0 0 / 0.05) 7.4%, rgb(255 255 255 / 0.12) 8.6%, transparent 13%),
+		var(--finish, linear-gradient(transparent, transparent));
+	box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 0.3);
+}
+.soft .skin {
+	background:
+		linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 2%, transparent 7.4%, rgb(0 0 0 / 0.1) 8.6%, rgb(255 255 255 / 0.12) 9.6%, transparent 13%),
+		var(--finish, linear-gradient(transparent, transparent));
+}
+/* What the light does on it: a wide soft band, or a breath of the app's own colours in one corner. */
+.finish-satin {
+	--finish: linear-gradient(90deg, transparent 10%, rgb(255 255 255 / 0.09) 26%, transparent 52%, transparent 74%, rgb(0 0 0 / 0.07));
+}
+.finish-pearl {
+	--finish: radial-gradient(80% 48% at 100% 0, color-mix(in srgb, var(--two) 26%, transparent), transparent), radial-gradient(70% 36% at 100% 100%, color-mix(in srgb, var(--three) 16%, transparent), transparent);
+}
+
+/* Varnished on in one flat tone, which shows on a dark picture and on a light one. */
+.tome .press::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: #808080;
+	opacity: var(--heavy, 0.42);
+	mask: var(--press) center / 100% 100% no-repeat;
+	scale: 1 var(--flip, 1);
+}
+.press-dots {
+	--heavy: 0.28;
+	--press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cpattern id='p' width='7.5' height='7.5' x='5' y='2.5' patternUnits='userSpaceOnUse'%3E%3Crect x='2.4' y='2.4' width='2.7' height='2.7' rx='.9' fill='%23fff'/%3E%3C/pattern%3E%3CradialGradient id='g' cx='200' cy='300' r='190' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cmask id='m'%3E%3Cpath fill='url(%23g)' d='M0 0h200v300H0z'/%3E%3C/mask%3E%3C/defs%3E%3Cpath fill='url(%23p)' mask='url(%23m)' d='M20 5h175v290H20z'/%3E%3C/svg%3E");
+}
+.press-arcs {
+	--press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none' fill='none' stroke='%23fff'%3E%3Ccircle cx='200' cy='300' r='20'/%3E%3Ccircle cx='200' cy='300' r='32'/%3E%3Ccircle cx='200' cy='300' r='44' stroke-opacity='.9'/%3E%3Ccircle cx='200' cy='300' r='56' stroke-opacity='.8'/%3E%3Ccircle cx='200' cy='300' r='68' stroke-opacity='.65'/%3E%3Ccircle cx='200' cy='300' r='80' stroke-opacity='.5'/%3E%3Ccircle cx='200' cy='300' r='92' stroke-opacity='.35'/%3E%3Ccircle cx='200' cy='300' r='104' stroke-opacity='.2'/%3E%3C/svg%3E");
+}
+.press-line {
+	--press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none' fill='none' stroke='%23fff'%3E%3Crect x='25' y='8' width='167' height='284' rx='5'/%3E%3C/svg%3E");
+}
+.press-eye {
+	--press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none' fill='none' stroke='%23fff'%3E%3Cg transform='translate(172 278)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-16 0C-9-9.5 9-9.5 16 0C9 9.5-9 9.5-16 0Z'/%3E%3Ccircle r='3.6' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+.press-steps {
+	--press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none' fill='none' stroke='%23fff'%3E%3Cpath d='M200 280H180V300'/%3E%3Cpath d='M200 268H168V300'/%3E%3Cpath d='M200 256H156V300' stroke-opacity='.85'/%3E%3Cpath d='M200 244H144V300' stroke-opacity='.65'/%3E%3Cpath d='M200 232H132V300' stroke-opacity='.45'/%3E%3Cpath d='M200 220H120V300' stroke-opacity='.25'/%3E%3C/svg%3E");
+}
+
+/* A strip of cloth round the spine, and the picture beginning where it ends, so that none of it is lost. */
+.tome .tape {
+	inset: 0 auto 0 0;
+	width: 7cqi;
+	background: var(--stuff);
+}
+.tome.taped .board > :is(img, canvas) {
+	left: 7cqi;
+	width: calc(100% - 7cqi);
+}
+/* What it and the corners are cut from. */
+.of-ink { --stuff: #17171a; }
+.of-paper { --stuff: #efece5; }
+.of-colour { --stuff: color-mix(in srgb, var(--one) 72%, #17171a); }
+/* On the two corners that wear first. */
+.tome .corners {
+	inset: 0;
+	background:
+		linear-gradient(to bottom left, var(--stuff) 49.5%, transparent 50.5%) 100% 0 / 9cqi 9cqi no-repeat,
+		linear-gradient(to top left, var(--stuff) 49.5%, transparent 50.5%) 100% 100% / 9cqi 9cqi no-repeat;
+}
+/* Hanging out at the foot, from between the pages. */
+:is(.tome, .bound) > .ribbon {
+	left: var(--at);
+	top: 98%;
+	width: max(2px, 3cqi);
+	/* Not so long that it hangs into what is written underneath. */
+	height: clamp(6px, calc(var(--hang) * 1cqi), calc(3cqi + var(--most, 0.5rem)));
+	background: linear-gradient(rgb(0 0 0 / 0.32), transparent 36%), var(--two);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 2.2cqi));
+	transform-origin: 50% 0;
+	rotate: var(--lean, 0deg);
+}
+/* Stuck in at the side to find a page again. */
+:is(.tome, .bound) > .flags {
+	top: var(--at);
+	right: -2.4cqi;
+	width: calc(2.4cqi + var(--deep-by));
+	height: 14cqi;
+}
+.bound > .flags {
+	right: calc(var(--deep-by) * -1 - 2.4cqi);
+}
+.flags::before,
+.flags::after {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: 4cqi;
+	border-radius: 0 0.8cqi 0.8cqi 0;
+	background: linear-gradient(90deg, rgb(0 0 0 / 0.34), transparent 40%), var(--two);
+}
+.flags::after {
+	inset: auto 0.8cqi 0 0;
+	background: linear-gradient(90deg, rgb(0 0 0 / 0.34), transparent 40%), var(--three);
+}
+
+/* Without a picture it is woven cloth. */
+.tome .plain {
+	--size: var(--fit);
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 11cqi 8cqi 8cqi 17cqi;
+	color: var(--print);
+	background:
+		linear-gradient(170deg, rgb(255 255 255 / 0.09), transparent 45%, rgb(0 0 0 / 0.07)),
+		repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2px),
+		repeating-linear-gradient(90deg, rgb(0 0 0 / 0.045) 0 1px, transparent 1px 2px),
+		var(--paper);
+	text-align: left;
+	overflow: hidden;
+}
+/* What is stamped on it, in the colour of the lettering. */
+.tome .plain::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--print);
+	mask: var(--stamp) center / 100% 100% no-repeat;
+	opacity: 0.8;
+}
+/* A picture is on its way: only the cloth, unless it takes long. */
+.tome .waiting > *,
+.tome .waiting::before {
+	animation: late 0.5s 2.4s backwards;
+}
+@keyframes late {
+	from { opacity: 0; }
+}
+.tome .plain > * {
+	position: relative;
+}
+.tome .plain b {
+	font: 480 max(4px, var(--size)) / 1.08 var(--title);
+	letter-spacing: -0.02em;
+}
+.tome .plain b span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	line-clamp: 4;
+	overflow: hidden;
+	/* Four lines and no more, or the top of a fifth looks out. */
+	max-height: 4.32em;
+}
+.tome .plain em {
+	font: normal 500 max(5px, 6cqi) / 1.3 var(--ui);
+	opacity: 0.86;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+.tome .plain.frame,
+.tome .plain.plate {
+	align-items: center;
+	text-align: center;
+	padding: 21cqi 11cqi 15cqi 22cqi;
+}
+.tome .plain.frame {
+	--size: calc(var(--fit) * 0.86);
+}
+.tome .plain.plate {
+	--size: calc(var(--fit) * 0.8);
+}
+.tome .plain.plate b {
+	width: 100%;
+	padding: 7cqi 4cqi 6cqi;
+	border-radius: 1cqi;
+	color: var(--deep);
+	background: color-mix(in srgb, var(--pale) 30%, #fffdf6);
+	box-shadow: 0 0 0 0.6cqi color-mix(in srgb, var(--deep) 30%, transparent) inset;
+}
+/* The waves come up to the foot, so the name stays with the title. */
+.tome .plain.waves {
+	justify-content: flex-start;
+	gap: 3cqi;
+}
+.tome .plain.quarter {
+	--size: calc(var(--fit) * 0.86);
+	padding-left: 36cqi;
+	padding-right: 6cqi;
+}
+.tome .plain.quarter::after {
+	content: '';
+	position: absolute;
+	inset: 0 70% 0 0;
+	z-index: -1;
+	background: color-mix(in srgb, var(--paper) 55%, var(--deep) 45%);
+}
+.tome .plain.quarter,
+.tome .plain.bands {
+	isolation: isolate;
+}
+.tome .plain.bands {
+	--size: calc(var(--fit) * 0.92);
+	padding-top: 0;
+}
+.tome .plain.bands b {
+	display: grid;
+	align-content: center;
+	margin: 45cqi -8cqi 0 -17cqi;
+	height: 59cqi;
+	padding: 0 7cqi 0 17cqi;
+	color: var(--deep);
+	background: color-mix(in srgb, var(--pale) 34%, #fffdf6);
+}
+/* Too small to read: the ones with a place for it keep a letter, the others their picture. */
+@container (max-width: 56px) {
+	.tome .plain em,
+	.tome .plain b span {
+		display: none;
+	}
+	.tome .plain.frame b::after,
+	.tome .plain.plate b::after,
+	.tome .plain.bands b::after {
+		content: attr(data-letter);
+		font-size: 38cqi;
+		line-height: 1;
+		text-transform: uppercase;
+	}
+	.tome .plain.frame b {
+		margin-top: 12cqi;
+	}
+	.tome .plain.bands b {
+		justify-content: center;
+	}
+}
+/* It has its own lines and marks, and one of the stamps a spine of its own. */
+.tome .plain:not(.waiting) ~ .press::before,
+.tome .plain.quarter:not(.waiting) ~ .tape {
+	display: none;
+}
+/* Too small for lines, which would only make it look dirty. */
+@container (max-width: 56px) {
+	.tome .press::before {
+		display: none;
+	}
+}
+
+/* Light goes across it as it turns to whoever picked it up. On pearl it has colours in it. */
+.tome::after {
+	content: '';
+	position: absolute;
+	inset: 0 var(--deep-by) 0 0;
+	border-radius: var(--spined) var(--fore) var(--fore) var(--spined);
+	background: linear-gradient(100deg, transparent 25%, var(--shine, rgb(255 255 255 / 0.16)) 50%, transparent 75%) 130% 0 / 260% 100% no-repeat;
+	opacity: 0;
+	pointer-events: none;
+}
+.pearly {
+	--shine: color-mix(in srgb, var(--two) 34%, transparent), rgb(255 255 255 / 0.2) 56%;
+}
+/* The book moves, and its link and where that can be pressed stay in place. */
+@media (prefers-reduced-motion: no-preference) {
+	a > .tome {
+		transform-origin: 15% 65%;
+		transition: transform 420ms var(--ease), box-shadow 420ms var(--ease);
+	}
+	:is(.tome, .bound) > .ribbon {
+		transition: rotate 0.7s var(--spring);
+	}
+	a:focus-visible > .tome {
+		transform: perspective(700px) translateY(-3px) rotateY(-10deg);
+	}
+	a:is(:hover, :active, :focus-visible) > .tome::after {
+		opacity: 1;
+		background-position: -30% 0;
+		transition: background-position 1.1s var(--ease) 0.05s;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		a:hover > .tome {
+			transform: perspective(700px) translateY(-3px) rotateY(-12deg);
+			box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 8px 14px -5px rgb(0 0 0 / 0.2), 0 24px 32px -14px rgb(0 0 0 / 0.42);
+		}
+		a:hover > .tome .ribbon {
+			rotate: 9deg;
+		}
+	}
+	a:active > .tome {
+		transform: perspective(700px) scale(0.97) rotateY(-4deg);
+		transition-duration: 90ms;
+	}
+}

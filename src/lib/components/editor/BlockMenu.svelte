@@ -11,8 +11,8 @@
 		also: string;
 		keys?: string;
 		icon?: Component<any>;
-		/** A cover, or a reader, in place of the icon. */
-		image?: string | null;
+		/** A book, or a reader, in place of the icon. */
+		book?: { title: string; cover: string | null };
 		person?: AuthorRef;
 		danger?: boolean;
 		run: () => void;
@@ -23,6 +23,7 @@
 	import { anchored } from '$lib/anchored';
 	import { swap } from '$lib/motion';
 	import Avatar from '../Avatar.svelte';
+	import Cover from '../Cover.svelte';
 
 	/** What can be put into an essay. The editor keeps the focus, so it passes the keys along. */
 	let {
@@ -89,7 +90,7 @@
 				onclick={() => onpick(block)}
 			>
 				{#if block.person}<Avatar of={block.person} size={34} />
-				{:else if block.image}<img src={block.image} alt="" referrerpolicy="no-referrer" />
+				{:else if block.book}<i class="book"><Cover src={block.book.cover} title={block.book.title} /></i>
 				{:else if Icon}<i class="tile"><Icon size={17} strokeWidth={1.75} /></i>{/if}<span>{block.label}{#if block.hint}<small>{block.hint}</small>{/if}</span>{#if block.keys}<kbd>{block.keys}</kbd>{/if}
 			</div>
 		{/each}
@@ -125,14 +126,10 @@
 	.plain {
 		width: 13rem;
 	}
-	img {
+	.book {
 		flex: none;
 		width: 1.625rem;
-		height: 2.25rem;
 		margin-inline: 0.3125rem;
-		object-fit: cover;
-		border-radius: 3px;
-		background: var(--surf);
 	}
 	span {
 		min-width: 0;

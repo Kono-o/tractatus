@@ -1,4 +1,3 @@
-import BookOpen from '@lucide/svelte/icons/book-open';
 import FileText from '@lucide/svelte/icons/file-text';
 import { auth } from '$lib/api/auth.svelte';
 import { coverUrl, searchBooks } from '$lib/api/books';
@@ -27,8 +26,8 @@ export function lookup(asked: () => { kind: TriggerKind; query: string } | null,
 	let essays: Promise<OwnEssayCard[]> | undefined;
 	const ownEssays = () => (essays ??= myEssays(auth.username ?? '', { limit: 100 }).then((p) => p.items.filter((e) => e.isPublic && e.title), () => ((essays = undefined), [])));
 	const offer = (label: string, hint: string, target: Target, more: Partial<Block>): Block => ({ label, hint, also: '', run: () => onpick(target), ...more });
-	const book = (id: string, title: string, author: string | null, image: string | null) =>
-		offer(title, author ?? 'Book', { href: bookHref(id), text: title, italic: true }, { key: id, icon: BookOpen, image });
+	const book = (id: string, title: string, author: string | null, cover: string | null) =>
+		offer(title, author ?? 'Book', { href: bookHref(id), text: title, italic: true }, { key: id, book: { title, cover } });
 
 	$effect(() => {
 		const { kind = 'blocks', query = '' } = asked() ?? {};

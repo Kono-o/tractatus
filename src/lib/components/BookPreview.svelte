@@ -6,6 +6,7 @@
 	import { fade } from 'svelte/transition';
 	import type { BookDetails } from '$lib/api/books';
 	import type { BookPage } from '$lib/api/schema';
+	import { furnish } from '$lib/binding';
 	import { count } from '$lib/format';
 	import { modal } from '$lib/modal';
 	import { outOf, swap } from '$lib/motion';
@@ -16,6 +17,8 @@
 		book: BookDetails & { cover: string | null };
 		reviews: BookPage['reviews'];
 	} = $props();
+
+	const extras = $derived(furnish(book.title));
 
 	/** It is taken off the page, opened, and put back where it was. */
 	let open = $state(false);
@@ -38,7 +41,7 @@
 		const target = event.currentTarget as HTMLElement;
 		const rect = target.getBoundingClientRect();
 		target.style.setProperty('--pitch', `${3 - 6 * (event.clientY - rect.top) / rect.height}deg`);
-		target.style.setProperty('--yaw', `${-19 + 10 * (event.clientX - rect.left) / rect.width}deg`);
+		target.style.setProperty('--yaw', `${-26 + 14 * (event.clientX - rect.left) / rect.width}deg`);
 	}
 	function reset(event: PointerEvent) {
 		const target = event.currentTarget as HTMLElement;
@@ -70,27 +73,29 @@
 <button type="button" class="model" aria-label="Preview {book.title}" title="Preview cover and details"
 	onpointermove={tilt} onpointerleave={reset} onpointercancel={reset}
 	bind:this={model} onclick={() => { index = 0; open = away = true; }}>
-	<span class={['volume', { away }]} aria-hidden="true">
+	<span class={['volume bound', extras.whole, { away }]} style={extras.style} aria-hidden="true">
 		<span class="edge"></span>
 		<span class="foot"></span>
-		<Cover src={book.cover} title={book.title} author={book.author} eager />
-		<span class="gloss"></span>
+		{#each extras.under as thing (thing)}<i class={thing}></i>{/each}
+		<Cover src={book.cover} title={book.title} author={book.author} eager bare />
 	</span>
 	<span class={['expand', { away }]}><Expand size={14} /></span>
 </button>
 
 {#if open}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-	<dialog {@attach modal(close)} aria-label="Book preview" oncancel={(e) => (e.preventDefault(), close())} onclick={(e) => (e.target as Element).matches('dialog, .dark') && close()}>
-		<div class="dark" transition:fade|global={{ duration: 280 }}></div>
-		<div class="stage" role="group" aria-label="Book pages" in:outOf|global={{ place, turn: -14, duration: 560 }} out:outOf|global={{ place, turn: -14, duration: 380 }} onoutroend={(e) => e.target === e.currentTarget && (away = false)}
+	<dialog {@attach modal(close)} aria-label="Book preview" oncancel={(e) => (e.preventDefault(), close())} onclick={(e) => (e.target as Element).matches('dialog, .veil') && close()}>
+		<div class="veil" transition:fade|global={{ duration: 280 }}></div>
+		<div class={['stage bound', extras.whole]} style={extras.style} role="group" aria-label="Book pages" in:outOf|global={{ place, turn: -14, duration: 560 }} out:outOf|global={{ place, turn: -14, duration: 380 }} onoutroend={(e) => e.target === e.currentTarget && (away = false)}
 			ontouchstart={(e) => (start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
 			ontouchend={swipe} ontouchcancel={() => (start = null)}>
+			<i class="pages"></i>
+			{#each extras.under as thing (thing)}<i class={thing}></i>{/each}
 			{#each Array(last + 1) as _, i (i)}
-				<div class={['leaf', { turned: i < current }]} style:z-index={last + 1 - i} inert={i !== current}>
+				<div class={['leaf', { turned: i < current, under: i > current }]} style:z-index={last + 1 - i} inert={i !== current}>
 					{#if i === 0}
 						<button class="jacket" type="button" aria-label="Open {book.title}" onclick={() => turn(1)}>
-							<Cover src={book.cover} title={book.title} author={book.author} eager />
+							<Cover src={book.cover} title={book.title} author={book.author} eager bare />
 						</button>
 					{:else}
 						<!-- Keyboard users need to scroll long descriptions and reviews. -->
@@ -134,37 +139,39 @@
 	}
 	.volume {
 		--depth: clamp(8px, 10cqi, 28px);
+		--deep-by: 0px;
 		display: block;
 		position: relative;
 		transform-style: preserve-3d;
-		transform: rotateX(var(--pitch, 2deg)) rotateY(var(--yaw, -14deg));
-		box-shadow: 0 12px 22px -10px #0007;
+		transform: rotateX(var(--pitch, 1deg)) rotateY(var(--yaw, -20deg));
+		box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.16), 0 18px 30px -12px rgb(0 0 0 / 0.42);
 		transition: transform 220ms var(--ease);
 	}
-	.edge, .foot, .gloss, .expand { position: absolute; pointer-events: none; }
-	.edge, .foot {
-		background: repeating-linear-gradient(var(--direction, 90deg), #dedbd3, #f3f1ec 2px, #c3bfb5 3px);
-		box-shadow: inset 0 0 4px #35241366;
-	}
+	.edge, .foot, .expand { position: absolute; pointer-events: none; }
 	.edge {
-		inset: 1% auto 1% calc(100% - 1px);
+		inset: var(--lip) auto var(--lip) calc(100% - 1px);
 		width: var(--depth);
 		transform-origin: left;
 		transform: rotateY(90deg);
-		border-right: 2px solid #3b3a38;
+		background:
+			linear-gradient(90deg, rgb(24 18 10 / 0.42), rgb(24 18 10 / 0.1) 26%, transparent 60%, rgb(24 18 10 / 0.14)),
+			repeating-linear-gradient(90deg, rgb(24 18 10 / 0.07) 0 0.5px, transparent 0.5px 2px),
+			var(--block, var(--leaf));
+		border-right: max(1px, var(--hind)) solid var(--behind);
 	}
 	.foot {
-		--direction: 0deg;
-		inset: calc(100% - 1px) 1% auto 1%;
+		inset: calc(100% - 1px) 0 auto;
 		height: var(--depth);
 		transform-origin: top;
 		transform: rotateX(-90deg);
-		border-bottom: 2px solid #3b3a38;
+		background: linear-gradient(rgb(24 18 10 / 0.6), rgb(24 18 10 / 0.35)), var(--leaf);
+		border-bottom: max(1px, var(--hind)) solid var(--behind);
 	}
-	.gloss {
-		inset: 0;
-		border-radius: 4px;
-		background: linear-gradient(90deg, #0003, #fff2 2%, #0002 4%, transparent 7%), linear-gradient(115deg, #fff1, transparent 55%);
+	/* A phone draws what is turned in steps, unless there is a little of nothing round it. */
+	.volume > :global(*), .jacket > :global(.cover) { outline: 1px solid transparent; }
+	/* Half way into the pages. */
+	.volume > i {
+		transform: translateZ(calc(var(--depth) * -0.5));
 	}
 	.expand {
 		right: 0.375rem;
@@ -211,7 +218,7 @@
 		gap: 1.75rem;
 		padding: calc(var(--safe-top) + 3.5rem) var(--pad) calc(var(--safe-bottom) + 1rem);
 	}
-	.dark {
+	.veil {
 		position: absolute;
 		inset: 0;
 		background: var(--bg);
@@ -228,7 +235,8 @@
 		perspective: 75rem;
 		touch-action: pan-y pinch-zoom;
 		border-radius: 4px;
-		box-shadow: 1px 1px #b4b0a7, 3px 3px #e4e1d9, 4px 4px #8f8b82, 0 12px 22px -8px #0006;
+		container-type: inline-size;
+		box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.14), 0 22px 36px -14px rgb(0 0 0 / 0.4);
 	}
 	.leaf {
 		position: absolute;
@@ -250,6 +258,8 @@
 	}
 	/* Hidden once it has turned, or its words would show through from behind. */
 	.turned { transform: rotateY(-105deg); visibility: hidden; }
+	/* And what is still to come, once it is covered, or a line of it looks out at the foot. */
+	.under { visibility: hidden; }
 	.jacket { display: block; width: 100%; cursor: pointer; }
 	/* Paper is paper, whatever the theme around it. */
 	.paper {

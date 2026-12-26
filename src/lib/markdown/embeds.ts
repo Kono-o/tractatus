@@ -2,6 +2,8 @@
  * What an address standing alone on a line turns into. Nothing here is stored: the essay keeps the
  * plain address, so it still means something to every other program that reads markdown.
  */
+import { furnish } from '$lib/binding';
+import { cloth, fit } from '$lib/cloth';
 import { escapeHtml, safeHref, safeImage } from './grammar';
 
 export interface Embed {
@@ -116,6 +118,23 @@ export interface Card {
 	image: string | null;
 }
 
+/** A cloth binding, as in Cover.svelte. */
+export function clothHtml(title: string, author: string): string {
+	const { paper, ink, pale, deep, stamp } = cloth(title);
+	return (
+		`<span class="plain ${stamp} stamp-${stamp}" style="--paper:${paper};--print:${ink};--pale:${pale};--deep:${deep};--fit:${(100 * fit(title)).toFixed(1)}cqi">` +
+		`<b data-letter="${escapeHtml(title.match(/[\p{L}\p{N}]/u)?.[0] ?? '')}"><span>${escapeHtml(title)}</span></b>${author ? `<em>${escapeHtml(author)}</em>` : ''}</span>`
+	);
+}
+
+/** The same book that Cover.svelte shows, for where there is nothing but HTML. */
+function bookHtml(title: string, author: string, src: string): string {
+	const { style, whole, under, on } = furnish(title);
+	const things = (names: string[]) => names.map((name) => `<i class="${name}"></i>`).join('');
+	const front = src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : clothHtml(title, author);
+	return `<span class="tome${whole && ` ${whole}`}" style="${style}" aria-hidden="true">${things(under)}<span class="board">${front}${things(on)}</span></span>`;
+}
+
 /** A link with its picture: a page somewhere else, or a book here. */
 export function cardHtml({ href, title, description, image }: Card): string {
 	const to = safeHref(href);
@@ -123,9 +142,10 @@ export function cardHtml({ href, title, description, image }: Card): string {
 	const outside = /^https?:/i.test(to);
 	const src = image && safeImage(image);
 	const site = outside && URL.canParse(to) ? new URL(to).hostname.replace(/^www\./, '') : '';
+	const book = to.startsWith('/book/');
 	return (
-		`<a class="link-card${to.startsWith('/book/') ? ' link-card--book' : src ? ' link-card--pictured' : ''}" href="${escapeHtml(to)}"${outside ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>` +
-		`<span><b>${escapeHtml(title || site || to)}</b>${description ? `<span>${escapeHtml(description)}</span>` : ''}${site ? `<small>${escapeHtml(site)}</small>` : ''}</span>` +
-		`${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`
+		`<a class="link-card${book ? ' link-card--book' : src ? ' link-card--pictured' : ''}" href="${escapeHtml(to)}"${outside ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>` +
+		`<span class="says"><b>${escapeHtml(title || site || to)}</b>${description ? `<span>${escapeHtml(description)}</span>` : ''}${site ? `<small>${escapeHtml(site)}</small>` : ''}</span>` +
+		`${book ? bookHtml(title, description, src || '') : src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`
 	);
 }
