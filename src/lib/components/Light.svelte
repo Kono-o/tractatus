@@ -37,7 +37,7 @@
 	$effect(() => {
 		if (strip) return;
 		void theme.light;
-		sky.turn({ mood, strength: lit?.strength ?? 0 });
+		sky.turn({ mood, strength: lit?.strength ?? 0, chosen: lit?.chosen });
 	});
 	$effect(() => {
 		if (!strip) sky.busy = busy;
@@ -85,6 +85,10 @@
 		inset: 0;
 		opacity: calc(var(--strength) * 0.4);
 		background: radial-gradient(70% 85% at 68% 0, var(--c), color-mix(in srgb, var(--b) 60%, transparent) 25%, color-mix(in srgb, var(--a) 40%, transparent) 60%, transparent);
+	}
+	/* It came with the page, and is not the one this reader chose. See app.html. */
+	:global(.tinted) .page:not(.drawn)::before {
+		opacity: 0;
 	}
 	.strip:not(.drawn) {
 		background: linear-gradient(var(--bg) 70%, transparent);

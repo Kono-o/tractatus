@@ -28,7 +28,7 @@ vec3 turn(vec3 c, float a) {
 
 const FRAGMENTS = {
 	light: `${SHARED}
-uniform float wide, strength, part, fade;
+uniform float wide, strength, part, fade, sway;
 uniform vec3 page, c[5];
 float drift(float x, float t) { return sin(x * 2.1 + t * .43) * .5 + sin(x * 3.7 - t * .31 + 1.3) * .32 + sin(x * 6.1 + t * .23 + 4.) * .14; }
 void main() {
@@ -44,7 +44,7 @@ void main() {
 	col = mix(col, c[2], smoothstep(.34, .6, heat));
 	col = mix(col, c[3], smoothstep(.56, .8, heat));
 	col = mix(col, c[4], smoothstep(.76, 1., heat));
-	col = turn(col, .32 * sin(time * .26 + v.x * 1.9 - y * 1.4) + .1 * sin(time * .11 + 2.));
+	col = turn(col, sway * (.32 * sin(time * .26 + v.x * 1.9 - y * 1.4) + .1 * sin(time * .11 + 2.)));
 	float a = smoothstep(0., .5, heat) * strength;
 	// Past full strength, which only a swell reaches, it shines.
 	col *= max(1., a);

@@ -6,6 +6,7 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
+	import Palette from '@lucide/svelte/icons/palette';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -45,6 +46,7 @@
 	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
 	import Devices from '$lib/components/Devices.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
+	import LightPicker from '$lib/components/LightPicker.svelte';
 	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -198,6 +200,10 @@
 		{@render head(SlidersHorizontal, 'butter', 'This device', 'How it looks and feels here.')}
 		<div class="panel"><DeviceSettings /></div>
 	</section>
+	<section id="light" {@attach toHash}>
+		{@render head(Palette, 'lilac', 'Light', 'The colours behind every page.')}
+		<div class="panel"><LightPicker /></div>
+	</section>
 {/snippet}
 
 <SignInGate title="Your account" reason="Sign in to change your profile, password and data.">
@@ -215,7 +221,7 @@
 			{@render device()}
 
 			<section>
-				{@render head(CircleUserRound, 'lilac', 'Profile', 'What other readers see of you.')}
+				{@render head(CircleUserRound, 'apricot', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
 						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>

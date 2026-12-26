@@ -25,6 +25,7 @@
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
+	import { tint } from '$lib/stores/tint.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Ahead, { type Hint } from '$lib/components/Ahead.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
@@ -84,7 +85,7 @@
 		const { title, cover, seed, picture } = hint;
 		return { ...(title && { book: { title, cover }, log: { title, coverUrl: cover } }), ...(seed && { profile: { avatarSeed: seed, avatarUrl: picture } }) };
 	});
-	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf));
+	const lit = $derived(tint.over(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf)));
 	// What glows elsewhere takes its colours from the same light.
 	$effect(() => void (light.colours = lit.mood.slice(1)));
 
@@ -100,6 +101,7 @@
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop());
 		startViews();
+		document.documentElement.classList.remove('tinted');
 		warmUp();
 		return social.watch();
 	});

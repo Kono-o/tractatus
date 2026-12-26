@@ -35,7 +35,9 @@ function toHsl([r, g, b]: Rgb): Rgb {
 	const h = high === r ? (g - b) / d + (g < b ? 6 : 0) : high === g ? (b - r) / d + 2 : (r - g) / d + 4;
 	return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
 }
-function hsl(h: number, s: number, l: number): string {
+/** Hue in degrees, the other two from 0 to 1. */
+export const hslOf = (hex: string): Rgb => toHsl(parse(hex));
+export function hsl(h: number, s: number, l: number): string {
 	const f = (n: number) => {
 		const k = (n + (((h % 360) + 360) % 360) / 30) % 12;
 		return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0');
@@ -52,6 +54,18 @@ const CEILING = [0.012, 0.034, 0.044, 0.05, 0.064];
 /** And as dark as it may be on paper. */
 const FLOOR = [0.93, 0.85, 0.83, 0.83, 0.79];
 
+/** A colour as bright as that, 0 to 1 each. The lightness it takes is found by halving. */
+function shine(h: number, s: number, wanted: number): number[] {
+	const at = (l: number) => parse(hsl(h, s, l));
+	let [low, high] = [0, 1];
+	for (let n = 0; n < 12; n++) {
+		const middle = (low + high) / 2;
+		if (luminance(at(middle)) < wanted) low = middle;
+		else high = middle;
+	}
+	return at(low).map((v) => v / 255);
+}
+
 /**
  * Shader numbers. On black a colour keeps its strength and loses its light, or it would turn to mud:
  * yellows go to orange, as embers do. On paper it is thinned with white.
@@ -60,16 +74,21 @@ export const channels = (mood: Mood, light: boolean, ceiling = CEILING, vivid = 
 	mood.flatMap((hex, i) => {
 		const [h, s] = toHsl(parse(hex));
 		const hue = h > 14 && h < 70 ? 11 + (h - 14) * 0.24 : h;
-		const at = (l: number) => parse(hsl(light ? h : hue, s < 0.08 ? s : light ? Math.max(s, 0.6) : Math.min(vivid[1], Math.max(s, vivid[0])), l));
-		// The lightness that lands on the wanted brightness, found by halving.
-		const wanted = light ? FLOOR[i] : Math.min(ceiling[i], luminance(parse(hex)));
-		let [low, high] = [0, 1];
-		for (let n = 0; n < 12; n++) {
-			const middle = (low + high) / 2;
-			if (luminance(at(middle)) < wanted) low = middle;
-			else high = middle;
-		}
-		return at(low).map((v) => v / 255);
+		const full = s < 0.08 ? s : light ? Math.max(s, 0.6) : Math.min(vivid[1], Math.max(s, vivid[0]));
+		return shine(light ? h : hue, full, light ? FLOOR[i] : Math.min(ceiling[i], luminance(parse(hex))));
+	});
+
+/**
+ * The same for colours that a reader chose. Those may be dull, dark or pale, and are kept so as far as
+ * the words over them can still be read.
+ */
+export const asChosen = (mood: Mood, light: boolean): number[] =>
+	mood.flatMap((hex, i) => {
+		const [h, s, l] = toHsl(parse(hex));
+		// Of dark colours yellow is the one that turns to mud, so it leans towards amber.
+		const hue = !light && h > 14 && h < 75 ? h - 8 * Math.sin((Math.PI * (h - 14)) / 61) : h;
+		const wanted = light ? FLOOR[i] + (0.97 - FLOOR[i]) * Math.max(0, (l - 0.7) / 0.3) : 0.066 * Math.min(1, luminance(parse(hex)) / 0.32) ** 0.75;
+		return shine(hue, light ? s : 1 - Math.max(0, 1 - s) ** 1.8, wanted);
 	});
 
 /** Two colours made into a light. The second is the hot end; one alone leans towards its neighbour. */
@@ -128,6 +147,10 @@ export interface Lit {
 	strength: number;
 	/** A picture that knows better, once it has been looked at. */
 	cover?: string | null;
+	/** It belongs to what the page shows: a book, somebody, an essay. */
+	own?: boolean;
+	/** A reader chose it, and it is shown as it is. */
+	chosen?: boolean;
 }
 
 /** Which light a page stands in, from its address and what it shows. `dyeOf` knows the colours of a reader's picture. */
@@ -137,10 +160,10 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 		return dye ? fromDye(dye) : fromSeed(person.avatarSeed || person.userId);
 	};
 	const book = route === '/book/[olid]' ? data.book : route === '/[username]/book/[olid]' ? data.log : null;
-	if (book) return { mood: fromTitle(book.title), strength: 1, cover: book.cover ?? book.coverUrl };
-	if (route === '/[username]' && data.profile) return { mood: whose(data.profile), strength: 0.8 };
-	if (route === '/[username]/[slug]' && data.essay?.cover?.colors?.length === 5) return { mood: data.essay.cover.colors, strength: 0.7 };
-	if (route === '/[username]/[slug]' && data.essay) return { mood: whose(data.essay.author), strength: 0.6 };
+	if (book) return { mood: fromTitle(book.title), strength: 1, cover: book.cover ?? book.coverUrl, own: true };
+	if (route === '/[username]' && data.profile) return { mood: whose(data.profile), strength: 0.8, own: true };
+	if (route === '/[username]/[slug]' && data.essay?.cover?.colors?.length === 5) return { mood: data.essay.cover.colors, strength: 0.7, own: true };
+	if (route === '/[username]/[slug]' && data.essay) return { mood: whose(data.essay.author), strength: 0.6, own: true };
 	switch (route) {
 		case '/':
 			return { mood: hourly(hour), strength: 1 };

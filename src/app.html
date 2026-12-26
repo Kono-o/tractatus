@@ -19,8 +19,11 @@
 					document.getElementById('favicon').href = '/tab-light.svg';
 				}
 				// The app opens where its reader likes it to.
-				var start = JSON.parse(localStorage.getItem('tractatus:prefs') || '{}').start;
+				var prefs = JSON.parse(localStorage.getItem('tractatus:prefs') || '{}');
+				var start = prefs.start;
 				if (start && start !== '/' && location.pathname === '/' && window.Capacitor && window.Capacitor.isNativePlatform()) history.replaceState(null, '', start);
+				// The page came with a light of its own, which is not the one that was chosen.
+				if (prefs.light && prefs.light !== 'own') document.documentElement.classList.add('tinted');
 			} catch (_) {}
 		</script>
 		%sveltekit.head%
