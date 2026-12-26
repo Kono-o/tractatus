@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 	import AppWindow from '@lucide/svelte/icons/app-window';
 	import Check from '@lucide/svelte/icons/check';
 	import Globe from '@lucide/svelte/icons/globe';
@@ -11,11 +13,13 @@
 	import { auth, type SignOutFrom } from '$lib/api/auth.svelte';
 	import { hasPassword } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
+	import { device } from '$lib/device';
 	import { keptCopies } from '$lib/editor/copies';
-	import { swap } from '$lib/motion';
+	import { swap, unfold } from '$lib/motion';
 	import { isNativeApp } from '$lib/native';
 	import { hasReviewDrafts } from '$lib/review-draft';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { sessions } from '$lib/stores/sessions.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
@@ -28,17 +32,28 @@
 	/** The way out: who is leaving, from where, and what they should know before they do. */
 	const app = isNativeApp();
 	const PLACES = [
-		['here', app ? Smartphone : AppWindow, 'sky', app ? 'This phone' : 'This browser', 'Everywhere else you stay signed in.'],
-		['others', MonitorSmartphone, 'butter', 'Everywhere else', 'All but this one, within the hour.'],
-		['everywhere', Globe, 'apricot', 'Everywhere', 'This one now, the rest within the hour.']
+		['here', app ? Smartphone : AppWindow, 'sky', app ? 'This phone' : 'This browser'],
+		['others', MonitorSmartphone, 'butter', 'Everywhere else'],
+		['everywhere', Globe, 'apricot', 'Everywhere']
 	] as const;
 	const ACTIONS: Record<SignOutFrom, string> = { here: 'Sign out', others: 'Sign out the others', everywhere: 'Sign out everywhere' };
 	const NEWS: Record<SignOutFrom, string> = { here: 'Signed out', others: 'Signed out everywhere else', everywhere: 'Signed out everywhere' };
 
-	let where = $state<SignOutFrom>('here');
+	let picked = $state<SignOutFrom>('here');
 	let busy = $state(false);
 	let error = $state('');
+	/** Whether there is anything to choose from. When that cannot be found out, there may be. */
+	const elsewhere = $derived(sessions.others ? sessions.others.length > 0 : Boolean(sessions.error));
+	const where = $derived(elsewhere ? picked : 'here');
 	const leaving = $derived(where !== 'others');
+	const names = $derived.by(() => {
+		const [first, ...more] = sessions.others ?? [];
+		if (!first) return 'Every other browser and phone.';
+		const { name } = device(first.agent);
+		return more.length === 1 && device(more[0].agent).name !== name ? `${name}, ${device(more[0].agent).name}` : more.length ? `${name} and ${more.length} more` : name;
+	});
+	const lines = $derived<Record<SignOutFrom, string>>({ here: 'Everywhere else you stay signed in.', others: names, everywhere: 'This one now, the rest within the hour.' });
+	onMount(() => void sessions.load(auth.userId));
 	/** Nothing but a password they remember would bring them back. */
 	const stranded = $derived(leaving && social.ready && !social.hasRecoveryCode);
 	const unsaved = $derived(leaving && auth.userId !== null && (keptCopies(auth.userId).length > 0 || hasReviewDrafts(auth.userId)));
@@ -59,6 +74,7 @@
 				if (page.url.pathname !== '/') return;
 			}
 			await auth.signOut(from);
+			if (from === 'others') void sessions.load(auth.userId);
 			close();
 			buzz('tap');
 			toasts.show(NEWS[from], { mark: 'out', action: leaving ? { label: 'Sign in', run: () => void (dialogs.signIn = { reason: '' }) } : undefined });
@@ -79,17 +95,19 @@
 				<b>@{auth.username}</b>
 			</div>
 		</div>
-		<fieldset disabled={busy}>
-			<legend class="sr-only">From where</legend>
-			{#each PLACES as [value, Icon, hue, name, line] (value)}
-				<label data-hue={hue}>
-					<input class="sr-only" type="radio" name="where" {value} bind:group={where} onchange={() => ((error = ''), buzz('tick'))} />
-					<span class="tile"><Icon size={18} strokeWidth={1.75} /></span>
-					<span class="words">{name}<small>{line}</small></span>
-					<i aria-hidden="true"><Check size={13} strokeWidth={3} /></i>
-				</label>
-			{/each}
-		</fieldset>
+		{#if elsewhere}
+			<fieldset disabled={busy} transition:unfold>
+				<legend class="sr-only">From where</legend>
+				{#each PLACES as [value, Icon, hue, name] (value)}
+					<label data-hue={hue}>
+						<input class="sr-only" type="radio" name="where" {value} bind:group={picked} onchange={() => ((error = ''), buzz('tick'))} />
+						<span class="tile"><Icon size={18} strokeWidth={1.75} /></span>
+						<span class="words">{name}<small>{lines[value]}</small></span>
+						<i aria-hidden="true"><Check size={13} strokeWidth={3} /></i>
+					</label>
+				{/each}
+			</fieldset>
+		{:else if sessions.all}<p in:fade={{ duration: 200 }}>Come back any time with your name and your password.</p>{/if}
 		<Note tone="warn" of={stranded && (hasPassword(auth.user) ? 'You have no recovery code. If you forget your password, there is no way back in.' : 'You have no password and no recovery code, so there would be no way back in.')}>
 			<button type="button" class="link" onclick={() => (dialogs.recovery = true)}>Get a code first</button>
 		</Note>
@@ -146,6 +164,10 @@
 		font: 400 1.25rem/1.3 var(--title);
 		letter-spacing: -0.02em;
 	}
+	p {
+		color: var(--muted);
+		text-align: center;
+	}
 	fieldset {
 		display: grid;
 		gap: 0.125rem;
@@ -193,7 +215,9 @@
 		display: block;
 		font: 400 0.8125rem/1.35 var(--ui);
 		color: var(--hint);
-		text-wrap: pretty;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	i {
 		display: grid;

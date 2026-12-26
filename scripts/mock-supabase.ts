@@ -21,12 +21,12 @@ const serial = <T>(run: () => Promise<T>): Promise<T> => {
 };
 
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-const token = (id: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.mock`;
-const subject = (request: IncomingMessage): string | null => {
+const token = (id: string, session: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', session_id: session, exp: Math.floor(Date.now() / 1000) + 3600 })}.mock`;
+const claims = (request: IncomingMessage): { sub?: string; session_id?: string } => {
 	try {
-		return JSON.parse(Buffer.from(request.headers.authorization!.split('.')[1], 'base64url').toString()).sub ?? null;
+		return JSON.parse(Buffer.from(request.headers.authorization!.split('.')[1], 'base64url').toString());
 	} catch {
-		return null;
+		return {};
 	}
 };
 
@@ -35,7 +35,12 @@ async function userBy(column: 'id' | 'email', value: string) {
 	const row = rows[0];
 	return row && { id: row.id, email: row.email, aud: 'authenticated', role: 'authenticated', created_at: row.created_at, app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{ id: row.id, provider: 'email' }] };
 }
-const session = (user: { id: string }) => ({ access_token: token(user.id), refresh_token: user.id, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+/** The session is its own refresh token. */
+const tokens = (user: { id: string }, session: string) => ({ access_token: token(user.id, session), refresh_token: session, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+async function begin(user: { id: string }, agent = '') {
+	const { rows } = await db.pg.query<{ id: string }>('insert into auth.sessions (user_id, user_agent) values ($1, $2) returning id', [user.id, agent]);
+	return tokens(user, rows[0].id);
+}
 
 /** In the database, as Supabase does, because a recovery code changes it there. */
 const setPassword = (id: string, password: string) =>
@@ -202,37 +207,47 @@ else await seed();
 
 async function handle(request: IncomingMessage, body: Record<string, any>): Promise<[number, unknown]> {
 	const url = new URL(request.url!, 'http://mock');
+	const { sub: me, session_id: session } = claims(request);
+	const agent = request.headers['user-agent'];
 	const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1];
 	if (fn) {
 		try {
-			return [200, (await db.rpc(subject(request), fn, body)) ?? null];
+			return [200, (await db.rpc(me ?? null, fn, body, session)) ?? null];
 		} catch (e: any) {
 			console.error(fn, e.message);
 			return [e.code === '42501' ? 403 : 400, { code: e.code, message: e.message }];
 		}
 	}
-	const me = subject(request);
 	switch (`${request.method} ${url.pathname}`) {
 		case 'POST /auth/v1/signup': {
 			if (await userBy('email', body.email)) return [422, { code: 'user_already_exists', msg: 'User already registered' }];
 			const id = await db.user(body.data.username, body.email);
 			await setPassword(id, body.password);
-			return [200, session((await userBy('id', id))!)];
+			return [200, await begin((await userBy('id', id))!, agent)];
 		}
 		case 'POST /auth/v1/token': {
-			const user = body.refresh_token ? await userBy('id', body.refresh_token) : await userBy('email', body.email);
-			if (!user || (!body.refresh_token && !(await passwordMatches(user.id, body.password)))) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
-			return [200, session(user)];
+			if (body.refresh_token) {
+				const { rows } = await db.pg.query<{ user_id: string }>(`update auth.sessions set refreshed_at = now() at time zone 'utc' where id = $1 returning user_id`, [body.refresh_token]);
+				if (!rows[0]) return [400, { code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }];
+				return [200, tokens((await userBy('id', rows[0].user_id))!, body.refresh_token)];
+			}
+			const user = await userBy('email', body.email);
+			if (!user || !(await passwordMatches(user.id, body.password))) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+			return [200, await begin(user, agent)];
 		}
 		case 'GET /auth/v1/user':
 		case 'PUT /auth/v1/user': {
 			const user = me && (await userBy('id', me));
 			if (!user) return [401, { msg: 'invalid token' }];
+			if (!(await db.pg.query('select 1 from auth.sessions where id = $1', [session])).rows.length) return [403, { code: 'session_not_found', msg: 'Session from session_id claim in JWT does not exist' }];
 			if (body.password) await setPassword(user.id, body.password);
 			return [200, user];
 		}
-		case 'POST /auth/v1/logout':
+		case 'POST /auth/v1/logout': {
+			const scope = url.searchParams.get('scope') ?? 'global';
+			await db.pg.query(`delete from auth.sessions where user_id = $1 and case $3 when 'local' then id = $2 when 'others' then id <> $2 else true end`, [me, session, scope]);
 			return [204, null];
+		}
 	}
 	return [404, { message: `mock: no ${request.method} ${url.pathname}` }];
 }

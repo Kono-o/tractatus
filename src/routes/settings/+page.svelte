@@ -4,7 +4,7 @@
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import LogOut from '@lucide/svelte/icons/log-out';
+	import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
 	import PackageOpen from '@lucide/svelte/icons/package-open';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
@@ -34,7 +34,6 @@
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
 	import { profileHref } from '$lib/links';
-	import { isNativeApp } from '$lib/native';
 	import { resource } from '$lib/resource.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -44,6 +43,7 @@
 	import Confirm from '$lib/components/Confirm.svelte';
 	import Credits from '$lib/components/Credits.svelte';
 	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
+	import Devices from '$lib/components/Devices.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
 	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
@@ -333,17 +333,9 @@
 				</div>
 			</section>
 
-			<section id="sign-out" {@attach toHash}>
-				{@render head(LogOut, 'apricot', 'Sign out', 'Here, on your other devices, or everywhere.')}
-				<div class="panel">
-					<div class="line">
-						<div>
-							<h3>@{auth.username}</h3>
-							<p>Signed in on this {isNativeApp() ? 'phone' : 'browser'}. A lost phone or a shared computer can be signed out from here too.</p>
-						</div>
-						<button type="button" class="btn" onclick={() => (dialogs.signOut = true)}><LogOut size={15} />Sign out</button>
-					</div>
-				</div>
+			<section id="devices" {@attach toHash}>
+				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
+				<div class="panel"><Devices /></div>
 			</section>
 
 			<section id="about" {@attach toHash}>

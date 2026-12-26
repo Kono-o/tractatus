@@ -12,7 +12,7 @@
 	import { deleteApiKey } from '$lib/api/mutations';
 	import { myApiKeys } from '$lib/api/queries';
 	import type { ApiKey } from '$lib/api/schema';
-	import { ago, longDate } from '$lib/format';
+	import { longDate, since } from '$lib/format';
 	import { unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { apiDocs } from '$lib/site';
@@ -37,9 +37,6 @@
 	const full = $derived((keys.data?.length ?? 0) >= MAX);
 	let making = $state(false);
 	let deleting = $state<ApiKey | null>(null);
-
-	/** "3 h ago", but "12 Dec". */
-	const since = (iso: string) => ago(iso).replace(/^\d+ (min|h|d)$/, '$& ago');
 
 	/** What there is to say about its end, and whether that is urgent. */
 	function end({ expiresAt }: ApiKey): { words: string; state: '' | 'soon' | 'over' } | null {

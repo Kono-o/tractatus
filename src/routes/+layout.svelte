@@ -12,7 +12,8 @@
 	import { profileHref } from '$lib/links';
 	import { isNativeApp, startNativeShell } from '$lib/native';
 	import { isNew, met } from '$lib/met';
-	import { hold, makeReady } from '$lib/paint';
+	import { hold, isStill, makeReady, wake } from '$lib/paint';
+	import { wakeSheets } from '$lib/sheets';
 	import { apiDocs } from '$lib/site';
 	import { forgetResources, refreshResources } from '$lib/resource.svelte';
 	import { leaving, startViews, type View } from '$lib/view.svelte';
@@ -86,6 +87,11 @@
 	const lit = $derived(lightOf(page.error ? null : page.route.id, page.params.part ? { part: page.params.part } : known, hour, dyeOf));
 	// What glows elsewhere takes its colours from the same light.
 	$effect(() => void (light.colours = lit.mood.slice(1)));
+
+	// Whoever wants movement again should not have to scroll for it.
+	$effect(() => {
+		if (!isStill()) wake(), wakeSheets();
+	});
 
 	onMount(() => {
 		theme.start();
