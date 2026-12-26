@@ -32,7 +32,7 @@ npm run build:apk:release
 This draws the icons, finds or makes the signing key, builds the app and signs it. It needs fish, a JDK and the Android SDK, and leaves `tractatus-v<version>.apk` in `android/app/build/outputs/apk/release/`.
 
 > [!IMPORTANT]
-> The first run makes a key in `scripts/android-signing/`, which git ignores. Back it up. Android will not update an app that was signed with a different one.
+> The first run makes a key in `scripts/android-signing/`, which git ignores. Back it up. Android will not update an app that was signed with a different one, and links to the website only open in an app whose key is in `static/.well-known/assetlinks.json`.
 
 Attach the APK to a GitHub release tagged `v<version>`, and installed apps update themselves. Raise `version` in `package.json`, and `versionName` and `versionCode` in `android/app/build.gradle`, first.
 

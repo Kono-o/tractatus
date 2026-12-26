@@ -4,4 +4,5 @@
     <string name="title_activity_main">Tractatus</string>
     <string name="package_name">com.tractatus.app</string>
     <string name="custom_url_scheme">com.tractatus.app</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://tractatus-opal.vercel.app\"}}]</string>
 </resources>

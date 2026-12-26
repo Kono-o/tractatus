@@ -7,6 +7,7 @@
 	"display": "browser",
 	"background_color": "#000000",
 	"theme_color": "#000000",
+	"related_applications": [{ "platform": "play", "id": "com.tractatus.app" }],
 	"icons": [
 		{
 			"src": "/icon-192.png",

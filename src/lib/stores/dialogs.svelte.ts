@@ -81,6 +81,10 @@ class Dialogs {
 		top?.();
 		return Boolean(top);
 	}
+
+	closeAll(): void {
+		for (const close of [...this.#open].reverse()) close();
+	}
 }
 
 export const dialogs = new Dialogs();

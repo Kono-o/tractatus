@@ -10,7 +10,7 @@
 	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
 	import { profileHref } from '$lib/links';
-	import { isNativeApp, startNativeShell } from '$lib/native';
+	import { isNativeApp, opening, startNativeShell } from '$lib/native';
 	import { isNew, met } from '$lib/met';
 	import { hold, isStill, makeReady, wake } from '$lib/paint';
 	import { wakeSheets } from '$lib/sheets';
@@ -71,8 +71,9 @@
 	let woken = $state(false);
 	/** Whether they come next. It is not long before we know, and longer than that nobody should wait. */
 	async function greet(): Promise<boolean> {
-		if (!meeting || page.url.pathname !== '/') return false;
 		const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+		await Promise.race([opening, wait(1500)]);
+		if (!meeting || page.url.pathname !== '/') return false;
 		for (let waited = 0; !auth.ready && waited < 1500; waited += 50) await wait(50);
 		if (!auth.ready || auth.signedIn) return false;
 		return (woken = await Promise.race([intro().then(() => true, () => false), wait(1500).then(() => false)]));
@@ -110,7 +111,7 @@
 		hour = new Date().getHours();
 		auth.start(lost);
 		native = isNativeApp();
-		void startNativeShell(() => dialogs.closeTop());
+		void startNativeShell(() => dialogs.closeTop(), () => dialogs.closeAll());
 		startViews();
 		document.documentElement.classList.remove('tinted');
 		warmUp();

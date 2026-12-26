@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Download from '@lucide/svelte/icons/download';
-	import { isNativeApp } from '$lib/native';
+	import Link from '@lucide/svelte/icons/link';
+	import { isNativeApp, linksHere, linkSettings } from '$lib/native';
 	import { prefs } from '$lib/stores/prefs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { buzz } from '$lib/touch';
@@ -11,8 +12,12 @@
 	/** What is kept on this phone or computer, and needs no account. */
 	let native = $state(false);
 	let hand = $state(false);
+	/** Links to Tractatus open in the browser, though they could open here. */
+	let astray = $state(false);
+	const look = () => void linksHere().then((here) => (astray = !here));
 	onMount(() => {
 		native = isNativeApp();
+		look();
 		hand = matchMedia('(pointer: coarse)').matches;
 	});
 
@@ -20,6 +25,9 @@
 	const MOTIONS = [['lively', 'Lively'], ['calm', 'Calm'], ['still', 'Still']] as const;
 	const STARTS = [['/', 'Feed'], ['/books', 'Books'], ['/diary', 'Diary']] as const;
 </script>
+
+<!-- Whoever comes back from the phone's settings may have changed it there. -->
+<svelte:document onvisibilitychange={() => document.hidden || look()} />
 
 {#snippet choice(name: string, options: readonly (readonly [string, string])[], now: string, choose: (value: never) => void)}
 	<div class="segments" role="radiogroup" aria-label={name} style:--at={options.findIndex(([value]) => value === now)} style:--of={options.length}>
@@ -47,6 +55,12 @@
 		<h3>Open on</h3>
 		{@render choice('Open on', STARTS, prefs.start, (start) => prefs.set({ start }))}
 	</div>
+	{#if astray}
+		<div class="row">
+			<div><h3>Links to Tractatus</h3><p>They open in your browser now</p></div>
+			<button type="button" class="btn" onclick={linkSettings}><Link size={15} />Open them here</button>
+		</div>
+	{/if}
 {:else}
 	<div class="row">
 		<div><h3>Android app</h3><p>Opens at once and updates itself</p></div>
