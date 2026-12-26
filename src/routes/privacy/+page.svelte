@@ -25,7 +25,7 @@
 	<p>Those who run the site can reach the database, and read reported content in order to deal with it.</p>
 
 	<h2>On your device</h2>
-	<p>We set no cookies. Your browser stores your sign-in, your theme and text size, copies of drafts and reviews you are working on, your last few searches, and recently opened pages so they work offline. Signing out removes the sign-in.</p>
+	<p>We set no cookies. Your browser stores your sign-in, your theme and text size, copies of drafts and reviews you are working on, your last few searches, and recently opened pages so they work offline. Signing out removes the sign-in and your searches.</p>
 
 	<h2>Other companies</h2>
 	<ul>

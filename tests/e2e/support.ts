@@ -38,7 +38,9 @@ export async function signUp(page: Page, name: string): Promise<void> {
 export async function signOut(page: Page): Promise<void> {
 	await page.getByRole('button', { name: 'Your account' }).click();
 	await page.locator(':popover-open').getByRole('button', { name: 'Sign out' }).click();
+	await page.getByRole('dialog', { name: 'Sign out?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
 	await expect(page).toHaveURL('/');
+	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 }
 
 export async function signIn(page: Page, name: string, password = 'password'): Promise<void> {

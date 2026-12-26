@@ -32,6 +32,8 @@ class Dialogs {
 	welcome = $state(false);
 	/** Offered when signing up ends without one, and again from settings. */
 	recovery = $state(false);
+	/** Asked before a session ends, and from where. */
+	signOut = $state(false);
 	/** Bumped whenever the reader's own logs change, for pages that show them. */
 	logsRevision = $state(0);
 
@@ -61,6 +63,12 @@ class Dialogs {
 	register(close: () => void): () => void {
 		this.#open.add(close);
 		return () => this.#open.delete(close);
+	}
+
+	/** What only somebody with an account can have open. It must not come back with the next one. */
+	forget(): void {
+		this.signOut = this.recovery = this.welcome = false;
+		this.lists = this.block = null;
 	}
 
 	/** Something is open over the page. */

@@ -8,6 +8,9 @@ import { authEmail, authErrorMessage, normalizeUsername, passwordProblem, userna
 
 const CACHE_KEY = 'tractatus:me';
 
+/** Which sessions to end. */
+export type SignOutFrom = 'here' | 'others' | 'everywhere';
+
 /**
  * Who is signed in. The session lives in the browser only, so server-rendered pages are identical
  * for everyone and this store fills in the personal parts after hydration.
@@ -24,8 +27,11 @@ class Auth {
 
 	#started = false;
 	#generation = 0;
+	/** The reader asked for this session to end. */
+	#leaving = false;
 
-	start(): void {
+	/** `onlost` is told when a session ends that nobody here has ended: from another device, or by itself. */
+	start(onlost?: () => void): void {
 		if (this.#started || typeof window === 'undefined') return;
 		this.#started = true;
 		if (!isConfigured) {
@@ -39,6 +45,8 @@ class Auth {
 		auth.onAuthStateChange((event, session) => {
 			const next = session?.user ?? null;
 			const changed = next?.id !== this.user?.id;
+			// At the start nobody is known yet, but whoever was here last has left their card.
+			const lost = event === 'SIGNED_OUT' && !this.#leaving && (this.user !== null || this.#cached() !== null);
 			this.user = next;
 			if (!next) this.#setProfile(null);
 			else if (changed) {
@@ -46,7 +54,18 @@ class Auth {
 				setTimeout(() => void this.refreshProfile(), 0);
 			}
 			this.ready = true;
+			if (lost) onlost?.();
 		});
+
+		// A session that was ended elsewhere would go on here until its token runs out, for up to an hour.
+		let asked = 0;
+		const ask = () => {
+			if (document.hidden || !this.user || Date.now() - asked < 5 * 60_000) return;
+			asked = Date.now();
+			void auth.getUser().catch(() => {});
+		};
+		document.addEventListener('visibilitychange', ask);
+		setTimeout(ask, 3000);
 	}
 
 	async refreshProfile(): Promise<void> {
@@ -120,16 +139,29 @@ class Auth {
 		await this.#run(() => getSupabase().auth.updateUser({ password }));
 	}
 
-	async signOut(scope: 'local' | 'global' = 'local'): Promise<void> {
-		const { error } = await getSupabase().auth.signOut({ scope });
-		if (error && scope === 'global') throw new Error(authErrorMessage(error));
-		this.user = null;
-		this.#setProfile(null);
+	/** Here it always works. For other devices the server has to be reached, and this throws when it is not. */
+	async signOut(where: SignOutFrom = 'here'): Promise<void> {
+		const { auth } = getSupabase();
+		if (where !== 'here') {
+			// With a session that is over already, Supabase ends none of the others and does not say so.
+			const { error } = await auth.getUser();
+			if (error) throw new Error(authErrorMessage(error));
+		}
+		this.#leaving = where !== 'others';
+		try {
+			const { error } = await auth.signOut({ scope: ({ here: 'local', others: 'others', everywhere: 'global' } as const)[where] });
+			if (error && where !== 'here') throw new Error(authErrorMessage(error));
+			if (where === 'others') return;
+			this.user = null;
+			this.#setProfile(null);
+		} finally {
+			this.#leaving = false;
+		}
 	}
 
 	/** After the row in auth.users is gone there is no session left to end on the server. */
 	async forget(): Promise<void> {
-		await this.signOut('local').catch(() => {});
+		await this.signOut().catch(() => {});
 	}
 
 	patchProfile(patch: Partial<MyProfile>): void {
@@ -158,11 +190,15 @@ class Auth {
 
 	/** Shows the reader's own name and avatar immediately on a return visit. */
 	#restoreProfile(userId: string): void {
+		const cached = this.#cached();
+		this.profile = cached?.userId === userId ? cached : null;
+	}
+
+	#cached(): MyProfile | null {
 		try {
-			const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as MyProfile | null;
-			this.profile = cached?.userId === userId ? cached : null;
+			return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as MyProfile | null;
 		} catch {
-			this.profile = null;
+			return null;
 		}
 	}
 }

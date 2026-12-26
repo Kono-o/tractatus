@@ -10,7 +10,6 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
@@ -24,10 +23,9 @@
 	/** One goes down as the other comes up. */
 	const turn = (_: Element) => ({ duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (t: number, u: number) => `opacity:${t};transform:translateY(${u * 12}px) rotate(${u * -80}deg)` });
 
-	async function signOut() {
+	function signOut() {
 		close();
-		await auth.signOut();
-		await goto('/');
+		dialogs.signOut = true;
 	}
 </script>
 

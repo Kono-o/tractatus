@@ -30,3 +30,12 @@ export function keepReviewDraft(user: string | null, bookId: string, draft: Revi
 		return false;
 	}
 }
+
+/** Whether any review is waiting here to be finished. */
+export function hasReviewDrafts(user: string): boolean {
+	try {
+		return Object.keys(localStorage).some((name) => name.startsWith(key(user, '')));
+	} catch {
+		return false;
+	}
+}

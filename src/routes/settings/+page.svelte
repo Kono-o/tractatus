@@ -34,6 +34,7 @@
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
 	import { profileHref } from '$lib/links';
+	import { isNativeApp } from '$lib/native';
 	import { resource } from '$lib/resource.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
@@ -72,7 +73,7 @@
 	let errors = $state<Record<string, string>>({});
 	let name = $state('');
 	let password = $state('');
-	let confirming = $state<'everywhere' | 'delete' | null>(null);
+	let deleting = $state(false);
 	let picker = $state<HTMLInputElement>();
 
 	$effect(() => {
@@ -169,12 +170,6 @@
 			await social.setBlock(person, false);
 			blocks.reload();
 		});
-
-	async function signOutEverywhere() {
-		await auth.signOut('global');
-		toasts.show('Signed out everywhere', { mark: 'out' });
-		await goto('/');
-	}
 
 	async function deleteAccount() {
 		// The picture lives outside the database, and only this session may remove it.
@@ -291,13 +286,6 @@
 						</div>
 						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{#if social.hasRecoveryCode}<RefreshCw size={15} />Replace it{:else}<KeyRound size={15} />Get a code{/if}</button>
 					</div>
-					<div class="line">
-						<div>
-							<h3>Other devices</h3>
-							<p>Lost a phone, or used a shared computer? End every session at once.</p>
-						</div>
-						<button type="button" class="btn" onclick={() => (confirming = 'everywhere')}><LogOut size={15} />Sign out everywhere</button>
-					</div>
 				</div>
 			</section>
 
@@ -321,7 +309,7 @@
 			{/if}
 
 			<section>
-				{@render head(PackageOpen, 'apricot', 'Your data', 'It is yours. Take it, or take it down.')}
+				{@render head(PackageOpen, 'butter', 'Your data', 'It is yours. Take it, or take it down.')}
 				<div class="panel">
 					<div class="line">
 						<div>
@@ -340,7 +328,20 @@
 							<h3>Delete account</h3>
 							<p>Removes your essays, diary, shelf, lists, comments and name. There is no way back.</p>
 						</div>
-						<button type="button" class="btn btn--danger" onclick={() => (confirming = 'delete')}><Trash2 size={15} />Delete account</button>
+						<button type="button" class="btn btn--danger" onclick={() => (deleting = true)}><Trash2 size={15} />Delete account</button>
+					</div>
+				</div>
+			</section>
+
+			<section id="sign-out" {@attach toHash}>
+				{@render head(LogOut, 'apricot', 'Sign out', 'Here, on your other devices, or everywhere.')}
+				<div class="panel">
+					<div class="line">
+						<div>
+							<h3>@{auth.username}</h3>
+							<p>Signed in on this {isNativeApp() ? 'phone' : 'browser'}. A lost phone or a shared computer can be signed out from here too.</p>
+						</div>
+						<button type="button" class="btn" onclick={() => (dialogs.signOut = true)}><LogOut size={15} />Sign out</button>
 					</div>
 				</div>
 			</section>
@@ -351,10 +352,8 @@
 			</section>
 		</div>
 
-		{#if confirming === 'everywhere'}
-			<Confirm title="Sign out everywhere?" body="Every browser and phone signed in to this account will need your password again." action="Sign out" icon={LogOut} onconfirm={signOutEverywhere} onclose={() => (confirming = null)} />
-		{:else if confirming === 'delete'}
-			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (confirming = null)} />
+		{#if deleting}
+			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (deleting = false)} />
 		{/if}
 	{/if}
 </SignInGate>

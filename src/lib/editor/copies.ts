@@ -30,18 +30,21 @@ export function localCopies(userId: string): CopyStore {
 	};
 }
 
-/** Essays started here that never reached the server. */
-export function unsentDrafts(userId: string): LocalCopy[] {
+/** What is on this device and not on the server, or not like this. */
+export function keptCopies(userId: string): LocalCopy[] {
 	const prefix = `tractatus:draft:v2:${userId}:`;
 	const found: LocalCopy[] = [];
 	try {
 		for (const key of Object.keys(localStorage)) {
 			if (!key.startsWith(prefix)) continue;
 			const copy = localCopies(userId).read(key.slice(prefix.length));
-			if (copy && copy.rev === null) found.push(copy);
+			if (copy) found.push(copy);
 		}
 	} catch {
 		/* storage unavailable */
 	}
 	return found.sort((a, b) => b.at - a.at);
 }
+
+/** Essays started here that never reached the server. */
+export const unsentDrafts = (userId: string): LocalCopy[] => keptCopies(userId).filter((copy) => copy.rev === null);
