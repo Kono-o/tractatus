@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { banner, loop } from './motion.ts';
+import { banner } from './banner.ts';
+import { loop } from './motion.ts';
 import { phone as android } from '../../tests/e2e/android.ts';
 import { gallery } from './gallery.ts';
 

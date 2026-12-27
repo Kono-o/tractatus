@@ -2,7 +2,7 @@
   <a href="https://tractatus-opal.vercel.app">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/banner-still.webp">
-  <img src=".github/readme/banner.webp" width="100%" alt="Tractatus">
+  <img src=".github/readme/banner.svg" width="100%" alt="Tractatus">
 </picture>
   </a>
 </h1>
