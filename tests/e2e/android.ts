@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test';
 const SIZE = 9_300_000;
 const NOTES = '**A calmer library.** Shelves open faster.\n\n- Better covers\n- Fewer taps';
 
-export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string; first?: boolean; apps?: { words: string[]; pictures: string[] } }
+export interface Phone { canInstall?: boolean; metered?: boolean; here?: boolean; fail?: string; seen?: string; latest?: string; first?: boolean; launch?: string; linksHere?: boolean; apps?: { words: string[]; pictures: string[] } }
 
 export interface Sent { app?: string; title?: string; text?: string; picture?: string }
 
 /** The Android shell as the page sees it: a bridge, and the few native things updating needs. */
-export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0', first = false, apps = { words: [], pictures: [] } }: Phone = {}): Promise<void> {
+export async function phone(page: Page, { canInstall = true, metered = true, here = false, fail, seen, latest = '9.1.0', first = false, launch, linksHere = true, apps = { words: [], pictures: [] } }: Phone = {}): Promise<void> {
 	await page.route('https://api.github.com/**', (route) =>
 		route.fulfill({
 			json: {
@@ -25,7 +25,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 		await (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
 	});
 	await page.addInitScript(
-		({ canInstall, metered, here, fail, seen, first, size, apps }) => {
+		({ canInstall, metered, here, fail, seen, first, size, launch, linksHere, apps }) => {
 			if (!first) localStorage.setItem('tractatus:met', '1');
 			if (seen && !localStorage.getItem('tractatus:version')) localStorage.setItem('tractatus:version', seen);
 			const listeners: Record<string, ((data: unknown) => void)[]> = {};
@@ -36,7 +36,12 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 			});
 			const answer = async (method: string, options: unknown): Promise<unknown> => {
 				fake.calls.push(method);
-				if (method === 'state') return { canInstall: fake.canInstall, silent: true, metered };
+				if (method === 'getLaunchUrl') {
+					// It answers in order, so after the link itself.
+					await new Promise((done) => setTimeout(done));
+					return launch ? { url: launch } : undefined;
+				}
+				if (method === 'state') return { here: linksHere, canInstall: fake.canInstall, silent: true, metered };
 				if (method === 'stat') {
 					if (!fake.here) throw new Error('No such file');
 					return { size };
@@ -64,7 +69,8 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 				Capacitor: {
 					isNativePlatform: () => true,
 					PluginHeaders: [
-						plugin('App', ['minimizeApp', 'getInfo']),
+						plugin('App', ['minimizeApp', 'getInfo', 'getLaunchUrl']),
+						plugin('Links', ['state', 'followed', 'openSettings']),
 						plugin('SystemBars', ['setStyle']),
 						plugin('StatusBar', ['setBackgroundColor']),
 						plugin('IconSwitcher', ['setIcon', 'setBackground', 'awake']),
@@ -76,12 +82,14 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 					nativePromise: (_: string, method: string, options: unknown) => answer(method, options),
 					nativeCallback: (_: string, method: string, options: { eventName: string }, callback: (data: unknown) => void) => {
 						if (method === 'addListener') (listeners[options.eventName] ??= []).push(callback);
+						// The phone keeps the link it opened the app with until somebody asks.
+						if (launch && options.eventName === 'appUrlOpen') setTimeout(() => callback({ url: launch }));
 						return Promise.resolve('1');
 					}
 				}
 			});
 		},
-		{ canInstall, metered, here, fail, seen, first, size: SIZE, apps }
+		{ canInstall, metered, here, fail, seen, first, size: SIZE, launch, linksHere, apps }
 	);
 }
 

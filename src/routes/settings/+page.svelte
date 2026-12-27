@@ -30,8 +30,9 @@
 	import type { Favorite } from '$lib/api/schema';
 	import { rpc } from '$lib/api/supabase';
 	import { saveFile } from '$lib/download';
-	import { spark } from '$lib/touch';
-	import { unfold } from '$lib/motion';
+	import { readyToStir } from '$lib/sheets';
+	import { buzz, spark } from '$lib/touch';
+	import { squash, unfold } from '$lib/motion';
 	import { bytes, count, monthYear } from '$lib/format';
 	import { uuid } from '$lib/id';
 	import { profileHref } from '$lib/links';
@@ -58,6 +59,7 @@
 		if (location.hash === '#keys') void goto('/keys', { replaceState: true });
 	};
 	onMount(toKeys);
+	onMount(readyToStir);
 
 	/** The page fills in after it loads, when the browser has given up looking for the #. */
 	const toHash = (node: HTMLElement) => {
@@ -120,12 +122,33 @@
 			auth.patchProfile({ avatarUrl: await uploadAvatar(file).finally(() => (sending = false)) });
 		});
 
-	const shuffle = () =>
-		run('avatar', async () => {
-			const result = await saveAvatarSeed(uuid());
-			if (!result.ok) throw new Error(result.message);
-			auth.patchProfile({ avatarSeed: result.avatarSeed });
-		});
+	/** How often, since the arrows on the button go round once for each. */
+	let turns = $state(0);
+	let face = $state<HTMLElement>();
+	let saving = false;
+	/** It is seen at once and saved afterwards, and of several in a row only the last. */
+	async function shuffle() {
+		let kept = auth.profile!.avatarSeed;
+		auth.patchProfile({ avatarSeed: uuid() });
+		turns++;
+		buzz('tick');
+		if (!auth.profile!.avatarUrl) squash(face);
+		if (saving) return;
+		saving = true;
+		errors.avatar = '';
+		try {
+			for (let seed = auth.profile?.avatarSeed; seed && seed !== kept; seed = auth.profile?.avatarSeed) {
+				const result = await saveAvatarSeed(seed);
+				if (!result.ok) throw new Error(result.message);
+				kept = seed;
+			}
+		} catch (e) {
+			errors.avatar = errorMessage(e);
+			auth.patchProfile({ avatarSeed: kept });
+		} finally {
+			saving = false;
+		}
+	}
 
 	const clearPicture = () =>
 		run('avatar', async () => {
@@ -225,13 +248,13 @@
 				<div class="panel">
 					<div class="picture">
 						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>
-						<Avatar of={profile} size={80} eager />
+						<div class="face" bind:this={face}><Avatar of={profile} size={80} eager /></div>
 						<div class="buttons">
 							<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
 							{#if profile.avatarUrl}<button type="button" class="iconbtn" aria-label="Remove photo" title="Remove photo" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={16} /></button>{/if}
 							<button type="button" class="btn" aria-label={sending ? undefined : profile.avatarUrl ? 'Change photo' : 'Use a photo'} disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{sending ? 'Uploading…' : profile.avatarUrl ? 'Change' : 'Use a photo'}</button>
 						</div>
-						<button type="button" class="iconbtn" aria-label="New pattern" title="New pattern" disabled={busy === 'avatar'} onclick={shuffle}><Shuffle size={16} /></button>
+						<button type="button" class="iconbtn" aria-label="New pattern" title="New pattern" disabled={busy === 'avatar'} onclick={shuffle}><span class="arrows" style:rotate="{turns * 180}deg"><Shuffle size={16} /></span></button>
 						<Note of={errors.avatar} top="0.75rem" />
 					</div>
 					{#if card.data}
@@ -456,9 +479,11 @@
 		border-radius: 0.875rem;
 		overflow: hidden;
 	}
-	.picture > :global(.avatar) {
+	.face {
 		position: relative;
+		width: fit-content;
 		margin: -2.25rem 0 0 0.875rem;
+		border-radius: 50%;
 		box-shadow: 0 0 0 4px var(--surf);
 	}
 	.picture > .iconbtn {
@@ -468,11 +493,9 @@
 		background: var(--bg);
 		color: var(--ink);
 	}
-	.picture > .iconbtn:active :global(svg) {
-		rotate: 180deg;
-	}
-	.picture > .iconbtn :global(svg) {
-		transition: rotate 0.4s var(--spring);
+	.arrows {
+		display: grid;
+		transition: rotate 0.8s var(--spring);
 	}
 	.picture > :global(.note) {
 		grid-column: 1 / -1;

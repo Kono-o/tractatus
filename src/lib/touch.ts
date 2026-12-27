@@ -175,13 +175,13 @@ export function shelve(from: Element | null | undefined): void {
 
 	const flier = cover.cloneNode(true) as HTMLElement;
 	flier.classList.add('flier');
+	flier.classList.remove('bare');
 	flier.setAttribute('aria-hidden', 'true');
 	// A copied picture is fetched again and misses the first frames, so what is on screen is drawn over.
 	const picture = cover.querySelector('img');
 	const drawn = document.createElement('canvas');
 	if (picture?.complete && picture.naturalWidth > 4) {
 		[drawn.width, drawn.height] = [picture.naturalWidth, picture.naturalHeight];
-		drawn.style.cssText = 'position:relative;width:100%;height:100%;object-fit:cover';
 		drawn.getContext('2d')?.drawImage(picture, 0, 0);
 		flier.querySelector('img')?.replaceWith(drawn);
 	}

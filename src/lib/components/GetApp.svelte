@@ -5,27 +5,35 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { page } from '$app/state';
+	import { APP_ID } from '$lib/native';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import AppIcon from './AppIcon.svelte';
 
 	/**
 	 * Tells whoever reads on an Android phone that there is an app, whether or not they have an account.
-	 * It waits until the first page can be read, and once answered it keeps quiet for a while.
+	 * It waits until the first page can be read, and once answered it keeps quiet for a while. Where the
+	 * app is installed, a link opens in it, but an address that was typed does not: there it offers to go over.
 	 */
-	const KEY = 'tractatus:app-offer';
 	const DAY = 86_400_000;
+	type Related = Navigator & { getInstalledRelatedApps?: () => Promise<{ id?: string }[]> };
 
 	let due = $state(false);
-	const shown = $derived(due && page.url.pathname !== '/app' && !dialogs.busy);
+	let installed = $state(false);
+	const key = $derived(installed ? 'tractatus:app-open' : 'tractatus:app-offer');
+	const shown = $derived(due && !(installed ? /^\/(app|developers)(\/|$)/ : /^\/app$/).test(page.url.pathname) && !dialogs.busy);
+	/** This very page, in the app. */
+	const over = $derived(`intent://${(page.url.pathname + page.url.search).slice(1)}#Intent;scheme=${APP_ID};package=${APP_ID};end`);
 
 	onMount(() => {
 		if (!/android/i.test(navigator.userAgent)) return;
-		try {
-			if (Number(localStorage.getItem(KEY)) > Date.now()) return;
-		} catch {
-			return; // it could not be told to stay away, so it does not begin
-		}
-		const timer = setTimeout(() => (due = true), 2200);
+		const timer = setTimeout(async () => {
+			installed = await ((navigator as Related).getInstalledRelatedApps?.() ?? Promise.resolve([])).then((apps) => apps.some(({ id }) => id === APP_ID), () => false);
+			try {
+				due = !(Number(localStorage.getItem(key)) > Date.now());
+			} catch {
+				/* it could not be told to stay away, so it does not begin */
+			}
+		}, 2200);
 		return () => clearTimeout(timer);
 	});
 
@@ -40,7 +48,7 @@
 	function quiet(days: number) {
 		due = false;
 		try {
-			localStorage.setItem(KEY, String(Date.now() + days * DAY));
+			localStorage.setItem(key, String(Date.now() + days * DAY));
 		} catch {
 			/* see above */
 		}
@@ -49,10 +57,10 @@
 
 {#if shown}
 	<aside aria-label="Tractatus for Android" transition:fly={{ y: 28, duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut }}>
-		<a href="/app" onclick={() => quiet(30)}>
+		<a href={installed ? over : '/app'} onclick={() => quiet(installed ? 1 : 30)}>
 			<AppIcon />
-			<span><b>There is an app</b><small>Updates by itself</small></span>
-			<em class="btn btn--primary">Get it</em>
+			{#if installed}<span><b>You have the app</b><small>This page opens there too</small></span>{:else}<span><b>There is an app</b><small>Updates by itself</small></span>{/if}
+			<em class="btn btn--primary">{installed ? 'Open' : 'Get it'}</em>
 		</a>
 		<button type="button" class="iconbtn" aria-label="No, thanks" onclick={() => quiet(14)}><X size={17} /></button>
 	</aside>

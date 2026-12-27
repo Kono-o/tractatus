@@ -2,6 +2,9 @@ import type { HandleClientError } from '@sveltejs/kit';
 import { page } from '$app/state';
 import { ApiError } from '$lib/api/errors';
 import { isNativeApp } from '$lib/native';
+import { fillIn } from '$lib/older';
+
+fillIn();
 
 let left = 5;
 const seen = new Set<string>();

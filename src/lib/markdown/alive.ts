@@ -1,3 +1,4 @@
+import { clothHtml } from './embeds';
 import { players } from './players';
 
 /** Delegated handler for the copy buttons inside rendered HTML. */
@@ -35,6 +36,15 @@ function evenOut(event: Event | HTMLImageElement): void {
 	image.closest<HTMLElement>('.gallery > figure')?.style.setProperty('--share', String(image.naturalWidth / image.naturalHeight));
 }
 
+/** A book whose picture is not to be had gets a cloth binding instead. Open Library answers some with a single dot. */
+function rebind(event: Event | HTMLImageElement): void {
+	const image = event instanceof Event ? event.target : event;
+	if (!(image instanceof HTMLImageElement) || !image.matches('.tome img') || !image.complete || image.naturalWidth > 4) return;
+	const says = image.closest('.link-card')?.querySelector('.says');
+	image.insertAdjacentHTML('beforebegin', clothHtml(says?.querySelector('b')?.textContent ?? '', says?.querySelector('span')?.textContent ?? ''));
+	image.remove();
+}
+
 /** What answers to being pressed in a rendered essay. The text is only passed so that another one starts afresh. */
 export const alive = (theme: 'light' | 'dark', _html: string) => (root: HTMLElement) => {
 	const stop = players(root, theme);
@@ -42,11 +52,16 @@ export const alive = (theme: 'light' | 'dark', _html: string) => (root: HTMLElem
 	root.addEventListener('click', pressed);
 	root.addEventListener('keydown', uncover);
 	root.addEventListener('load', evenOut, true);
+	root.addEventListener('load', rebind, true);
+	root.addEventListener('error', rebind, true);
 	root.querySelectorAll<HTMLImageElement>('.gallery img').forEach(evenOut);
+	root.querySelectorAll<HTMLImageElement>('.tome img').forEach(rebind);
 	return () => {
 		stop();
 		root.removeEventListener('click', pressed);
 		root.removeEventListener('keydown', uncover);
 		root.removeEventListener('load', evenOut, true);
+		root.removeEventListener('load', rebind, true);
+		root.removeEventListener('error', rebind, true);
 	};
 };

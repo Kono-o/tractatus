@@ -1,0 +1,10 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "com.tractatus.app",
+			"sha256_cert_fingerprints": ["A7:6A:75:1B:49:37:54:F5:D5:4A:9A:94:71:B0:C9:71:35:B1:B4:02:4D:FC:80:42:7F:77:76:EA:A4:6A:25:FB"]
+		}
+	}
+]

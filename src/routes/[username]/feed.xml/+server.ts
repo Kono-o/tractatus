@@ -18,8 +18,10 @@ export const GET: RequestHandler = async (event) => {
 	const items = await Promise.all(
 		list.items.map(async (e) => {
 			const full = await getEssay(call, username, e.slug).catch(() => null);
-			// Without KaTeX's stylesheet a formula reads better as its source, and nothing can be clicked.
-			const html = full ? renderMarkdown(full.content).html.replace(/<button[\s\S]*?<\/button>/g, '') : e.excerpt;
+			// Without KaTeX's stylesheet a formula reads better as its source, and nothing can be clicked. Of a book only its picture is left.
+			const html = full
+				? renderMarkdown(full.content).html.replace(/<button[\s\S]*?<\/button>/g, '').replace(/<span class="tome[\s\S]*?(?=<\/a>)/g, (book) => /<img[^>]*>/.exec(book)?.[0] ?? '')
+				: e.excerpt;
 			return { title: e.title, path: essayHref(username, e.slug), author: `@${username}`, date: e.publishedAt, html, cover: e.cover?.url };
 		})
 	);

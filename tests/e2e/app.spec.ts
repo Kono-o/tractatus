@@ -87,9 +87,14 @@ test('opened for the first time, it says what it is for, once', async ({ page })
 	await phone(page, { ...NEWEST, first: true });
 	await page.goto('/');
 	const intro = page.getByRole('dialog', { name: 'Tractatus' });
-	await expect(intro.getByRole('heading', { name: 'Every book you read' })).toBeInViewport();
+	await expect(intro.getByRole('heading', { name: 'A quiet place for books' })).toBeInViewport();
+	// Pressed or swiped, the picture behind the words turns with them.
+	const picture = intro.locator('.layer').nth(2);
+	await expect(picture).toBeHidden();
 	await intro.getByRole('button', { name: 'In good company' }).click();
 	await expect(intro.getByRole('heading', { name: 'In good company' })).toBeInViewport();
+	await expect(picture).toBeVisible();
+	await expect(intro.locator('.layer').first()).toBeHidden();
 	// Each way in leads to the right half of the form.
 	await intro.getByRole('button', { name: 'Create an account' }).click();
 	await expect(page.getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true');

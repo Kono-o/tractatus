@@ -32,6 +32,12 @@ Settings lists every device the reader is signed in on, from `my_sessions`. Endi
 
 `CAPACITOR=1` builds it without a server. It calls Supabase and Open Library itself, and offers updates from this repository’s releases.
 
+A link to the website opens in the app where it is installed. Android asks the website once, on installing, whether that is right, and the answer is `static/.well-known/assetlinks.json`: the name of the app and the fingerprint of the key it is signed with. Which addresses are meant is in `AndroidManifest.xml`. The API, its documentation and the download stay in the browser. A new kind of page has to be added there. `LinksPlugin` tells Settings when somebody’s phone opens links in the browser after all.
+
+Android sometimes starts the window over, for example when the wallpaper changes. `HomeActivity` saves the page, so the reader comes back to it. Until the page has followed the link that opened the app, the link is kept instead.
+
+The app runs in whatever WebView a phone has, which can be years old. `src/lib/older.ts` fills in the few calls those lack. A new one that is younger than Chrome 111 belongs there too.
+
 ## Saving
 
 `EssaySession` writes to the device first and to the server when typing pauses. Every essay has a revision number, and a save that began from an older one is refused, which is how two devices find out about each other.
@@ -65,6 +71,8 @@ A reader can choose one light for all of the app. It is a ramp of two to five po
 
 A page can have thirty faces on it, so the papers are not drawn on every frame. All that are in sight are drawn together five times a second, and each picture dissolves into the next in the time until the one after it. The dissolve is an animation of opacity that the browser runs by itself, so it moves with every frame of the screen, also while the page is busy.
 
+When somebody shuffles their pattern, or changes their picture, the paper turns into the new one instead of being replaced: a second shader holds both and stirs one into the other from the middle, or on a banner from where the face is. That is drawn for every frame, but only for about a second and only for the papers that change. `Marble` does it by itself whenever its `seed` or `dye` is another one.
+
 Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts what is in the picture by how much it draws the eye: colour before grey, the middle before the edge. The first of them is the field of the paper, and the others take the part their lightness fits. This is done once, on upload, and the five colours are kept at the end of the picture’s address (`…jpg?c=<30 hex digits>`), so every page has them from the start. For a picture older than that, `/api/avatar?of=avatars/…` works them out, and the answer is kept for good. The light behind a profile and its share image use the same five.
 
 ## App icons
@@ -76,6 +84,8 @@ Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts wha
 Book covers come from Open Library, through `/api/cover/<number>-M.jpg`. Open Library answers after two redirects and a few seconds, and lets nobody keep a picture for more than three hours. Our copy stays at the edge for good, since a number always means the same picture. When it cannot be had, `Cover.svelte` asks Open Library itself.
 
 `covers.ts` remembers what this browser has shown. A cover seen before is there at once, and in another size it stands in until the right one has come. A book’s page keeps the cover that was pressed. Opened by its address, it takes the one most readers here have.
+
+Every book is drawn by `tome.css`, on a page through `Cover.svelte` and inside an essay by `bookHtml` in `markdown/embeds.ts`. How it is made comes from `binding.ts`, which throws dice with the title as the seed: hard or soft, square or round, how thick, the colour of its pages, and one or two small things such as a ribbon, a cloth spine, corners or a varnished pattern. The same title always gives the same book. Colours stick out only at the edges, so that the picture on the front stays as it is. `front()` in `server/og.ts` draws the same for the share images, and has to be changed along with it.
 
 ## Share images
 

@@ -10,7 +10,7 @@
 	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
 	import { profileHref } from '$lib/links';
-	import { isNativeApp, startNativeShell } from '$lib/native';
+	import { isNativeApp, opening, startNativeShell } from '$lib/native';
 	import { isNew, met } from '$lib/met';
 	import { hold, isStill, makeReady, wake } from '$lib/paint';
 	import { wakeSheets } from '$lib/sheets';
@@ -67,6 +67,18 @@
 	/** And for the first time ever, by somebody we do not know. */
 	let meeting = $state(isNativeApp() && isNew());
 
+	/** The eye that woke up has not gone anywhere, and the first pages go on from there. */
+	let woken = $state(false);
+	/** Whether they come next. It is not long before we know, and longer than that nobody should wait. */
+	async function greet(): Promise<boolean> {
+		const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+		await Promise.race([opening, wait(1500)]);
+		if (!meeting || page.url.pathname !== '/') return false;
+		for (let waited = 0; !auth.ready && waited < 1500; waited += 50) await wait(50);
+		if (!auth.ready || auth.signedIn) return false;
+		return (woken = await Promise.race([intro().then(() => true, () => false), wait(1500).then(() => false)]));
+	}
+
 	/** What the page shows. It may still be on its way, and the page waits for it here. */
 	const view = $derived(page.error ? undefined : (page.data.view as View<Record<string, any>> | undefined));
 	const waiting = $derived(Boolean(view && !view.ready));
@@ -99,7 +111,7 @@
 		hour = new Date().getHours();
 		auth.start(lost);
 		native = isNativeApp();
-		void startNativeShell(() => dialogs.closeTop());
+		void startNativeShell(() => dialogs.closeTop(), () => dialogs.closeAll());
 		startViews();
 		document.documentElement.classList.remove('tinted');
 		warmUp();
@@ -304,11 +316,11 @@
 	{#await welcome() then { default: Welcome }}<Welcome />{/await}
 {/if}
 {#if meeting && !booting && auth.ready && !auth.signedIn && page.url.pathname === '/'}
-	{#await intro() then { default: Intro }}<Intro onend={() => (meeting = false)} />{/await}
+	{#await intro() then { default: Intro }}<Intro {woken} onend={() => (meeting = false)} />{/await}
 {/if}
 {#if native && !booting}<UpdatePrompt writing={focused} />{/if}
 <Toasts />
-{#if booting}<Boot ready={!waiting} onend={() => (booting = false)} />{/if}
+{#if booting}<Boot ready={!waiting} stay={greet} onend={() => (booting = false)} />{/if}
 
 <style>
 	.app {

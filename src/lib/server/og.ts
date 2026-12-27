@@ -20,8 +20,9 @@ import { count } from '$lib/format';
 import { LASHES, SHUT, STROKE } from '$lib/eye';
 import { fromDye, fromPixels, fromSeed, fromTitle, type Mood } from '$lib/light';
 import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
-import stamps from '$lib/stamps.css?raw';
+import { bind } from '$lib/binding';
 import { COVER, nearCover } from './covers';
+import { PRESSED, STAMPS } from './drawings';
 import { dyeBehind, measure } from './faces';
 import { publicBase } from './r2';
 import { SQUARE, WIDE, compose, encode, raster, type Paper, type Pixels, type Size } from './scene';
@@ -239,9 +240,8 @@ export async function volume(title: string, author: string | null | undefined, u
 	return { ...about, src: found.src, ratio: Math.min(0.82, Math.max(0.6, found.ratio)), mood: fromPixels(data) ?? fromTitle(title), missing: false };
 }
 
-const STAMPS = Object.fromEntries([...stamps.matchAll(/\.stamp-(\w+) \{\s*--stamp: url\("data:image\/svg\+xml,(.*?)"\)/g)].map(([, name, svg]) => [name, decodeURIComponent(svg)]));
 /** How much smaller a title is set where the stamp takes some of its room. */
-const NARROWER: Record<string, number> = { frame: 0.86, plate: 0.8, quarter: 0.88, bands: 0.92 };
+const NARROWER: Record<string, number> = { frame: 0.86, plate: 0.8, quarter: 0.86, bands: 0.92 };
 
 /** So much of a colour in the cream of a label. */
 const mixed = (hex: string, share: number) => `rgb(${[255, 253, 246].map((cream, i) => Math.round(cream + (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) - cream) * share)).join(',')})`;
@@ -261,27 +261,66 @@ function bound({ title, author }: Volume, w: number, h: number): Node {
 			: stamp === 'bands'
 			? box({ width: w, height: 59 * u, alignItems: 'center', padding: `0 ${7 * u}px 0 ${17 * u}px`, color: deep, background: mixed(pale, 0.34) }, words)
 			: words;
-	const padding = framed ? [21, 11, 12, 22] : stamp === 'quarter' ? [11, 6, 8, 37] : stamp === 'bands' ? [45, 0, 8, 0] : [11, 8, 8, 17];
+	const padding = framed ? [21, 11, 15, 22] : stamp === 'quarter' ? [11, 6, 8, 36] : stamp === 'bands' ? [45, 0, 8, 0] : [11, 8, 8, 17];
 	return box(
 		{ position: 'relative', width: w, height: h, background: paper, color: ink },
 		stamp === 'quarter' && box({ ...over, width: 30 * u, background: deep, opacity: 0.4 }),
 		drawing(STAMPS[stamp].replace(/(fill|stroke)='#fff'/g, `$1='${ink}'`), w, h, { ...over, opacity: 0.8 }),
-		box({ ...over, background: 'linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.16))' }),
+		box({ ...over, background: 'linear-gradient(170deg, rgba(255,255,255,0.09), rgba(255,255,255,0) 45%, rgba(0,0,0,0.07))' }),
 		box({ ...over, padding: padding.map((side) => `${side * u}px`).join(' '), flexDirection: 'column', justifyContent: stamp === 'waves' ? 'flex-start' : 'space-between', alignItems: framed ? 'center' : 'flex-start' }, label, signed)
 	);
 }
 
 const SHADOW = '0 2px 6px rgba(0,0,0,0.28), 0 22px 44px rgba(0,0,0,0.42)';
 
-/** A book's front, with the hinge pressed in along its spine. */
+/** A book as tome.css draws it, with the same small things about it. Drawn in hundredths of its width. */
 function front(book: Volume, height: number, width = Math.round(height * book.ratio)): Node {
-	const borderRadius = Math.max(4, Math.round(width * 0.02));
+	const made = bind(book.title);
+	const u = width / 100;
+	const [one, two, three] = made.colours;
+	const tall = height / u;
+	const w = 100 - made.thick;
+	const bw = Math.round(w * u);
+	const lip = made.hard ? 0.9 : 0;
+	const round = made.round ? 5 : 1.5;
+	const stuff = { ink: '#17171a', paper: '#efece5', colour: 'url(#deep)' };
+	const inks =
+		`<defs><linearGradient id="dye" x2="0" y2="1"><stop stop-color="${one}"/><stop offset=".52" stop-color="${two}"/><stop offset="1" stop-color="${three}"/></linearGradient>` +
+		`<linearGradient id="deep"><stop stop-color="${one}"/></linearGradient>` +
+		`<linearGradient id="in" x1="${w}" x2="99.2" gradientUnits="userSpaceOnUse"><stop stop-color="#18120a" stop-opacity=".5"/><stop offset=".28" stop-color="#18120a" stop-opacity=".14"/><stop offset=".6" stop-color="#18120a" stop-opacity="0"/><stop offset="1" stop-color="#18120a" stop-opacity=".12"/></linearGradient>` +
+		`<linearGradient id="hang" x2="0" y2="1"><stop stop-opacity=".32"/><stop offset=".36" stop-opacity="0"/></linearGradient>` +
+		`<radialGradient id="pearl" cx="1" cy="0" r=".7"><stop stop-color="${two}" stop-opacity=".26"/><stop offset="1" stop-color="${two}" stop-opacity="0"/></radialGradient></defs>`;
+	const svg = (wide: number, high: number, body: string) => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide} ${high}" width="${wide * u}" height="${high * u}">${inks}${body}</svg>`, wide * u, high * u, { position: 'absolute', left: 0, top: 0 });
+
+	const leaves = `x="${w - 8}" y="${lip}" width="${107.2 - w}" height="${tall - 2 * lip}" rx="${round * 0.8}"`;
+	let behind = `<rect width="100" height="${tall}" rx="${round}" fill="${made.hard ? '#8b867c' : '#d8d3c9'}"/><rect ${leaves} fill="${made.dyed ? 'url(#dye)' : '#f2eee5'}"/><rect ${leaves} fill="url(#in)"/>`;
+	if (made.ribbon) {
+		const { at, hang, lean } = made.ribbon;
+		const strip = `<path d="M${at} ${tall - 3}h3v${hang}l-3-2.2Z"`;
+		behind += `<g transform="rotate(${lean} ${at + 1.5} ${tall - 3})">${strip} fill="${two}"/>${strip} fill="url(#hang)"/></g>`;
+	}
+	if (made.flags) behind += [two, three].map((colour, i) => `<rect x="${w - 2}" y="${(made.flags! * tall) / 100 + i * 10}" width="${made.thick + 4.4 - i * 0.8}" height="4" rx=".8" fill="${colour}"/>`).join('');
+
+	let above = '';
+	if (made.spine) above += `<path d="M0 0H7V${tall}H0Z" fill="${stuff[made.spine]}"/>`;
+	if (made.corners) above += `<path d="M${w - 9} 0H${w}V9ZM${w - 9} ${tall}H${w}V${tall - 9}Z" fill="${stuff[made.corners]}"/>`;
+	if (made.finish === 'pearl') above += `<rect width="${w}" height="${tall}" fill="url(#pearl)"/>`;
+	const pressed = made.press && book.src ? PRESSED[made.press.shape].replace("viewBox='0 0 200 300'", `viewBox='0 0 200 300' width='${bw}' height='${height}'`).replaceAll('#fff', '#808080') : null;
+
+	const borderRadius = `${Math.round(0.6 * u)}px ${Math.round(round * u)}px ${Math.round(round * u)}px ${Math.round(0.6 * u)}px`;
 	const over = { position: 'absolute', left: 0, top: 0, height };
+	const spine = made.spine ? Math.round(7 * u) : 0;
 	return box(
-		{ position: 'relative', width, height, borderRadius, overflow: 'hidden', boxShadow: SHADOW, background: '#fff' },
-		book.src ? image(book.src, width, height, { objectFit: 'cover' }) : bound(book, width, height),
-		box({ ...over, width: Math.round(width * 0.14), background: 'linear-gradient(90deg, rgba(0,0,0,0.24), rgba(255,255,255,0.2) 22%, rgba(0,0,0,0.2) 50%, rgba(255,255,255,0.12) 66%, rgba(255,255,255,0))' }),
-		box({ ...over, width, borderRadius, border: '1px solid rgba(255,255,255,0.16)' })
+		{ position: 'relative', width, height },
+		box({ ...over, width, borderRadius, boxShadow: SHADOW }),
+		svg(104, tall + 14, behind),
+		box(
+			{ ...over, width: bw, borderRadius, overflow: 'hidden', background: '#fff' },
+			book.src ? image(book.src, bw - spine, height, { objectFit: 'cover', marginLeft: spine }) : bound(book, bw, height),
+			svg(w, tall, above),
+			pressed && drawing(pressed, bw, height, { position: 'absolute', left: 0, top: 0, opacity: made.press?.shape === 'dots' ? 0.28 : 0.42, ...(made.press?.up && made.press.shape !== 'eye' ? { transform: 'scaleY(-1)' } : {}) }),
+			box({ ...over, width: Math.round(bw * 0.13), background: 'linear-gradient(90deg, rgba(0,0,0,0.12), rgba(0,0,0,0) 12%, rgba(255,255,255,0.1) 28%, rgba(255,255,255,0) 38%, rgba(0,0,0,0.17) 49%, rgba(0,0,0,0.05) 57%, rgba(255,255,255,0.12) 66%, rgba(255,255,255,0))' })
+		)
 	);
 }
 

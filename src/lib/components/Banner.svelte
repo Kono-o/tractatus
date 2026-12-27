@@ -1,35 +1,27 @@
 <script lang="ts">
 	import type { AuthorRef } from '$lib/api/schema';
-	import { pour, stay } from '$lib/motion';
+	import type { Dye } from '$lib/dye';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import Marble from './Marble.svelte';
 
 	/**
 	 * The paper behind somebody's face. It is folded the way only theirs is, in the colours of their
-	 * picture if they have one. When those change they run out over the old ones from where the face is, `from`.
+	 * picture if they have one. When those change it begins where the face is, `from`.
 	 */
 	let { of, from = '4.5rem 100%' }: { of: Partial<AuthorRef>; from?: string } = $props();
 
 	const seed = $derived(of.avatarSeed || of.userId || 'default');
 	const dye = $derived(dyeOf(of.avatarUrl));
-	/** Nothing yet while a picture's colours are being asked for, or it would be in the wrong ones first. */
-	const sheets = $derived(dye === undefined ? [] : [{ seed, dye, name: `${seed} ${dye ?? ''}` }]);
+	/** Nothing yet while a picture's colours are being asked for, or it would be in the wrong ones first. Unless there was one before. */
+	let last: { seed: string; dye: Dye | null } | undefined;
+	const paper = $derived(dye === undefined ? (last?.seed === seed ? last : undefined) : (last = { seed, dye }));
 </script>
 
-<span class="banner">
-	{#each sheets as { seed, dye, name } (name)}<span in:pour={{ duration: 1100, at: from }} out:stay={{ duration: 1100 }}><Marble {seed} {dye} /></span>{/each}
-</span>
+<span class="banner">{#if paper}<Marble seed={paper.seed} dye={paper.dye} {from} />{/if}</span>
 
 <style>
-	span {
+	.banner {
 		display: block;
 		height: 100%;
-	}
-	.banner {
-		position: relative;
-	}
-	.banner > span {
-		position: absolute;
-		inset: 0;
 	}
 </style>

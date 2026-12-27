@@ -10,8 +10,9 @@
 	 * The app wakes. It begins with the very picture the phone shows while it starts: the shut eye on
 	 * black. That opens and the light comes up behind it, or by day spreads out of it, and the eye goes to
 	 * its place in the name while the page rises underneath. `ready` is whether there is anything to see yet.
+	 * With `stay` it is left in the middle of the screen, for what comes next to begin with.
 	 */
-	let { ready, onend }: { ready: boolean; onend: () => void } = $props();
+	let { ready, stay, onend }: { ready: boolean; stay?: () => Promise<boolean>; onend: () => void } = $props();
 
 	/** As large as on the phone's own screen. See splash_eye.xml, which scripts/icons.ts draws. */
 	const SIZE = 137.5;
@@ -47,6 +48,7 @@
 			night.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 620, delay: 160, easing: 'ease-in-out', fill: 'both' });
 			await pause(430);
 		}
+		if (await stay?.()) return;
 		// It has a look around if there is nothing to see yet, but not for long.
 		if (!ready) {
 			mood = 'reading';

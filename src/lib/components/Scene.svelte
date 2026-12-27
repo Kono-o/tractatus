@@ -8,7 +8,12 @@
 	import Stars from './Stars.svelte';
 
 	/** A small picture of what one can do here, made of the things themselves. It comes together when it is `on`. */
-	let { of, on }: { of: 'books' | 'essay' | 'readers' | 'app'; on: boolean } = $props();
+	let { of, on, hollow = false }: {
+		of: 'books' | 'essay' | 'readers' | 'app';
+		on: boolean;
+		/** Without the eye in the middle, where there is one already. */
+		hollow?: boolean;
+	} = $props();
 
 	const READERS = ['ada', 'bertrand', 'gottlob', 'emily', 'jorge', 'mary'];
 	const HOMES = ['dark', 'jade', 'light', 'oxblood', 'coral'] as const;
@@ -31,7 +36,7 @@
 	{:else if of === 'readers'}
 		<div class="ring">
 			{#each READERS as seed, n (seed)}<span style:--n={n}><b><Avatar of={{ avatarSeed: seed, avatarUrl: null }} size={n % 2 ? 52 : 64} eager /></b></span>{/each}
-			<em><Eye open={on ? 1 : 0} from={0} size={84} /></em>
+			{#if !hollow}<em><Eye open={on ? 1 : 0} from={0} size={84} /></em>{/if}
 		</div>
 	{:else}
 		<div class="icons">{#each HOMES as icon, n (icon)}<span style:--n={n}><AppIcon {icon} size={n ? '4.25rem' : '6.5rem'} /></span>{/each}</div>

@@ -12,39 +12,66 @@ export function isNativeApp(): boolean {
 	return (window as Window & { Capacitor?: CapacitorGlobal }).Capacitor?.isNativePlatform?.() === true;
 }
 
-/** `com.tractatus.app://@ada/on-silence` and https links both become an in-app path. */
+/** `com.tractatus.app://@ada/on-silence` and links to the website both become an in-app path. */
 export function pathFromDeepLink(raw: string): string | null {
-	try {
-		const url = new URL(raw);
-		if (url.protocol === `${APP_ID}:`) {
-			const path = raw.slice(raw.indexOf('://') + 3).replace(/^\/+/, '');
-			return `/${path}`;
-		}
-		if (url.protocol === 'https:') return `${url.pathname}${url.search}${url.hash}`;
-	} catch {
-		/* not a link we understand */
-	}
-	return null;
+	if (!URL.canParse(raw)) return null;
+	const url = new URL(raw);
+	const own = url.protocol === `${APP_ID}:`;
+	if (!own && !/^https?:$/.test(url.protocol)) return null;
+	const path = own ? raw.slice(raw.indexOf('://') + 3) : `${url.pathname}${url.search}${url.hash}`;
+	// Two slashes in front would name another site. And a feed is for feed readers: here it is the page it is of.
+	return `/${path.replace(/^\/+/, '')}`.replace(/^(\/(?:@|%40)[^/?#]+)\/feed\.xml(?=$|[?#])/i, '$1');
 }
 
 let started = false;
+let settle = () => {};
+/** Done once the link that opened the app has been followed, or it turns out that there was none. */
+export const opening = new Promise<void>((done) => (settle = done));
 
-/** `onBack` returns true when it closed something, so Back dismisses a sheet before it leaves a page. */
-export async function startNativeShell(onBack: () => boolean): Promise<void> {
+/** `onBack` returns true when it closed something, so Back dismisses a sheet before it leaves a page. `onLink` clears the way for the page of a link. */
+export async function startNativeShell(onBack: () => boolean, onLink: () => void): Promise<void> {
 	if (!isNativeApp() || started) return;
 	started = true;
-	const [{ App }] = await Promise.all([import('@capacitor/app'), syncChrome()]);
+	void syncChrome();
+	const { App } = await import('@capacitor/app');
 
+	let cold = true;
+	let going: Promise<void> | undefined;
 	await App.addListener('appUrlOpen', ({ url }) => {
 		const path = pathFromDeepLink(url);
-		if (path) void goto(path);
+		if (!path) return;
+		onLink();
+		// Nothing was open before the link that opened the app, so Back leads out again, to where it was pressed.
+		going = goto(path, { replaceState: cold }).catch(() => {});
 	});
 	await App.addListener('backButton', ({ canGoBack }) => {
 		if (onBack()) return;
-		if (canGoBack && location.pathname !== '/') history.back();
+		// The phone does not count a page that nobody has touched. The page itself does.
+		const more = (window as Window & { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? canGoBack;
+		if (more && location.pathname !== '/') history.back();
 		else void App.minimizeApp();
 	});
+	// The phone answers in order: by the time it says this, it has handed the link over.
+	await App.getLaunchUrl().catch(() => {});
+	await going;
+	cold = false;
+	settle();
+	// From here on, when Android starts the window over, it comes back to this page and not to the link.
+	void links().then(({ it }) => it.followed()).catch(() => {});
 }
+
+interface LinksPlugin {
+	state(): Promise<{ here: boolean }>;
+	followed(): Promise<void>;
+	openSettings(): Promise<void>;
+}
+
+/** In an object for the reason `chrome` gives below. */
+const links = () => import('@capacitor/core').then(({ registerPlugin }) => ({ it: registerPlugin<LinksPlugin>('Links') }));
+
+/** Whether this phone opens links to the website in the app. It does by itself, unless somebody turned it off. */
+export const linksHere = async (): Promise<boolean> => !isNativeApp() || links().then(({ it }) => it.state()).then(({ here }) => here, () => true);
+export const linkSettings = (): Promise<void> => links().then(({ it }) => it.openSettings()).catch(() => {});
 
 interface ChromePlugin {
 	setIcon(options: { icon: string }): Promise<void>;

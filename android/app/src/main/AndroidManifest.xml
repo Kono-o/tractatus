@@ -8,6 +8,9 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- Lets the website know that it is installed, so that it can offer to open a page here. -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".HomeActivity"
@@ -21,6 +24,34 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.tractatus.app" />
+            </intent-filter>
+
+            <!-- Links to the website. The site says that this app may have them, in .well-known/assetlinks.json.
+                 What only the website has is not in the list: the API and its documentation, the feeds, the download. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="tractatus-opal.vercel.app" />
+                <data android:path="/" />
+                <data android:pathPrefix="/@" />
+                <data android:pathPrefix="/about" />
+                <data android:pathPrefix="/author/" />
+                <data android:pathPrefix="/book" />
+                <data android:pathPrefix="/diary" />
+                <data android:pathPrefix="/keys" />
+                <data android:pathPrefix="/lists" />
+                <data android:pathPrefix="/notifications" />
+                <data android:pathPrefix="/privacy" />
+                <data android:pathPrefix="/saved" />
+                <data android:pathPrefix="/search" />
+                <data android:pathPrefix="/settings" />
+                <data android:pathPrefix="/shelf" />
+                <data android:pathPrefix="/tag/" />
+                <data android:pathPrefix="/terms" />
+                <data android:pathPrefix="/write" />
             </intent-filter>
 
         </activity>

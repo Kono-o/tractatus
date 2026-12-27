@@ -26,6 +26,75 @@ vec3 turn(vec3 c, float a) {
 }
 `;
 
+/**
+ * Somebody's paper. `stirred` is for the moment it turns into another one: the new one is stirred into the
+ * old from `origin` outwards, and the cells light up where it has got to. The plain one is in numbers in
+ * server/sheet.ts as well, for the pictures that go with a link.
+ */
+const marbled = (stirred: boolean) => `${SHARED}
+uniform sampler2D bed;
+uniform vec2 texels, margin;
+uniform float cell, phase;
+// A cubic filter, so that a picture of a few dots across comes out as smooth as if it had been blurred.
+vec3 soft(sampler2D from, vec2 at) {
+	at = at * texels - .5;
+	vec2 f = fract(at), g = f * f, h = g * f;
+	at -= f;
+	vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * g + 3. * h) / 6., w3 = h / 6., w2 = 1. - w0 - w1 - w3;
+	vec2 a = w0 + w1, b = w2 + w3;
+	vec2 p = (at + w1 / a - .5) / texels, q = (at + 1. + w3 / b + .5) / texels;
+	return mix(mix(texture2D(from, q).rgb, texture2D(from, vec2(p.x, q.y)).rgb, a.x), mix(texture2D(from, vec2(q.x, p.y)).rgb, texture2D(from, p).rgb, a.x), a.y);
+}
+vec3 overlay(vec3 b, float s) { return mix(2. * b * s, 1. - 2. * (1. - b) * (1. - s), step(.5, b)); }
+vec2 round_(vec2 c, float a) { return vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)); }
+// The colours at a place, as they flow there just now.
+vec3 colours(sampler2D from, float own, vec2 p) {
+	float t = time * 2.1 + own * 40.;
+	vec2 flow = vec2(sin(p.y * 4.1 + t) + .6 * sin(p.y * 7.3 - t * .7 + p.x * 2.), cos(p.x * 3.3 - t * .8) + .6 * sin(p.x * 5.9 + t * .6)) * .066;
+	p = .5 + round_(p - .5, .3 * sin(t * .27));
+	return turn(soft(from, (p + flow) * (1. - 2. * margin) + margin), .16 * sin(t * .42 + p.x * 1.3 + p.y * 1.1));
+}
+// How much brighter or darker a cell is than what is under it, as a wave goes by.
+float lit(vec2 spot, float own) {
+	float luck = hash(spot + own * 91.);
+	float wave = .5 + .5 * sin(dot(spot * cell / size.y, vec2(cos(own * 6.28), sin(own * 6.28))) * 5.2 - (time * 2.1 + own * 40.) * .9 + luck * 1.6);
+	return .05 + .24 * wave * wave * step(luck, .42) - .13 * (1. - wave) * step(.88, luck);
+}
+${
+	stirred
+		? `uniform sampler2D old;
+uniform vec2 origin;
+uniform float was, turned, reach, width, spin;
+// Most in the middle, and not at all far from it.
+vec2 whirl(vec2 p, vec2 heart, float a) { return heart + round_(p - heart, a * (1. - smoothstep(0., .8, length(p - heart)))); }`
+		: ''
+}
+void main() {
+	// A face is the square itself. A banner is the same square drawn out sideways, and never less than half of it, so that both have the same colours in the same places.
+	float shape = size.x / size.y;
+	vec2 from = vec2(v.x, 1. - v.y) - .5, much = vec2(min(shape, 1.), max(min(1. / shape, 1.), .5));
+	vec2 p = .5 + from * much;
+	p.x += from.y * .2 * smoothstep(1.4, 3., shape);
+	// Small rounded squares, evenly set from the middle.
+	vec2 g = from * size / cell + .5, spot = floor(g), f = abs(fract(g) - .5);
+	float mark = 1. - smoothstep(-.5 / cell, .5 / cell, length(max(f - .085, 0.)) - .145);
+${
+	stirred
+		? `	vec2 way = (from + .5 - origin) * vec2(shape, 1.), heart = .5 + (origin - .5) * much;
+	float part = clamp((turned * (1. + width) - length(way) / reach) / width, 0., 1.), over = smoothstep(0., 1., part);
+	float crest = sin(part * 3.1416) * abs(spin), front = crest * crest * crest;
+	vec2 pushed = p - way / (length(way) + .05) * crest * .09;
+	vec3 col = mix(colours(old, was, whirl(pushed, heart, spin * 2.8 * part * part)), colours(bed, phase, whirl(pushed, heart, -spin * 2.8 * (1. - part) * (1. - part))), over);
+	col += (1. - col) * front * .1;
+	float light = mix(lit(spot, was), lit(spot, phase), over) + front * (.2 + .5 * hash(spot + 3.));`
+		: `	vec3 col = colours(bed, phase, p);
+	float light = lit(spot, phase);`
+}
+	col = mix(col, overlay(col, step(0., light)), mark * min(abs(light), 1.));
+	col = mix(col, overlay(col, .5 + (hash(floor(v * size * 1.6) + phase) - .5) * .9), .2);
+	gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+
 const FRAGMENTS = {
 	light: `${SHARED}
 uniform float wide, strength, part, fade, sway;
@@ -54,46 +123,8 @@ void main() {
 	float seen = 1. - smoothstep(1. - fade, 1., 1. - v.y);
 	gl_FragColor = vec4(clamp(col, 0., 1.) * seen, seen);
 }`,
-	// The same in numbers, for the pictures that go with a link, is in server/sheet.ts.
-	marble: `${SHARED}
-uniform sampler2D bed;
-uniform vec2 texels, margin;
-uniform float cell, phase;
-// A cubic filter, so that a picture of a few dots across comes out as smooth as if it had been blurred.
-vec3 soft(vec2 at) {
-	at = at * texels - .5;
-	vec2 f = fract(at), g = f * f, h = g * f;
-	at -= f;
-	vec2 w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * g + 3. * h) / 6., w3 = h / 6., w2 = 1. - w0 - w1 - w3;
-	vec2 a = w0 + w1, b = w2 + w3;
-	vec2 p = (at + w1 / a - .5) / texels, q = (at + 1. + w3 / b + .5) / texels;
-	return mix(mix(texture2D(bed, q).rgb, texture2D(bed, vec2(p.x, q.y)).rgb, a.x), mix(texture2D(bed, vec2(q.x, p.y)).rgb, texture2D(bed, p).rgb, a.x), a.y);
-}
-vec3 overlay(vec3 b, float s) { return mix(2. * b * s, 1. - 2. * (1. - b) * (1. - s), step(.5, b)); }
-void main() {
-	// A face is the square itself. A banner is the same square drawn out sideways, and never less than half of it, so that both have the same colours in the same places.
-	float shape = size.x / size.y;
-	vec2 from = vec2(v.x, 1. - v.y) - .5;
-	vec2 p = .5 + from * vec2(min(shape, 1.), max(min(1. / shape, 1.), .5));
-	p.x += from.y * .2 * smoothstep(1.4, 3., shape);
-	float t = time * 2.1 + phase * 40.;
-	vec2 flow = vec2(sin(p.y * 4.1 + t) + .6 * sin(p.y * 7.3 - t * .7 + p.x * 2.), cos(p.x * 3.3 - t * .8) + .6 * sin(p.x * 5.9 + t * .6)) * .066;
-	float swirl = .3 * sin(t * .27);
-	vec2 c = p - .5;
-	p = .5 + vec2(c.x * cos(swirl) - c.y * sin(swirl), c.x * sin(swirl) + c.y * cos(swirl));
-	vec3 col = soft((p + flow) * (1. - 2. * margin) + margin);
-	col = turn(col, .16 * sin(t * .42 + p.x * 1.3 + p.y * 1.1));
-	// The cells: small rounded squares, evenly set from the middle, each a little brighter or darker as a wave goes by.
-	vec2 g = from * size / cell + .5, spot = floor(g), f = abs(fract(g) - .5);
-	float d = length(max(f - .085, 0.)) - .145;
-	float mark = 1. - smoothstep(-.5 / cell, .5 / cell, d);
-	float luck = hash(spot + phase * 91.);
-	float wave = .5 + .5 * sin(dot(spot * cell / size.y, vec2(cos(phase * 6.28), sin(phase * 6.28))) * 5.2 - t * .9 + luck * 1.6);
-	float lit = .05 + .24 * wave * wave * step(luck, .42) - .13 * (1. - wave) * step(.88, luck);
-	col = mix(col, overlay(col, step(0., lit)), mark * abs(lit));
-	col = mix(col, overlay(col, .5 + (hash(floor(v * size * 1.6) + phase) - .5) * .9), .2);
-	gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
-}`
+	marble: marbled(false),
+	stirred: marbled(true)
 };
 
 type Kind = keyof typeof FRAGMENTS;
@@ -205,7 +236,8 @@ export function use(b: Bench, kind: Kind, values: Values, flip = 1): boolean {
 	for (const [name, value] of Object.entries({ ...values, flip })) {
 		const slot = found.at.get(name);
 		if (!slot) continue;
-		if (typeof value === 'number') gl.uniform1f(slot.where, value);
+		if (slot.type === gl.SAMPLER_2D) gl.uniform1i(slot.where, Number(value));
+		else if (typeof value === 'number') gl.uniform1f(slot.where, value);
 		else if (slot.type === gl.FLOAT_VEC2) gl.uniform2fv(slot.where, value);
 		else gl.uniform3fv(slot.where, value);
 	}

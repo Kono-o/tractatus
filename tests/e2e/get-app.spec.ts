@@ -40,6 +40,13 @@ test('the website does not ask to be installed itself', async ({ request }) => {
 	expect((await (await request.get('/manifest.webmanifest')).json()).display).toBe('browser');
 });
 
+test('the website says which app may open its links', async ({ request }) => {
+	const answer = await request.get('/.well-known/assetlinks.json');
+	expect(answer.status()).toBe(200);
+	expect(answer.headers()['content-type']).toContain('application/json');
+	expect((await answer.json())[0].target.package_name).toBe('com.tractatus.app');
+});
+
 test.describe('on an Android phone', () => {
 	test.use({ userAgent: ANDROID });
 	const offer = 'Tractatus for Android';
@@ -63,6 +70,19 @@ test.describe('on an Android phone', () => {
 		await card.getByRole('link').click();
 		await expect(page.getByRole('heading', { name: 'Tractatus for Android' })).toBeVisible();
 		await expect(card).toHaveCount(0);
+	});
+});
+
+test.describe('on an Android phone that has the app', () => {
+	test.use({ userAgent: ANDROID });
+
+	test('the page can be opened in it', async ({ page, isMobile }) => {
+		test.skip(!isMobile, 'phones only');
+		await page.addInitScript(() => Object.assign(navigator, { getInstalledRelatedApps: async () => [{ platform: 'play', id: 'com.tractatus.app' }] }));
+		await page.goto('/about?x=1');
+		const link = page.getByRole('complementary', { name: 'Tractatus for Android' }).getByRole('link');
+		await expect(link).toHaveAttribute('href', 'intent://about?x=1#Intent;scheme=com.tractatus.app;package=com.tractatus.app;end');
+		await expect(link).toContainText('You have the app');
 	});
 });
 

@@ -65,6 +65,8 @@ export function pick(cover: HTMLElement | null | undefined): Carried | null {
 	if (!seen(from)) return null;
 	const flier = cover.cloneNode(true) as HTMLElement;
 	flier.classList.add('flier');
+	// Off the page of the book its pages come along.
+	flier.classList.remove('bare');
 	flier.setAttribute('aria-hidden', 'true');
 	keepPicture(cover, flier);
 	return { flier, from };
@@ -76,7 +78,6 @@ export function keepPicture(cover: HTMLElement, copy: HTMLElement): void {
 	if (!picture?.complete || picture.naturalWidth < 5) return;
 	const drawn = document.createElement('canvas');
 	[drawn.width, drawn.height] = [picture.naturalWidth, picture.naturalHeight];
-	drawn.style.cssText = 'position:relative;width:100%;height:100%;object-fit:cover';
 	drawn.getContext('2d')?.drawImage(picture, 0, 0);
 	copy.querySelector('img')?.replaceWith(drawn);
 }
