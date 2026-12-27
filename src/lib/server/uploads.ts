@@ -1,4 +1,6 @@
+import type { User } from '@supabase/supabase-js';
 import { json } from '@sveltejs/kit';
+import { halfway } from '$lib/api/credentials';
 import { createRpc, supabaseKey, supabaseUrl } from '$lib/api/rpc';
 
 /** The Android shell calls from its own origin. The token is what authorises, not the origin. */
@@ -26,6 +28,8 @@ export async function identify(request: Request, fetcher: typeof fetch) {
 	if (!token) return null;
 	const response = await fetcher(`${supabaseUrl}/auth/v1/user`, { headers: { apikey: supabaseKey, authorization: `Bearer ${token}` } });
 	if (!response.ok) return null;
-	const { id } = (await response.json()) as { id?: string };
+	const user = (await response.json()) as User;
+	if (halfway({ user, access_token: token })) return null;
+	const { id } = user;
 	return id ? { id, rpc: createRpc(fetcher, async () => token) } : null;
 }

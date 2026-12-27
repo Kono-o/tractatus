@@ -23,8 +23,9 @@
 	import { pick, setDown } from '$lib/journey';
 	import { come, glide, swap } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
+	import { timeForGoal } from '$lib/unfinished';
 	import { modal } from '$lib/modal';
-	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { dialogs, type Step } from '$lib/stores/dialogs.svelte';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { light } from '$lib/stores/light.svelte';
@@ -32,7 +33,7 @@
 	import BookPicker from './BookPicker.svelte';
 	import Cover from './Cover.svelte';
 	import FollowButton from './FollowButton.svelte';
-	import Gathering, { type Step } from './Gathering.svelte';
+	import Gathering from './Gathering.svelte';
 	import Light from './Light.svelte';
 	import Note from './Note.svelte';
 	import RecoveryCode from './RecoveryCode.svelte';
@@ -42,11 +43,12 @@
 
 	/**
 	 * The first few minutes of an account: a face, four books, a goal, company, and a way back in. The
-	 * words are on this side, and what they ask for gathers in the picture beside them.
+	 * words are on this side, and what they ask for gathers in the picture beside them. Whoever left
+	 * something out is asked for just that when they sign in again.
 	 */
+	const back = dialogs.welcome === 'new' ? null : dialogs.welcome;
 	const year = new Date().getFullYear();
-	// A goal for a year with days left in it is no goal.
-	const STEPS: Step[] = ['you', 'books', ...(new Date().getMonth() < 11 ? (['goal'] as const) : []), 'people', 'recovery'];
+	const STEPS: Step[] = back?.steps ?? ['you', 'books', ...(timeForGoal() ? (['goal'] as const) : []), 'people', 'recovery'];
 	let scene = $state<Gathering>();
 	/** The picture has opened, and there is something to say. */
 	let ready = $state(false);
@@ -61,10 +63,10 @@
 	const step = $derived(STEPS[at]);
 
 	let seed = $state(auth.profile?.avatarSeed || auth.userId || 'reader');
-	let bio = $state('');
+	let bio = $state(back?.bio ?? '');
 	const dye = $derived(dyeOf(auth.profile?.avatarUrl));
 	const mood = $derived<Mood>({ you: dye ? fromDye(dye) : fromSeed(seed), books: MOODS.books, goal: MOODS.diary, people: MOODS.people, recovery: MOODS.dawn }[step]);
-	let favorites = $state<Favorite[]>([]);
+	let favorites = $state<Favorite[]>(back?.favorites ?? []);
 	let goal = $state(12);
 	let code = $state('');
 	let shuffled = false;
@@ -175,9 +177,9 @@
 
 	function done() {
 		light.swell();
-		dialogs.welcome = false;
+		dialogs.welcome = null;
 		// Leaving early should not be how someone finds out there was no way back in.
-		if (!code) dialogs.recovery = true;
+		if (!code && !back) dialogs.recovery = true;
 	}
 
 	/** Each step keeps what it asked for as you leave it, so stopping halfway loses nothing. */
@@ -189,7 +191,7 @@
 			shuffled = false;
 		}
 		if ((step === 'you' && bio.trim()) || (step === 'books' && favorites.length)) {
-			const result = await saveProfile({ bio, link: '', favorites });
+			const result = await saveProfile({ bio, link: back?.link ?? '', favorites });
 			if (!result.ok) throw new Error(result.message);
 		}
 		if (step === 'goal') await social.setGoal(year, goal);
@@ -205,7 +207,7 @@
 			else {
 				if (code) await scene?.leave();
 				done();
-				if (code) void goto('/');
+				if (code && !back) void goto('/');
 			}
 		} catch (e) {
 			error = errorMessage(e);
@@ -257,8 +259,9 @@
 				<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
 				<div class="stage">{#key step}
 					<div class="step" {@attach enter} out:glide={{ by: -48 * way, duration: 240 }}>
+						{#if back && !at && step !== 'you'}<p class="back">Welcome back, @{auth.username}. Your account is not quite set up yet.</p>{/if}
 						{#if step === 'you'}
-							<h2 tabindex="-1" {@attach heading}><Words text="Welcome{auth.username ? `, @${auth.username}` : ''}" /></h2>
+							<h2 tabindex="-1" {@attach heading}><Words text="Welcome{back ? ' back' : ''}{auth.username ? `, @${auth.username}` : ''}" /></h2>
 							<p>{me.avatarUrl ? 'Your profile takes its colours from this photo.' : 'This pattern was made for you. It is your profile picture until you add a photo.'}</p>
 							<div class="row">
 								<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
@@ -313,9 +316,9 @@
 				{/key}</div>
 				<footer>
 					{#if at}<button type="button" class="btn btn--quiet" onclick={() => turn(at - 1)}>Back</button>
-					{:else}<button type="button" class="btn btn--quiet" onclick={done}>Skip setup</button>{/if}
+					{:else}<button type="button" class="btn btn--quiet" onclick={done}>{back ? 'Not now' : 'Skip setup'}</button>{/if}
 					{#if error && at < STEPS.length - 1}<button type="button" class="btn btn--quiet" onclick={() => next(false)}>Skip this step</button>{/if}
-					<button type="button" class="btn btn--primary" disabled={busy} onclick={() => next(true)}>{at < STEPS.length - 1 ? 'Continue' : code ? 'Start reading' : 'Finish'}</button>
+					<button type="button" class="btn btn--primary" disabled={busy} onclick={() => next(true)}>{at < STEPS.length - 1 ? 'Continue' : code && !back ? 'Start reading' : 'Finish'}</button>
 				</footer>
 			</div>
 		{/if}
@@ -422,6 +425,10 @@
 	}
 	.step > p {
 		font: 400 1.125rem/1.45 var(--text);
+	}
+	.step > .back {
+		font: 450 0.9375rem/1.4 var(--ui);
+		color: var(--hint);
 	}
 	.row {
 		display: flex;

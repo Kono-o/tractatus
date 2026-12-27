@@ -150,6 +150,8 @@ Upload a picture or choose **New pattern** to change the colours of your avatar 
 
 **Save a recovery code when you sign up.** Tractatus uses a username and password. There’s no email reset. Go to **Settings → Signing in → Get a code** and keep it somewhere safe.
 
+**Turn on two-factor authentication** under **Settings → Signing in** if you want a code from an app such as Authy or Google Authenticator to be needed as well as your password. If you lose your phone, your recovery code still gets you in.
+
 [Settings](https://tractatus-opal.vercel.app/settings) also lists signed-in devices and lets you sign them out. Under **Your data**, download a ZIP with your essays and drafts in Markdown, your diary and shelf in CSV, and a JSON export. See [Privacy](https://tractatus-opal.vercel.app/privacy) for what’s public and what stays on your device.
 
 <details>

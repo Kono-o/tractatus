@@ -28,6 +28,10 @@ The session is kept in the browser, and sent only with the few requests that nee
 
 Settings lists every device the reader is signed in on, from `my_sessions`. Ending one deletes its session, so it is not given another token. The one it has works until it runs out, which takes up to an hour.
 
+A reader can add an authenticator app under Settings. From then on a password gives only half a session, one whose token says `aal1`, and the database takes nothing from it: `before_request` runs ahead of every API call and refuses with a 403, and the tables that are read live have a policy that says the same. The browser treats half a session as signed out, and asks for the code. A recovery code gets around a lost phone: resetting the password with it takes the authenticator off too.
+
+After signing in, `resume` looks for what was left out when the account was set up: a photo, favourite books, a goal for the year, a recovery code. If any is missing, the welcome opens again with only those steps.
+
 ## Android is the same app
 
 `CAPACITOR=1` builds it without a server. It calls Supabase and Open Library itself, and offers updates from this repository’s releases.

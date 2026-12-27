@@ -49,6 +49,11 @@ async function open(
 		await page.getByLabel('Password', { exact: true }).fill('password');
 		await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
 		await page.getByRole('button', { name: 'Save profile' }).waitFor();
+		// Her account has no recovery code, which signing in reminds her of.
+		const welcome = page.getByRole('dialog', { name: 'Welcome' });
+		await welcome.waitFor();
+		await page.keyboard.press('Escape');
+		await welcome.waitFor({ state: 'detached' });
 	}
 	return page;
 }

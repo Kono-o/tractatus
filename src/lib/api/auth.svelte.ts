@@ -4,7 +4,7 @@ import { isConfigured } from './rpc';
 import { myProfile } from './queries';
 import { resetPassword } from './mutations';
 import type { MyProfile } from './schema';
-import { authEmail, authErrorMessage, normalizeUsername, passwordProblem, usernameProblem } from './credentials';
+import { authEmail, authErrorMessage, authenticator, halfway, normalizeUsername, passwordProblem, usernameProblem } from './credentials';
 
 const CACHE_KEY = 'tractatus:me';
 
@@ -21,9 +21,14 @@ class Auth {
 	user = $state.raw<User | null>(null);
 	profile = $state.raw<MyProfile | null>(null);
 
+	/** Their password was right, and the code from their app is still to come. Until then nobody is signed in. */
+	pending = $state.raw<User | null>(null);
+
 	readonly signedIn = $derived(this.user !== null);
 	readonly userId = $derived(this.user?.id ?? null);
 	readonly username = $derived(this.profile?.username ?? null);
+	/** Signing in asks for a code as well. */
+	readonly twoFactor = $derived(authenticator(this.user) !== undefined);
 
 	#started = false;
 	#generation = 0;
@@ -43,7 +48,8 @@ class Auth {
 		// Fires INITIAL_SESSION straight away, then on every change in any tab. It must stay
 		// synchronous: awaiting a Supabase call inside it deadlocks on the auth lock.
 		auth.onAuthStateChange((event, session) => {
-			const next = session?.user ?? null;
+			this.pending = halfway(session) ? session!.user : null;
+			const next = this.pending ? null : (session?.user ?? null);
 			const changed = next?.id !== this.user?.id;
 			// At the start nobody is known yet, but whoever was here last has left their card.
 			const lost = event === 'SIGNED_OUT' && !this.#leaving && (this.user !== null || this.#cached() !== null);
@@ -70,11 +76,13 @@ class Auth {
 
 	async refreshProfile(): Promise<void> {
 		const generation = ++this.#generation;
-		if (!this.user) return;
+		const id = this.userId;
+		if (!id) return;
 		try {
 			const profile = await myProfile();
-			// A slower answer for an account that has since signed out must not win.
-			if (generation === this.#generation && this.user && profile) this.#setProfile(profile);
+			// A slower answer for an account that has since signed out must not win. A newer request
+			// that is still out does, unless there is no name to show until it is back.
+			if (profile && this.userId === id && (generation === this.#generation || !this.profile)) this.#setProfile(profile);
 		} catch {
 			// The cached card, if any, stays. Every page reports its own load failures.
 		}
@@ -83,6 +91,45 @@ class Auth {
 	async signIn(username: string, password: string): Promise<void> {
 		if (usernameProblem(username) || !password) throw new Error('Incorrect username or password.');
 		await this.#run(() => getSupabase().auth.signInWithPassword({ email: authEmail(username), password }));
+	}
+
+	/** The second half of signing in, for whoever has an authenticator app. */
+	async enterCode(code: string): Promise<void> {
+		await this.#verify(authenticator(this.pending)?.id, code);
+	}
+
+	/** The key to give to an authenticator app. It counts once `finishTwoFactor` has seen a code from it. */
+	async beginTwoFactor(): Promise<{ id: string; secret: string }> {
+		const { mfa } = getSupabase().auth;
+		let made: { id: string; secret: string } | undefined;
+		await this.#run(async () => {
+			const { data, error } = await mfa.listFactors();
+			if (error) return { error };
+			// What was begun before and never finished.
+			for (const one of data.all) if (one.status === 'unverified') await mfa.unenroll({ factorId: one.id });
+			const result = await mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app', issuer: 'Tractatus' });
+			if (result.data) made = { id: result.data.id, secret: result.data.totp.secret };
+			return result;
+		});
+		return made!;
+	}
+
+	/** Every other session ends with this, as none of them has given a code. */
+	finishTwoFactor(id: string, code: string): Promise<void> {
+		return this.#verify(id, code);
+	}
+
+	async stopTwoFactor(code: string): Promise<void> {
+		const id = authenticator(this.user)?.id;
+		await this.#verify(id, code);
+		const { auth } = getSupabase();
+		await this.#run(() => auth.mfa.unenroll({ factorId: id! }));
+		await this.#run(() => auth.refreshSession());
+	}
+
+	#verify(factorId: string | undefined, code: string): Promise<void> {
+		if (!factorId) throw new Error('Your session expired. Sign in again.');
+		return this.#run(() => getSupabase().auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\D/g, '') }));
 	}
 
 	async signUp(username: string, password: string): Promise<void> {
@@ -152,7 +199,7 @@ class Auth {
 			const { error } = await auth.signOut({ scope: ({ here: 'local', others: 'others', everywhere: 'global' } as const)[where] });
 			if (error && where !== 'here') throw new Error(authErrorMessage(error));
 			if (where === 'others') return;
-			this.user = null;
+			this.user = this.pending = null;
 			this.#setProfile(null);
 		} finally {
 			this.#leaving = false;

@@ -1,7 +1,3 @@
-<script lang="ts" module>
-	export type Step = 'you' | 'books' | 'goal' | 'people' | 'recovery';
-</script>
-
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
@@ -13,6 +9,7 @@
 	import type { Mood } from '$lib/light';
 	import { squash, swap } from '$lib/motion';
 	import { readyToStir } from '$lib/sheets';
+	import type { Step } from '$lib/stores/dialogs.svelte';
 	import Avatar from './Avatar.svelte';
 	import Banner from './Banner.svelte';
 	import Cover from './Cover.svelte';

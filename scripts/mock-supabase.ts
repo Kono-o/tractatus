@@ -9,6 +9,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createDb } from '../tests/support/db.ts';
+import { newSecret, totp } from '../tests/support/totp.ts';
 
 const PORT = Number(process.env.MOCK_PORT ?? 54321);
 const db = await createDb();
@@ -21,8 +22,8 @@ const serial = <T>(run: () => Promise<T>): Promise<T> => {
 };
 
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-const token = (id: string, session: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', session_id: session, exp: Math.floor(Date.now() / 1000) + 3600 })}.mock`;
-const claims = (request: IncomingMessage): { sub?: string; session_id?: string } => {
+const token = (id: string, session: string, aal: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', session_id: session, aal, exp: Math.floor(Date.now() / 1000) + 3600 })}.mock`;
+const claims = (request: IncomingMessage): { sub?: string; session_id?: string; aal?: string } => {
 	try {
 		return JSON.parse(Buffer.from(request.headers.authorization!.split('.')[1], 'base64url').toString());
 	} catch {
@@ -33,10 +34,12 @@ const claims = (request: IncomingMessage): { sub?: string; session_id?: string }
 async function userBy(column: 'id' | 'email', value: string) {
 	const { rows } = await db.pg.query<{ id: string; email: string; created_at: Date }>(`select id, email, created_at from auth.users where ${column} = $1`, [value]);
 	const row = rows[0];
-	return row && { id: row.id, email: row.email, aud: 'authenticated', role: 'authenticated', created_at: row.created_at, app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{ id: row.id, provider: 'email' }] };
+	if (!row) return undefined;
+	const { rows: factors } = await db.pg.query(`select id, friendly_name, factor_type, status, created_at, updated_at from auth.mfa_factors where user_id = $1 order by created_at`, [row.id]);
+	return { ...(factors.length && { factors }), id: row.id, email: row.email, aud: 'authenticated', role: 'authenticated', created_at: row.created_at, app_metadata: { provider: 'email' }, user_metadata: {}, identities: [{ id: row.id, provider: 'email' }] };
 }
 /** The session is its own refresh token. */
-const tokens = (user: { id: string }, session: string) => ({ access_token: token(user.id, session), refresh_token: session, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
+const tokens = (user: { id: string }, session: string, aal = 'aal1') => ({ access_token: token(user.id, session, aal), refresh_token: session, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
 async function begin(user: { id: string }, agent = '') {
 	const { rows } = await db.pg.query<{ id: string }>('insert into auth.sessions (user_id, user_agent) values ($1, $2) returning id', [user.id, agent]);
 	return tokens(user, rows[0].id);
@@ -207,15 +210,15 @@ else await seed();
 
 async function handle(request: IncomingMessage, body: Record<string, any>): Promise<[number, unknown]> {
 	const url = new URL(request.url!, 'http://mock');
-	const { sub: me, session_id: session } = claims(request);
+	const { sub: me, session_id: session, aal } = claims(request);
 	const agent = request.headers['user-agent'];
 	const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1];
 	if (fn) {
 		try {
-			return [200, (await db.rpc(me ?? null, fn, body, session)) ?? null];
+			return [200, (await db.rpc(me ?? null, fn, body, session, aal)) ?? null];
 		} catch (e: any) {
 			console.error(fn, e.message);
-			return [e.code === '42501' ? 403 : 400, { code: e.code, message: e.message }];
+			return [e.code === '42501' ? 403 : Number(/^PT(\d{3})$/.exec(e.code)?.[1] ?? 400), { code: e.code, message: e.message }];
 		}
 	}
 	switch (`${request.method} ${url.pathname}`) {
@@ -227,9 +230,9 @@ async function handle(request: IncomingMessage, body: Record<string, any>): Prom
 		}
 		case 'POST /auth/v1/token': {
 			if (body.refresh_token) {
-				const { rows } = await db.pg.query<{ user_id: string }>(`update auth.sessions set refreshed_at = now() at time zone 'utc' where id = $1 returning user_id`, [body.refresh_token]);
+				const { rows } = await db.pg.query<{ user_id: string; aal: string }>(`update auth.sessions set refreshed_at = now() at time zone 'utc' where id = $1 returning user_id, aal`, [body.refresh_token]);
 				if (!rows[0]) return [400, { code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }];
-				return [200, tokens((await userBy('id', rows[0].user_id))!, body.refresh_token)];
+				return [200, tokens((await userBy('id', rows[0].user_id))!, body.refresh_token, rows[0].aal)];
 			}
 			const user = await userBy('email', body.email);
 			if (!user || !(await passwordMatches(user.id, body.password))) return [400, { code: 'invalid_credentials', msg: 'Invalid login credentials' }];
@@ -240,6 +243,7 @@ async function handle(request: IncomingMessage, body: Record<string, any>): Prom
 			const user = me && (await userBy('id', me));
 			if (!user) return [401, { msg: 'invalid token' }];
 			if (!(await db.pg.query('select 1 from auth.sessions where id = $1', [session])).rows.length) return [403, { code: 'session_not_found', msg: 'Session from session_id claim in JWT does not exist' }];
+			if (body.password && aal !== 'aal2' && user.factors?.some((f: any) => f.status === 'verified')) return [401, { code: 'insufficient_aal', msg: 'AAL2 session is required to update email or password when MFA is enabled.' }];
 			if (body.password) await setPassword(user.id, body.password);
 			return [200, user];
 		}
@@ -247,6 +251,30 @@ async function handle(request: IncomingMessage, body: Record<string, any>): Prom
 			const scope = url.searchParams.get('scope') ?? 'global';
 			await db.pg.query(`delete from auth.sessions where user_id = $1 and case $3 when 'local' then id = $2 when 'others' then id <> $2 else true end`, [me, session, scope]);
 			return [204, null];
+		}
+		case 'POST /auth/v1/factors': {
+			const secret = newSecret();
+			const { rows } = await db.pg.query<{ id: string }>(`insert into auth.mfa_factors (user_id, friendly_name, secret) values ($1, $2, $3) returning id`, [me, body.friendly_name ?? '', secret]);
+			return [200, { id: rows[0].id, type: 'totp', friendly_name: body.friendly_name, totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"/>', secret, uri: `otpauth://totp/x?secret=${secret}` } }];
+		}
+	}
+	const [, factor, what] = /^\/auth\/v1\/factors\/([0-9a-f-]{36})(?:\/(challenge|verify))?$/.exec(url.pathname) ?? [];
+	if (factor && me) {
+		const { rows: [row] } = await db.pg.query<{ secret: string; status: string }>('select secret, status from auth.mfa_factors where id = $1 and user_id = $2', [factor, me]);
+		if (!row) return [404, { code: 'mfa_factor_not_found', msg: 'Factor not found' }];
+		if (what === 'challenge') return [200, { id: crypto.randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 }];
+		if (what === 'verify') {
+			// A code may be a step late, as it may there.
+			if (![0, 30_000].some((late) => totp(row.secret, Date.now() - late) === body.code)) return [422, { code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' }];
+			await db.pg.query(`update auth.mfa_factors set status = 'verified' where id = $1`, [factor]);
+			await db.pg.query(`update auth.sessions set aal = 'aal2' where id = $1`, [session]);
+			await db.pg.query(`delete from auth.sessions where user_id = $1 and aal <> 'aal2'`, [me]);
+			return [200, tokens((await userBy('id', me))!, session!, 'aal2')];
+		}
+		if (request.method === 'DELETE') {
+			if (row.status === 'verified' && aal !== 'aal2') return [422, { code: 'insufficient_aal', msg: 'AAL2 required to unenroll verified factor' }];
+			await db.pg.query('delete from auth.mfa_factors where id = $1', [factor]);
+			return [200, { id: factor }];
 		}
 	}
 	return [404, { message: `mock: no ${request.method} ${url.pathname}` }];

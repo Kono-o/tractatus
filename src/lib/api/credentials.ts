@@ -1,4 +1,4 @@
-import type { User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { ApiError } from './errors';
 
 export const USERNAME = { min: 3, max: 24 };
@@ -36,6 +36,9 @@ export function authErrorMessage(error: unknown): string {
 	const text = `${code} ${raw}`.toLowerCase();
 	const has = (...needles: string[]) => needles.some((needle) => text.includes(needle));
 
+	if (has('mfa_verification', 'mfa_challenge_expired', 'invalid totp')) return 'That code is not right. It changes every 30 seconds, so try the one showing now.';
+	if (has('insufficient_aal')) return 'Sign in again with a code from your authenticator app first.';
+	if (has('_not_enabled')) return 'Two-factor authentication is not available right now.';
 	if (has('invalid_credentials', 'invalid login')) return 'Incorrect username or password.';
 	if (has('already', 'user_already_exists', '23505')) return 'That username is taken.';
 	if (has('reserved')) return 'That name belongs to a page on this site. Try another.';
@@ -48,6 +51,20 @@ export function authErrorMessage(error: unknown): string {
 	if (has('failed to fetch', 'network', 'load failed')) return 'You appear to be offline. Reconnect and try again.';
 	if (has('not authenticated', 'session')) return 'Your session expired. Sign in again.';
 	return 'That did not work. Try again in a moment.';
+}
+
+/** The authenticator app this account asks for a code from. */
+export const authenticator = (user: User | null | undefined) => user?.factors?.find((one) => one.factor_type === 'totp' && one.status === 'verified');
+
+/** The password was right, and the code is still to come. The database turns such a session away. */
+export function halfway(session: Pick<Session, 'user' | 'access_token'> | null): boolean {
+	if (!session || !authenticator(session.user)) return false;
+	try {
+		const part = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+		return (JSON.parse(atob(part)) as { aal?: string }).aal !== 'aal2';
+	} catch {
+		return true;
+	}
 }
 
 /** Password changes make sense only for accounts that have one. */

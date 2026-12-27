@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
-import { expect, join, newName, noSideways, signIn, signOut, signUp, test } from './support';
+import { expect, join, newName, noSideways, notNow, signIn, signOut, signUp, test } from './support';
 
 test('join, keep a recovery code, lose the password, get back in', async ({ page }) => {
 	const name = newName('reader');
@@ -69,6 +69,41 @@ test('the welcome sets up a profile, a goal, company and a way back in', async (
 	await expect(page.locator(`.cover[data-title="${title}"]`).first()).toBeVisible();
 	await expect(page.getByRole('progressbar', { name: 'Reading goal' })).toHaveAttribute('aria-valuemax', '13');
 	await expect(page.getByRole('main').getByText(/^\s*1\s*following/)).toBeVisible();
+});
+
+test('signing in goes on with what was left out, and loses nothing over it', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(`${new Date().getFullYear()}-01-10T10:00:00Z`));
+	const name = newName('later');
+	await signUp(page, name);
+	await page.getByRole('button', { name: 'Show my code' }).click();
+	await page.getByRole('button', { name: 'I have saved it' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByLabel('Bio').fill('Mostly footnotes.');
+	await page.getByLabel('Link', { exact: true }).fill('example.com/me');
+	await page.getByRole('button', { name: 'Save profile' }).click();
+	await expect(page.getByText('Profile saved', { exact: true })).toBeVisible();
+	await signOut(page);
+
+	await page.goto('/settings');
+	await page.getByLabel('Username').fill(name);
+	await page.getByLabel('Password', { exact: true }).fill('password1');
+	await page.locator('main form').getByRole('button', { name: 'Sign in' }).click();
+	const welcome = page.getByRole('dialog', { name: 'Welcome' });
+	const next = welcome.getByRole('button', { name: 'Continue' });
+	await expect(welcome.getByRole('heading', { name: `Welcome back, @${name}` })).toBeVisible();
+	await expect(welcome.getByLabel('A line about you')).toHaveValue('Mostly footnotes.');
+	// The code is there already, so it is not among them.
+	await expect(welcome.getByRole('img', { name: 'Step 1 of 4' })).toBeVisible();
+	await next.click();
+	await welcome.getByRole('button', { name: /^Choose / }).first().click();
+	await next.click();
+	await expect(welcome.getByRole('heading', { name: /^A goal for/ })).toBeVisible();
+	await next.click();
+	await welcome.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.goto(`/@${name}`);
+	await expect(page.getByText('Mostly footnotes.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'example.com/me' })).toBeVisible();
 });
 
 test('nobody is offered a way in that is not a username and a password', async ({ page }) => {
@@ -144,6 +179,7 @@ test('the form looks away from a password, and knows a name with or without its 
 	await page.getByRole('tab', { name: 'Sign in' }).click();
 	await password.fill('password');
 	await password.press('Enter');
+	await notNow(page);
 	await expect(page.getByRole('heading', { name: 'Diary', level: 1 })).toBeVisible();
 	await noSideways(page);
 });

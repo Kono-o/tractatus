@@ -10,6 +10,8 @@
 	import { swap, unfold } from '$lib/motion';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { resume } from '$lib/unfinished';
+	import CodeInput from './CodeInput.svelte';
 	import Eye from './Eye.svelte';
 	import Grow from './Grow.svelte';
 	import Marble from './Marble.svelte';
@@ -30,7 +32,7 @@
 	let busy = $state(false);
 	let error = $state('');
 	/** On the password: open while it can be read. */
-	let eye: Eye;
+	let eye = $state<Eye>();
 	/** On the paper: it looks on, and away from a password being typed. */
 	let onlooker: Eye;
 	let secret = $state(false);
@@ -41,7 +43,13 @@
 	const nameProblem = $derived(mode === 'up' && name ? usernameProblem(username) : null);
 	const missing = $derived(PASSWORD.min - password.length);
 	const turnTo = (next: typeof mode) => ((mode = next), (error = ''));
-
+	/** The password was right, and this account asks for a code as well. Also after a reload in between. */
+	const asking = $derived(auth.pending !== null && mode !== 'reset');
+	let digits = $state('');
+	let wrong = $state(false);
+	$effect(() => {
+		if (digits) wrong = false;
+	});
 
 	$effect(() => {
 		availability = 'idle';
@@ -59,6 +67,7 @@
 		event.preventDefault();
 		if (busy) return;
 		error = '';
+		if (asking) return void (await enter());
 		if (mode === 'up') error = usernameProblem(username) ?? passwordProblem(password) ?? '';
 		else if (mode === 'reset') error = !name || !code.trim() ? 'Enter your username and recovery code.' : (passwordProblem(password) ?? '');
 		else if (!name || !password) error = 'Enter your username and password.';
@@ -67,9 +76,13 @@
 		try {
 			if (mode === 'up') await auth.signUp(username, password);
 			else if (mode === 'reset') await auth.resetPassword(username, code, password);
-			else await auth.signIn(username, password);
+			else {
+				await auth.signIn(username, password);
+				if (auth.pending) return void (password = '');
+				void resume();
+			}
 			// The code is spent, or never existed. Either way this is the moment to keep a new one.
-			if (mode === 'up') dialogs.welcome = true;
+			if (mode === 'up') dialogs.welcome = 'new';
 			else if (mode === 'reset') dialogs.recovery = true;
 			if (mode === 'reset') toasts.show('Password changed', { mark: 'key' });
 			password = '';
@@ -79,11 +92,33 @@
 		} finally {
 			busy = false;
 		}
-		if (!error) return;
-		// Once it has stopped reading, or it would not be heard.
-		await tick();
-		for (const one of [eye, onlooker]) one.react('alarmed');
+		if (error) await shy();
 	}
+	/** Once it has stopped reading, or it would not be heard. */
+	async function shy() {
+		await tick();
+		for (const one of [eye, onlooker]) one?.react('alarmed');
+	}
+
+	async function enter() {
+		if (busy || digits.length < 6) return;
+		busy = true;
+		error = '';
+		try {
+			await auth.enterCode(digits);
+			void resume();
+			ondone?.();
+		} catch (e) {
+			error = errorMessage(e);
+			wrong = true;
+		} finally {
+			digits = '';
+			busy = false;
+		}
+		if (error) await shy();
+	}
+	/** Whoever it was, it was not them. */
+	const other = () => auth.signOut().catch(() => {}).finally(() => ((username = ''), turnTo('in')));
 </script>
 
 <div class={['auth', { page: title }]}>
@@ -100,19 +135,31 @@
 	</div>
 
 	<div class="side"><Grow><div class="parts">
-		{#if title || reason || mode === 'reset'}
+		{#if title || reason || asking || mode === 'reset'}
 			<div class="head">
-				{#if title}<h1>{mode === 'reset' ? 'A new password' : title}</h1>{/if}
-				<p>{mode === 'reset' ? 'With the recovery code you saved. It works once, and signs you out everywhere else.' : reason}</p>
+				{#if title}<h1>{mode === 'reset' ? 'A new password' : asking ? 'Your code' : title}</h1>{/if}
+				<p>{mode === 'reset' ? 'With the recovery code you saved. It works once, signs you out everywhere else and turns off two-factor authentication.' : asking ? 'Open your authenticator app and enter the 6 digits it shows for Tractatus.' : reason}</p>
 			</div>
 		{/if}
-		{#if mode !== 'reset'}
+		{#if mode !== 'reset' && !asking}
 			<div class="segments" role="tablist" aria-label="Account" style:--at={mode === 'in' ? 0 : 1} style:--of={2}>
 				<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => turnTo('in')}>Sign in</button>
 				<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => turnTo('up')}>Create account</button>
 			</div>
 		{/if}
 		<form onsubmit={submit} novalidate>
+			{#if asking}
+			<div class="field" in:swap>
+				<label class="label" for="{id}-digits">Code</label>
+				<CodeInput id="{id}-digits" bind:code={digits} {wrong} disabled={busy} focus oncomplete={() => void enter()} />
+			</div>
+			<Note of={error} />
+			<button class="btn btn--primary btn--block" disabled={busy || digits.length < 6}>{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{/if}Sign in</button>
+			<div class="ways">
+				<button type="button" class="after" onclick={() => turnTo('reset')}>Lost your authenticator?</button>
+				<button type="button" class="after" onclick={other}>Use another account</button>
+			</div>
+			{:else}
 			<div class="field">
 				<label class="label" for="{id}-name">Username</label>
 				<div class="handle">
@@ -180,6 +227,7 @@
 				<p class="help after">By joining you accept the <a class="link" href="/terms" onclick={ondone}>terms</a> and <a class="link" href="/privacy" onclick={ondone}>privacy notice</a>.</p>
 			{:else}
 				<button type="button" class="after" onclick={() => (turnTo(mode === 'in' ? 'reset' : 'in'), (password = ''))}>{mode === 'in' ? 'Forgot your password?' : 'Back to signing in'}</button>
+			{/if}
 			{/if}
 		</form>
 	</div></Grow></div>
@@ -285,6 +333,12 @@
 		min-height: 2rem;
 		margin: 0;
 		text-align: center;
+	}
+	.ways {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		column-gap: 1.5rem;
 	}
 	button.after {
 		font-size: 0.875rem;

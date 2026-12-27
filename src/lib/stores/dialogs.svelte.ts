@@ -1,4 +1,4 @@
-import type { AuthorRef, EssayCard, LogCard, ReportKind } from '$lib/api/schema';
+import type { AuthorRef, EssayCard, Favorite, LogCard, ReportKind } from '$lib/api/schema';
 import type { Shared } from '$lib/share';
 
 export interface LogTarget {
@@ -7,6 +7,10 @@ export interface LogTarget {
 	bookAuthor: string | null;
 	coverUrl: string | null;
 }
+
+export type Step = 'you' | 'books' | 'goal' | 'people' | 'recovery';
+/** For somebody who has been here before: only what is still missing, and what must not get lost over it. */
+export interface Unfinished { steps: Step[]; bio: string; link: string; favorites: Favorite[] }
 
 export type About = { author: AuthorRef } & ({ kind: 'essay'; item: EssayCard } | { kind: 'log'; item: LogCard });
 
@@ -28,8 +32,8 @@ class Dialogs {
 	/** Whom the reader is about to block. */
 	block = $state.raw<AuthorRef | null>(null);
 	report = $state<{ kind: ReportKind; id: string; what: string } | null>(null);
-	/** The first few minutes of an account. */
-	welcome = $state(false);
+	/** The first few minutes of an account, or what was left out of them. */
+	welcome = $state.raw<'new' | Unfinished | null>(null);
 	/** Offered when signing up ends without one, and again from settings. */
 	recovery = $state(false);
 	/** Asked before a session ends, and from where. */
@@ -67,7 +71,8 @@ class Dialogs {
 
 	/** What only somebody with an account can have open. It must not come back with the next one. */
 	forget(): void {
-		this.signOut = this.recovery = this.welcome = false;
+		this.signOut = this.recovery = false;
+		this.welcome = null;
 		this.lists = this.block = null;
 	}
 
