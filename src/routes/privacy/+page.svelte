@@ -15,6 +15,7 @@
 		<li>Your essays and drafts, with up to fifty earlier versions of each, the pictures you add to them, your diary, shelf, lists, reading goals, profile text and picture.</li>
 		<li>Your follows, likes, saved essays, comments, blocks and reports.</li>
 		<li>If you make a recovery code, a scrambled form of it.</li>
+		<li>If you turn on two-factor authentication, the key your authenticator app makes its codes from.</li>
 		<li>For each browser and phone you are signed in on, what it calls itself, its IP address, and when it was last used. You see them in the settings, and can sign them out there.</li>
 		<li>Technical logs kept by the companies that host the site. These include IP addresses. When a page breaks we also log the error, without your username.</li>
 	</ul>

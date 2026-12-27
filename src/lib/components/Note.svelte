@@ -30,10 +30,14 @@
 	$effect(() => {
 		if (of && urgent) buzz('wrong');
 	});
+	/** What was wrong with a form must not be below the edge of it. Elsewhere the page stays where it is. */
+	const seen = (event: Event & { currentTarget: HTMLElement }) => {
+		if (urgent && event.currentTarget.closest('form')) event.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	};
 </script>
 
 {#if of}
-	<div class={['note', kind, { slim }]} role={urgent ? 'alert' : 'status'} style:margin-top={top} transition:unfold>
+	<div class={['note', kind, { slim }]} role={urgent ? 'alert' : 'status'} style:margin-top={top} transition:unfold onintroend={seen}>
 		{#key of}<span class="glyph"><Icon size={slim ? 14 : 17} strokeWidth={2} /></span>{/key}
 		<p>{of}{#if children}{' '}{@render children()}{/if}</p>
 	</div>
@@ -41,6 +45,7 @@
 
 <style>
 	.note {
+		scroll-margin-block: 1.5rem;
 		--hue: var(--danger);
 		--tint: var(--danger-bg);
 		display: flex;

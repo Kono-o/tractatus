@@ -113,17 +113,21 @@ test('every page of the documentation renders and fits', async ({ page, request 
 	expect(await all.text()).toContain('/me/diary');
 });
 
-test('in the app, the documentation is on the website', async ({ page }) => {
-	await phone(page);
-	await signIn(page, 'ada');
-	await page.goto('/keys');
-	const link = page.getByRole('link', { name: 'Read the documentation' });
-	await expect(link).toHaveAttribute('href', /^https:\/\/.+\/developers$/);
-	await expect(link).toHaveAttribute('target', '_blank');
-	await page.goto('/about');
-	for (const a of await page.locator('a[href*="/developers"]').all()) await expect(a).toHaveAttribute('href', /^https:/);
-	// An old link into it leads to the keys.
-	await page.goto('/developers/diary');
-	await expect(page).toHaveURL('/keys');
-	expect(await calls(page)).not.toContain('minimizeApp');
+test.describe('in the app', () => {
+	// Which has a policy of its own, that lets it ask GitHub for updates.
+	test.use({ bypassCSP: true });
+	test('the documentation is on the website', async ({ page }) => {
+		await phone(page, { latest: '0.0.1' });
+		await signIn(page, 'ada');
+		await page.goto('/keys');
+		const link = page.getByRole('link', { name: 'Read the documentation' });
+		await expect(link).toHaveAttribute('href', /^https:\/\/.+\/developers$/);
+		await expect(link).toHaveAttribute('target', '_blank');
+		await page.goto('/about');
+		for (const a of await page.locator('a[href*="/developers"]').all()) await expect(a).toHaveAttribute('href', /^https:/);
+		// An old link into it leads to the keys.
+		await page.goto('/developers/diary');
+		await expect(page).toHaveURL('/keys');
+		expect(await calls(page)).not.toContain('minimizeApp');
+	});
 });

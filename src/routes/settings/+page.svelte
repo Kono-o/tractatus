@@ -17,6 +17,8 @@
 	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import ShieldOff from '@lucide/svelte/icons/shield-off';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import User from '@lucide/svelte/icons/user';
 	import UserRoundCheck from '@lucide/svelte/icons/user-round-check';
@@ -78,6 +80,7 @@
 	let name = $state('');
 	let password = $state('');
 	let deleting = $state(false);
+	let securing = $state(false);
 	let picker = $state<HTMLInputElement>();
 
 	$effect(() => {
@@ -280,7 +283,7 @@
 			</section>
 
 			<section>
-				{@render head(KeyRound, 'sky', 'Signing in', 'Your name, your password, and a way back in.')}
+				{@render head(KeyRound, 'sky', 'Signing in', 'Your name, your password, and what keeps others out.')}
 				<div class="panel">
 					<form onsubmit={rename}>
 						<label class="label" for="set-name">Username</label>
@@ -314,6 +317,14 @@
 							</p>
 						</div>
 						<button type="button" class={['btn', { 'btn--primary': !social.hasRecoveryCode }]} onclick={() => (dialogs.recovery = true)}>{#if social.hasRecoveryCode}<RefreshCw size={15} />Replace it{:else}<KeyRound size={15} />Get a code{/if}</button>
+					</div>
+
+					<div class="line" id="two-factor" {@attach toHash}>
+						<div>
+							<h3>Two-factor authentication</h3>
+							<p>{auth.twoFactor ? 'On. Signing in asks for a code from your authenticator app as well as your password.' : 'Ask for a code from an app such as Authy or Google Authenticator as well as your password.'}</p>
+						</div>
+						<button type="button" class="btn" onclick={() => (securing = true)}>{#if auth.twoFactor}<ShieldOff size={15} />Turn off{:else}<ShieldCheck size={15} />Turn on{/if}</button>
 					</div>
 				</div>
 			</section>
@@ -373,6 +384,9 @@
 			</section>
 		</div>
 
+		{#if securing}
+			{#await import('$lib/components/TwoFactorSheet.svelte') then { default: TwoFactorSheet }}<TwoFactorSheet onclose={() => (securing = false)} />{/await}
+		{/if}
 		{#if deleting}
 			<Confirm title="Delete your account?" body="Your essays, diary, shelf, lists, comments and name will be erased now, for everyone." action="Delete everything" phrase="@{auth.username}" onconfirm={deleteAccount} onclose={() => (deleting = false)} />
 		{/if}

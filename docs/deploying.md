@@ -10,6 +10,8 @@ supabase db push                            # every file in supabase/migrations
 
 Under Authentication → Email, turn *Confirm email* **off**. Accounts have no real address to confirm.
 
+Under Authentication → Multi-Factor, *TOTP (App Authenticator)* has to be **enabled**, which it is in a new project. `0018_second_factor.sql` makes the database check for it. Afterwards `authenticator` should have the setting `pgrst.db_pre_request`, and a call to the API should still answer.
+
 > [!WARNING]
 > `supabase db push` is for a new project. A database that served the app before December 2026 must leave out `0012_cutover.sql` until nobody uses that client any more, because it removes what it needs. Nothing later depends on it.
 

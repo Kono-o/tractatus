@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { banner, loop } from './motion.ts';
+import { banner } from './banner.ts';
+import { loop } from './motion.ts';
 import { phone as android } from '../../tests/e2e/android.ts';
 import { gallery } from './gallery.ts';
 
@@ -48,6 +49,11 @@ async function open(
 		await page.getByLabel('Password', { exact: true }).fill('password');
 		await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
 		await page.getByRole('button', { name: 'Save profile' }).waitFor();
+		// Her account has no recovery code, which signing in reminds her of.
+		const welcome = page.getByRole('dialog', { name: 'Welcome' });
+		await welcome.waitFor();
+		await page.keyboard.press('Escape');
+		await welcome.waitFor({ state: 'detached' });
 	}
 	return page;
 }

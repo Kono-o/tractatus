@@ -43,11 +43,20 @@ export async function signOut(page: Page): Promise<void> {
 	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 }
 
+/** Nobody here has a photo, so everyone is asked for one when they sign in. */
+export async function notNow(page: Page): Promise<void> {
+	const welcome = page.getByRole('dialog', { name: 'Welcome' });
+	await expect(welcome).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(welcome).toHaveCount(0);
+}
+
 export async function signIn(page: Page, name: string, password = 'password'): Promise<void> {
 	await page.goto('/settings');
 	await page.getByLabel('Username').fill(name);
 	await page.getByLabel('Password', { exact: true }).fill(password);
 	await page.locator('main form').getByRole('button', { name: 'Sign in' }).click();
+	await notNow(page);
 	await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible();
 }
 
