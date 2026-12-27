@@ -20,18 +20,21 @@ test('a new pattern is stirred into the old one, wherever it can be seen', async
 
 	// It does not wait for the server, and however often it is pressed only the last one is kept.
 	const saved: string[] = [];
+	let answer = () => {};
+	const pressed = new Promise<void>((done) => (answer = done));
 	await page.route('**/rpc/save_avatar_seed', async (route) => {
 		saved.push(route.request().postDataJSON().p_seed);
-		await new Promise((done) => setTimeout(done, 400));
+		await pressed;
 		await route.continue();
 	});
 	const shuffle = page.getByRole('button', { name: 'New pattern' });
 	for (let i = 0; i < 4; i++) await shuffle.click();
+	answer();
 	const after = await face.getAttribute('data-seed');
 	expect(after).not.toBe(before);
 	await expect(page.getByRole('button', { name: 'Your account' }).locator('.avatar')).toHaveAttribute('data-seed', after!);
 	await expect.poll(() => saved.at(-1)).toBe(after);
-	expect(saved.length).toBeLessThan(4);
+	expect(saved).toHaveLength(2);
 
 	// The same paper turned into it. Nothing was taken down and put up again.
 	expect(await sheet!.evaluate((node) => node.isConnected)).toBe(true);
