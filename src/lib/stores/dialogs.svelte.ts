@@ -1,4 +1,4 @@
-import type { AuthorRef, EssayCard, Favorite, LogCard, ReportKind } from '$lib/api/schema';
+import type { AuthorRef, EssayCard, Favorite, LogCard, Ref, ReportKind } from '$lib/api/schema';
 import type { Shared } from '$lib/share';
 
 export interface LogTarget {
@@ -27,6 +27,10 @@ class Dialogs {
 	search = $state(false);
 	/** Sending a page to somebody. Opened by `share`. */
 	share = $state.raw<Shared | null>(null);
+	/** Sending something to other readers here. */
+	send = $state.raw<Ref | null>(null);
+	/** Beginning a conversation. */
+	newChat = $state(false);
 	/** Everything else that can be done with an essay or a review. */
 	more = $state.raw<About | null>(null);
 	/** Whom the reader is about to block. */
@@ -71,9 +75,9 @@ class Dialogs {
 
 	/** What only somebody with an account can have open. It must not come back with the next one. */
 	forget(): void {
-		this.signOut = this.recovery = false;
+		this.signOut = this.recovery = this.newChat = false;
 		this.welcome = null;
-		this.lists = this.block = null;
+		this.lists = this.block = this.send = null;
 	}
 
 	/** Something is open over the page. */

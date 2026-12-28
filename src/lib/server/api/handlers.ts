@@ -297,7 +297,7 @@ export const handlers: Record<EndpointId, Handler> = {
 		const news = { p_since: since, p_sort: 'updated', p_ascending: true };
 		const [diary, essays, shelf, lists, notices] = await Promise.all([
 			db<Listed<OwnLog>>('my_diary', { ...news, p_limit: 1000 }), db<Listed<OwnEssayCard>>('my_essays', { ...news, p_limit: 200 }),
-			shelfOf(context), db<BookList[]>('list_lists', { p_username: ME }), db<Page<Notice>>('list_notifications', { p_limit: 60 })
+			shelfOf(context), db<BookList[]>('list_lists', { p_username: ME }), db<Page<Notice>>('list_notifications', { p_limit: 60, p_named: true })
 		]);
 		const more = [diary, essays].filter((p) => p.total > p.items.length).map((p) => p.items[p.items.length - 1].updatedAt);
 		if (more.length) next = more.reduce((a, b) => (Date.parse(a) < Date.parse(b) ? a : b));
@@ -332,7 +332,7 @@ export const handlers: Record<EndpointId, Handler> = {
 	},
 
 	myFeed: ({ db, args }) => db('following_feed', { ...paging(args), p_kind: KINDS[args.kind] ?? 'all' }),
-	notifications: ({ db, args }) => db('list_notifications', paging(args)),
+	notifications: ({ db, args }) => db('list_notifications', { ...paging(args), p_named: true }),
 	readNotifications: async ({ db, args }) => {
 		await db('mark_notifications_read', { p_until: args.until ?? new Date(Date.now() + 1000).toISOString() });
 		return { read: true };

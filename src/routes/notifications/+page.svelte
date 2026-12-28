@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import AtSign from '@lucide/svelte/icons/at-sign';
 	import Heart from '@lucide/svelte/icons/heart';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Quote from '@lucide/svelte/icons/quote';
 	import Reply from '@lucide/svelte/icons/reply';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import { auth } from '$lib/api/auth.svelte';
@@ -43,7 +45,8 @@
 		notices.data = { ...next, items: [...page.items, ...next.items] };
 	}
 
-	const news = $derived(gather(notices.data?.items ?? []));
+	// There may be kinds one day that this version, on somebody's phone, knows nothing of.
+	const news = $derived(gather((notices.data?.items ?? []).filter(({ kind }) => kind in SIGNS)));
 	const mine = (n: Notice) => n.owner === auth.username;
 	const what = (n: Notice) => (n.bookId ? `${mine(n) ? 'your' : `${n.owner}’s`} review of` : '');
 	const PHRASES: Record<Notice['kind'], (n: Notice) => string> = {
@@ -51,18 +54,22 @@
 		like: (n) => `liked ${what(n)}`,
 		comment: (n) => `commented on ${what(n)}`,
 		reply: (n) => `replied to you on ${what(n)}`,
-		publish: () => 'published'
+		publish: () => 'published',
+		mention: (n) => (n.commentId ? `mentioned you in a comment on ${what(n)}` : 'mentioned you in'),
+		cite: (n) => (n.commentId ? `quoted you in a comment on ${what(n)}` : 'linked to you in')
 	};
 	const SIGNS = {
 		follow: { icon: UserPlus, hue: 'sage' },
 		like: { icon: Heart, hue: 'heart' },
 		comment: { icon: MessageCircle, hue: 'sky' },
 		reply: { icon: Reply, hue: 'sky' },
-		publish: { icon: PenLine, hue: 'lilac' }
+		publish: { icon: PenLine, hue: 'lilac' },
+		mention: { icon: AtSign, hue: 'butter' },
+		cite: { icon: Quote, hue: 'butter' }
 	} as const;
 	function href(n: Notice): string {
 		if (n.kind === 'follow' || !n.owner) return profileHref(n.actor.username);
-		return n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '');
+		return (n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '')) + (n.commentId ? `#comment-${n.commentId}` : '');
 	}
 </script>
 
@@ -88,7 +95,7 @@
 					</li>
 				{/each}
 			</ul>
-			{#if !notices.data.items.length}<Empty title="Nothing yet" body="Follows, likes, comments, and new essays from people you follow show up here." />{/if}
+			{#if !notices.data.items.length}<Empty title="Nothing yet" body="Follows, likes, comments, mentions, and new essays from people you follow show up here." />{/if}
 			<LoadMore more={notices.data.hasMore} load={more} />
 		{:else if notices.error}
 			<LoadError message={notices.error} retry={notices.reload} />

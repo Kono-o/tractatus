@@ -133,4 +133,23 @@ export default async function world(db: Db, person: (name: string) => Promise<st
 	for (const who of ['wren', 'tobias', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['Looking at the duck twice'], p_on: true });
 	for (const who of ['ines', 'odile']) await db.rpc(ids[who], 'set_like', { p_kind: 'essay', p_id: essays['A short defence of the egoist'], p_on: true });
 	await db.rpc(ids.odile, 'add_comment', { p_kind: 'essay', p_id: essays['Looking at the duck twice'], p_body: 'I saw the duck first. Now I want to know what the next reader will write.' });
+
+	// What is said in messages. The one who starts a conversation is followed by the others, so nobody has to ask.
+	await db.rpc(ids.odile, 'set_follow', { p_username: 'tobias', p_on: true });
+	await db.rpc(ids.wren, 'set_follow', { p_username: 'odile', p_on: true });
+	const say = async (who: string, chat: string, body: string, refs: object[] = [], reply: string | null = null) =>
+		(await db.rpc(ids[who], 'send_message', { p_chat: chat, p_id: crypto.randomUUID(), p_body: body, p_refs: JSON.stringify(refs), p_reply_to: reply })).message.id as string;
+	const chat = async (who: string, whom: string[], title = '') => (await db.rpc(ids[who], 'start_chat', { p_people: whom, p_title: title, p_group: whom.length > 1 })).chat.id as string;
+	const book = (key: Book) => ({ kind: 'book', ...pick([key])[0] });
+	const pair = await chat('ines', ['wren']);
+	await say('wren', pair, 'Your sister is right about the duck.', [{ kind: 'essay', id: essays['Looking at the duck twice'], quote: 'She turned the page sideways and asked me what I thought the duck was eating.' }]);
+	const crumbs = await say('ines', pair, 'Crumbs, by the look of it.');
+	await say('wren', pair, 'Put that in the next one.', [], crumbs);
+	await say('odile', await chat('odile', ['ines']), 'Is the Turner in Lisbon or did you go to London for it?');
+	const club = await chat('ines', ['wren', 'tobias', 'odile'], 'Thursday book club');
+	await say('ines', club, 'Which one next? I vote for this.', [book('trembling')]);
+	const dark = await say('tobias', club, 'Only if somebody brings cake. It is a dark book for January.');
+	await say('odile', club, 'I will bring it.', [], dark);
+	await say('wren', club, 'Then read this before we meet, it is short.', [{ kind: 'essay', id: essays['What comes round again'] }]);
+	await say('ines', club, 'Thursday at seven, then. @tobias, you have the big table.');
 }

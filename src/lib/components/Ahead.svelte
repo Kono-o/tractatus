@@ -14,9 +14,13 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { took, type Errand } from '$lib/pace';
 	import Avatar from './Avatar.svelte';
 	import Banner from './Banner.svelte';
 	import Cover from './Cover.svelte';
+	import Finding from './Finding.svelte';
 	import Skeleton from './Skeleton.svelte';
 
 	/** A page before it has been read: laid out as it will be, with whatever is known of it already in place. */
@@ -32,6 +36,12 @@
 		: route === '/books' ? 'books'
 		: route === '/search' ? 'search' : 'feed'
 	);
+	/** The two that wait for the catalogue learn from it how long that takes. */
+	const errand: Errand | null = $derived(route === '/book/[olid]' ? 'book' : kind === 'search' && page.url.searchParams.get('q') && (page.url.searchParams.get('in') ?? 'books') === 'books' ? 'search' : null);
+	onMount(() => {
+		const [began, what] = [performance.now(), errand];
+		return () => what && took(what, performance.now() - began);
+	});
 	const name = $derived((params.username ?? '').replace('@', ''));
 </script>
 
@@ -43,6 +53,7 @@
 			{#if hint.author}<p>{hint.author}</p>{:else}<i style:width="45%"></i>{/if}
 			<i style:width="60%"></i>
 		</div>
+		{#if errand}<div class="wide"><Finding errand="book" rows={0} words="Opening it at Open Library" /></div>{/if}
 		<div class="wide pair"><i class="pill"></i><i class="pill"></i></div>
 		<div class="wide lines">{#each [96, 100, 92, 97, 64] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 		<div class="wide"><Skeleton kind="reviews" rows={2} /></div>
@@ -60,7 +71,7 @@
 		<div class="lines">{#each [98, 94, 100, 91, 97, 58] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 		<div class="lines">{#each [95, 100, 93, 72] as width, i (i)}<i style:width="{width}%"></i>{/each}</div>
 	{:else if kind === 'search'}
-		<i class="field"></i><Skeleton kind="reviews" rows={5} />
+		<i class="field"></i>{#if errand}<Finding rows={8} wide />{:else}<Skeleton kind="reviews" rows={5} />{/if}
 	{:else if kind === 'books'}
 		<header class="pagehead"><h1>Books</h1></header>
 		<i class="field"></i><Skeleton kind="covers" rows={3} /><Skeleton kind="reviews" rows={3} />
@@ -77,11 +88,25 @@
 		padding-top: 0.75rem;
 	}
 	i {
+		position: relative;
+		overflow: hidden;
 		display: block;
 		height: 0.75rem;
 		border-radius: 99px;
 		background: var(--raised);
 		opacity: 0.7;
+	}
+	/* A light passes over all of it, a line at a time. */
+	i::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(100deg, transparent 20%, var(--feed-rule) 50%, transparent 80%);
+		translate: -100% 0;
+		animation: pass 1.9s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+	}
+	@keyframes pass {
+		60%, to { translate: 100% 0; }
 	}
 	.big { height: 1.75rem; margin-bottom: 0.5rem; }
 	.pill { height: 2.75rem; }

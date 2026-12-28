@@ -1,46 +1,86 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ICONS, iconsFrom, isIcon } from '../src/lib/icons';
+import { COLOURS, DAWN, DUSK, EVENTS, anyLook, artOf, eventOn, everyIcon, formerly, iconId, iconsFrom, inksOn, planOf, seen, type Look } from '../src/lib/icons';
 
 const res = 'android/app/src/main/res';
 const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
-/** By the same rule as IconSwitcherPlugin.java. */
-const entryOf = (id: string) => (id === 'dark' ? '.MainActivity' : id === 'light' ? '.LauncherLight' : `.Icon${id[0].toUpperCase()}${id.slice(1)}`);
-const aliases = [...manifest.matchAll(/<activity-alias([\s\S]*?)<\/activity-alias>/g)].map(([, body]) => ({
-	name: /android:name="(.*?)"/.exec(body)![1],
-	on: /android:enabled="(.*?)"/.exec(body)![1] === 'true',
-	icon: /android:icon="@mipmap\/ic_launcher_(.*?)"/.exec(body)![1],
-	opens: /android:targetActivity="(.*?)"/.exec(body)![1],
-	launcher: body.includes('android.intent.category.LAUNCHER')
-}));
+/** What android/app/icons.gradle makes the launcher's entries of. */
+const list: { own: string[]; former: Record<string, string>; every: ReturnType<typeof everyIcon> } = JSON.parse(readFileSync('android/app/icons.json', 'utf8'));
+const every = new Set(list.every.flatMap(({ grounds, marks }) => grounds.flatMap((ground) => marks.map((mark) => `${mark}_${ground}`))));
 
 describe('the app’s icons', () => {
-	it('each have an entry in the launcher, and one is on', () => {
-		for (const { id } of ICONS) expect(aliases.find(({ name }) => name === entryOf(id)), id).toMatchObject({ icon: id, opens: '.EntryActivity', launcher: true });
-		// The one more is what the dark one was called in 2.0.
-		expect(aliases).toHaveLength(ICONS.length + 1);
-		expect(aliases.filter(({ on }) => on).map(({ name }) => name)).toEqual(['.MainActivity']);
-	});
-	it('are all drawn', () => {
-		for (const { id } of ICONS) {
-			for (const file of [`static/icons/${id}.jpg`, `${res}/drawable-nodpi/ic_launcher_${id}.jpg`, `${res}/mipmap-xhdpi/ic_launcher_${id}.png`]) expect(existsSync(file), file).toBe(true);
-			const layers = [...readFileSync(`${res}/mipmap-anydpi-v26/ic_launcher_${id}.xml`, 'utf8').matchAll(/@drawable\/(\w+)/g)].map(([, name]) => name);
-			expect(layers).toHaveLength(3);
-			for (const name of layers) expect(existsSync(`${res}/drawable/${name}.xml`) || existsSync(`${res}/drawable-nodpi/${name}.jpg`), name).toBe(true);
+	it('are all in the launcher', () => {
+		expect(list.every).toEqual(everyIcon());
+		// Android takes no more than so much at once when it is asked for all of them.
+		expect(every.size).toBeLessThan(1500);
+		for (let i = 0; i < 500; i++) {
+			const look = anyLook();
+			expect(every).toContain(iconId(look));
+			for (const { id } of EVENTS) expect(every).toContain(iconId(look, id));
 		}
-		expect(readdirSync('static/icons')).toHaveLength(ICONS.length);
 	});
-	it('are known by their names', () => {
-		expect(new Set(ICONS.map(({ name }) => name)).size).toBe(ICONS.length);
-		expect([isIcon('dark'), isIcon('jade'), isIcon('match'), isIcon('../x'), isIcon(null)]).toEqual([true, true, false, false, false]);
+	it('are drawn, each layer of them', () => {
+		for (const { grounds, marks } of list.every) {
+			for (const ground of grounds) {
+				const plain = ground.startsWith('plain_');
+				expect(existsSync(plain ? `${res}/drawable/ic_ground_${ground}.xml` : `${res}/drawable-nodpi/ic_ground_${ground}.jpg`), ground).toBe(true);
+				expect(existsSync(`static/icons/${ground}.jpg`), ground).toBe(!plain);
+			}
+			for (const mark of marks) expect(existsSync(`${res}/drawable/ic_mark_${mark}.xml`), mark).toBe(true);
+		}
+		expect(readdirSync('static/icons')).toHaveLength(COLOURS.length * 3);
 	});
-	it('are kept for each theme, also from when there was one for both', () => {
-		expect(iconsFrom({})).toEqual({ dark: 'dark', light: 'dark' });
-		expect(iconsFrom({ icon: 'jade' })).toEqual({ dark: 'jade', light: 'jade' });
-		expect(iconsFrom({ icon: 'match' })).toEqual({ dark: 'dark', light: 'light' });
-		expect(iconsFrom({ icon: 'jade', icons: { dark: 'ember', light: 'sand' } })).toEqual({ dark: 'ember', light: 'sand' });
-		// Nothing that is no longer there, or never was.
-		expect(iconsFrom({ icons: { dark: '../x', light: 'sand' } })).toEqual({ dark: 'dark', light: 'sand' });
-		expect(iconsFrom({ icon: 7, icons: null })).toEqual({ dark: 'dark', light: 'dark' });
+	it('go on by the names a home screen may already have', () => {
+		const icons = Object.fromEntries([...manifest.matchAll(/<activity-alias\s+android:name="(.*?)"\s+android:enabled="(.*?)"[\s\S]*?ic_launcher_(\w+)"/g)].map(([, name, on, icon]) => [name, [on, icon]]));
+		expect(icons).toEqual({ '.MainActivity': ['true', iconId(DUSK)], '.MainActivityDark': ['false', iconId(DUSK)], '.LauncherLight': ['false', iconId(DAWN)] });
+		expect(list.own).toEqual([iconId(DUSK), iconId(DAWN)]);
+		// The eighteen of 2.5 that had an entry of their own.
+		expect(Object.keys(list.former)).toHaveLength(18);
+		expect(list.former.IconOxblood).toBe('shut_gold_ring_cloth_red');
+		for (const icon of Object.values(list.former)) expect(every).toContain(icon);
+	});
+	it('never have an eye that cannot be seen', () => {
+		expect(seen({ ...DUSK, ink: 'black' }).ink).toBe('white');
+		expect(seen({ ...DAWN, ink: 'white' }).ink).toBe('black');
+		expect(seen({ ...DAWN, ink: 'gold' }).ink).toBe('gold');
+		for (const { id: colour } of COLOURS) for (const style of ['glow', 'plain', 'marble', 'cloth'] as const) expect(inksOn({ style, colour }).length).toBeGreaterThan(0);
+		// Gold is a darker one on paper, or it would be lost.
+		expect(artOf({ ...DAWN, ink: 'gold' }).ink).not.toBe(artOf({ ...DUSK, ink: 'gold' }).ink);
+	});
+	it('are kept for each theme, also from when there were twenty, or one for both', () => {
+		const old = Object.fromEntries(formerly().map(({ id, look }) => [id, look]));
+		const own: Look = { open: true, ink: 'rose', style: 'plain', colour: 'blue', ornament: 'stars' };
+		expect(iconsFrom({})).toEqual({ dark: DUSK, light: DUSK });
+		expect(iconsFrom({ icon: 'jade' })).toEqual({ dark: old.jade, light: old.jade });
+		expect(iconsFrom({ icon: 'match' })).toEqual({ dark: DUSK, light: DAWN });
+		expect(iconsFrom({ icon: 'jade', icons: { dark: 'ember', light: own } })).toEqual({ dark: old.ember, light: own });
+		// Nothing that there never was.
+		expect(iconsFrom({ icons: { dark: '../x', light: { ...own, colour: 'constructor' } } })).toEqual({ dark: DUSK, light: DUSK });
+		expect(iconsFrom({ icon: 'constructor', icons: null })).toEqual({ dark: DUSK, light: DUSK });
+	});
+});
+
+describe('holidays', () => {
+	const on = (day: string) => eventOn(new Date(`${day}T12:00:00`));
+	it('come when they do', () => {
+		expect(['2026-12-17', '2026-12-18', '2026-12-26', '2026-12-27', '2026-12-31', '2027-01-02', '2027-01-03'].map(on)).toEqual([null, 'christmas', 'christmas', null, 'newyear', 'newyear', null]);
+		expect(['2027-02-06', '2027-02-14', '2027-03-09', '2027-03-28', '2027-10-29', '2027-10-31', '2028-10-17'].map(on)).toEqual(['lunar', 'valentine', 'eid', 'easter', 'diwali', 'halloween', 'diwali']);
+		// Easter goes by the moon as well, but by a rule.
+		expect(['2028-04-16', '2029-04-01', '2030-04-21', '2031-04-13'].map(on)).toEqual(['easter', 'easter', 'easter', 'easter']);
+	});
+	it('give way to one another, and none is left out', () => {
+		for (let year = 2027; year <= 2032; year++) {
+			const met = new Set(Array.from({ length: 366 }, (_, day) => eventOn(new Date(year, 0, 1 + day, 12))));
+			for (const { id } of EVENTS) expect(met, `${id} ${year}`).toContain(id);
+		}
+	});
+	it('are planned for a year, for the phone to change the icon by itself', () => {
+		const plan = planOf(DUSK, true, new Date(2026, 11, 28, 15));
+		expect(plan[0].icon).toBe(iconId(DUSK));
+		expect(plan[1]).toEqual({ at: new Date(2026, 11, 31).getTime(), icon: 'shut_white_newyear_glow_night' });
+		expect(plan[2]).toEqual({ at: new Date(2027, 0, 3).getTime(), icon: iconId(DUSK) });
+		expect(plan.every(({ at }, i) => !i || at > plan[i - 1].at)).toBe(true);
+		for (const { icon } of plan) expect(every).toContain(icon);
+		expect(planOf(DUSK, false, new Date(2026, 11, 24))).toEqual([{ at: new Date(2026, 11, 24).getTime(), icon: iconId(DUSK) }]);
 	});
 });

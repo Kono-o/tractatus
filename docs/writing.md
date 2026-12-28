@@ -20,6 +20,13 @@ Headings, **bold**, *italic*, lists, checklists, links, quotations, tables, pict
 | `![](a.jpg){.wide}` | A wide picture. `{.small}` makes a small one |
 | Two to four pictures on neighbouring lines | A row of them, side by side |
 | `::: card` … `:::` | A link with its picture |
+| `@name` | A link to that reader, who is told that you named them |
+
+## Referring to something here
+
+**Reference** in the toolbar, or `/` and then *Reference*, finds an essay, a review, a book, a list or a reader and puts it in as a card. An essay or a review also has a button to choose a passage of it. The card then shows the passage, and leads to where it stands. Its author is told that you quoted them.
+
+Pasting an address of this website on an empty line does the same.
 
 ## Things that play
 
@@ -32,7 +39,7 @@ To teach it another, add an entry to `src/lib/markdown/embeds.ts`, and its host 
 | Key | Finds |
 | --- | --- |
 | `/` | Anything that can be inserted |
-| `[[` | A book or an essay |
+| `[[` | A book, or an essay by anybody |
 | `@` | A reader |
 
 ## Covers and earlier versions

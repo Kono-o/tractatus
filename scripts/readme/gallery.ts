@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { loop } from './motion.ts';
 import type { Browser, Page } from '@playwright/test';
-import { ICONS } from '../../src/lib/icons.ts';
+import type { Look } from '../../src/lib/icons.ts';
 
 const data = (bytes: Buffer, type = 'image/png') => `data:${type};base64,${bytes.toString('base64')}`;
 const asset = (file: string, type: string) => data(readFileSync(new URL('../../' + file, import.meta.url)), type);
@@ -83,12 +83,54 @@ export async function gallery(browser: Browser, app: Page, base: string, out: st
 		18
 	);
 
-	const icons = ICONS.map(({ id }) => asset('static/icons/' + id + '.jpg', 'image/jpeg'));
+	await page.close();
+	await gradients(browser, out, lights);
+}
+
+/** A few of the many there can be, each unlike the ones beside it. */
+const LOOKS = (
+	[
+		[false, 'white', 'glow', 'night', 'none'],
+		[true, 'black', 'cloth', 'day', 'frame'],
+		[true, 'white', 'marble', 'violet', 'ring'],
+		[false, 'gold', 'cloth', 'green', 'rays'],
+		[true, 'rose', 'glow', 'blue', 'stars'],
+		[false, 'white', 'plain', 'red', 'none'],
+		[true, 'gold', 'marble', 'night', 'frame'],
+		[false, 'black', 'marble', 'amber', 'rays'],
+		[true, 'black', 'glow', 'day', 'ring'],
+		[false, 'white', 'cloth', 'blue', 'stars'],
+		[true, 'white', 'marble', 'pink', 'none'],
+		[false, 'gold', 'glow', 'red', 'ring'],
+		[true, 'gold', 'plain', 'violet', 'rays'],
+		[false, 'white', 'marble', 'green', 'stars'],
+		[true, 'gold', 'cloth', 'red', 'none'],
+		[false, 'rose', 'glow', 'pink', 'frame'],
+		[true, 'white', 'plain', 'blue', 'ring'],
+		[false, 'deep', 'plain', 'day', 'stars'],
+		[true, 'white', 'glow', 'green', 'frame'],
+		[false, 'white', 'marble', 'red', 'rays']
+	] as const
+).map(([open, ink, style, colour, ornament]) => ({ open, ink: ink === 'deep' ? 'rose' : ink, style, colour, ornament }) as Look);
+
+export async function icons(browser: Browser, out: string) {
+	const { icons: made, STROKE } = await import('../brand.ts');
+	const page = await browser.newPage({ viewport: { width: 432, height: 300 }, colorScheme: 'dark' });
+	const drawings = LOOKS.map((look) => {
+		const { ink, under } = made.artOf(look);
+		const { scale, x, y } = made.eyeAt(look.open);
+		const ground = look.style === 'plain' ? `<path fill="${made.COLOURS.find(({ id }) => id === look.colour)!.hex}" d="M0 0h100v100H0z"/>` : `<image width="100" height="100" href="${asset(`static/icons/${look.style}_${look.colour}.jpg`, 'image/jpeg')}"/>`;
+		const eye = made.eyePaths(look.open).map((d) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+		return data(
+			Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="224" height="224">${ground}${under.map(({ d, line, width, fill }) => `<path d="${d}" fill="${fill ?? 'none'}" stroke="${line ?? 'none'}" stroke-width="${width ?? 0}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}<g transform="translate(${x} ${y}) scale(${scale})">${eye}</g></svg>`),
+			'image/svg+xml'
+		);
+	});
 	await compose(
 		page,
 		[0, 1]
 			.map((col) => {
-				const strip = icons
+				const strip = drawings
 					.filter((_, i) => i % 2 === col)
 					.map(
 						(src) => `<img width="112" style="border-radius:27%;outline:1px solid #ffffff26;margin:16px" src="${src}">`
@@ -115,7 +157,11 @@ export async function gallery(browser: Browser, app: Page, base: string, out: st
 		},
 		18
 	);
+	await page.close();
+}
 
+async function gradients(browser: Browser, out: string, lights: Record<string, string>) {
+	const page = await browser.newPage({ viewport: { width: 432, height: 300 }, colorScheme: 'dark' });
 	await compose(
 		page,
 		Object.entries(lights)

@@ -38,49 +38,64 @@ test('an essay is saved as a file through the phone', async ({ page }) => {
 	await expect(page.getByText('Saved', { exact: true }).last()).toBeVisible();
 });
 
-test('each theme has an icon of its own, and the app is not told to close for it', async ({ page }) => {
+test('each theme has an icon of its own, put together by the reader', async ({ page }) => {
 	await phone(page, NEWEST);
 	const worn = () => native(page, (p) => p.icon);
-	await page.goto('/settings');
-	const screens = page.getByRole('radiogroup', { name: 'Theme of the icon' });
-	const icons = page.getByRole('radiogroup', { name: /^Icon for the/ });
-	await expect(screens.getByRole('radio', { name: 'Dark theme, Dusk' })).toBeChecked();
-	await expect(icons.getByRole('radio', { name: 'Dusk' })).toBeChecked();
-	await expect(icons.getByRole('radio')).toHaveCount(20);
-	await noSideways(page);
-	// All of them are there to be seen.
-	expect(await icons.locator('img').evaluateAll((all: HTMLImageElement[]) => Promise.all(all.map((img) => img.decode().then(() => img.naturalWidth))))).not.toContain(0);
-	// With the same for both there is nothing to change.
 	const theme = page.getByRole('radiogroup', { name: 'Theme', exact: true });
-	await theme.getByRole('radio', { name: 'Light' }).click();
-	await expect(page.locator('html')).not.toHaveClass(/dark/);
-	expect(await worn()).toBeNull();
-	await expect(screens.getByRole('radio', { name: 'Light theme, Dusk' })).toBeChecked();
-	await theme.getByRole('radio', { name: 'Dark' }).click();
-	await expect(page.locator('html')).toHaveClass(/dark/);
+	const sheet = page.getByRole('dialog', { name: 'App icon' });
+	const pick = (name: string) => sheet.getByRole('radio', { name, exact: true }).click();
+	await page.addInitScript(() => localStorage.getItem('tractatus:prefs') ?? localStorage.setItem('tractatus:prefs', JSON.stringify({ icon: 'jade', holidays: false })));
+	await page.goto('/settings');
+	// The one they had when there were only ready made ones.
+	await expect.poll(worn).toBe('shut_white_none_marble_green');
 
-	await icons.getByRole('radio', { name: 'Jade' }).click();
-	await expect(screens.getByRole('radio', { name: 'Dark theme, Jade' })).toBeChecked();
-	await expect.poll(worn).toBe('jade');
+	await page.getByRole('button', { name: /App icon/ }).click();
+	await expect(sheet.getByRole('radio', { name: 'Dark theme' })).toBeChecked();
+	for (const name of ['Open', 'Gold', 'Rays']) await pick(name);
+	expect(await worn()).toBe('open_gold_rays_marble_green');
+	// A white eye would be lost on paper.
+	await pick('White');
+	await pick('Paper');
+	await expect(sheet.getByRole('radio', { name: 'White', exact: true })).toHaveCount(0);
+	expect(await worn()).toBe('open_black_rays_marble_day');
+	await noSideways(page);
+
 	// The other one is not worn yet.
-	await screens.getByRole('radio', { name: 'Light theme, Dusk' }).click();
-	await expect(icons.getByRole('radio', { name: 'Dusk' })).toBeChecked();
-	await icons.getByRole('radio', { name: 'Vellum' }).click();
-	await expect(screens.getByRole('radio', { name: 'Light theme, Vellum' })).toBeChecked();
-	await expect(screens.getByRole('radio', { name: 'Dark theme, Jade' })).toBeVisible();
-	await expect(icons.getByRole('radio', { checked: true })).toHaveCount(1);
-	expect(await worn()).toBe('jade');
+	await pick('Light theme');
+	await expect(sheet.getByRole('radio', { name: 'Green', exact: true })).toBeChecked();
+	await pick('Cloth');
+	expect(await worn()).toBe('open_black_rays_marble_day');
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await expect(sheet).toHaveCount(0);
 	await theme.getByRole('radio', { name: 'Light' }).click();
-	await expect.poll(worn).toBe('vellum');
+	await expect.poll(worn).toBe('shut_white_none_cloth_green');
 
 	// The phone turns dark while the app is closed.
 	await theme.getByRole('radio', { name: 'Auto' }).click();
 	await page.emulateMedia({ colorScheme: 'dark' });
-	await expect.poll(worn).toBe('jade');
+	await expect.poll(worn).toBe('open_black_rays_marble_day');
 	await page.emulateMedia({ colorScheme: 'light' });
 	await page.reload();
-	await expect.poll(worn).toBe('vellum');
-	await expect(screens.getByRole('radio', { name: 'Light theme, Vellum' })).toBeChecked();
+	await expect.poll(worn).toBe('shut_white_none_cloth_green');
+	await page.getByRole('button', { name: /App icon/ }).click();
+	await sheet.getByRole('button', { name: 'Use for both' }).click();
+	await expect(sheet.getByRole('button', { name: 'Use for both' })).toBeDisabled();
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await expect(sheet).toHaveCount(0);
+	await theme.getByRole('radio', { name: 'Dark' }).click();
+	await expect(page.locator('html')).toHaveClass(/dark/);
+	expect(await worn()).toBe('shut_white_none_cloth_green');
+});
+
+test('the icon is dressed for a holiday, and the phone knows when that ends', async ({ page }) => {
+	await phone(page, NEWEST);
+	await page.clock.install({ time: new Date('2027-10-30T10:00:00') });
+	await page.clock.resume();
+	await page.goto('/settings');
+	await expect.poll(() => native(page, (p) => p.icon)).toBe('shut_white_diwali_glow_night');
+	await page.getByRole('button', { name: /App icon/ }).click();
+	await page.getByRole('dialog', { name: 'App icon' }).getByRole('switch', { name: /Dress up for holidays/ }).click();
+	await expect.poll(() => native(page, (p) => p.icon)).toBe('shut_white_none_glow_night');
 });
 
 test('opened for the first time, it says what it is for, once', async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { ApiKey, BookList, Comment, EssayCover, Favorite, ListBook, OwnLog, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
+import type { ApiKey, BookList, Chat, Comment, EssayCover, Favorite, ListBook, Message, MessagePolicy, OwnLog, RefInput, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
 import { outdate } from '$lib/era';
 import { rpc as call } from './supabase';
 
@@ -169,11 +169,29 @@ export const setBlock = (username: string, on: boolean) =>
 export const setLike = (kind: TargetKind, id: string, on: boolean) =>
 	rpc<Result<{ liked: boolean; likeCount: number }>>('set_like', { p_kind: kind, p_id: id, p_on: on });
 
-export const addComment = (kind: TargetKind, id: string, body: string, parentId: string | null = null) =>
-	rpc<Result<{ comment: Comment }>>('add_comment', { p_kind: kind, p_id: id, p_body: body, p_parent_id: parentId });
+export const addComment = (kind: TargetKind, id: string, body: string, parentId: string | null = null, refs: RefInput[] = []) =>
+	rpc<Result<{ comment: Comment }>>('add_comment', { p_kind: kind, p_id: id, p_body: body, p_parent_id: parentId, p_refs: refs });
 
 /** `kept` when replies hold its place. */
 export const deleteComment = (id: string) => rpc<Result<{ id: string; kept: boolean }>>('delete_comment', { p_id: id });
+
+/* No page shows what is said in a conversation, so none is outdated by it. */
+
+/** Finds the conversation with somebody or makes it. With more people, or `group`, it is always a new one. */
+export const startChat = (people: string[], title = '', group = false) => call<Result<{ chat: Chat }>>('start_chat', { p_people: people, p_title: title, p_group: group });
+/** The client names the message, so that sending it twice writes it once. */
+export const sendMessage = (chat: string, id: string, body: string, refs: RefInput[] = [], replyTo: string | null = null) =>
+	call<Result<{ message: Message }>>('send_message', { p_chat: chat, p_id: id, p_body: body, p_refs: refs, p_reply_to: replyTo });
+export const deleteMessage = (id: string) => call<Result<object>>('delete_message', { p_id: id });
+export const readChat = (chat: string, message: string) => call<Result<object>>('read_chat', { p_chat: chat, p_message: message });
+export const answerRequest = (chat: string, accept: boolean) => call<Result<object>>('answer_request', { p_chat: chat, p_accept: accept });
+export const muteChat = (chat: string, on: boolean) => call<Result<object>>('mute_chat', { p_chat: chat, p_on: on });
+/** Out of a group, or of what was said with one person so far. */
+export const leaveChat = (chat: string) => call<Result<object>>('leave_chat', { p_chat: chat });
+export const renameChat = (chat: string, title: string) => call<Result<object>>('rename_chat', { p_chat: chat, p_title: title });
+export const addToChat = (chat: string, people: string[]) => call<Result<object>>('add_to_chat', { p_chat: chat, p_people: people });
+export const removeFromChat = (chat: string, username: string) => call<Result<object>>('remove_from_chat', { p_chat: chat, p_username: username });
+export const setMessagePolicy = (who: MessagePolicy) => call<Result<object>>('set_message_policy', { p_who: who });
 
 export const markNoticesRead = (until: string) => rpc<Result<object>>('mark_notifications_read', { p_until: until });
 

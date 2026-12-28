@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { page } from '$app/state';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
@@ -8,9 +10,10 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { addComment, deleteComment, setLike } from '$lib/api/mutations';
 	import { getDiscussion } from '$lib/api/queries';
-	import type { Comment, Discussion, TargetKind } from '$lib/api/schema';
+	import type { Comment, Discussion, Ref } from '$lib/api/schema';
 	import { ago, count } from '$lib/format';
 	import { profileHref } from '$lib/links';
+	import { asInput, commentRef, keyOf, laidOut, type Quotable } from '$lib/refs';
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -21,9 +24,13 @@
 	import Confirm from './Confirm.svelte';
 	import Note from './Note.svelte';
 	import PersonMenu from './PersonMenu.svelte';
+	import RefCard from './RefCard.svelte';
+	import Said from './Said.svelte';
 
 	/** Likes and comments under one essay or review. Fetched in the browser, so the page above stays cacheable. */
-	let { kind, id, owner, onshare }: { kind: TargetKind; id: string; owner: string; onshare: () => void } = $props();
+	let { about, onshare }: { about: Quotable; onshare: () => void } = $props();
+	const { kind, id } = $derived(about);
+	const owner = $derived(about.author.userId);
 
 	// Signing in asks again: the answer includes your own like.
 	const talk = resource<Discussion | null>(
@@ -34,6 +41,11 @@
 	const repliesTo = (parent: string) => (talk.data?.comments ?? []).filter((c) => c.parentId === parent);
 
 	let section = $state<HTMLElement>();
+	let box = $state<CommentBox>();
+	/** Starts a comment on a passage that was chosen on the page. */
+	export function quote(passage: string): void {
+		if (dialogs.requireSignIn(auth.signedIn, 'Sign in to comment.')) box?.quote({ ...about, quote: passage });
+	}
 	/** Which thread has its answer box open, and whom it is addressed to. */
 	let replying = $state<{ thread: string; to: string } | null>(null);
 	let doomed = $state<Comment | null>(null);
@@ -41,6 +53,21 @@
 	let heart = $state<HTMLElement>();
 	/** Written on this visit. It is lit for a moment, so it can be seen where it went. */
 	let sent = $state<string | null>(null);
+
+	/** Everybody who said something here, and the author. */
+	const near = $derived([about.author, ...(talk.data?.comments ?? []).flatMap((c) => c.author ?? [])].filter((p, i, all) => all.findIndex((o) => o.userId === p.userId) === i));
+
+	// An address may lead to one comment. They are only here once they were fetched.
+	let went = '';
+	$effect(() => {
+		const wanted = /^#comment-(.+)$/.exec(page.url.hash)?.[1];
+		if (!wanted || wanted === went || !talk.data) return;
+		went = wanted;
+		void tick().then(() => {
+			document.getElementById(`comment-${wanted}`)?.scrollIntoView({ block: 'center' });
+			sent = wanted;
+		});
+	});
 
 	const patch = (change: Partial<Discussion>) => talk.data && (talk.data = { ...talk.data, ...change });
 
@@ -63,8 +90,8 @@
 		}
 	}
 
-	async function send(body: string, parent: string | null = null) {
-		const result = await addComment(kind, id, body, parent);
+	async function send(body: string, refs: Ref[], parent: string | null = null) {
+		const result = await addComment(kind, id, body, parent, refs.map(asInput));
 		if (!result.ok) throw new Error(result.message);
 		if (talk.data) patch({ comments: [...talk.data.comments, result.comment], commentCount: talk.data.commentCount + 1 });
 		replying = null;
@@ -85,6 +112,9 @@
 	}
 </script>
 
+{#snippet pointing(things: Ref[])}
+	{#if things.length}<div class="refs">{#each things as ref, i (i)}<RefCard of={ref} here={keyOf(ref) === keyOf(about)} />{/each}</div>{/if}
+{/snippet}
 {#snippet comment(c: Comment, thread: Comment)}
 	<div class={['comment', { sent: c.id === sent }]} id="comment-{c.id}">
 		{#if c.author}
@@ -95,9 +125,13 @@
 					{#if c.author.userId === owner}<b>Author</b>{/if}
 					<time datetime={c.createdAt}>{ago(c.createdAt)}</time>
 				</p>
-				<p class="text">{c.body}</p>
+				{const { words, things } = $derived(laidOut(c.body ?? '', c.refs ?? []))}
+				{@render pointing(things.filter((r) => r.kind !== 'link'))}
+				{#if words}<p class="text"><Said text={words} /></p>{/if}
+				{@render pointing(things.filter((r) => r.kind === 'link'))}
 				<p class="acts">
 					{#if talk.data?.canComment}<button type="button" onclick={() => reply(thread, c.author!.username)}><Reply size={13} />Reply</button>{/if}
+					<button type="button" onclick={() => (dialogs.send = commentRef(c, about))}><Share2 size={13} />Share</button>
 					{#if auth.userId === c.author.userId || auth.userId === owner}<button type="button" onclick={() => (doomed = c)}><Trash2 size={13} />Delete</button>{/if}
 				</p>
 			</div>
@@ -124,7 +158,7 @@
 		{#if !talk.data.canComment}
 			<p class="quiet">Comments are closed to you here.</p>
 		{:else if auth.signedIn}
-			<div class="new"><CommentBox label="What did you think?" send={(body) => send(body)} /></div>
+			<div class="new"><CommentBox bind:this={box} label="What did you think?" {about} {near} {send} /></div>
 		{:else}
 			<p class="quiet"><button type="button" class="link" onclick={() => (dialogs.signIn = { reason: 'Sign in to comment.' })}>Sign in</button> to say what you think.</p>
 		{/if}
@@ -137,7 +171,7 @@
 						{#each replies as r (r.id)}<div in:unfold>{@render comment(r, thread)}</div>{/each}
 						{#if replying?.thread === thread.id}
 							{#key replying}
-								<CommentBox label="Reply to @{replying.to}" action="Reply" autofocus send={(body) => send(body, thread.id)} oncancel={() => (replying = null)} />
+								<CommentBox label="Reply to @{replying.to}" action="Reply" autofocus {about} {near} send={(body, refs) => send(body, refs, thread.id)} oncancel={() => (replying = null)} />
 							{/key}
 						{/if}
 					</div>
@@ -274,6 +308,12 @@
 		font: 400 1.0625rem/1.5 var(--text);
 		white-space: pre-line;
 		overflow-wrap: anywhere;
+	}
+	.refs {
+		display: grid;
+		gap: 0.375rem;
+		max-width: 30rem;
+		margin-top: 0.375rem;
 	}
 	.acts {
 		display: flex;

@@ -31,7 +31,7 @@ const taken = [...filter.matchAll(/android:(path|pathPrefix)="([^"]+)"/g)].map((
 const opensHere = (path: string) => taken.some((takes) => takes(path));
 
 it('every page of the app opens in the app', () => {
-	for (const path of ['/', '/@ada', '/@ada/on-silence', '/@ada/book/OL1W', '/@ada/list/six', '/book/OL1W', '/books', '/author/OL1A', '/tag/logic', '/search', '/diary', '/shelf', '/lists', '/lists/new', '/saved', '/notifications', '/settings', '/write', '/keys', '/about', '/privacy', '/terms']) expect(opensHere(path), path).toBe(true);
+	for (const path of ['/', '/@ada', '/@ada/on-silence', '/@ada/book/OL1W', '/@ada/list/six', '/book/OL1W', '/books', '/author/OL1A', '/tag/logic', '/search', '/diary', '/shelf', '/lists', '/lists/new', '/saved', '/messages', '/messages/0b9f', '/notifications', '/settings', '/write', '/keys', '/about', '/privacy', '/terms']) expect(opensHere(path), path).toBe(true);
 });
 
 it('what only the website has stays in the browser', () => {

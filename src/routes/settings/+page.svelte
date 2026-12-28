@@ -11,7 +11,6 @@
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Upload from '@lucide/svelte/icons/upload';
-	import UserRoundX from '@lucide/svelte/icons/user-round-x';
 	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
 	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
@@ -27,9 +26,9 @@
 	import { removeAvatar, uploadAvatar } from '$lib/api/avatar';
 	import { hasPassword, PASSWORD, USERNAME, usernameProblem } from '$lib/api/credentials';
 	import { errorMessage } from '$lib/api/errors';
-	import { deleteOwnAccount, saveAvatarSeed, saveProfile } from '$lib/api/mutations';
+	import { deleteOwnAccount, saveAvatarSeed, saveProfile, setMessagePolicy } from '$lib/api/mutations';
 	import { dataUsage, exportOwnData, getProfile, myBlocks } from '$lib/api/queries';
-	import type { Favorite } from '$lib/api/schema';
+	import type { Favorite, MessagePolicy } from '$lib/api/schema';
 	import { rpc } from '$lib/api/supabase';
 	import { saveFile } from '$lib/download';
 	import { readyToStir } from '$lib/sheets';
@@ -54,6 +53,7 @@
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import Note from '$lib/components/Note.svelte';
+	import Sections from '$lib/components/Sections.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
 
 	// Where the API keys were until they had a page of their own.
@@ -67,6 +67,39 @@
 	const toHash = (node: HTMLElement) => {
 		if (location.hash === `#${node.id}`) node.scrollIntoView();
 	};
+
+	/** By how much depends on them. */
+	const PLACES = $derived([
+		{ id: 'profile', label: 'Profile', icon: CircleUserRound },
+		{ id: 'account', label: 'Signing in', icon: KeyRound, alert: social.ready && !social.hasRecoveryCode ? 'No recovery code yet' : undefined },
+		{ id: 'privacy', label: 'Privacy', icon: LockKeyhole },
+		{ id: 'look', label: 'Appearance', icon: Palette },
+		{ id: 'device', label: 'This device', icon: SlidersHorizontal },
+		{ id: 'devices', label: 'Devices', icon: MonitorSmartphone },
+		{ id: 'import', label: 'Import', icon: BookDown },
+		{ id: 'data', label: 'Your data', icon: PackageOpen },
+		{ id: 'about', label: 'About', icon: Info }
+	]);
+	const POLICIES = [
+		{ id: 'everyone', label: 'Everyone', line: 'Readers you do not follow send a request, and you accept or decline it.' },
+		{ id: 'following', label: 'Following', line: 'Only readers you follow can start a chat with you.' },
+		{ id: 'nobody', label: 'Nobody', line: 'Nobody can start a chat with you. The ones you have go on.' }
+	] as const;
+	/** Seen at once, and put back if it could not be saved. */
+	const allow = (who: MessagePolicy) =>
+		run('policy', async () => {
+			const before = social.messagesFrom;
+			if (who === before) return;
+			social.messagesFrom = who;
+			buzz('tick');
+			try {
+				const result = await setMessagePolicy(who);
+				if (!result.ok) throw new Error(result.message);
+			} catch (e) {
+				social.messagesFrom = before;
+				throw e;
+			}
+		});
 
 	const usage = resource(() => auth.userId, dataUsage);
 	const blocks = resource(() => auth.userId, myBlocks);
@@ -216,19 +249,20 @@
 {#snippet head(Icon: typeof KeyRound, hue: string, title: string, line: string)}
 	<div class="head">
 		<span class="tile" data-hue={hue}><Icon size={18} strokeWidth={1.75} /></span>
-		<h2>{title}</h2>
+		<h2 tabindex="-1">{title}</h2>
 		<p>{line}</p>
 	</div>
 {/snippet}
 
 {#snippet device()}
-	<section id="device" {@attach toHash}>
-		{@render head(SlidersHorizontal, 'butter', 'This device', 'How it looks and feels here.')}
-		<div class="panel"><DeviceSettings /></div>
+	<section id="look" {@attach toHash}>
+		{@render head(Palette, 'butter', 'Appearance', 'On this device.')}
+		<div class="panel"><DeviceSettings of="looks" /></div>
+		<div class="panel" id="light" {@attach toHash}><LightPicker /></div>
 	</section>
-	<section id="light" {@attach toHash}>
-		{@render head(Palette, 'lilac', 'Light', 'The colours behind every page.')}
-		<div class="panel"><LightPicker /></div>
+	<section id="device" {@attach toHash}>
+		{@render head(SlidersHorizontal, 'sage', 'This device', 'How it behaves here.')}
+		<div class="panel"><DeviceSettings of="habits" /></div>
 	</section>
 {/snippet}
 
@@ -244,9 +278,10 @@
 				<a class="btn" href={profileHref(auth.username)}><User size={15} />View profile</a>
 			</header>
 
-			{@render device()}
-
-			<section>
+			<div class="columns">
+			<Sections name="Settings" of={PLACES} />
+			<div class="all">
+			<section id="profile" {@attach toHash}>
 				{@render head(CircleUserRound, 'apricot', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
@@ -282,7 +317,7 @@
 				</div>
 			</section>
 
-			<section>
+			<section id="account" {@attach toHash}>
 				{@render head(KeyRound, 'sky', 'Signing in', 'Your name, your password, and what keeps others out.')}
 				<div class="panel">
 					<form onsubmit={rename}>
@@ -329,26 +364,54 @@
 				</div>
 			</section>
 
+			<section id="privacy" {@attach toHash}>
+				{@render head(LockKeyhole, 'lilac', 'Privacy', 'Who can reach you here.')}
+				<div class="panel">
+					<div class="line">
+						<div>
+							<h3>Who can write to you</h3>
+							<p>{POLICIES.find(({ id }) => id === social.messagesFrom)!.line}</p>
+							<Note of={errors.policy} top="0.75rem" />
+						</div>
+						<div class="segments" role="radiogroup" aria-label="Who can write to you" style:--at={POLICIES.findIndex(({ id }) => id === social.messagesFrom)} style:--of={POLICIES.length}>
+							{#each POLICIES as { id, label } (id)}<button type="button" role="radio" aria-checked={social.messagesFrom === id} onclick={() => allow(id)}>{label}</button>{/each}
+						</div>
+					</div>
+					<div>
+						<h3>Blocked readers</h3>
+						<p>{blocks.data?.length ? 'You do not see each other here.' : blocks.error || 'Nobody. You can block a reader from the menu on their profile.'}</p>
+						{#if blocks.data?.length}
+							<ul transition:unfold>
+								{#each blocks.data as person (person.userId)}
+									<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
+								{/each}
+							</ul>
+						{/if}
+						<Note of={errors.blocks} top="0.75rem" />
+					</div>
+					<div class="line">
+						<div>
+							<h3>What others can see</h3>
+							<p>Published essays, your diary, lists and shelf are public. Drafts, private notes and messages are not.</p>
+						</div>
+						<a class="btn" href="/privacy"><Eye open={0.5} size={16} />Read more</a>
+					</div>
+				</div>
+			</section>
+
+			{@render device()}
+
+			<section id="devices" {@attach toHash}>
+				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
+				<div class="panel"><Devices /></div>
+			</section>
+
 			<section id="import" {@attach toHash}>
 				{@render head(BookDown, 'sage', 'Import your reading', 'From Goodreads or StoryGraph.')}
 				<div class="panel"><ImportLibrary ondone={() => usage.reload()} /></div>
 			</section>
 
-			{#if blocks.data?.length}
-				<section transition:unfold>
-					{@render head(UserRoundX, 'rose', 'Blocked readers', 'You do not see each other here.')}
-					<div class="panel">
-						<ul>
-							{#each blocks.data as person (person.userId)}
-								<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
-							{/each}
-						</ul>
-						<Note of={errors.blocks} top="0.75rem" />
-					</div>
-				</section>
-			{/if}
-
-			<section>
+			<section id="data" {@attach toHash}>
 				{@render head(PackageOpen, 'butter', 'Your data', 'It is yours. Take it, or take it down.')}
 				<div class="panel">
 					<div class="line">
@@ -373,15 +436,12 @@
 				</div>
 			</section>
 
-			<section id="devices" {@attach toHash}>
-				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
-				<div class="panel"><Devices /></div>
-			</section>
-
 			<section id="about" {@attach toHash}>
 				{@render head(Info, 'rose', 'About', 'Who made this, and where to reach them.')}
 				<Credits />
 			</section>
+			</div>
+			</div>
 		</div>
 
 		{#if securing}
@@ -392,7 +452,7 @@
 		{/if}
 	{/if}
 </SignInGate>
-{#if auth.ready && !auth.signedIn}<div class="shell page">{@render device()}</div>{/if}
+{#if auth.ready && !auth.signedIn}<div class="shell page"><div class="all alone">{@render device()}</div></div>{/if}
 
 <style>
 	.page {
@@ -402,13 +462,27 @@
 		flex-wrap: nowrap;
 		align-items: center;
 	}
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+	}
+	.all {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.25rem;
+		min-width: 0;
+	}
 	section {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
-		padding-block: 0.875rem;
 	}
-	section[id] {
-		scroll-margin-top: calc(var(--header-h) + 1rem);
+	:is(section, .panel)[id] {
+		scroll-margin-top: calc(var(--header-h) + var(--safe-top) + 4.5rem);
+	}
+	h2:focus {
+		outline: none;
 	}
 	.head {
 		display: grid;
@@ -446,10 +520,10 @@
 		padding-inline: clamp(1rem, 4vw, 1.5rem);
 	}
 	/* Everything in a panel is one row of it. */
-	.panel > :global(*) {
+	.panel > :global(:not(dialog)) {
 		padding-block: 0.875rem;
 	}
-	.panel > :global(* + *) {
+	.panel > :global(* + :not(dialog)) {
 		border-top: 1px solid;
 		border-image: var(--hair);
 	}
@@ -466,7 +540,7 @@
 		justify-content: space-between;
 		gap: 0.625rem 2rem;
 	}
-	.line > div {
+	.line > div:first-child {
 		flex: 1 1 15rem;
 	}
 	.about {
@@ -542,16 +616,24 @@
 	li button {
 		margin-left: auto;
 	}
+	ul {
+		padding-top: 0.5rem;
+	}
 	@media (min-width: 900px) {
-		section {
-			grid-template-columns: 17rem minmax(0, 1fr);
-			column-gap: 3rem;
-			padding-block: 1.125rem;
-		}
-		.head {
-			position: sticky;
-			top: calc(var(--header-h) + 1.5rem);
+		.columns {
+			grid-template-columns: 11rem minmax(0, 1fr);
+			gap: 4rem;
 			padding-top: 0.75rem;
+		}
+		.all {
+			gap: 3rem;
+			max-width: 44rem;
+		}
+		.alone {
+			margin-inline: auto;
+		}
+		:is(section, .panel)[id] {
+			scroll-margin-top: calc(var(--header-h) + 1.5rem);
 		}
 	}
 </style>

@@ -212,6 +212,7 @@ export const THINGS: Record<ThingId, Thing> = {
 			id: ['id', 'For answering or deleting it.'],
 			body: ['text?', 'What it says. null if it was deleted and only the answers are left.'],
 			author: ['object?', 'Who said it.', 'person'],
+			refs: ['objects', 'Books, essays, reviews, lists, comments, readers and links it points at. Each has a kind, and a quote if it is about one passage.'],
 			parentId: ['id?', 'The comment it answers.'],
 			createdAt: ['time', 'When.']
 		}
@@ -221,13 +222,14 @@ export const THINGS: Record<ThingId, Thing> = {
 		about: 'Something that happened to you or to what you made.',
 		fields: {
 			id: ['id', 'Its own.'],
-			kind: ['text', 'follow, like, comment, reply or publish.'],
+			kind: ['text', 'follow, like, comment, reply, publish, mention or cite.'],
 			actor: ['object', 'Who did it.', 'person'],
 			title: ['text?', 'The essay or book it is about.'],
 			slug: ['text?', 'Of the essay, if it is about one.'],
 			bookId: ['text?', 'Of the book, if it is about a review.'],
 			owner: ['text?', 'The username of whoever wrote that essay or review.'],
 			body: ['text?', 'The comment, if it is one.'],
+			commentId: ['id?', 'Of that comment.'],
 			read: ['boolean', 'Whether you have seen it.'],
 			url: ['link', 'The page it is about, if there is one.'],
 			createdAt: ['time', 'When.']

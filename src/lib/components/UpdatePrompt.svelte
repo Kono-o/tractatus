@@ -83,7 +83,7 @@
 					<p class="say">{updates.silent && updates.auto ? 'The app closes for a moment. Or leave it, and it goes in by itself while you are away.' : 'The app closes for a moment while Android puts it in.'}</p>
 				{:else if stage === 'permission'}
 					<!-- What to look for over there. -->
-					<div class="allow" aria-hidden="true"><AppIcon icon="dark" size="2.5rem" /><span><b>Tractatus</b>Allow from this source</span><em></em></div>
+					<div class="allow" aria-hidden="true"><AppIcon size="2.5rem" /><span><b>Tractatus</b>Allow from this source</span><em></em></div>
 					<p class="say">Android wants your word before an app may update itself. Allow it for Tractatus on the next screen, then come back here. It asks only once.</p>
 				{:else if stage === 'installing'}
 					<div class="bar" aria-hidden="true"><i class="flow"></i></div>

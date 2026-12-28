@@ -7,6 +7,7 @@
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { onMount, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { APPS, type App } from '$lib/apps';
 	import { card as fetched, cardAt } from '$lib/cards';
@@ -14,11 +15,13 @@
 	import { STROKE } from '$lib/eye';
 	import { isNativeApp } from '$lib/native';
 	import { onPhone, sharing } from '$lib/native/sharing';
+	import { refFromLink } from '$lib/refs';
 	import type { Shared } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
 	import Eye from './Eye.svelte';
+	import SendTo from './SendTo.svelte';
 	import Sheet from './Sheet.svelte';
 
 	/** Sends a page to somebody: as a link through one of the apps they use, or as a picture of it. */
@@ -108,6 +111,8 @@
 		{#if drawn}<img src={drawn.src} alt="A picture of “{title}”" decoding="sync" in:fade={{ duration: had ? 0 : 320 }} />{/if}
 	</div>
 
+	{#if auth.signedIn}<div class="here"><SendTo what={() => refFromLink(url)} ondone={close} /></div>{/if}
+
 	{#if !able || apps.length}
 		<ul class="apps" aria-label="Send with">
 			{#each apps as app (app.id)}
@@ -171,6 +176,9 @@
 		align-self: center;
 		font: 400 1.25rem/1.15 var(--title);
 		text-wrap: balance;
+	}
+	.here {
+		margin-bottom: 0.25rem;
 	}
 	ul {
 		display: flex;

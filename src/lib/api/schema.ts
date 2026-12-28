@@ -149,6 +149,29 @@ export interface Follower extends AuthorRef {
 /** What can be liked and commented on. */
 export type TargetKind = 'essay' | 'log';
 
+/** What a comment or a message points at: up to four of them. `quote` is a passage of it, word for word. */
+export type RefInput = { kind: 'essay' | 'log' | 'list' | 'reader' | 'comment'; id: string; quote?: string } | ({ kind: 'book' } & Favorite) | LinkRef;
+/** A page somewhere else, and what it said about itself when it was sent. */
+export interface LinkRef {
+	kind: 'link';
+	gone?: undefined;
+	url: string;
+	title: string;
+	description: string;
+	image: string | null;
+}
+/** The same as it is now. `gone` is one the public cannot see any more. */
+export type Ref =
+	| { kind: 'essay'; gone?: undefined; id: string; title: string; slug: string; excerpt: string; wordCount: number; cover: EssayCover | null; author: AuthorRef; quote: string | null }
+	| { kind: 'log'; gone?: undefined; id: string; bookId: string; title: string; bookAuthor: string | null; coverUrl: string | null; rating: number | null; review: string; author: AuthorRef; quote: string | null }
+	| { kind: 'list'; gone?: undefined; id: string; title: string; slug: string; author: AuthorRef; bookCount: number; coverUrl: string | null }
+	| { kind: 'reader'; gone?: undefined; id: string; author: AuthorRef; bio: string }
+	| ({ kind: 'book'; gone?: undefined } & Favorite)
+	/** `title` is the essay or the book it was said about, and `owner` whose that is. */
+	| { kind: 'comment'; gone?: undefined; id: string; body: string; author: AuthorRef; title: string; slug: string | null; bookId: string | null; owner: string }
+	| LinkRef
+	| { kind: 'essay' | 'log' | 'list' | 'reader' | 'comment'; gone: true };
+
 export interface Comment {
 	id: string;
 	parentId: string | null;
@@ -156,7 +179,53 @@ export interface Comment {
 	/** Both null once it was deleted and only its replies remain. */
 	body: string | null;
 	author: AuthorRef | null;
+	refs?: Ref[];
 }
+
+/** Somebody else in a conversation. `asked` until they have accepted it. */
+export type ChatPerson = AuthorRef & { asked: boolean };
+
+export interface Chat {
+	id: string;
+	kind: 'pair' | 'group';
+	/** Only a group has one, and not every group. */
+	title: string;
+	lastAt: string;
+	/** A stranger wrote, and the reader has not said yet whether they want to hear from them. */
+	asked: boolean;
+	muted: boolean;
+	/** Who runs a group. */
+	ownerId: string | null;
+	/** Everybody but the reader. */
+	people: ChatPerson[];
+	last: { username: string; mine: boolean; kind: 'text' | 'event'; deleted: boolean; body: string; what: Ref['kind'] | null; createdAt: string } | null;
+	unread: number;
+}
+
+export interface Message {
+	id: string;
+	/** An event is something that happened to a group, told in `body`. */
+	kind: 'text' | 'event';
+	author: AuthorRef;
+	createdAt: string;
+	deleted: boolean;
+	body: string;
+	refs: Ref[];
+	reply: { id: string; username: string | null; body: string; what: Ref['kind'] | null; deleted: boolean } | null;
+}
+
+/** Part of a conversation, oldest first. */
+export interface ChatPage extends Page<Message> {
+	chat: Chat;
+	/** What to ask for changes since. */
+	at: string;
+	canWrite: boolean;
+	/** How far each of the others has read. */
+	seen: { userId: string; at: string }[];
+}
+
+/** Whose first message is let through without asking. */
+export type MessagePolicy = 'everyone' | 'following' | 'nobody';
 
 export interface Discussion {
 	likeCount: number;
@@ -168,7 +237,8 @@ export interface Discussion {
 
 export interface Notice {
 	id: string;
-	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish';
+	/** `mention` names them with an @. `cite` links to, or quotes, something they wrote. */
+	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish' | 'mention' | 'cite';
 	actor: AuthorRef;
 	/** The essay or book it is about, and whose it is. */
 	title: string | null;
@@ -176,6 +246,7 @@ export interface Notice {
 	bookId: string | null;
 	owner: string | null;
 	body: string | null;
+	commentId?: string | null;
 	createdAt: string;
 	read: boolean;
 }
@@ -188,6 +259,9 @@ export interface MySocial {
 	/** Books per year, by year. */
 	goals: Record<string, number>;
 	unread: number;
+	/** Conversations with something new in them. */
+	chats: number;
+	messagesFrom: MessagePolicy;
 	hasRecoveryCode: boolean;
 }
 
@@ -229,7 +303,7 @@ export interface PopularBook extends Favorite {
 	average: number | null;
 }
 
-export type ReportKind = TargetKind | 'profile' | 'comment' | 'list';
+export type ReportKind = TargetKind | 'profile' | 'comment' | 'list' | 'message';
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'sexual' | 'illegal' | 'copyright' | 'other';
 
 export interface DataExport {
@@ -239,6 +313,8 @@ export interface DataExport {
 	diary: OwnLog[];
 	shelf: { bookId: string; title: string; bookAuthor: string | null; firstPublishYear: number | null; addedAt: string }[];
 	comments: { body: string; on: string; createdAt: string }[];
+	/** What they wrote themselves, and to whom. */
+	messages?: { body: string; refs: RefInput[]; to: string; createdAt: string }[];
 	likes: { on: string; createdAt: string }[];
 	following: string[];
 	followers: string[];

@@ -22,6 +22,20 @@ Clients call Postgres functions and never touch tables. Ownership, validation an
 
 An address belongs to one thing for good. An essay gets one when it is first published, short and out of its title, unless its author chose it. The addresses it had before and the names its author used before still lead to it, and are never given to anything else.
 
+## Messages
+
+A conversation is between two or a group of up to 32. Somebody who is not followed asks first, and until they are accepted nothing they send loads a picture or a link. Who may ask is up to the reader. All of it is in `0019_messages.sql`, and API keys have no way to it.
+
+There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. The phone is not told of messages while the app is closed. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
+
+## What refers to what
+
+A comment or a message can carry up to four references: an essay, a review, a list, a book, a reader, another comment, or a link to elsewhere. An essay or a review can come with a passage of it. Only the kind and the id are stored. What they show is looked up when they are read, by `ref_json`, so a renamed essay has its new title and one that was taken back is only said to be gone. `refs.ts` turns addresses into references and back, and `RefCard.svelte` draws them.
+
+An essay has no such list. A reference in it is a card in its markdown, a link to one of our own addresses. `#q=` at the end of one is a passage, which is found and marked on the page it leads to.
+
+Whoever is named with an @, in an essay or under one, is told once. So is the author of what was linked to or quoted.
+
 ## Pages are made without knowing who asked
 
 The session is kept in the browser, and sent only with the few requests that need it, such as a picture upload. Public pages come out the same for everyone and are kept at the edge for 30 seconds; anything personal is fetched after the page has loaded.
@@ -81,7 +95,15 @@ Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts wha
 
 ## App icons
 
-`src/lib/icons.ts` lists what the app can look like on a home screen, and `node scripts/icons.ts` draws all of it: the pictures and vectors for Android, the previews in Settings (`static/icons/`), and the icons of the website. Android has no way to change an icon as such, so every one has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. Each theme has one of its own, and the app changes over when it is left. The script writes those into the manifest too. A new icon is a line in the list and a line under `LOOKS` in the script. The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
+A reader puts their icon together out of an eye, its colour, what it lies on and an ornament, one for each theme. `src/lib/icons.ts` has the parts and their shapes. `AppIcon.svelte` lays them over one another on a page, and `node scripts/icons.ts` paints the grounds and writes the shapes as Android’s vectors, along with the icons of the website.
+
+Android has no way to change an icon as such. Every one there can be has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. `android/app/icons.gradle` makes those entries and their icons when the app is built, out of the pairs in `android/app/icons.json`, which the script writes. There are about 1,500, which adds a megabyte to the app. Another choice of anything multiplies them, so count before adding one: `tests/icons.test.ts` does.
+
+Entries keep their names for good. Whoever has one on that is gone after an update has no icon left, which is why the twenty of 2.5 are still there, looking like the closest there is now.
+
+On holidays the ornament gives way to a hat or a lantern. `EVENTS` says when, and the tables for those that go by the moon end in 2032. The page gives the phone a plan for a year ahead, `planOf`, and `Icons.java` wakes up on the days in it, so the hat comes off also when nobody opens the app.
+
+The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
 
 ## Covers
 

@@ -17,7 +17,7 @@ test('an essay gets a short address, another when asked, and the first keeps wor
 	await expect(sheet.getByLabel('Address')).toHaveAttribute('placeholder', first);
 	await noSideways(page);
 	await sheet.getByRole('button', { name: 'Publish now' }).click();
-	await page.getByRole('button', { name: 'View' }).click();
+	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page).toHaveURL(`/@${name}/${first}`);
 
 	await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click();
@@ -71,7 +71,7 @@ test('a long link in an essay is shown short', async ({ page }) => {
 	await expect(page.locator('.status')).toHaveText('Saved');
 	await page.getByRole('button', { name: 'Publish', exact: true }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Publish now' }).click();
-	await page.getByRole('button', { name: 'View' }).click();
+	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page.locator('.prose a').first()).toHaveAttribute('href', link);
 	await expect(page.locator('.prose a').first()).toHaveText(/^example\.com\/.{10,24}…/);
 	await noSideways(page);

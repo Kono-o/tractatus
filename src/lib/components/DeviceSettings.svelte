@@ -9,7 +9,9 @@
 	import IconPicker from './IconPicker.svelte';
 	import ReadingTools from './ReadingTools.svelte';
 
-	/** What is kept on this phone or computer, and needs no account. */
+	/** What is kept on this phone or computer, and needs no account: how the app looks, or how it behaves. */
+	let { of }: { of: 'looks' | 'habits' } = $props();
+
 	let native = $state(false);
 	let hand = $state(false);
 	/** Links to Tractatus open in the browser, though they could open here. */
@@ -37,46 +39,49 @@
 	</div>
 {/snippet}
 
-<div class="row">
-	<h3>Theme</h3>
-	{@render choice('Theme', THEMES, theme.mode, (mode) => theme.choose(mode))}
-</div>
-<div class="row">
-	<h3>Motion</h3>
-	{@render choice('Motion', MOTIONS, prefs.motion, (motion) => prefs.set({ motion }))}
-</div>
-<div class="row">
-	<div><h3>Essay text</h3><p style:font-size="{(0.9375 * Number(prefs.reading)).toFixed(3)}rem" class="sample">Whereof one can speak</p></div>
-	<div class="size"><ReadingTools /></div>
-</div>
-{#if native}
-	<IconPicker />
+{#if of === 'looks'}
 	<div class="row">
-		<h3>Open on</h3>
-		{@render choice('Open on', STARTS, prefs.start, (start) => prefs.set({ start }))}
+		<h3>Theme</h3>
+		{@render choice('Theme', THEMES, theme.mode, (mode) => theme.choose(mode))}
 	</div>
-	{#if astray}
+	{#if native}<IconPicker />{/if}
+	<div class="row">
+		<div><h3>Essay text</h3><p style:font-size="{(0.9375 * Number(prefs.reading)).toFixed(3)}rem" class="sample">Whereof one can speak</p></div>
+		<div class="size"><ReadingTools /></div>
+	</div>
+	<div class="row">
+		<h3>Motion</h3>
+		{@render choice('Motion', MOTIONS, prefs.motion, (motion) => prefs.set({ motion }))}
+	</div>
+{:else}
+	{#if native}
 		<div class="row">
-			<div><h3>Links to Tractatus</h3><p>They open in your browser now</p></div>
-			<button type="button" class="btn" onclick={linkSettings}><Link size={15} />Open them here</button>
+			<h3>Open on</h3>
+			{@render choice('Open on', STARTS, prefs.start, (start) => prefs.set({ start }))}
+		</div>
+		{#if astray}
+			<div class="row">
+				<div><h3>Links to Tractatus</h3><p>They open in your browser now</p></div>
+				<button type="button" class="btn" onclick={linkSettings}><Link size={15} />Open them here</button>
+			</div>
+		{/if}
+	{:else}
+		<div class="row">
+			<div><h3>Android app</h3><p>Opens at once and updates itself</p></div>
+			<a class="btn" href="/app"><Download size={15} />Get it</a>
 		</div>
 	{/if}
-{:else}
-	<div class="row">
-		<div><h3>Android app</h3><p>Opens at once and updates itself</p></div>
-		<a class="btn" href="/app"><Download size={15} />Get it</a>
-	</div>
-{/if}
-{#if hand}
 	<label class="row">
-		<span><b>Vibration</b><small>A small knock now and then</small></span>
-		<input type="checkbox" role="switch" checked={prefs.buzz} onchange={(e) => (prefs.set({ buzz: e.currentTarget.checked }), buzz('tap'))} />
+		<span><b>Show spoilers</b><small>In reviews that give things away</small></span>
+		<input type="checkbox" role="switch" checked={prefs.spoilers} onchange={(e) => (prefs.set({ spoilers: e.currentTarget.checked }), buzz('tick'))} />
 	</label>
+	{#if hand}
+		<label class="row">
+			<span><b>Vibration</b><small>A small knock now and then</small></span>
+			<input type="checkbox" role="switch" checked={prefs.buzz} onchange={(e) => (prefs.set({ buzz: e.currentTarget.checked }), buzz('tap'))} />
+		</label>
+	{/if}
 {/if}
-<label class="row">
-	<span><b>Show spoilers</b><small>In reviews that give things away</small></span>
-	<input type="checkbox" role="switch" checked={prefs.spoilers} onchange={(e) => (prefs.set({ spoilers: e.currentTarget.checked }), buzz('tick'))} />
-</label>
 
 <style>
 	.row {

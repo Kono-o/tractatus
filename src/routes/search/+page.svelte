@@ -18,12 +18,14 @@
 	import { count } from '$lib/format';
 	import { bookHref, profileHref, searchHref, tagHref } from '$lib/links';
 	import { turned } from '$lib/motion';
+	import { took } from '$lib/pace';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BookRow from '$lib/components/BookRow.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import EssayRow from '$lib/components/EssayRow.svelte';
+	import Finding from '$lib/components/Finding.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
 	import LoadMore from '$lib/components/LoadMore.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -45,7 +47,20 @@
 	let input = $state<HTMLInputElement>();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const busy = $derived(navigating.to?.route.id === '/search');
-
+	/** Books come from outside and take a while. What is here already is back before this shows. */
+	const fetching = $derived(busy && (navigating.to?.url.searchParams.get('in') ?? 'books') === 'books' && Boolean(navigating.to?.url.searchParams.get('q')));
+	let waiting = $state(false);
+	let began = $state(0);
+	$effect(() => {
+		if (!fetching) return;
+		began = performance.now();
+		const timer = setTimeout(() => (waiting = true), 140);
+		return () => {
+			clearTimeout(timer);
+			waiting = false;
+			took('search', performance.now() - began);
+		};
+	});
 
 	$effect(() => void diary.need(auth.userId));
 	onMount(() => {
@@ -124,8 +139,9 @@
 		{/each}
 	</nav>
 
-	<div class={{ stale: busy }} aria-live="polite" {@attach turned(() => TABS.findIndex(({ id }) => id === data.scope))}>
-		{#if data.problem}
+	<div class={{ stale: busy && !fetching }} aria-live="polite" {@attach turned(() => TABS.findIndex(({ id }) => id === data.scope))}>
+		{#if waiting}<Finding {began} rows={8} wide />
+		{:else if data.problem}
 			<LoadError message={data.problem} retry={() => void loaded.view.refresh()} />
 		{:else if !results}
 			{#if recent.items.length}
@@ -174,7 +190,7 @@
 					</label>
 				{/if}
 			</div>
-			<ul class="books">{#each books as book (book.olid)}<BookRow {book} />{/each}</ul>
+			<ul class="books">{#each books as book, i (book.olid)}<BookRow {book} i={i % 24} />{/each}</ul>
 			<LoadMore more={live ? live.more : results.hasMore} load={more} />
 		{:else if results.scope === 'essays'}
 			<div class="rows">{#each results.items as essay (essay.id)}<EssayRow {essay} author={essay.author} />{/each}</div>

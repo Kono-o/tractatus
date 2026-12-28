@@ -1,7 +1,7 @@
 import { isNativeApp } from '$lib/native';
 
 /** Where shared links from the Android app point; the app's own origin is not a public address. */
-const PUBLIC_ORIGIN = 'https://tractatus-opal.vercel.app';
+export const PUBLIC_ORIGIN = 'https://tractatus-opal.vercel.app';
 
 /**
  * PUBLIC_ORIGIN/app as a QR code of 29 by 29, without its three corners. Each run of dots is a line to

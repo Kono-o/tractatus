@@ -8,6 +8,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws
 export const { MOODS, channels } = (await vite.ssrLoadModule('/src/lib/light.ts')) as typeof import('../src/lib/light');
 export const { matrix } = (await vite.ssrLoadModule('/src/lib/matrix.ts')) as typeof import('../src/lib/matrix');
 export const { eye, IRIS, LASHES, LID, SHUT, STROKE, UNDER } = (await vite.ssrLoadModule('/src/lib/eye.ts')) as typeof import('../src/lib/eye');
+export const icons = (await vite.ssrLoadModule('/src/lib/icons.ts')) as typeof import('../src/lib/icons');
 export const { sheetOf } = (await vite.ssrLoadModule('/src/lib/server/sheet.ts')) as typeof import('../src/lib/server/sheet');
 await vite.close();
 

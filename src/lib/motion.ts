@@ -91,8 +91,8 @@ export function squash(node: Element | null | undefined): void {
 export const stay = (_node: Element, { duration = 1000 } = {}): TransitionConfig => ({ duration: ms(duration), css: () => '' });
 
 /** Words that were hidden come into focus. */
-export function focus(_node: Element, { duration = 520 } = {}): TransitionConfig {
-	return { duration: ms(duration), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };
+export function focus(_node: Element, { duration = 520, delay = 0 } = {}): TransitionConfig {
+	return { duration: ms(duration), delay: ms(delay), easing: cubicOut, css: (t, u) => `opacity:${t};filter:blur(${u * 9}px)` };
 }
 
 /**

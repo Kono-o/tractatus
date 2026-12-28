@@ -4,7 +4,9 @@
 	import { arrows } from '$lib/arrows';
 	import { asBook, bookLookup } from '$lib/book-lookup.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
+	import { focus } from '$lib/motion';
 	import BookLine from './BookLine.svelte';
+	import Finding from './Finding.svelte';
 	import Note from './Note.svelte';
 	import SearchField from './SearchField.svelte';
 	import Stars from './Stars.svelte';
@@ -38,11 +40,12 @@
 		{:else if lookup.none}
 			<Note tone="info" of="Nothing found. Try only the title, or only the author." />
 		{:else}
+			{#if lookup.busy}<Finding began={lookup.began} rows={lookup.items.length ? 0 : 6} />{/if}
 			{#if lookup.near && lookup.items.length}<p class="label">Nothing matches exactly. The nearest:</p>{/if}
 			<ul class={{ stale: lookup.busy }}>
-				{#each lookup.items as book (book.olid)}
+				{#each lookup.items as book, i (book.olid)}
 					{const mine = $derived(diary.of(book.olid))}
-					<li>
+					<li in:focus={{ duration: 420, delay: Math.min(i, 8) * 40 }}>
 						<button type="button" data-item disabled={taken.includes(book.olid)} onclick={() => onpick(asBook(book))}>
 							<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(', ')} cover={coverUrl(book.coverI, 'S')}>
 								{#snippet end()}

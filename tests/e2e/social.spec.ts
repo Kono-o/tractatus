@@ -37,7 +37,7 @@ test('follow, like, comment, reply, and hear about it', async ({ page, browser }
 	await ada.getByRole('link', { name: /Notifications, \d+ new/ }).click();
 	await expect(ada.getByRole('link', { name: `@${name} started following you` })).toBeVisible();
 	await ada.getByRole('link', { name: `@${name} commented on On the limits of language` }).click();
-	await expect(ada).toHaveURL(ESSAY);
+	await expect(ada).toHaveURL(new RegExp(`${ESSAY}#comment-`));
 	await expect(ada.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible();
 	const theirs = ada.locator('.comment', { hasText: words });
 	await theirs.getByRole('button', { name: 'Reply' }).click();

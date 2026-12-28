@@ -6,6 +6,7 @@
 	import { longDate, readTime, shortDate } from '$lib/format';
 	import { essayHref, profileHref } from '$lib/links';
 	import { alive } from '$lib/markdown/alive';
+	import { essayRef } from '$lib/refs';
 	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { light } from '$lib/stores/light.svelte';
@@ -18,6 +19,7 @@
 	import Lightbox from '$lib/components/Lightbox.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import { prefs } from '$lib/stores/prefs.svelte';
+	import QuoteBar from '$lib/components/QuoteBar.svelte';
 	import ReadingTools from '$lib/components/ReadingTools.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
@@ -34,6 +36,8 @@
 	let article = $state<HTMLElement>();
 	let bar = $state<HTMLElement>();
 	let active = $state('');
+	let prose = $state<HTMLElement>();
+	let talk = $state<Discussion>();
 
 	const scale = $derived(prefs.reading);
 	let done = $state(false);
@@ -144,7 +148,7 @@
 
 		<!-- The buttons inside are real buttons; this only listens for their clicks. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="prose" style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
+		<div class="prose" bind:this={prose} style:zoom={scale === '1' ? undefined : scale} {onclick} {@attach alive(theme.light ? 'light' : 'dark', data.rendered.html)}>{@html data.rendered.html}</div>
 		<!-- It has been open all along, and shuts when there is no more to read. -->
 		<div class={['end', { done }]} {@attach finish} aria-hidden="true"><Eye open={done ? 0 : 1} size={34} stroke={1.5} /></div>
 
@@ -158,7 +162,7 @@
 				<FollowButton person={author} />
 			</div>
 			<div class="after">
-				{#key essay.id}<Discussion kind="essay" id={essay.id} owner={author.userId} onshare={shareIt} />{/key}
+				{#key essay.id}<Discussion bind:this={talk} about={essayRef(essay, author)} onshare={shareIt} />{/key}
 			</div>
 			{#if data.more.length}
 				<h2 class="section-title">More from @{author.username}</h2>
@@ -172,6 +176,7 @@
 	</article>
 </div>
 
+<QuoteBar root={prose} of={essayRef(essay, author)} oncomment={(quote) => talk?.quote(quote)} />
 {#if picture}<Lightbox {...picture} onclose={() => (picture = null)} />{/if}
 
 <style>

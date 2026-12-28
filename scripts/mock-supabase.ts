@@ -197,6 +197,20 @@ Then home.`,
 	const listed = books.map(([bookId, title, bookAuthor, coverUrl], i) => ({ bookId, title, bookAuthor, coverUrl, note: i ? '' : 'Start here. It is short.' }));
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: listed });
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'To lend out', p_description: '', p_ranked: false, p_public: false, p_books: listed.slice(0, 1) });
+
+	// Some conversations: a group, somebody known, and a stranger who asks.
+	const say = async (who: string, chat: string, body: string, refs: object[] = [], reply: string | null = null) =>
+		(await db.rpc(people[who], 'send_message', { p_chat: chat, p_id: crypto.randomUUID(), p_body: body, p_refs: JSON.stringify(refs), p_reply_to: reply })).message.id as string;
+	const chat = async (who: string, whom: string[], title = '', group = false) => (await db.rpc(people[who], 'start_chat', { p_people: whom, p_title: title, p_group: group })).chat.id as string;
+	const pair = await chat('ada', ['bertrand']);
+	const asked = await say('ada', pair, 'Did you get to the end of the Investigations?');
+	await say('bertrand', pair, 'Twice. I still think he owes us an argument.', [], asked);
+	await say('bertrand', pair, 'This is the line I keep going back to.', [{ kind: 'essay', id: essayRow.id, quote: 'What we cannot speak about we must pass over in silence.' }]);
+	await say('ada', pair, 'Then read this one next.', [{ kind: 'book', ...listed[0], note: undefined }]);
+	const club = await chat('bertrand', ['ada', 'gottlob'], 'Reading group', true);
+	await say('bertrand', club, 'First ten sections by Sunday?');
+	await say('gottlob', club, 'My review from the last time, for whoever is new.', [{ kind: 'log', id: logRow.id }]);
+	await say('gottlob', await chat('gottlob', ['ada']), 'I read your essay on language. May I send you a question about section two?');
 }
 /** An account whose password is "password". */
 async function person(name: string) {

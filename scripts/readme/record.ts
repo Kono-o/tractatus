@@ -11,7 +11,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import { banner } from './banner.ts';
 import { loop } from './motion.ts';
 import { phone as android } from '../../tests/e2e/android.ts';
-import { gallery } from './gallery.ts';
+import { gallery, icons } from './gallery.ts';
 
 const APP = process.env.APP ?? 'http://127.0.0.1:5173';
 const OUT = fileURLToPath(new URL('../../.github/readme/', import.meta.url));
@@ -184,6 +184,9 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 		await gallery(browser, app, APP, OUT);
 		await app.context().close();
 	},
+	async icons(browser) {
+		await icons(browser, OUT);
+	},
 	async write(browser) {
 		const page = await open(browser, { width: 1120, height: 700 }, { scale: 1.5 });
 		await visit(page, '/write/new');
@@ -270,6 +273,32 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 		]);
 	},
 
+	async chat(browser) {
+		const desktop = await open(browser, { width: 1280, height: 820 }, { scale: 1.25 });
+		const talk = async (page: Page, name: RegExp) => {
+			await visit(page, '/messages');
+			await page.getByRole('link', { name }).first().click();
+			await page.getByRole('textbox', { name: 'Message', exact: true }).waitFor();
+			await page.mouse.move(0, 0);
+			await pause(2500);
+		};
+		await talk(desktop, /Thursday book club/);
+		const club = await desktop.screenshot();
+		await talk(desktop, /@wren/);
+		const pair = await desktop.screenshot();
+		await desktop.context().close();
+		const phone = await open(browser, { width: 390, height: 844 });
+		await talk(phone, /@wren/);
+		const quoted = await phone.screenshot();
+		await talk(phone, /Thursday book club/);
+		const group = await phone.screenshot();
+		await phone.context().close();
+		await montage(browser, 'chat', [
+			[club, pair],
+			[quoted, group]
+		]);
+	},
+
 	async phones(browser) {
 		const phone = await open(browser, { width: 390, height: 844 }, { scale: 1.5 });
 		const shot = async (path: string) => {
@@ -325,7 +354,7 @@ const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 };
 
 /** Keep each device fixed while the next view opens from inside it. */
-async function montage(browser: Browser, name: 'phones' | 'feed', pairs: Buffer[][]) {
+async function montage(browser: Browser, name: 'phones' | 'feed' | 'chat', pairs: Buffer[][]) {
 	const phones = name === 'phones';
 	const page = await browser.newPage({ viewport: { width: 1200, height: phones ? 840 : 752 } });
 	await page.setContent(

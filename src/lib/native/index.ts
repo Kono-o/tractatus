@@ -1,6 +1,5 @@
 /** Everything that differs inside the Android shell. On the website this module does almost nothing. */
 import { goto } from '$app/navigation';
-import type { IconId } from '$lib/icons';
 
 export const APP_ID = 'com.tractatus.app';
 export const APP_VERSION: string = __APP_VERSION__;
@@ -74,7 +73,7 @@ export const linksHere = async (): Promise<boolean> => !isNativeApp() || links()
 export const linkSettings = (): Promise<void> => links().then(({ it }) => it.openSettings()).catch(() => {});
 
 interface ChromePlugin {
-	setIcon(options: { icon: string }): Promise<void>;
+	setIcon(options: { plan: { at: number; icon: string }[] }): Promise<void>;
 	awake(): Promise<void>;
 	setBackground(options: { color: string }): Promise<void>;
 }
@@ -100,8 +99,8 @@ export async function wakeUp(): Promise<void> {
 	if (isNativeApp()) await (await chrome()).it.awake().catch(() => {});
 }
 
-/** Takes hold once the app is left. */
-export async function setLauncherIcon(icon: IconId): Promise<void> {
+/** Which icon is worn from when on. Takes hold once the app is left. */
+export async function setLauncherIcon(plan: { at: number; icon: string }[]): Promise<void> {
 	if (!isNativeApp()) return;
-	await (await chrome()).it.setIcon({ icon }).catch(() => {});
+	await (await chrome()).it.setIcon({ plan }).catch(() => {});
 }

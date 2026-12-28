@@ -3,10 +3,12 @@
 	import GoalLine from '$lib/components/GoalLine.svelte';
 	import Ratings from '$lib/components/Ratings.svelte';
 	import Share2 from '@lucide/svelte/icons/share-2';
+	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import Search from '@lucide/svelte/icons/search';
 	import Trophy from '@lucide/svelte/icons/trophy';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { listEssays, listLists, listLogs } from '$lib/api/queries';
@@ -18,6 +20,8 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { turned } from '$lib/motion';
 	import { bathed } from '$lib/stores/light.svelte';
+	import { chats } from '$lib/stores/chats.svelte';
+	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { readyToShare, share, type Sharing } from '$lib/share';
@@ -58,6 +62,18 @@
 	/** The page is cached for a moment; the answer to a follow is newer. */
 	let counted = $state.raw<{ of: unknown; n: number } | null>(null);
 	const followers = $derived(counted?.of === data.profile ? counted.n : profile.followerCount);
+	let writing = $state(false);
+	async function write() {
+		if (writing || !dialogs.requireSignIn(auth.signedIn, `Sign in to write to @${profile.username}.`)) return;
+		writing = true;
+		try {
+			await goto(`/messages/${(await chats.start([profile.username])).id}`);
+		} catch (e) {
+			toasts.error(errorMessage(e));
+		} finally {
+			writing = false;
+		}
+	}
 	const base = $derived(profileHref(profile.username));
 	const sharing = (): Sharing => [base, `@${profile.username}`, profile.bio, profile.avatarUrl, profile.avatarSeed, profile.favorites];
 	/** Your own books are better looked after in the diary. */
@@ -80,9 +96,10 @@
 		<div class="paper"><Banner of={profile} /></div>
 		<div class="face" {@attach bathed}><Avatar of={profile} size={104} eager /></div>
 		<div class="actions">
-			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" />
-			<button type="button" class="btn" onclick={() => share(...sharing())} {@attach readyToShare(sharing)} aria-label="Share"><Share2 size={15} /><span>Share</span></button>
+			<PersonMenu person={profile} kind="profile" id={profile.userId} what="@{profile.username}" onshare={() => share(...sharing())} />
+			{#if mine}<button type="button" class="btn" onclick={() => share(...sharing())} {@attach readyToShare(sharing)} aria-label="Share"><Share2 size={15} /><span>Share</span></button>{/if}
 			{#if mine}<a class="btn" href="/settings"><PenLine size={15} />Edit</a>{/if}
+			{#if !mine && !social.blocks(profile.userId)}<button type="button" class="btn write" disabled={writing} onclick={write} aria-label="Message @{profile.username}"><MessagesSquare size={15} /><span>Message</span></button>{/if}
 			<FollowButton person={profile} onchange={(n) => (counted = { of: data.profile, n })} />
 		</div>
 		<div class="who">

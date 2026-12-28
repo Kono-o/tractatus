@@ -18,6 +18,7 @@ import IndentDecrease from '@lucide/svelte/icons/indent-decrease';
 import IndentIncrease from '@lucide/svelte/icons/indent-increase';
 import Italic from '@lucide/svelte/icons/italic';
 import Lightbulb from '@lucide/svelte/icons/lightbulb';
+import Library from '@lucide/svelte/icons/library';
 import Link from '@lucide/svelte/icons/link';
 import List from '@lucide/svelte/icons/list';
 import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -59,7 +60,8 @@ export interface Asks {
 	formula(display: boolean): void;
 	/** A player or a card, whichever is wanted first. */
 	embed(card: boolean): void;
-	book(): void;
+	/** A book, an essay, a review or anything else here, or a passage of it. */
+	reference(): void;
 }
 
 const mark = (label: string, icon: typeof Bold, name: string): Tool => ({ label, icon, run: (e) => e.chain().focus().toggleMark(name).run(), on: (e) => e.isActive(name) });
@@ -130,6 +132,7 @@ export function toolkit(asks: Asks) {
 			MARKS,
 			[
 				picture,
+				{ label: 'Book, essay, review or reader', icon: Library, run: () => asks.reference() },
 				{ label: 'Music, video or a card', icon: Music, run: () => asks.embed(false) },
 				{ label: 'Table', icon: TableIcon, run: table, off: (e) => e.isActive('table') },
 				{ label: `Footnote (${MOD}+Alt+F)`, icon: TextQuote, run: (e) => e.chain().focus().insertFootnote().run(), off: (e) => e.isActive('codeBlock') || e.isActive('footnoteDef') },
@@ -158,7 +161,8 @@ export function insertables(editor: () => Editor | undefined, asks: Asks): Block
 		{ label: 'Picture', hint: 'Upload, or use an address', also: 'image photo upload', icon: Image, run: asks.picture },
 		{ label: 'Music or video', hint: 'Spotify, YouTube and others', also: 'embed song podcast audio film player tweet post x instagram tiktok soundcloud vimeo figma codepen', icon: Music, run: () => asks.embed(false) },
 		{ label: 'Link card', hint: 'A page with its picture', also: 'embed preview bookmark url website', icon: Newspaper, run: () => asks.embed(true) },
-		{ label: 'Book', hint: 'With its cover and author', also: 'cite reference card', icon: BookMarked, run: asks.book },
+		{ label: 'Book', hint: 'With its cover and author', also: 'cite reference card', icon: BookMarked, run: asks.reference },
+		{ label: 'Reference', hint: 'An essay, review, list or reader', also: 'cite essay review list comment passage quote card share', icon: Library, run: asks.reference },
 		{ label: 'Quote', hint: 'Somebody else’s words', also: 'blockquote citation >', keys: '>', icon: Quote, run: run(quote.run) },
 		{ label: 'Callout', hint: 'A note, a tip or a warning', also: 'note tip warning box aside info important caution admonition', icon: Lightbulb, run: run((e) => e.chain().focus().setCallout('note').run()) },
 		{ label: 'Folded section', hint: 'Opens when pressed', also: 'toggle details collapse accordion spoiler', icon: ListCollapse, run: run((e) => e.chain().focus().setCallout('toggle').run()) },
@@ -166,8 +170,8 @@ export function insertables(editor: () => Editor | undefined, asks: Asks): Block
 		{ label: 'Numbered list', hint: 'In order', also: 'ordered steps 1.', keys: '1.', icon: ListOrdered, run: run(LISTS[1].run) },
 		{ label: 'Checklist', hint: 'Things to tick off', also: 'todo task [ ]', keys: '[ ]', icon: ListChecks, run: run(LISTS[2].run) },
 		{ label: 'Table', hint: 'Rows and columns', also: 'grid', icon: TableIcon, run: run(table) },
-		{ label: 'Mention', hint: 'A book or an essay, by name', also: 'link page [[', keys: '[[', icon: BookOpen, run: run(type('[[')) },
-		{ label: 'Reader', hint: 'Somebody who writes here', also: 'person people user mention @', keys: '@', icon: AtSign, run: run(type('@')) },
+		{ label: 'Title', hint: 'A book or an essay, in the sentence', also: 'link page [[', keys: '[[', icon: BookOpen, run: run(type('[[')) },
+		{ label: 'Mention', hint: 'A reader, who hears about it', also: 'person people user reader tag ping @', keys: '@', icon: AtSign, run: run(type('@')) },
 		{ label: 'Footnote', hint: 'An aside at the end', also: 'note reference citation', icon: TextQuote, run: run((e) => e.chain().focus().insertFootnote().run()) },
 		{ label: 'Formula', hint: 'LaTeX on its own line', also: 'math equation latex $$', keys: '$$', icon: Sigma, run: () => asks.formula(true) },
 		{ label: 'Code block', hint: 'With colours for its language', also: 'program ```', keys: '```', icon: SquareCode, run: run((e) => e.chain().focus().toggleCodeBlock().run()) },

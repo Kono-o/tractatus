@@ -555,6 +555,44 @@
 	width: 4.75rem;
 	margin: 1rem 0 1.125rem 1.25rem;
 }
+/* Somebody's words. They are the card, and where they are from stands below. */
+.prose .link-card--quoted {
+	flex-direction: row-reverse;
+}
+.prose .link-card--quoted > .says {
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.125rem;
+}
+.prose .link-card--quoted .says b {
+	font-size: 1rem;
+	-webkit-line-clamp: 1;
+	line-clamp: 1;
+}
+.prose .link-card--quoted .says small {
+	order: -1;
+	margin: 0;
+}
+.prose .link-card--quoted .says span {
+	order: 1;
+	margin-bottom: 0.625rem;
+	padding-left: 0.875rem;
+	border-left: 3px solid var(--lilac);
+	font: 400 1.125rem/1.45 var(--text);
+	color: var(--ink);
+	-webkit-line-clamp: 10;
+	line-clamp: 10;
+}
+.prose .link-card--face {
+	flex-direction: row-reverse;
+	align-items: center;
+}
+.prose .link-card--face > img {
+	width: 3.5rem;
+	aspect-ratio: 1;
+	margin: 0.75rem 0 0.75rem 1rem;
+	border-radius: 50%;
+}
 @media (max-width: 35rem) {
 	.prose .link-card--pictured {
 		flex-direction: column-reverse;
@@ -676,4 +714,10 @@
 }
 .dark :is(.hljs-title, .hljs-section, .hljs-name, .hljs-function) {
 	color: #92b4d1;
+}
+
+/* The passage that a link led to, or that a comment is about. */
+::highlight(passage) {
+	background-color: var(--mark);
+	color: var(--ink);
 }
