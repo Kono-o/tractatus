@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { page } from '$app/state';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import Pin from '@lucide/svelte/icons/pin';
+	import PinOff from '@lucide/svelte/icons/pin-off';
 	import Reply from '@lucide/svelte/icons/reply';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { addComment, deleteComment, setLike } from '$lib/api/mutations';
+	import { addComment, deleteComment, setCommentLike, setCommentPin, setLike } from '$lib/api/mutations';
 	import { getDiscussion } from '$lib/api/queries';
-	import type { Comment, Discussion, Ref } from '$lib/api/schema';
+	import type { Comment, Discussion, Ref, Result } from '$lib/api/schema';
 	import { ago, count } from '$lib/format';
 	import { profileHref } from '$lib/links';
 	import { asInput, commentRef, keyOf, laidOut, type Quotable } from '$lib/refs';
@@ -37,7 +41,8 @@
 		() => (auth.ready ? `${kind}/${id}/${auth.userId}` : null),
 		() => getDiscussion(kind, id)
 	);
-	const threads = $derived((talk.data?.comments ?? []).filter((c) => !c.parentId));
+	/** What is pinned comes first, in the order it was. The rest is told from the beginning. */
+	const threads = $derived((talk.data?.comments ?? []).filter((c) => !c.parentId).sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || (a.pinned ? 0 : a.createdAt.localeCompare(b.createdAt))));
 	const repliesTo = (parent: string) => (talk.data?.comments ?? []).filter((c) => c.parentId === parent);
 
 	let section = $state<HTMLElement>();
@@ -90,6 +95,38 @@
 		}
 	}
 
+	const change = (id: string, to: Partial<Comment>) => talk.data && patch({ comments: talk.data.comments.map((c) => (c.id === id ? { ...c, ...to } : c)) });
+	const busy = new Set<string>();
+	/** Does it at once, and puts it back as it was if that did not work. */
+	async function touch(c: Comment, to: Partial<Comment>, ask: () => Promise<Result<Partial<Comment>>>) {
+		if (busy.has(c.id)) return;
+		busy.add(c.id);
+		change(c.id, to);
+		try {
+			const result = await ask();
+			if (!result.ok) throw new Error(result.message);
+			const { liked, likeCount, hearted, pinned } = { ...c, ...to, ...result };
+			change(c.id, { liked, likeCount, hearted, pinned });
+		} catch (e) {
+			change(c.id, c);
+			toasts.error(errorMessage(e));
+		} finally {
+			busy.delete(c.id);
+		}
+	}
+	function likeComment(c: Comment, on: Element) {
+		if (!dialogs.requireSignIn(auth.signedIn, 'Sign in to like this.')) return;
+		const liked = !c.liked;
+		buzz(liked ? 'tap' : 'tick');
+		if (liked) spark(on.querySelector('svg'), 'hearts');
+		const mine = auth.userId === owner && c.author?.userId !== owner;
+		void touch(c, { liked, likeCount: (c.likeCount ?? 0) + (liked ? 1 : -1), hearted: mine ? liked : c.hearted }, () => setCommentLike(c.id, liked));
+	}
+	function pin(c: Comment) {
+		buzz('tap');
+		void touch(c, { pinned: !c.pinned }, () => setCommentPin(c.id, !c.pinned));
+	}
+
 	async function send(body: string, refs: Ref[], parent: string | null = null) {
 		const result = await addComment(kind, id, body, parent, refs.map(asInput));
 		if (!result.ok) throw new Error(result.message);
@@ -124,18 +161,24 @@
 					<a href={profileHref(c.author.username)}>@{c.author.username}</a>
 					{#if c.author.userId === owner}<b>Author</b>{/if}
 					<time datetime={c.createdAt}>{ago(c.createdAt)}</time>
+					{#if c.pinned}<span class="pinned"><Pin size={12} />Pinned</span>{/if}
 				</p>
 				{const { words, things } = $derived(laidOut(c.body ?? '', c.refs ?? []))}
 				{@render pointing(things.filter((r) => r.kind !== 'link'))}
 				{#if words}<p class="text"><Said text={words} /></p>{/if}
 				{@render pointing(things.filter((r) => r.kind === 'link'))}
 				<p class="acts">
+					<button type="button" class={['like', { liked: c.liked }]} aria-pressed={c.liked ?? false} aria-label={`Like this comment${c.likeCount ? `, ${c.likeCount}` : ''}`} onclick={(e) => likeComment(c, e.currentTarget)}><Heart size={15} strokeWidth={2} fill={c.liked ? 'currentColor' : 'none'} />{#if c.likeCount}{#key c.likeCount}<span in:swap>{c.likeCount}</span>{/key}{/if}</button>
+					{#if c.hearted}<span class="hearted" role="img" aria-label="Liked by @{about.author.username}" title="Liked by @{about.author.username}" in:swap><Avatar of={about.author} size={18} /><Heart size={11} fill="currentColor" strokeWidth={0} /></span>{/if}
 					{#if talk.data?.canComment}<button type="button" onclick={() => reply(thread, c.author!.username)}><Reply size={13} />Reply</button>{/if}
 					<button type="button" onclick={() => (dialogs.send = commentRef(c, about))}><Share2 size={13} />Share</button>
-					{#if auth.userId === c.author.userId || auth.userId === owner}<button type="button" onclick={() => (doomed = c)}><Trash2 size={13} />Delete</button>{/if}
 				</p>
 			</div>
-			<PersonMenu person={c.author} kind="comment" id={c.id} what="this comment" size={16} />
+			{#snippet mine()}
+				{#if auth.userId === owner && !c.parentId}<button type="button" onclick={() => pin(c)}>{#if c.pinned}<PinOff size={15} />Unpin{:else}<Pin size={15} />Pin to the top{/if}</button>{/if}
+				<button type="button" class="danger" onclick={() => (doomed = c)}><Trash2 size={15} />Delete</button>
+			{/snippet}
+			<PersonMenu person={c.author} kind="comment" id={c.id} what="this comment" size={16} more={auth.userId === c.author.userId || auth.userId === owner ? mine : undefined} />
 		{:else}
 			<p class="gone">This comment was deleted.</p>
 		{/if}
@@ -164,7 +207,7 @@
 		{/if}
 		{#each threads as thread (thread.id)}
 			{const replies = $derived(repliesTo(thread.id))}
-			<div class="thread" in:unfold>
+			<div class="thread" in:unfold animate:flip={{ duration: prefersReducedMotion.current ? 0 : 360 }}>
 				{@render comment(thread, thread)}
 				{#if replies.length || replying?.thread === thread.id}
 					<div class="replies">
@@ -317,6 +360,7 @@
 	}
 	.acts {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 1rem;
 		margin-top: 0.25rem;
 	}
@@ -331,6 +375,34 @@
 	}
 	.acts button:hover {
 		color: var(--ink);
+	}
+	.like :global(svg) {
+		transition: scale 0.35s var(--spring), fill 0.2s;
+	}
+	.like:active :global(svg) {
+		scale: 0.7;
+	}
+	.acts .liked,
+	.acts .liked:hover {
+		color: var(--heart);
+	}
+	/* The author's own face, with a heart on it. */
+	.hearted {
+		position: relative;
+		align-self: center;
+		margin-right: 0.1875rem;
+	}
+	.hearted > :global(svg) {
+		position: absolute;
+		right: -0.3125rem;
+		bottom: -0.1875rem;
+		color: var(--heart);
+		filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 1px var(--bg));
+	}
+	.pinned {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
 	}
 	.gone {
 		grid-column: 1 / -1;

@@ -6,11 +6,12 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Flag from '@lucide/svelte/icons/flag';
+	import Heart from '@lucide/svelte/icons/heart';
 	import Info from '@lucide/svelte/icons/info';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Reply from '@lucide/svelte/icons/reply';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import X from '@lucide/svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/api/auth.svelte';
@@ -24,7 +25,7 @@
 	import { chats, titleOf, type Sending } from '$lib/stores/chats.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
-	import { buzz } from '$lib/touch';
+	import { buzz, spark } from '$lib/touch';
 	import Attachments from './Attachments.svelte';
 	import Avatar from './Avatar.svelte';
 	import ChatFace from './ChatFace.svelte';
@@ -89,10 +90,8 @@
 		const halves = things.filter((ref) => !takesAll(ref));
 		return takesAll(things[i]) || (halves.length % 2 === 1 && halves[0] === things[i]);
 	}
-	const lastMine = $derived.by(() => {
-		const m = rows.findLast((r) => r.mine && r.m.kind === 'text')?.m;
-		return m?.deleted ? undefined : m?.id;
-	});
+	const lastMine = $derived(rows.findLast((r) => r.mine && r.m.kind === 'text')?.m.id);
+	const likers = (m: Message) => (m.likes ?? []).flatMap((one) => (one === auth.userId ? (auth.profile ?? []) : (chat?.people.find((p) => p.userId === one) ?? [])));
 
 	/* ── Where in it one is ── */
 	let scroller = $state<HTMLElement>();
@@ -152,20 +151,31 @@
 	let acting = $state.raw<{ m: Sending; mine: boolean; rect: DOMRect } | null>(null);
 	let doomed = $state.raw<Message | null>(null);
 	const act = (m: Sending, mine: boolean, on: Element) => {
-		if (m.deleted || m.kind === 'event' || talk.sending.includes(m)) return;
+		if (m.kind === 'event' || talk.sending.includes(m)) return;
 		acting = { m, mine, rect: on.getBoundingClientRect() };
 	};
+	/** Whoever was asked has to accept first, and with nobody left to see it there is no point. */
+	const canLike = $derived(Boolean(chat && !chat.asked && talk.canWrite));
+	async function like(m: Message) {
+		acting = null;
+		if (!canLike || talk.sending.some((one) => one.id === m.id)) return;
+		const on = !m.likes?.includes(auth.userId ?? '');
+		buzz(on ? 'tap' : 'tick');
+		const done = talk.like(m.id);
+		if (on) void tick().then(() => spark(document.getElementById(`m-${m.id}`)?.querySelector('.likes'), 'hearts'));
+		await done.catch((e) => toasts.error(errorMessage(e)));
+	}
 	async function copy(m: Message) {
 		acting = null;
 		await navigator.clipboard.writeText(m.body).then(() => toasts.copied('Copied'), () => toasts.error('Could not copy.'));
 	}
 	const popped = (node: HTMLElement) => node.showPopover?.();
 
-	/** Held for a moment it offers what can be done; pushed aside it is answered. */
+	/** Held for a moment it offers what can be done; pushed aside it is answered; tapped twice it is liked. */
 	let push = $state<{ id: string; by: number } | null>(null);
 	let touch: { x: number; y: number; m: Sending; timer: ReturnType<typeof setTimeout>; swiping: boolean } | null = null;
 	function press(event: PointerEvent, m: Sending, mine: boolean) {
-		if (event.pointerType === 'mouse' || m.deleted) return;
+		if (event.pointerType === 'mouse') return;
 		const on = event.currentTarget as Element;
 		touch = { x: event.clientX, y: event.clientY, m, swiping: false, timer: setTimeout(() => (buzz('tap'), act(m, mine, on), (touch = null)), 420) };
 	}
@@ -180,9 +190,17 @@
 		if (by >= 44 && (push?.by ?? 0) < 44) buzz('tick');
 		push = { id: touch.m.id, by };
 	}
-	function lift() {
+	let tapped = { id: '', at: 0 };
+	function lift(event: PointerEvent) {
 		if (!touch) return;
 		clearTimeout(touch.timer);
+		// Not what was pressed for itself, and not the end of a scroll.
+		if (event.type === 'pointerup' && !touch.swiping && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) < 8 && !(event.target as Element).closest('a, button')) {
+			if (tapped.id === touch.m.id && event.timeStamp - tapped.at < 320) {
+				void like(touch.m);
+				tapped = { id: '', at: 0 };
+			} else tapped = { id: touch.m.id, at: event.timeStamp };
+		}
 		if (push && push.by >= 44) answer(touch.m);
 		push = null;
 		touch = null;
@@ -244,12 +262,13 @@
 					{#each rows as { m, mine, pause, first, last } (m.id)}
 						{const { reply } = $derived(m)}
 						{const { words: said, things } = $derived(laidOut(m.body, m.refs))}
+						{const loved = $derived(likers(m))}
 						{const seen = $derived(readers.get(m.id) ?? [])}
 						{#if pause}<li class="pause"><time datetime={m.createdAt}>{pause}</time></li>{/if}
 						{#if m.kind === 'event'}<li class="event"><Said text={m.body} /></li>
 						{:else}
 							{const pushed = $derived(push?.id === m.id ? push.by : 0)}
-							<li id="m-{m.id}" class={['message', { mine, first, last, lit: lit === m.id, away: m.failed, moving: pushed }]} title={clock(m.createdAt)}>
+							<li id="m-{m.id}" class={['message', { mine, first, last, loved: loved.length, lit: lit === m.id, away: m.failed, moving: pushed }]} title={clock(m.createdAt)}>
 								{#if group && !mine}<span class="face">{#if last}<a href={profileHref(m.author.username)} aria-hidden="true" tabindex="-1"><Avatar of={m.author} size={28} /></a>{/if}</span>{/if}
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
 								<div class="stack" style:translate={pushed ? `${pushed}px` : undefined} onpointerdown={(e) => press(e, m, mine)} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => {
@@ -257,17 +276,18 @@
 									if (hand) e.preventDefault();
 								}}>
 									{#if group && !mine && first}<a class="name" href={profileHref(m.author.username)}>@{m.author.username}</a>{/if}
-									{#if m.deleted}<p class="bubble gone">Message deleted</p>
-									{:else}
-										{#if reply}
-											<button type="button" class="answered" onclick={() => find(reply.id)}><Reply size={13} /><span><b>{reply.username === auth.username ? 'You' : reply.username ? `@${reply.username}` : 'Somebody'}</b> {reply.deleted ? 'Message deleted' : reply.body || `Sent ${NAMES[reply.what ?? 'book']}`}</span></button>
+									{#if reply}
+											<button type="button" class="answered" onclick={() => find(reply.id)}><Reply size={13} /><span><b>{reply.username === auth.username ? 'You' : reply.username ? `@${reply.username}` : 'Somebody'}</b> {reply.deleted ? 'Unsent message' : reply.body || `Sent ${NAMES[reply.what ?? 'book']}`}</span></button>
 										{/if}
 										{#if things.length}<div class={['things', { several: things.length > 1 }]}>{#each things as ref, i (i)}<div class={['thing', { across: across(things, i), link: ref.kind === 'link' }]}><Sent of={ref} quiet={chat?.asked} /></div>{/each}</div>{/if}
-										{#if said}<p class="bubble"><Said text={said} /></p>{/if}
+									{#if said}<p class="bubble"><Said text={said} /></p>{/if}
+									{#if loved.length}
+										<button type="button" class="likes" aria-label="Liked by {loved.map((p) => (p.userId === auth.userId ? 'you' : `@${p.username}`)).join(', ')}" onclick={(e) => act(m, mine, e.currentTarget)} in:swap><Heart size={13} fill="currentColor" strokeWidth={0} />{#if group}{#each loved.slice(0, 3) as person (person.userId)}<Avatar of={person} size={16} />{/each}{/if}{#if loved.length > (group ? 3 : 1)}{loved.length}{/if}</button>
 									{/if}
 								</div>
-								{#if !m.deleted && !talk.sending.includes(m)}
+								{#if !talk.sending.includes(m)}
 									<span class="tools">
+										{#if canLike}<button type="button" class={['iconbtn', { liked: m.likes?.includes(auth.userId ?? '') }]} aria-label="Like" title="Like" aria-pressed={m.likes?.includes(auth.userId ?? '') ?? false} onclick={() => like(m)}><Heart size={16} fill={m.likes?.includes(auth.userId ?? '') ? 'currentColor' : 'none'} /></button>{/if}
 										<button type="button" class="iconbtn" aria-label="Reply" title="Reply" onclick={() => answer(m)}><Reply size={16} /></button>
 										<button type="button" class="iconbtn" aria-label="More" title="More" onclick={(e) => act(m, mine, e.currentTarget)}><Ellipsis size={16} /></button>
 									</span>
@@ -333,15 +353,19 @@
 
 {#if acting}
 	{const { m, mine, rect } = $derived(acting)}
+	{const loved = $derived(likers(m))}
+	{const liked = $derived(m.likes?.includes(auth.userId ?? ''))}
 	<div class="action-menu acts" popover {@attach popped} {@attach anchored(rect, 'below')} ontoggle={(e) => e.newState === 'closed' && (acting = null)}>
+		{#if group && loved.length}<p><Heart size={13} fill="currentColor" strokeWidth={0} /><span>{loved.map((p) => (p.userId === auth.userId ? 'You' : `@${p.username}`)).join(', ')}</span></p>{/if}
+		{#if canLike}<button type="button" onclick={() => like(m)}><Heart size={16} fill={liked ? 'currentColor' : 'none'} />{liked ? 'Unlike' : 'Like'}</button>{/if}
 		<button type="button" onclick={() => answer(m)}><Reply size={16} />Reply</button>
 		{#if m.body}<button type="button" onclick={() => copy(m)}><Copy size={16} />Copy</button>{/if}
-		{#if mine}<button type="button" class="danger" onclick={() => ((doomed = m), (acting = null))}><Trash2 size={16} />Delete</button>
+		{#if mine}<button type="button" class="danger" onclick={() => ((doomed = m), (acting = null))}><Undo2 size={16} />Unsend</button>
 		{:else}<button type="button" onclick={() => ((dialogs.report = { kind: 'message', id: m.id, what: 'this message' }), (acting = null))}><Flag size={16} />Report</button>{/if}
 	</div>
 {/if}
 {#if doomed}
-	<Confirm title="Delete this message?" body="It will be gone for everyone in the conversation." action="Delete" onconfirm={() => talk.remove(doomed!.id)} onclose={() => (doomed = null)} />
+	<Confirm title="Unsend this message?" body="It will be gone for everyone, without a trace. They may have read it already." action="Unsend" onconfirm={() => talk.unsend(doomed!.id)} onclose={() => (doomed = null)} />
 {/if}
 {#if about && chat}<ChatSheet {chat} onclose={() => (about = false)} />{/if}
 
@@ -458,6 +482,7 @@
 		width: 1.75rem;
 	}
 	.stack {
+		position: relative;
 		display: grid;
 		/* A card asks for more than a phone has, and would widen the column past the edge. */
 		grid-template-columns: minmax(0, 1fr);
@@ -496,10 +521,41 @@
 	.mine .bubble {
 		background: var(--sky-tint);
 	}
-	.bubble.gone {
-		background: none;
-		box-shadow: inset 0 0 0 1px var(--rule);
-		color: var(--hint);
+	/* Hangs over the lower edge, on the side the message comes from. */
+	.loved {
+		padding-bottom: 0.875rem;
+	}
+	.likes {
+		position: absolute;
+		bottom: -0.875rem;
+		left: 0.625rem;
+		display: flex;
+		align-items: center;
+		gap: 0.1875rem;
+		height: 1.375rem;
+		padding-inline: 0.3125rem;
+		border-radius: 99px;
+		background: var(--raised);
+		box-shadow: 0 0 0 2px var(--bg);
+		font: 560 0.75rem var(--ui);
+		font-variant-numeric: tabular-nums;
+		color: var(--muted);
+	}
+	.mine .likes {
+		left: auto;
+		right: 0.625rem;
+	}
+	.likes > :global(svg) {
+		color: var(--heart);
+	}
+	/* Easier to hit than it looks. */
+	.likes::after {
+		content: '';
+		position: absolute;
+		inset: -0.5rem;
+	}
+	.tools .liked {
+		color: var(--heart);
 	}
 	.things {
 		display: grid;
@@ -719,6 +775,20 @@
 	.acts {
 		visibility: hidden;
 		min-width: 11rem;
+	}
+	.acts p {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		max-width: 15rem;
+		padding: 0.375rem 0.75rem 0.5rem;
+		font-size: 0.8125rem;
+		line-height: 1.35;
+		color: var(--muted);
+	}
+	.acts p > :global(svg) {
+		flex: none;
+		color: var(--heart);
 	}
 	@media (max-width: 899px) {
 		.conversation {

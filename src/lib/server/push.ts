@@ -15,9 +15,11 @@ export interface Device {
 	secret: string;
 }
 type Told = { actor: AuthorRef; title: string | null; body: string | null };
-/** As `push_notifications` and `push_message` in the database put it. */
+type Said = Told & { chat: string; group: boolean; what: Ref['kind'] | null; asked: boolean };
+/** As `push_notifications`, `push_message` and `push_message_like` in the database put it. */
 export type What =
-	| (Told & { kind: 'message'; chat: string; group: boolean; what: Ref['kind'] | null; asked: boolean })
+	| (Said & { kind: 'message' })
+	| (Said & { kind: 'message_like' })
 	| (Told & Pick<Notice, 'slug' | 'bookId' | 'owner' | 'commentId'> & { kind: Notice['kind']; mine: boolean });
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -28,6 +30,10 @@ export function tell(what: What, origin: string): News | null {
 	const who = `@${actor.username}`;
 	const face = actor.avatarUrl || `${origin}/api/face/${encodeURIComponent(actor.avatarSeed || actor.userId)}`;
 	const body = clip((what.body ?? '').trim(), 300);
+	if (what.kind === 'message_like') {
+		const thing = NAMES[what.what ?? 'book'];
+		return { title: `${who} liked your message`, body: body || thing[0].toUpperCase() + thing.slice(1), path: `/messages/${what.chat}`, tag: `liked:${what.chat}`, channel: 'people', face };
+	}
 	if (what.kind === 'message') {
 		const said = body || `Sent ${NAMES[what.what ?? 'book']}`;
 		const room = what.group ? what.title || 'Group' : '';
@@ -47,6 +53,8 @@ export function tell(what: What, origin: string): News | null {
 		publish: [`${who} published an essay`, title, 'essays'],
 		mention: [`${who} mentioned you${what.commentId ? '' : ' in an essay'}`, what.commentId ? body : title, 'comments'],
 		cite: [`${who} ${what.commentId ? 'quoted you' : 'linked to you in an essay'}`, what.commentId ? body : title, 'comments'],
+		comment_like: [`${who} liked your comment`, body, 'people'],
+		pin: [`${who} pinned your comment`, body, 'comments'],
 		year: [`Your ${title} is here`, 'See what you read and wrote', 'year']
 	};
 	if (!Object.hasOwn(WORDS, what.kind)) return null;

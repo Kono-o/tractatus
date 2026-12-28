@@ -68,7 +68,7 @@ test('a card stays inside the conversation, and so do the words with it', async 
 		expect(box.x, part).toBeGreaterThan(row.x);
 	}
 
-	// What was taken back has no "Sent" hanging over it.
+	// What was unsent leaves nothing behind, on either side.
 	await theirs.goto('/messages');
 	await theirs.getByRole('link', { name: new RegExp(`@${me}`) }).click();
 	await theirs.getByRole('button', { name: 'Accept' }).click();
@@ -81,10 +81,23 @@ test('a card stays inside the conversation, and so do the words with it', async 
 		await second.hover();
 		await second.getByRole('button', { name: 'More' }).click();
 	}
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-	await expect(page.locator('.bubble.gone')).toBeVisible();
-	await expect(page.locator('.state')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Unsend', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Unsend' }).click();
+	await expect(second).toHaveCount(0);
+	await expect(theirs.locator('.message', { hasText: 'Never mind' })).toHaveCount(0, { timeout: 15_000 });
+	await expect(theirs.locator('.message', { hasText: 'Nice essay' })).toBeVisible();
+
+	// Tapped twice on a phone, and a heart beside it elsewhere.
+	const liked = theirs.locator('.message', { hasText: 'Nice essay' });
+	if (test.info().project.use.isMobile) {
+		await liked.locator('.bubble').tap();
+		await liked.locator('.bubble').tap();
+	} else {
+		await liked.hover();
+		await liked.getByRole('button', { name: 'Like', exact: true }).click();
+	}
+	await expect(liked.getByRole('button', { name: 'Liked by you' })).toBeVisible();
+	await expect(message.getByRole('button', { name: `Liked by @${them}` })).toBeVisible({ timeout: 15_000 });
 	await theirs.context().close();
 });
 

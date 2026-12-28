@@ -28,7 +28,7 @@ const texts = async (as: string, chat: string) => (await read(as, chat)).items.m
 const refs = (...of: object[]) => ({ p_refs: JSON.stringify(of) });
 
 describe('who can see what', () => {
-	it.each(['chats', 'chat_members', 'chat_messages', 'message_policies'])('%s is closed to the table API', async (table) => {
+	it.each(['chats', 'chat_members', 'chat_messages', 'message_policies', 'message_likes'])('%s is closed to the table API', async (table) => {
 		for (const role of ['anon', 'authenticated']) {
 			await expect(db.pg.transaction(async (tx) => {
 				await tx.exec(`set local role ${role}`);
@@ -83,7 +83,7 @@ describe('between two', () => {
 		await db.pg.exec(`update chat_messages set changed_at = changed_at - interval '1 minute'`);
 		await send(ada, chat.id, 'Two');
 		expect((await read(bob, chat.id, { p_since: before.at })).items.map((m: any) => m.body)).toEqual(['Two']);
-		// Something taken back is news too.
+		// So is something unsent, to whoever has it open.
 		await db.rpc(ada, 'delete_message', { p_id: message.id });
 		expect((await read(bob, chat.id, { p_since: before.at })).items).toMatchObject([{ body: '', deleted: true }, { body: 'Two' }]);
 	});
@@ -97,16 +97,63 @@ describe('between two', () => {
 		expect(second.items.map((m: any) => m.body)).toEqual(['0', '1']);
 		expect([first.hasMore, second.hasMore]).toEqual([true, false]);
 	});
-	it('answers a message by what it said, and keeps the place of one taken back', async () => {
+	it('answers a message by what it said, and says when that was unsent', async () => {
 		const { chat } = await start(ada, ['bob']);
 		const { message } = await send(ada, chat.id, 'Why?');
 		expect((await send(bob, chat.id, 'Because', { p_reply_to: message.id })).message.reply).toMatchObject({ username: 'ada', body: 'Why?', deleted: false });
 		await db.rpc(ada, 'delete_message', { p_id: message.id });
-		expect((await read(bob, chat.id)).items[1].reply).toMatchObject({ body: '', deleted: true });
+		expect((await read(bob, chat.id)).items).toHaveLength(1);
+		expect((await read(bob, chat.id)).items[0].reply).toMatchObject({ body: '', deleted: true });
 		// Nothing from another conversation can be answered here.
 		const other = await start(ada, ['cyd']);
 		const { message: away } = await send(ada, other.chat.id, 'Secret');
 		expect((await send(bob, chat.id, 'Hm', { p_reply_to: away.id })).message.reply).toBeNull();
+	});
+	it('forgets what is unsent, for everybody', async () => {
+		await follow(bob, 'ada');
+		const { chat } = await start(ada, ['bob']);
+		const { message: one } = await send(ada, chat.id, 'One');
+		const { message: two } = await send(ada, chat.id, 'Two');
+		const { message: answer } = await send(bob, chat.id, 'Which?', { p_reply_to: two.id });
+		await db.rpc(ada, 'set_message_like', { p_id: answer.id, p_on: true });
+		expect(await db.rpc(bob, 'delete_message', { p_id: two.id })).toMatchObject({ ok: false });
+		const { at } = await read(bob, chat.id);
+		await db.pg.exec(`update chat_messages set changed_at = changed_at - interval '1 minute'`);
+		expect(await db.rpc(ada, 'delete_message', { p_id: two.id })).toMatchObject({ ok: true });
+		expect(await texts(bob, chat.id)).toEqual(['One', 'Which?']);
+		// Whoever has it open hears of it, and of the answer that repeated it.
+		expect((await read(bob, chat.id, { p_since: at })).items).toMatchObject([{ id: two.id, body: '', deleted: true, likes: [] }, { id: answer.id, reply: { body: '', deleted: true } }]);
+		await db.rpc(bob, 'delete_message', { p_id: answer.id });
+		expect((await db.pg.query('select * from message_likes')).rows).toEqual([]);
+		expect((await chats(bob))[0]).toMatchObject({ last: { body: 'One' } });
+		// With nothing left it is as if it had never begun.
+		await db.rpc(ada, 'delete_message', { p_id: one.id });
+		expect([await chats(ada), await chats(bob)]).toEqual([[], []]);
+		expect((await db.rpc(bob, 'my_social')).chats).toBe(0);
+		await send(ada, chat.id, 'Again');
+		expect((await chats(bob))[0]).toMatchObject({ last: { body: 'Again' } });
+	});
+	it('has messages that can be liked, by those in it', async () => {
+		const { chat } = await start(ada, ['bob']);
+		const { message } = await send(ada, chat.id, 'Read it');
+		const like = (who: string, on = true) => db.rpc(who, 'set_message_like', { p_id: message.id, p_on: on });
+		// Whoever was asked accepts first.
+		for (const who of [bob, cy]) expect(await like(who)).toMatchObject({ ok: false, error: 'not_found' });
+		await expect(db.rpc(null, 'set_message_like', { p_id: message.id, p_on: true })).rejects.toThrow(/permission denied/);
+		await db.rpc(bob, 'answer_request', { p_chat: chat.id, p_accept: true });
+		const { at } = await read(ada, chat.id);
+		await db.pg.exec(`update chat_messages set changed_at = changed_at - interval '1 minute'`);
+		await like(bob);
+		expect(await like(bob)).toMatchObject({ ok: true, message: { likes: [bob] } });
+		expect((await like(ada)).message.likes).toEqual([bob, ada]);
+		expect((await read(ada, chat.id, { p_since: at })).items).toMatchObject([{ body: 'Read it', likes: [bob, ada] }]);
+		expect((await like(ada, false)).message.likes).toEqual([bob]);
+		expect((await db.rpc(bob, 'export_own_data')).likedMessages).toHaveLength(1);
+		await db.rpc(ada, 'set_block', { p_username: 'bob', p_on: true });
+		await like(bob, false);
+		expect(await like(bob)).toMatchObject({ ok: false });
+		await db.rpc(ada, 'delete_message', { p_id: message.id });
+		expect(await like(ada)).toMatchObject({ ok: false, error: 'not_found' });
 	});
 	it('can be emptied on one side, and comes back with the next message', async () => {
 		const { chat } = await start(ada, ['bob']);

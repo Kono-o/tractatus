@@ -310,13 +310,17 @@ export const THINGS: Record<ThingId, Thing> = {
 	},
 	comment: {
 		name: 'comment', many: 'comments', part: 'People',
-		about: 'On an essay or a review. Oldest first.',
+		about: 'On an essay or a review. What its author pinned comes first, then the oldest.',
 		fields: {
 			id: ['id', 'For answering or deleting it.'],
 			body: ['text?', 'What it says. null if it was deleted and only the answers are left.'],
 			author: ['object?', 'Who said it.', 'person'],
 			refs: ['objects', 'Books, essays, reviews, lists, comments, readers and links it points at. Each has a kind, and a quote if it is about one passage.'],
 			parentId: ['id?', 'The comment it answers.'],
+			likeCount: ['number', 'How many like it.'],
+			liked: ['boolean', 'Whether you do.'],
+			hearted: ['boolean', 'Whether the author of the essay or review does.'],
+			pinned: ['boolean', 'Whether they pinned it.'],
 			createdAt: ['time', 'When.']
 		}
 	},
@@ -325,7 +329,7 @@ export const THINGS: Record<ThingId, Thing> = {
 		about: 'Something that happened to you or to what you made.',
 		fields: {
 			id: ['id', 'Its own.'],
-			kind: ['text', 'follow, like, comment, reply, publish, mention, cite or year.'],
+			kind: ['text', 'follow, like, comment, reply, publish, mention, cite, comment_like, pin or year.'],
 			actor: ['object', 'Who did it. For a year, you.', 'person'],
 			title: ['text?', 'The essay, book or year it is about.'],
 			slug: ['text?', 'Of the essay, if it is about one.'],

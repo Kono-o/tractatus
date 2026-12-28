@@ -40,18 +40,31 @@ test('follow, like, comment, reply, and hear about it', async ({ page, browser }
 	await expect(ada).toHaveURL(new RegExp(`${ESSAY}#comment-`));
 	await expect(ada.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible();
 	const theirs = ada.locator('.comment', { hasText: words });
+	await theirs.getByRole('button', { name: 'Like this comment' }).click();
+	await expect(theirs.getByRole('img', { name: 'Liked by @ada' })).toBeVisible();
+	await theirs.getByRole('button', { name: 'More about this comment' }).click();
+	await ada.getByRole('button', { name: 'Pin to the top' }).click();
+	await expect(theirs.getByText('Pinned')).toBeVisible();
 	await theirs.getByRole('button', { name: 'Reply' }).click();
-	await ada.getByLabel(`Reply to @${name}`).fill(`And down again, ${name}?`);
-	await ada.getByRole('button', { name: 'Reply', exact: true }).last().click();
+	// What is pinned stands first, so there are other buttons after this one.
+	const box = ada.getByLabel(`Reply to @${name}`);
+	await box.fill(`And down again, ${name}?`);
+	await ada.locator('form', { has: box }).getByRole('button', { name: 'Reply', exact: true }).click();
 	await expect(ada.getByText(`And down again, ${name}?`)).toBeVisible();
 
 	await page.goto('/notifications');
 	await expect(page.getByRole('link', { name: '@ada replied to you on On the limits of language' })).toBeVisible();
+	await expect(page.getByRole('link', { name: '@ada pinned your comment on On the limits of language' })).toBeVisible();
+	await expect(page.getByRole('link', { name: '@ada liked your comment on On the limits of language' })).toBeVisible();
 	await noSideways(page);
 
 	// Deleting the parent leaves a place for the answer.
 	await page.goto(ESSAY);
-	await page.locator('.comment', { hasText: words }).getByRole('button', { name: 'Delete' }).click();
+	const mine = page.locator('.comment', { hasText: words });
+	await expect(mine.getByText('Pinned')).toBeVisible();
+	await expect(mine.getByRole('img', { name: 'Liked by @ada' })).toBeVisible();
+	await mine.getByRole('button', { name: 'More about this comment' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(page.locator('.thread', { hasText: `And down again, ${name}?` }).getByText('This comment was deleted.')).toBeVisible();
 	await expect(page.getByText(`And down again, ${name}?`)).toBeVisible();

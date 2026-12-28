@@ -24,7 +24,6 @@
 		if (!last) return '';
 		if (last.kind === 'event') return last.body;
 		const who = last.mine ? 'You: ' : kind === 'group' ? `@${last.username}: ` : '';
-		if (last.deleted) return `${who}Message deleted`;
 		return who + (last.body.replace(/\s+/g, ' ') || `Sent ${NAMES[last.what ?? 'book']}`);
 	}
 </script>

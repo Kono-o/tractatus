@@ -135,6 +135,24 @@ describe('messages', () => {
 		await send(bob, group, 'Thursday');
 		expect(await sent()).toMatchObject([{ title: 'The circle', body: '@bob: Thursday', to: ['ada'] }]);
 	});
+	it('tell whoever wrote one that it is liked', async () => {
+		const chat = await start(ada, ['bob']);
+		await db.rpc(bob, 'answer_request', { p_chat: chat, p_accept: true });
+		const { message } = await send(ada, chat, 'Read it');
+		const { message: card } = await send(ada, chat, '', { p_refs: JSON.stringify([{ kind: 'reader', id: cy }]) });
+		await sent();
+		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: true });
+		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: true });
+		expect(await sent()).toEqual([{ title: '@bob liked your message', body: 'Read it', path: `/messages/${chat}`, tag: `liked:${chat}`, to: ['ada'] }]);
+		await db.rpc(bob, 'set_message_like', { p_id: card.id, p_on: true });
+		expect(await sent()).toMatchObject([{ title: '@bob liked your message', body: 'A reader', to: ['ada'] }]);
+		// Not to oneself, and not where it is quiet.
+		await db.rpc(ada, 'set_message_like', { p_id: message.id, p_on: true });
+		await db.rpc(ada, 'mute_chat', { p_chat: chat, p_on: true });
+		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: false });
+		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: true });
+		expect(await sent()).toEqual([]);
+	});
 	it('of a stranger are heard once, until they are answered', async () => {
 		const chat = await start(ada, ['bob']);
 		await send(ada, chat, 'Hello');
@@ -165,6 +183,9 @@ describe('news', () => {
 		expect(await sent()).toMatchObject([{ title: '@bob commented on On limits', body: 'Too short.', path: `/@ada/on-limits#comment-${comment.id}`, to: ['ada'] }]);
 		await db.rpc(ada, 'add_comment', { p_kind: 'essay', p_id: id, p_body: 'It is.', p_parent_id: comment.id });
 		expect(await sent()).toMatchObject([{ title: '@ada replied to you', body: 'It is.', to: ['bob'] }]);
+		await db.rpc(ada, 'set_comment_like', { p_id: comment.id, p_on: true });
+		await db.rpc(ada, 'set_comment_pin', { p_id: comment.id, p_on: true });
+		expect(await sent()).toMatchObject([{ title: '@ada liked your comment', body: 'Too short.', path: `/@ada/on-limits#comment-${comment.id}`, to: ['bob'] }, { title: '@ada pinned your comment', to: ['bob'] }]);
 	});
 	it('of the year is told on the first of January, once, to those who have one', async () => {
 		await db.pg.query(`insert into time_spent (user_id, day, kind, seconds) values ($1, '2026-05-01', 'reading', 600)`, [ada]);

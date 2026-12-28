@@ -28,6 +28,8 @@ A conversation is between two or a group of up to 32. Somebody who is not follow
 
 What is sent with a message looks like the picture that goes with a link to it: `Still.svelte` lays the thing on paper in its own colours, `Sent.svelte` puts the words below, and `stores/hues.svelte.ts` knows the colours. `RefCard.svelte` is the same in one row, for comments and for what is not sent yet.
 
+A message that is unsent is gone for everybody. The row stays, without its words, only so that a conversation that is open somewhere hears of it. A like on a message touches its `changed_at`, which is how it reaches the others, and it is not in the list of notifications.
+
 There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
 
 ## What refers to what
@@ -79,7 +81,7 @@ A shared year is worked out again each time it is opened, in the time zone it wa
 They are Web Push throughout, also in the Android app, so there is no Firebase project and no key of Google's.
 
 1. A device leaves its address with `save_push` (`stores/push.svelte.ts`). It is tied to the session, and nothing is sent once that has ended.
-2. A trigger on `notifications` and one on `chat_messages` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
+2. Triggers on `notifications`, `chat_messages` and `message_likes` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
 3. `server/push.ts` puts it into words (`tell`), encrypts it for each device, signs it and hands it over. Addresses that are gone are dropped.
 4. `service-worker.ts` shows it in a browser, and `PushReceiver.java` on Android. If somebody has the app in front of them just then, only the page is told. Minimised, it counts as closed.
 

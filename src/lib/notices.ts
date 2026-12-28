@@ -14,7 +14,7 @@ export function gather(notices: Notice[]): News[] {
 	const told = new Map<string, News>();
 	const news: News[] = [];
 	for (const notice of notices) {
-		const about = notice.kind === 'like' ? `like ${notice.owner} ${notice.slug ?? notice.bookId}` : notice.kind === 'follow' ? `follow ${notice.actor.userId}` : null;
+		const about = notice.kind === 'like' ? `like ${notice.owner} ${notice.slug ?? notice.bookId}` : notice.kind === 'comment_like' ? `comment_like ${notice.commentId}` : notice.kind === 'follow' ? `follow ${notice.actor.userId}` : null;
 		const known = about && told.get(about);
 		if (!known) {
 			const item: News = { ...notice, others: [] };

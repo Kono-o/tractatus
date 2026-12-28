@@ -39,7 +39,7 @@
 			{/each}
 		</div>
 		<div class="says">
-			<Says n="1.1">The person you like, follow, mention or quote is told that it was you. People you block or report are not told.</Says>
+			<Says n="1.1">The person you like, follow, mention or quote is told that it was you. If you like a comment on your own essay or review, everyone can see that you do. People you block or report are not told.</Says>
 			<Says n="1.2">Those who run the site can reach the database. They read what was reported, in order to deal with it.</Says>
 		</div>
 	</Clause>
@@ -58,7 +58,7 @@
 
 	<Clause n={3} title="Messages">
 		<Says n="3.1">Messages are encrypted on their way and where they are stored, but not from end to end. The database can be read by those who run it, so do not send passwords or anything of that kind.</Says>
-		<Says n="3.2">A message you delete is gone for everyone in the conversation. Deleting a conversation removes it for you, and the others keep theirs.</Says>
+		<Says n="3.2">A message you unsend is gone for everyone in the conversation. They may have read it before, there or in a notification. Deleting a conversation removes it for you, and the others keep theirs.</Says>
 		<Says n="3.3">If you report a message, that one message is copied to the report. Nothing else of the conversation is.</Says>
 		<Says n="3.4"><a href="/settings#privacy">Settings</a> has who may write to you. Pictures and links from somebody you have not accepted yet do not load.</Says>
 	</Clause>

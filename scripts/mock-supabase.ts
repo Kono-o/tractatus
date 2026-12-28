@@ -177,6 +177,8 @@ Then home.`,
 	for (const who of ['bertrand', 'gottlob']) await db.rpc(people[who], 'set_like', { p_kind: 'essay', p_id: essayRow.id, p_on: true });
 	await db.rpc(people.bertrand, 'set_like', { p_kind: 'log', p_id: logRow.id, p_on: true });
 	const { comment } = await db.rpc(people.bertrand, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_body: 'Is the last proposition itself one of the things we must pass over in silence?' });
+	for (const who of ['ada', 'gottlob']) await db.rpc(people[who], 'set_comment_like', { p_id: comment.id, p_on: true });
+	await db.rpc(people.ada, 'set_comment_pin', { p_id: comment.id, p_on: true });
 	await db.rpc(people.ada, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_parent_id: comment.id, p_body: 'Yes. You throw the ladder away after you have climbed it.' });
 	await db.rpc(people.gottlob, 'add_comment', { p_kind: 'essay', p_id: essayRow.id, p_body: 'I am not sure I followed section two.' });
 
@@ -204,15 +206,17 @@ Then home.`,
 	const chat = async (who: string, whom: string[], title = '', group = false) => (await db.rpc(people[who], 'start_chat', { p_people: whom, p_title: title, p_group: group })).chat.id as string;
 	const pair = await chat('ada', ['bertrand']);
 	const asked = await say('ada', pair, 'Did you get to the end of the Investigations?');
-	await say('bertrand', pair, 'Twice. I still think he owes us an argument.', [], asked);
+	const twice = await say('bertrand', pair, 'Twice. I still think he owes us an argument.', [], asked);
+	await db.rpc(people.ada, 'set_message_like', { p_id: twice, p_on: true });
 	await say('bertrand', pair, 'This is the line I keep going back to.', [{ kind: 'essay', id: essayRow.id, quote: 'What we cannot speak about we must pass over in silence.' }]);
 	await say('ada', pair, 'Then read this one next.', [{ kind: 'book', ...listed[0], note: undefined }]);
 	const club = await chat('bertrand', ['ada', 'gottlob'], 'Reading group', true);
-	await say('bertrand', club, 'First ten sections by Sunday?');
+	const plan = await say('bertrand', club, 'First ten sections by Sunday?');
 	await say('gottlob', club, 'My review from the last time, for whoever is new.', [{ kind: 'log', id: logRow.id }]);
 	// One of everything that can be sent, alone and with others.
 	await say('ada', club, '', [{ kind: 'essay', id: notes[2].id }]);
-	await say('bertrand', club, 'With a picture by @ada.', [{ kind: 'essay', id: essayRow.id }]);
+	const drawn = await say('bertrand', club, 'With a picture by @ada.', [{ kind: 'essay', id: essayRow.id }]);
+	for (const [who, id] of [['ada', plan], ['gottlob', plan], ['ada', drawn]]) await db.rpc(people[who], 'set_message_like', { p_id: id, p_on: true });
 	await say('ada', club, '', [{ kind: 'list', id: ladders.id }]);
 	await say('gottlob', club, '', [{ kind: 'reader', id: people.ada }]);
 	await say('ada', club, 'You threw the ladder away.', [{ kind: 'comment', id: comment.id }]);
