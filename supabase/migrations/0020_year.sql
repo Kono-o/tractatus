@@ -325,6 +325,15 @@ returns jsonb language sql stable security definer set search_path = public as $
   from public.shared_years s where s.user_id = public.username_to_uuid(p_username) and s.year = p_year;
 $$;
 
+-- Whoever the reader follows and has put that year out, the latest first.
+create function public.years_around(p_year integer)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(public.year_person(user_id) order by created_at desc, user_id), '[]'::jsonb) from (
+    select s.user_id, s.created_at from public.shared_years s join public.follows f on f.followee_id = s.user_id and f.follower_id = auth.uid()
+    where s.year = p_year and not public.blocked_between(s.user_id, auth.uid())
+    order by s.created_at desc, s.user_id limit 30) recent;
+$$;
+
 create function public.share_year(p_year integer, p_on boolean, p_zone text default 'UTC')
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -373,7 +382,7 @@ begin
   loop
     if fn.name in ('known_zone', 'year_book', 'year_person', 'year_of', 'export_own_data_written') then
       execute format('revoke all on function %s from public, anon, authenticated', fn.sig);
-    elsif fn.name in ('note_time', 'set_time_counting', 'my_year', 'share_year', 'export_own_data') then
+    elsif fn.name in ('note_time', 'set_time_counting', 'my_year', 'years_around', 'share_year', 'export_own_data') then
       execute format('revoke all on function %s from public, anon', fn.sig);
       execute format('grant execute on function %s to authenticated', fn.sig);
     elsif fn.name = 'shared_year' then

@@ -180,4 +180,17 @@ describe('a link to it', () => {
 		expect(await see()).toBeNull();
 		expect(await db.rpc(ada, 'share_year', { p_year: YEAR + 5, p_on: true })).toMatchObject({ ok: false, field: 'year' });
 	});
+
+	it('is shown to those who follow its reader, and not to anybody blocked', async () => {
+		const around = async (who: string) => (await db.rpc(who, 'years_around', { p_year: YEAR })).map((r: { username: string }) => r.username);
+		await db.rpc(ada, 'share_year', { p_year: YEAR, p_on: true });
+		expect(await around(cyd)).toEqual([]);
+		await db.pg.query('insert into follows (follower_id, followee_id) values ($1, $2)', [cyd, ada]);
+		expect(await around(cyd)).toEqual(['ada']);
+		expect(await around(ada)).toEqual([]);
+		await db.pg.query('insert into blocks (blocker_id, blocked_id) values ($1, $2)', [ada, cyd]);
+		expect(await around(cyd)).toEqual([]);
+		await db.rpc(ada, 'share_year', { p_year: YEAR, p_on: false });
+		await expect(db.rpc(null, 'years_around', { p_year: YEAR })).rejects.toThrow(/permission denied/);
+	});
 });

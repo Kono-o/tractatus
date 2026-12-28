@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
-import { figuresOf, height, isEmpty, lasting, sayingOf, scenesOf, season, thinkerOf, usualHour } from '../src/lib/year';
+import { figures, paperAsked, rankings, standing, tintsOf, weeksOf } from '../src/lib/sum';
+import { figuresOf, guessOf, height, isEmpty, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour } from '../src/lib/year';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$app/server', () => ({ read: (url: string) => new Response(new Uint8Array(readFileSync(new URL(`..${url}`, import.meta.url)))) }));
@@ -39,7 +40,7 @@ describe('the slides', () => {
 	it('leave out what there is nothing to say about', () => {
 		expect(isEmpty(year())).toBe(true);
 		expect(scenesOf(year())).toEqual(['open', 'sum']);
-		expect(scenesOf(full)).toEqual(['open', 'time', 'books', 'pages', 'author', 'best', 'read', 'wrote', 'people', 'days', 'thinker', 'sum']);
+		expect(scenesOf(full)).toEqual(['open', 'time', 'books', 'pages', 'author', 'best', 'read', 'wrote', 'people', 'hour', 'days', 'thinker', 'sum']);
 		// Over all the years there is no calendar to show.
 		expect(scenesOf({ ...full, year: null, days: { ...full.days, calendar: null } })).not.toContain('days');
 	});
@@ -79,6 +80,44 @@ describe('what it comes to', () => {
 	});
 });
 
+describe('the last slide', () => {
+	it('has its figures in full rows of three', () => {
+		expect(figures(year())).toEqual([]);
+		expect(figures(full)).toHaveLength(9);
+		expect(figures(full).slice(0, 6).map(({ value, unit, label }) => [value, unit, label].filter(Boolean).join(' '))).toEqual(['12 books', '3,600 pages', '103 hours', '40 days here', '6 days in a row', '9 pm busiest hour']);
+		expect(figures(year((y) => { y.books.finished = 1; y.books.pages = 90; y.days.active = 1; y.books.authors = 1; })).map(({ label }) => label)).toEqual(['book', 'pages', 'day here']);
+	});
+	it('shows no book twice', () => {
+		expect(standing(full).map(({ bookId }) => bookId)).toEqual(['OL0W', 'OL1W', 'OL2W', 'OL3W', 'OL4W']);
+		expect(standing(year((y) => { y.books.best = [book(1)]; y.books.all = [book(2), book(1)]; }))).toHaveLength(2);
+		const only = year((y) => { y.books.all = [book(1)]; y.books.first = y.books.longest = book(1); });
+		expect(recordsOf(only)).toHaveLength(1);
+		expect(rankings(only)).toEqual([]);
+	});
+	it('has a place for every day from the first of January to the last of December', () => {
+		const { days, weeks, months } = weeksOf(full)!;
+		expect(days).toHaveLength(365);
+		expect(weeks).toBe(53);
+		// It began on a Thursday.
+		expect(days[0]).toMatchObject({ week: 0, day: 3 });
+		expect(days.filter(({ level }) => level)).toEqual([{ week: 8, day: 6, level: 1 }]);
+		expect(months.map(({ name }) => name)).toHaveLength(12);
+		expect(weeksOf({ ...full, year: 2028 })!.days).toHaveLength(366);
+		expect(weeksOf(year())).toBeNull();
+	});
+	it('takes only colours there are', () => {
+		expect([paperAsked('moss'), paperAsked('toString'), paperAsked(null)]).toEqual(['moss', 'own', 'own']);
+		expect(tintsOf('moss', 'ada', null, 5)).toHaveLength(5);
+		expect(tintsOf('own', 'ada', null, 1)[0]).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+	});
+	it('asks whom they read most only when there is something to choose from', () => {
+		expect(guessOf(full)).toBeNull();
+		const asked = guessOf(year((y) => (y.books.topAuthors = [['Plato', 3], ['Kant', 1], ['Hume', 1]].map(([author, books]) => ({ author: author as string, books: books as number, covers: [book(1)] })))))!;
+		expect(asked.right).toBe('Plato');
+		expect([...asked.among].sort()).toEqual(['Hume', 'Kant', 'Plato']);
+	});
+});
+
 describe('the pictures', () => {
 	/** Width and height as a JPEG has them. */
 	function sizeOf(bytes: Uint8Array): [number, number] {
@@ -95,5 +134,6 @@ describe('the pictures', () => {
 	it('come out tall and square, whichever slide it is', async () => {
 		for (const id of ['books', 'thinker', 'sum'] as const) expect(sizeOf((await yearPicture(full, id, shapeOf(at('shape=story')))).picture)).toEqual([1080, 1920]);
 		expect(sizeOf((await yearPicture(full, 'days', shapeOf(at('shape=square')))).picture)).toEqual([1080, 1080]);
+		for (const id of ['hour', 'sum'] as const) expect(sizeOf((await yearPicture(full, id, shapeOf(at('shape=square')), 'sea')).picture)).toEqual([1080, 1080]);
 	}, 30_000);
 });

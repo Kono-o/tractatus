@@ -8,13 +8,14 @@ import type { Year, YearBook } from '$lib/api/schema';
 import { cloth } from '$lib/cloth';
 import { count } from '$lib/format';
 import { PUBLIC_ORIGIN } from '$lib/site';
-import { EMBLEMS, LIGHTS, figuresOf, height as pileOf, lasting, minutes, monthName, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, type SceneId, type ThinkerId } from '$lib/year';
-import { C, DEGRADED, SHADOW, avatar, box, card, clip, drawing, eye, facts, flat, front, heading, huesOf, momentOf, outline, passage, photograph, roomOf, seedOf, sheet, shelf, small, stars, titleSize, volume, watching, type Child, type Node, type Volume } from './og';
-import { SQUARE, STORY, WIDE, compose, encode, type Pixels, type Size } from './scene';
+import { PAPERS, figures, rankings, spanOf, standing, tintsOf, weeksOf, type PaperId, type Ranking } from '$lib/sum';
+import { EMBLEMS, LIGHTS, clockAt, figuresOf, height as pileOf, lasting, minutes, monthName, reachOf, recordsOf, sayingOf, scenesOf, sliceOf, thickness, thinkerOf, timeKinds, usualHour, type SceneId, type ThinkerId } from '$lib/year';
+import { C, DEGRADED, SHADOW, avatar, box, card, clip, drawing, eye, facts, flat, front, heading, huesOf, momentOf, outline, passage, photograph, roomOf, seedOf, sheet, shelf, small, stars, titleSize, volume, watching, type Child, type Node, type Style, type Volume } from './og';
+import { dyeBehind } from './faces';
+import { SQUARE, STORY, WIDE, compose, encode, hung, type Pixels, type Size } from './scene';
 import { sheetOf } from './sheet';
 
 const INK = { sky: '#b7d5ee', lilac: '#cfc5f3', apricot: '#f6cfb3', butter: '#f0e2ac', rose: '#f3c1cb' };
-const QUIET = 'rgba(255,255,255,0.13)';
 interface Place { w: number; h: number }
 const over = { position: 'absolute', left: 0, top: 0 };
 const svg = ({ w, h }: Place, body: string, style = {}): Node => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`, w, h, style);
@@ -235,29 +236,122 @@ function thinker(y: Year, { w, h }: Place): Child {
 		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, face, why(w - wide - 64, 'left'));
 }
 
-async function poster(y: Year, { w, h }: Place): Promise<Child> {
-	const of = thinkerOf(y);
-	const tall = h > w;
-	const books = await volumes((y.books.best.length ? y.books.best : y.books.all).slice(0, 5));
-	const gap = 26;
-	const wide = Math.round(tall ? (w - gap * 4) / 5 : Math.min((w - gap * 4) / 5, 140));
-	const number = tall ? 124 : 82;
-	const fact = ([value, label]: [string, string]) => box({ flexDirection: 'column', gap: tall ? 10 : 6, width: tall ? w / 2 - 10 : w / 3 - 10 }, heading(value, number, { lineHeight: 0.95 }), small(label, tall ? 36 : 29, { color: C.muted }));
+/** When they were here, all round the clock with midnight at the top. */
+function clock(y: Year, { w, h }: Place): Child {
+	const { hours } = y.days;
+	const most = Math.max(1, ...hours);
+	const size = Math.min(w, h);
+	const slices = hours.map((n, hour) => `<path d="${sliceOf(hour, 42)}" fill="#fff" opacity="0.1"/>${n ? `<path d="${sliceOf(hour, reachOf(n / most))}" fill="${hour === usualHour(y) ? '#fff' : INK.butter}"/>` : ''}`).join('');
+	const set = Math.round(size * 0.034);
 	return box(
-		{ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h },
-		box({ alignItems: 'center', justifyContent: 'space-between', width: w }, box({ alignItems: 'center', gap: 24 }, await avatar(y.reader, tall ? 104 : 84), heading(`@${y.reader.username}`, Math.min(tall ? 62 : 52, (w * 0.9) / y.reader.username.length))), heading(String(y.year), tall ? 170 : 124, { lineHeight: 0.8 })),
-		books.length > 0 && box({ width: w, ...(books.length === 5 ? { justifyContent: 'space-between' } : { gap }) }, ...books.map((book) => front(book, Math.round(wide * 1.5), wide))),
-		box({ flexWrap: 'wrap', gap: tall ? '52px 20px' : '24px 15px', width: w }, ...figuresOf(y).map(fact)),
-		of && box({ alignItems: 'center', gap: 32 }, emblem(of.id, tall ? 150 : 96, C.ink), box({ flexDirection: 'column', gap: 10 }, small(of.kind, tall ? 36 : 29, { color: C.muted }), heading(of.name, tall ? 72 : 52)))
+		{ position: 'relative', width: size, height: size },
+		drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${slices}</svg>`, size, size, over),
+		...[0, 6, 12, 18].map((hour) => {
+			const a = ((hour * 15 - 90) * Math.PI) / 180;
+			return box({ position: 'absolute', left: size / 2 + Math.cos(a) * size * 0.468 - 70, top: size / 2 + Math.sin(a) * size * 0.468 - set * 0.65, width: 140, justifyContent: 'center' }, small(clockAt(hour), set));
+		})
 	);
 }
 
-const ARTS: Record<Exclude<SceneId, 'open'>, Art> = {
-	time: hours, books: wall, pages: tower, author: (y, place) => fan(y.books.topAuthors[0].covers, place), best, read: others, wrote: written, people: company, days, thinker, sum: poster
+async function records(y: Year, { w, h }: Place): Promise<Child> {
+	const marks = recordsOf(y);
+	const books = await volumes(marks.map(({ book }) => book), 'L');
+	if (h > w) {
+		// One under the other, each with its title beside it.
+		const gap = 36;
+		const high = Math.floor(Math.min(330, (h - gap * (marks.length - 1)) / marks.length));
+		const wide = Math.round((high * 2) / 3);
+		return box({ flexDirection: 'column', justifyContent: 'center', gap, width: w, height: h }, ...marks.map(({ kind, more, book }, i) =>
+			box({ alignItems: 'center', gap: 44, width: w }, front(books[i], high, wide), box({ flexDirection: 'column', gap: 8, width: w - wide - 44 }, small(`${kind}, ${more}`, 31), heading(clip(book.title, 64), titleSize(book.title, 60, w - wide - 44)), book.bookAuthor && passage(clip(book.bookAuthor, 40), 33, { marginTop: 2 })))));
+	}
+	const gap = 40;
+	const wide = Math.round(Math.min((w - gap * (marks.length - 1)) / marks.length, ((h - 112) * 2) / 3));
+	return box({ justifyContent: 'center', alignItems: 'center', gap, width: w, height: h }, ...marks.map(({ kind, more }, i) => box({ flexDirection: 'column', gap: 4, width: wide }, front(books[i], Math.round(wide * 1.5), wide), heading(kind, 40, { marginTop: 18 }), small(more, 28))));
+}
+
+/** The one they read most, and who came after. */
+async function ranked(y: Year, { w, h }: Place): Promise<Child> {
+	const [top, ...rest] = y.books.topAuthors;
+	const tall = h > w * 0.8;
+	const after = rest.slice(0, tall ? 4 : 3);
+	if (after.length < 2) return fan(top.covers, { w, h });
+	const [each, set, wide] = tall ? [72, 42, w] : [60, 34, w * 0.5];
+	const list = box({ flexDirection: 'column', width: wide }, ...after.map(({ author, books }, i) => box({ alignItems: 'center', height: each, gap: 22 }, box({ width: 34, fontFamily: 'Title', fontSize: set, color: C.hint }, String(i + 2)), box({ fontFamily: 'Title', fontSize: set, letterSpacing: '-0.02em', flexGrow: 1 }, clip(author, tall ? 34 : 20)), small(String(books), set * 0.8))));
+	return tall
+		? box({ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h }, await fan(top.covers, { w, h: h - each * after.length - 24 }), list)
+		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, await fan(top.covers, { w: w * 0.44, h }), list);
+}
+
+/* ── All of it ──────────────────────────────────────────────────────────── */
+
+/** Figures in a box of their own height: the face leaves room over them that nothing stands in. */
+const digits = (text: string, size: number, style: Style = {}) =>
+	box({ height: size * 0.72, ...style }, box({ position: 'relative', top: size * 0.13, fontFamily: 'Title', fontSize: size, lineHeight: 0.72, letterSpacing: '-0.045em', whiteSpace: 'nowrap' }, text));
+
+/** The picture that is meant to be sent. */
+async function poster(y: Year, size: Size, paper: PaperId): Promise<{ node: Node; under: Pixels }> {
+	const tall = size === STORY;
+	const [side, top, bottom] = tall ? [56, 166, 108] : [52, 48, 46];
+	const w = size.width - side * 2;
+	const { username } = y.reader;
+	const seed = seedOf(y.reader);
+	const own = await dyeBehind(y.reader.avatarUrl);
+	const books = await volumes(standing(y));
+	const of = thinkerOf(y);
+	const weeks = weeksOf(y);
+	const soft = 'rgba(255,255,255,0.72)';
+
+	const brand = tall ? 46 : 42;
+	const head = box({ alignItems: 'center', justifyContent: 'space-between', width: w },
+		box({ alignItems: 'center', gap: 20 }, await avatar(y.reader, tall ? 76 : 62), heading(`@${username}`, Math.min(tall ? 54 : 46, (w * 1.15) / Math.max(8, username.length)))),
+		box({ alignItems: 'center', gap: 14, fontFamily: 'Title', fontSize: brand, lineHeight: 1, letterSpacing: '-0.035em' }, eye(brand + 4), 'Tractatus'));
+
+	// The books stand in front of the year, a little way up its figures.
+	const year = tall ? 456 : 392;
+	const gap = tall ? 26 : 30;
+	const wide = Math.round(tall ? (w - gap * 4) / 5 : 128);
+	const upright = Math.round(wide * 1.5);
+	const cover = books.length ? Math.round(upright * (tall ? 0.42 : 0.46)) : 0;
+	const figure = Math.round(year * 0.72);
+	const before = box({ position: 'relative', width: w, height: figure + (books.length ? upright - cover : 0) },
+		box({ position: 'absolute', left: 0, top: 0, width: w, justifyContent: 'center' }, digits(String(y.year), year)),
+		books.length > 0 && box({ position: 'absolute', left: 0, top: figure - cover, width: w, justifyContent: 'center', gap }, ...books.map((book) => front(book, upright, wide))));
+
+	const column = (w - 56) / 2;
+	const lists = tall && rankings(y);
+	const row = ({ what, kind, more }: Ranking['rows'][number], i: number) => box({ alignItems: 'baseline', height: 46, gap: 12, width: lists && lists.length > 1 ? column : w },
+		small(kind ?? String(i + 1), 25, { width: kind ? 104 : 22, color: soft }), box({ flexGrow: 1, fontFamily: 'Title', fontSize: 34, letterSpacing: '-0.02em' }, clip(what, lists && lists.length > 1 ? 24 : 44)), more && small(more, 25, { color: soft }));
+	const ranks = lists && lists.length > 0 && box({ justifyContent: 'space-between', width: w }, ...lists.map(({ name, rows }) => box({ flexDirection: 'column' }, small(name, 27, { color: soft, marginBottom: 10 }), ...rows.map(row))));
+
+	const facts = figures(y).slice(0, tall ? 9 : 6);
+	const each = tall ? 88 : 90;
+	const grid = box({ flexWrap: 'wrap', gap: tall ? '32px 0' : '30px 0', width: w }, ...facts.map(({ value, unit, label }) => box({ flexDirection: 'column', gap: 16, width: w / 3 }, box({ alignItems: 'flex-end', gap: 8 }, digits(value, each), unit && digits(unit, each * 0.5, { letterSpacing: 0 })), small(label, 28, { color: soft, lineHeight: 1.15 }))));
+
+	let strip: Child = null;
+	if (weeks) {
+		const step = w / (weeks.weeks - 0.18);
+		const tints = tintsOf(paper, seed, own, weeks.weeks);
+		const squares = weeks.days.map(({ week, day, level }) => `<rect x="${at(week * step)}" y="${at(day * step)}" width="${at(step * 0.82)}" height="${at(step * 0.82)}" rx="${at(step * 0.22)}" fill="${level ? tints[week] : '#fff'}" opacity="${level ? at(level) : 0.1}"/>`).join('');
+		strip = box({ flexDirection: 'column', gap: 12, width: w }, svg({ w, h: Math.round(step * 6.82) }, squares), box({ position: 'relative', width: w, height: 26 }, ...weeks.months.map(({ name, week }) => small(name, 22, { position: 'absolute', left: week * step, top: 0, lineHeight: 1.1, color: soft }))));
+	}
+	const host = new URL(PUBLIC_ORIGIN).host;
+	const foot = tall && box({ alignItems: 'center', justifyContent: 'space-between', width: w },
+		of ? box({ alignItems: 'center', gap: 20 }, emblem(of.id, 70, C.ink), box({ flexDirection: 'column', gap: 4 }, heading(of.name, 40), small(of.kind, 26, { color: soft }))) : small(spanOf(y.year!), 27, { color: soft }),
+		box({ flexDirection: 'column', alignItems: 'flex-end', gap: 6 }, of && small(spanOf(y.year!), 26, { color: soft }), small(host, 26, { color: soft })));
+
+	const node = box({ ...size, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, head, before, ranks, facts.length > 0 && grid, strip, foot);
+	const dye = PAPERS[paper].dye ?? own;
+	const under = sheetOf(seed, size.width, tall ? 1180 : 900, { mood: dye ? [dye[1], dye[0], dye[2], dye[3], dye[4]] : undefined });
+	return { node, under };
+}
+
+const ARTS: Record<Exclude<SceneId, 'open' | 'sum'>, Art> = {
+	time: hours, books: wall, pages: tower, author: ranked, best, records, hour: clock, read: others, wrote: written, people: company, days, thinker
 };
 
 /* ── The picture ────────────────────────────────────────────────────────── */
 
+export { paperAsked } from '$lib/sum';
 export const shapeOf = (url: URL): Size => (url.searchParams.get('shape') === 'square' ? SQUARE : STORY);
 /** Null when there is nothing of that kind to say about this year. */
 export function sceneOf(y: Year, asked: string | null): SceneId | null {
@@ -282,7 +376,12 @@ async function opening(y: Year, size: Size, under: Pixels): Promise<Pixels> {
 	return under;
 }
 
-export async function yearPicture(y: Year, id: SceneId, size: Size): Promise<{ picture: Uint8Array; complete: boolean }> {
+export async function yearPicture(y: Year, id: SceneId, size: Size, paper: PaperId = 'own'): Promise<{ picture: Uint8Array; complete: boolean }> {
+	const finished = (node: Node, pixels: Pixels) => ({ picture: new Uint8Array(encode(pixels, 91)), complete: !JSON.stringify(node).includes(DEGRADED) });
+	if (id === 'sum') {
+		const { node, under } = await poster(y, size, paper);
+		return finished(node, hung(under, await flat(node, size)));
+	}
 	const tall = size === STORY;
 	// Phones put things of their own over the top and the bottom of a story.
 	const [side, top, bottom] = tall ? [84, 168, 150] : [64, 56, 54];
@@ -291,33 +390,30 @@ export async function yearPicture(y: Year, id: SceneId, size: Size): Promise<{ p
 	const named = id === 'author';
 	const { username } = y.reader;
 
-	const head = box({ alignItems: 'center', justifyContent: 'space-between', width: w }, box({ alignItems: 'center', gap: 16, fontFamily: 'Title', fontSize: 46, lineHeight: 1, letterSpacing: '-0.035em' }, eye(50), 'Tractatus'), id !== 'sum' && id !== 'open' && box({ fontFamily: 'Title', fontSize: 46, lineHeight: 1, letterSpacing: '-0.035em' }, String(y.year)));
-	const foot = box({ alignItems: 'center', justifyContent: 'space-between', width: w }, id === 'sum' ? null : box({ alignItems: 'center', gap: 18 }, await avatar(y.reader, 56), small(`@${username}`, 32, { color: C.ink })), small(new URL(PUBLIC_ORIGIN).host, 29, id === 'sum' ? { width: w, justifyContent: 'center' } : {}));
+	const head = box({ alignItems: 'center', justifyContent: 'space-between', width: w }, box({ alignItems: 'center', gap: 16, fontFamily: 'Title', fontSize: 46, lineHeight: 1, letterSpacing: '-0.035em' }, eye(50), 'Tractatus'), id !== 'open' && box({ fontFamily: 'Title', fontSize: 46, lineHeight: 1, letterSpacing: '-0.035em' }, String(y.year)));
+	const foot = box({ alignItems: 'center', justifyContent: 'space-between', width: w }, box({ alignItems: 'center', gap: 18 }, await avatar(y.reader, 56), small(`@${username}`, 32, { color: C.ink })), small(new URL(PUBLIC_ORIGIN).host, 29));
 
-	const digits = say.n?.toLocaleString('en-GB') ?? '';
+	const number = say.n?.toLocaleString('en-GB') ?? '';
 	const alone = say.n === undefined && !say.of;
-	const words =
-		id === 'sum' ? null
-		: box(
-			{ flexDirection: 'column', width: w },
-			id === 'open' ? passage(say.lead, 52, { marginTop: 0, color: C.ink, fontFamily: 'Title', width: w, justifyContent: 'center', textAlign: 'center' })
-			: heading(say.lead, alone ? Math.min(tall ? 92 : 72, (w * 2.05) / Math.max(12, say.lead.length)) : Math.min(tall ? 56 : 46, (w * 2) / say.lead.length), alone ? {} : { letterSpacing: '-0.015em' }),
-			digits && heading(digits, Math.min(tall ? 360 : 216, w / (digits.length * 0.47)), { lineHeight: 0.86, letterSpacing: '-0.055em', marginTop: tall ? 30 : 18, marginLeft: -6 }),
-			say.of && (named ? heading(say.of, titleSize(say.of, tall ? 176 : 116, w), { lineHeight: 0.96, marginTop: 14 }) : heading(say.of, tall ? 66 : 50, { marginTop: tall ? 12 : 4, letterSpacing: '-0.02em' })),
-			tall && say.line && passage(say.line, 42, { marginTop: 18 })
-		);
+	const words = box(
+		{ flexDirection: 'column', width: w },
+		id === 'open' ? passage(say.lead, 52, { marginTop: 0, color: C.ink, fontFamily: 'Title', width: w, justifyContent: 'center', textAlign: 'center' })
+		: heading(say.lead, alone ? Math.min(tall ? 92 : 72, (w * 2.05) / Math.max(12, say.lead.length)) : Math.min(tall ? 56 : 46, (w * 2) / say.lead.length), alone ? {} : { letterSpacing: '-0.015em' }),
+		number && heading(number, Math.min(tall ? 360 : 216, w / (number.length * 0.47)), { lineHeight: 0.86, letterSpacing: '-0.055em', marginTop: tall ? 30 : 18, marginLeft: -6 }),
+		say.of && (named || id === 'hour' ? heading(say.of, id === 'hour' ? (tall ? 320 : 190) : titleSize(say.of, tall ? 176 : 116, w), { lineHeight: 0.96, marginTop: 14 }) : heading(say.of, tall ? 66 : 50, { marginTop: tall ? 12 : 4, letterSpacing: '-0.02em' })),
+		tall && say.line && passage(say.line, 42, { marginTop: 18 })
+	);
 
 	/** How tall the words are is only known once they are set, and what is left is for the rest. */
-	const high = words ? (await measured(words, w)) : 0;
+	const high = await measured(words, w);
 	const gaps = tall ? 56 : 34;
-	const place = { w: id === 'books' && tall ? size.width : w, h: Math.floor(size.height - top - bottom - 50 - 56 - high - gaps * (words ? 3 : 2)) };
+	const place = { w: id === 'books' && tall ? size.width : w, h: Math.floor(size.height - top - bottom - 50 - 56 - high - gaps * 3) };
 	const art = id === 'open' ? box({ width: w, height: place.h }) : await ARTS[id](y, place);
 	const node = box({ ...size, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, head, words, box({ width: place.w, height: place.h, justifyContent: 'center' }, art), foot);
 
 	let pixels = await flat(node, size);
 	if (id === 'open') pixels = await opening(y, size, pixels);
-	const picture = encode(compose({ mood: LIGHTS[id], moment: momentOf(`${y.reader.userId}${id}`), source: 0.42, fall: tall ? 0.5 : 0.62 }, pixels), 90);
-	return { picture: new Uint8Array(picture), complete: !JSON.stringify(node).includes(DEGRADED) };
+	return finished(node, compose({ mood: LIGHTS[id], moment: momentOf(`${y.reader.userId}${id}`), source: 0.42, fall: tall ? 0.5 : 0.62 }, pixels));
 }
 
 async function measured(words: Node, width: number): Promise<number> {

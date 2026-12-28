@@ -132,4 +132,6 @@ const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const myYear = (year: number | null) => rpc<Year | null>('my_year', { p_year: year, p_zone: zone() });
 /** Null unless its reader has made a link to it. */
 export const getSharedYear = (call: Rpc, username: string, year: number) => call<Year | null>('shared_year', { p_username: username, p_year: year });
+/** The readers they follow who have made a link to that year. */
+export const yearsAround = (year: number) => rpc<AuthorRef[]>('years_around', { p_year: year });
 export const shareYear = (year: number, on: boolean) => rpc<Result<{ shared: boolean }>>('share_year', { p_year: year, p_on: on, p_zone: zone() });

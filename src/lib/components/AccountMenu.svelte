@@ -5,6 +5,7 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Play from '@lucide/svelte/icons/play';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import User from '@lucide/svelte/icons/user';
@@ -14,7 +15,8 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
-	import { profileHref } from '$lib/links';
+	import { yearly } from '$lib/stores/yearly.svelte';
+	import { profileHref, yearHref } from '$lib/links';
 	import Avatar from './Avatar.svelte';
 	import Banner from './Banner.svelte';
 
@@ -31,7 +33,7 @@
 </script>
 
 {#if auth.signedIn}
-	<button type="button" class="trigger" popovertarget="account-menu" aria-label="Your account">
+	<button type="button" class={['trigger', { fresh: yearly.ready && !yearly.seen }]} popovertarget="account-menu" aria-label="Your account">
 		{#if auth.profile}<Avatar of={auth.profile} size={30} eager />{:else}<User size={16} />{/if}
 	</button>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -43,6 +45,7 @@
 				<span><b>@{auth.username}</b><small>View profile</small></span>
 			</a>
 		{/if}
+		{#if yearly.ready && yearly.year !== null}<a href={yearHref(yearly.year)} data-hue="rose"><span class="tile"><Play size={15} fill="currentColor" /></span>Your {yearly.year}</a>{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
 		<a href="/stats" data-hue="apricot" aria-current={page.url.pathname === '/stats' ? 'page' : undefined}><span class="tile"><ChartNoAxesColumn size={16} /></span>Stats</a>
 		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
@@ -86,6 +89,7 @@
 		[popover]:popover-open > :global(:nth-child(6)) { animation-delay: 120ms; }
 		[popover]:popover-open > :global(:nth-child(7)) { animation-delay: 150ms; }
 		[popover]:popover-open > :global(:nth-child(8)) { animation-delay: 180ms; }
+		[popover]:popover-open > :global(:nth-child(9)) { animation-delay: 210ms; }
 	}
 	.tile { overflow: hidden; }
 	.tile i { display: grid; }
@@ -94,6 +98,17 @@
 		content: '';
 		position: absolute;
 		inset: -5px;
+	}
+	/* A year that has not been watched yet. */
+	.fresh::before {
+		content: '';
+		position: absolute;
+		inset: -2px;
+		border-radius: 50%;
+		padding: 2px;
+		background: conic-gradient(#f3c1cb, #f0e2ac, #b7d5ee, #cfc5f3, #f3c1cb);
+		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+		animation: fade-in 0.6s backwards;
 	}
 	.empty {
 		background: var(--btn);

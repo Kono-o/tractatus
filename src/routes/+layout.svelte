@@ -26,6 +26,7 @@
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
+	import { yearly } from '$lib/stores/yearly.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -199,6 +200,7 @@
 				// Whoever is next at this computer need not know what was looked for.
 				recent.clear();
 				dialogs.forget();
+				yearly.forget();
 			}
 			last = reader;
 			forgetResources();

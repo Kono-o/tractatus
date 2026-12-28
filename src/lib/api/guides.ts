@@ -274,7 +274,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 		title: 'Your year as pictures',
 		hue: 'butter',
 		text: [
-			'Every slide of [your year](/stats) can be saved as a JPEG with a key. `scene` is open, time, books, pages, author, best, read, wrote, people, days, thinker or sum, and one you have nothing for answers with 404. `shape` is story, for 1080 by 1920, or square.',
+			'Every slide of [your year](/stats) can be saved as a JPEG with a key. `scene` is open, time, books, pages, author, best, records, read, wrote, people, hour, days, thinker or sum, and one you have nothing for answers with 404. `shape` is story, for 1080 by 1920, or square. With `sum`, `paper` picks the colours: own, sea, moss, ember, rose, iris or ink.',
 			`If you share the year, its card is at \`/api/og/@${user}/year/2026\` for anybody, and the same \`scene\` and \`shape\` work there.`
 		],
 		code: [{ tongue: 'curl', text: `for scene in books pages best sum; do\n  curl -s -o "2026-$scene.jpg" -H "Authorization: Bearer ${key}" \\\n    "${base.replace(/\/v1$/, '')}/og/year/2026?scene=$scene&shape=story"\ndone` }]

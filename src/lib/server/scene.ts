@@ -108,9 +108,26 @@ export interface Paper {
 
 /** The light, a sheet on it, and over both the words and everything beside them. */
 export function compose(glow: Glow, over: Pixels, paper?: Paper): Pixels {
-	const { width, height } = over;
 	const under = light(glow, over);
-	if (paper) lay(under, width, paper);
+	if (paper) lay(under, over.width, paper);
+	return merged(under, over);
+}
+
+/** The words on a sheet that hangs from the top and goes out into black, as the light behind a page does. */
+export function hung(sheet: Pixels, over: Pixels): Pixels {
+	const { width, height } = over;
+	const under = new Uint8Array(width * height * 3);
+	for (let y = 0; y < Math.min(height, sheet.height); y++)
+		for (let x = 0; x < width; x++) {
+			const share = 0.8 * (1 - smooth(0.3, 1, Math.hypot(((x + 0.5) / width - 0.5) / 1.05, y / sheet.height)));
+			const at = y * width + x;
+			for (let n = 0; n < 3; n++) under[at * 3 + n] = sheet.data[at * 4 + n] * share;
+		}
+	return merged(under, over);
+}
+
+function merged(under: Uint8Array, over: Pixels): Pixels {
+	const { width, height } = over;
 	const data = new Uint8Array(width * height * 4);
 	for (let i = 0; i < width * height; i++) {
 		// What resvg draws has its transparency multiplied in already.

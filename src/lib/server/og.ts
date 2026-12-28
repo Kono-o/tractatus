@@ -30,7 +30,7 @@ import { sheetOf } from './sheet';
 
 export const C = { ink: '#ffffff', muted: '#d6d3d0', hint: '#a5a2a8', faint: 'rgba(255,255,255,0.2)', paper: '#f8f4ec', print: '#1d1a17', faded: '#7b746a' };
 
-type Style = Record<string, string | number>;
+export type Style = Record<string, string | number>;
 export type Node = { type: string; props: Record<string, unknown> };
 export type Child = Node | string | null | undefined | false | 0;
 

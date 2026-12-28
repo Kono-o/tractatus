@@ -64,9 +64,9 @@ The app runs in whatever WebView a phone has, which can be years old. `src/lib/o
 
 `my_year` and `shared_year` put the numbers together in the database, from what is there anyway: diary, essays, likes, comments and messages. Only two things are counted for it. `stores/clock.ts` adds up seconds while somebody reads or writes, stops when they look away, and sends them now and then as so many on a day. It also says when an essay by somebody else was read to its end. Both stop with the switch in the settings (`time_off`).
 
-What there is to say about a year, in which order and in what words, is in `src/lib/year.ts`. The slides (`components/year/Story.svelte`), the pictures (`server/year.ts`) and `/stats` all ask it, so a new slide is a line in each of its tables, a component and a drawing. A slide without enough behind it is left out.
+What there is to say about a year, in which order and in what words, is in `src/lib/year.ts`. The slides (`components/year/Story.svelte`), the pictures (`server/year.ts`) and `/stats` all ask it, so a new slide is a line in each of its tables, a component and a drawing. A slide without enough behind it is left out. The last slide holds more than the others; what stands on it, and the colours it comes in, is in `src/lib/sum.ts`, for `Poster.svelte` and the picture alike.
 
-A shared year is worked out again each time it is opened, in the time zone it was shared from. Messages and whom somebody talks to are never in it.
+A shared year is worked out again each time it is opened, in the time zone it was shared from. Messages and whom somebody talks to are never in it. `years_around` lists the followed readers who have shared one, for the feed.
 
 ## The API
 

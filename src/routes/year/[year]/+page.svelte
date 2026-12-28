@@ -4,6 +4,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { myYear } from '$lib/api/queries';
 	import { resource } from '$lib/resource.svelte';
+	import { yearly } from '$lib/stores/yearly.svelte';
 	import { isEmpty } from '$lib/year';
 	import Empty from '$lib/components/Empty.svelte';
 	import Eye from '$lib/components/Eye.svelte';
@@ -14,6 +15,7 @@
 
 	const year = $derived(Number(page.params.year));
 	const mine = resource(() => auth.userId && `${auth.userId} ${year}`, () => myYear(year), 'year ');
+	$effect(() => void (mine.data && !isEmpty(mine.data) && yearly.watched(year)));
 	/** Where they came from, which on a first visit is nowhere. */
 	let came = false;
 	afterNavigate(({ from }) => void (came ||= Boolean(from)));

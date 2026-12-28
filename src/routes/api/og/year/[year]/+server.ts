@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { API_BASE } from '$lib/api/v1';
 import { handle } from '$lib/server/api';
 import { refuse, headers, identify } from '$lib/server/uploads';
-import { sceneOf, shapeOf, yearPicture } from '$lib/server/year';
+import { paperAsked, sceneOf, shapeOf, yearPicture } from '$lib/server/year';
 import type { Year } from '$lib/api/schema';
 import type { RequestHandler } from './$types';
 
@@ -27,6 +27,6 @@ export const GET: RequestHandler = async ({ params, url, request, fetch }) => {
 	}
 	const id = y && sceneOf(y, url.searchParams.get('scene'));
 	if (!y || !id) return refuse(404, 'There is nothing to draw for that.');
-	const { picture } = await yearPicture(y, id, shapeOf(url));
+	const { picture } = await yearPicture(y, id, shapeOf(url), paperAsked(url.searchParams.get('paper')));
 	return new Response(picture as Uint8Array<ArrayBuffer>, { headers: { ...mine, 'content-type': 'image/jpeg' } });
 };

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack, type Component } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -10,20 +11,28 @@
 	import Share from '@lucide/svelte/icons/share';
 	import X from '@lucide/svelte/icons/x';
 	import type { Year } from '$lib/api/schema';
+	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { yearHref } from '$lib/links';
 	import { buzz } from '$lib/touch';
-	import { LIGHTS, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
+	import { PAPERS, type PaperId } from '$lib/sum';
+	import { LIGHTS, guessOf, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
 	import Light from '../Light.svelte';
+	import Marble from '../Marble.svelte';
+	import Authors from './Authors.svelte';
 	import Best from './Best.svelte';
 	import Card from './Card.svelte';
+	import Clockface from './Clockface.svelte';
 	import Company from './Company.svelte';
 	import Counter from './Counter.svelte';
 	import Fan from './Fan.svelte';
+	import Guess from './Guess.svelte';
 	import Hours from './Hours.svelte';
 	import Months from './Months.svelte';
 	import Opening from './Opening.svelte';
 	import Others from './Others.svelte';
 	import Poster from './Poster.svelte';
+	import Records from './Records.svelte';
 	import Sheet from './YearSheet.svelte';
 	import Tower from './Tower.svelte';
 	import Wall from './Wall.svelte';
@@ -38,10 +47,21 @@
 	const scenes = $derived(scenesOf(y));
 	let at = $state(0);
 	const id = $derived(scenes[Math.min(at, scenes.length - 1)]);
-	const say = $derived(sayingOf(y, id, own));
+	/** Whom they read most is asked before it is told, once, and only of the reader. */
+	const question = $derived(own ? guessOf(y) : null);
+	let guess = $state<string | null>(null);
+	let told = $state(false);
+	const asking = $derived(id === 'author' && question !== null && !told);
+	const say = $derived.by(() => {
+		const said = sayingOf(y, id, own);
+		if (asking) return { name: said.name, lead: 'Who did you read most?' };
+		return id === 'author' && guess ? { ...said, line: guess === question?.right ? 'You knew.' : `Not ${guess}, as you thought.` } : said;
+	});
+	/** What the last slide stands on. */
+	let paper = $state<PaperId>('own');
 	const thinker = $derived(thinkerOf(y));
-	const LONG: Partial<Record<SceneId, number>> = { open: 5200, days: 7600, best: 8000, thinker: 8600, people: 7600 };
-	const long = $derived(LONG[id] ?? 6800);
+	const LONG: Partial<Record<SceneId, number>> = { open: 5200, author: 8200, records: 8000, days: 7600, best: 8000, thinker: 8600, people: 7600 };
+	const long = $derived(asking ? 12000 : (LONG[id] ?? 6800));
 
 	/** Stopped by a button, or for as long as a finger is down. */
 	let paused = $state(false);
@@ -52,7 +72,14 @@
 	let round = $state(0);
 	const last = $derived(at >= scenes.length - 1);
 
+	function tell(answer: string | null) {
+		if (!asking) return;
+		guess = answer;
+		told = true;
+		way = 1;
+	}
 	function go(by: number): void {
+		if (by > 0 && asking) return tell(null);
 		const next = at + by;
 		if (next >= scenes.length) return;
 		way = by;
@@ -130,11 +157,12 @@
 <div class={['story dark', { held }]} onpointerdown={press} onpointermove={drag} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => held && e.preventDefault()}
 	style:translate={pulled ? `0 ${pulled * 0.6}px` : undefined} style:--long="{long}ms">
 	<div class="glow"><Light lit={{ mood: LIGHTS[id], strength: 1 }} night /></div>
+	{#if id === 'sum'}<div class="hung" transition:fade={{ duration: calm() ? 0 : 700 }}><Marble seed={y.reader.avatarSeed || y.reader.userId} dye={PAPERS[paper].dye ?? dyeOf(y.reader.avatarUrl)} from="50% 100%" /></div>{/if}
 
 	<header>
 		<div class="bars" aria-hidden="true">
 			{#each scenes as scene, i (scene)}
-				<i class={{ gone: i < at, now: i === at }}>{#if i === at}{#key round}<b class={{ wait: paused || held || sharing || last }} onanimationend={() => !calm() && go(1)}></b>{/key}{/if}</i>
+				<i class={{ gone: i < at, now: i === at }}>{#if i === at}{#key `${round} ${told}`}<b class={{ wait: paused || held || sharing || last }} onanimationend={() => !calm() && go(1)}></b>{/key}{/if}</i>
 			{/each}
 		</div>
 		<div class="top">
@@ -145,13 +173,13 @@
 	</header>
 
 	<div class="stage">
-		{#key `${id} ${round}`}
-			<section class={['slide', id]} aria-label="{say.name}, {at + 1} of {scenes.length}" in:enter out:leave>
+		{#key `${id} ${round} ${asking}`}
+			<section class={['slide', id, { asking }]} aria-label="{say.name}, {at + 1} of {scenes.length}" in:enter out:leave>
 				{#if id !== 'sum'}
 					<div class="words" aria-live="polite">
 						<p class="lead" style={line(0)}>{say.lead}</p>
 						{#if say.n !== undefined}<p class="n" style="{line(1)};--digits:{digits}"><Counter to={say.n} delay={200} /></p>{/if}
-						{#if say.of}<p class={named ? 'n named' : 'of'} style="{line(2)};--digits:{Math.max(...say.of.split(' ').map((w) => w.length))}">{say.of}</p>{/if}
+						{#if say.of}<p class={named ? 'n named' : id === 'hour' ? 'n' : 'of'} style="{line(2)};--digits:{id === 'hour' ? 5 : Math.max(...say.of.split(' ').map((w) => w.length))}">{say.of}</p>{/if}
 						{#if say.line}<p class="line" style={line(id === 'author' ? 4 : 9)}>{say.line}</p>{/if}
 					</div>
 				{/if}
@@ -160,14 +188,16 @@
 					{:else if id === 'time'}<Hours {y} />
 					{:else if id === 'books'}{#if y.books.all.length > 5}<Wall books={y.books.all} />{:else}<Fan books={y.books.all} />{/if}
 					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} />
-					{:else if id === 'author'}<Fan books={y.books.topAuthors[0].covers} />
+					{:else if id === 'author'}{#if asking && question}<Guess {y} {...question} ontold={tell} />{:else}<Authors {y} />{/if}
+					{:else if id === 'records'}<Records {y} />
+					{:else if id === 'hour'}<Clockface {y} />
 					{:else if id === 'best'}<Best books={y.books.best} />
 					{:else if id === 'read'}<Others {y} />
 					{:else if id === 'wrote'}<Written {y} />
 					{:else if id === 'people'}<Company {y} {own} />
 					{:else if id === 'days'}<div class="calendar" data-hue="butter"><Months year={y.year!} calendar={y.days.calendar!} /></div>
 					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} />
-					{:else}<Poster {y} />{/if}
+					{:else}<Poster {y} {paper} />{/if}
 				</div>
 				{#if id === 'thinker' && thinker}<div class="because"><p>{thinker.because}</p><p>{thinker.fact}</p></div>{/if}
 			</section>
@@ -179,14 +209,15 @@
 		{#if last}
 			<button type="button" class="btn again" onclick={again}><RotateCcw size={17} /><span>Again</span></button>
 			{#if onnumbers}<button type="button" class="btn" onclick={onnumbers}>All stats</button>{/if}
-			<button type="button" class="btn btn--primary" onclick={() => (sharing = true)}><Share size={17} />Share</button>
+			<button type="button" class={['btn', { 'btn--primary': own }]} onclick={() => (sharing = true)}><Share size={17} />Share</button>
+			{#if !own}<a class="btn btn--primary" href={yearHref(y.year!)}>See yours</a>{/if}
 		{:else}
 			<button type="button" class="btn" onclick={() => (sharing = true)}><Share size={17} />Share</button>
 		{/if}
 		<button type="button" class="btn arrow" aria-label="Next" disabled={last} onclick={() => go(1)}><ArrowRight size={20} /></button>
 	</footer>
 </div>
-{#if sharing}<Sheet {y} {own} scene={id} onclose={() => (sharing = false)} />{/if}
+{#if sharing}<Sheet {y} {own} scene={id} bind:paper onclose={() => (sharing = false)} />{/if}
 
 <style>
 	:global(html:has(.story)) {
@@ -218,6 +249,15 @@
 	}
 	.glow :global(.light) {
 		height: 62%;
+	}
+	.hung {
+		position: absolute;
+		inset: 0 0 auto;
+		height: 62%;
+		z-index: -1;
+		background: #000;
+		filter: brightness(0.8);
+		mask: radial-gradient(105% 100% at 50% 0, #000 30%, transparent);
 	}
 	header {
 		z-index: 2;
@@ -334,7 +374,7 @@
 		margin-inline: auto;
 	}
 	/* Where nothing is counted, the words are what is large. */
-	:is(.best, .thinker) .lead {
+	:is(.best, .records, .asking, .thinker) .lead {
 		font-size: 2.125rem;
 		line-height: 1.05;
 		letter-spacing: -0.03em;
@@ -420,7 +460,7 @@
 			max-width: 26rem;
 			font-size: 1.375rem;
 		}
-		:is(.best, .thinker) .lead {
+		:is(.best, .records, .asking, .thinker) .lead {
 			font-size: 4rem;
 			max-width: 8em;
 		}

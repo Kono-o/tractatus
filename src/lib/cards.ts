@@ -11,7 +11,8 @@ export interface Card {
 	image: HTMLImageElement;
 }
 
-const MOST = 16;
+/** All the slides of a year, in one shape, and some more. */
+const MOST = 40;
 const ready = new Map<string, Card>();
 const coming = new Map<string, Promise<Card>>();
 let line: string[] = [];
@@ -56,7 +57,7 @@ function next(): void {
 }
 
 /** Whoever pays by the megabyte, or waits for each, gets a picture only when they ask for it. */
-function thrifty(): boolean {
+export function thrifty(): boolean {
 	const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
 	return Boolean(connection?.saveData || (connection?.effectiveType && connection.effectiveType !== '4g'));
 }

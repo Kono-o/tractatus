@@ -49,7 +49,7 @@
 		<Says n="2.2">Your essays and drafts, with up to fifty earlier versions of each, the pictures you add, your diary, shelf, lists, reading goals, profile text and picture.</Says>
 		<Says n="2.3">Your follows, likes, saved essays, comments, messages, blocks and reports.</Says>
 		<Says n="2.4">How many seconds a day you read essays and write here, and which essays by others you read, for <a href="/stats">your stats</a>. Writers see how many people read them, never who. <a href="/settings#stats">Settings</a> stops the counting and deletes what was counted.</Says>
-		<Says n="2.5">Your stats for a year, open to anyone with the link, if you choose to share them. Messages and whom you talk to are left out. You can stop sharing at any time.</Says>
+		<Says n="2.5">Your stats for a year, open to anyone with the link, if you choose to share them. Your followers then also see it on their feed. Messages and whom you talk to are left out. You can stop sharing at any time.</Says>
 		<Says n="2.6">A scrambled form of your recovery code, if you made one, and the key of your authenticator app, if you turned on two-factor authentication.</Says>
 		<Says n="2.7">For each device you are signed in on, what it calls itself, its IP address and when it was last used. <a href="/settings#devices">Settings</a> shows them, and signs them out.</Says>
 		<Says n="2.8">Technical logs of the companies that host the site, with IP addresses in them. When a page breaks we also log the error, without your username.</Says>

@@ -1,21 +1,21 @@
-import type { Year } from '$lib/api/schema';
-import { count } from '$lib/format';
+import type { Year, YearBook } from '$lib/api/schema';
+import { count, shortDate } from '$lib/format';
 import { MOODS, type Mood } from '$lib/light';
 
 /**
  * What there is to say about somebody's year, and in which order. The slides, the pictures to send and
  * the page of numbers all take their words from here.
  */
-export type SceneId = 'open' | 'time' | 'books' | 'pages' | 'author' | 'best' | 'read' | 'wrote' | 'people' | 'days' | 'thinker' | 'sum';
+export type SceneId = 'open' | 'time' | 'books' | 'pages' | 'author' | 'best' | 'records' | 'hour' | 'read' | 'wrote' | 'people' | 'days' | 'thinker' | 'sum';
 
 /** The light each stands in. They flow into one another, so neighbours are never alike. */
 export const LIGHTS: Record<SceneId, Mood> = {
-	open: MOODS.dusk, time: MOODS.night, books: MOODS.books, pages: MOODS.diary, author: MOODS.shelf, best: MOODS.dawn,
+	open: MOODS.dusk, time: MOODS.night, books: MOODS.books, pages: MOODS.diary, author: MOODS.shelf, best: MOODS.dawn, records: MOODS.shelf, hour: MOODS.diary,
 	read: MOODS.essays, wrote: MOODS.lists, people: MOODS.people, days: MOODS.day, thinker: MOODS.night, sum: MOODS.dusk
 };
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
-const share = (part: number, of: number) => (of ? part / of : 0);
+export const share = (part: number, of: number) => (of ? part / of : 0);
 /** Where the largest one is. */
 export const peak = (all: readonly number[]) => all.indexOf(Math.max(...all));
 
@@ -52,6 +52,17 @@ export function usualHour({ days }: Year): number | null {
 	// With the hours on either side, so that one busy minute does not decide it.
 	return peak(days.hours.map((n, h, all) => n * 2 + all[(h + 23) % 24] + all[(h + 1) % 24]));
 }
+/** As somebody would say it. */
+export const clockAt = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? 'am' : 'pm'}`;
+/** One of the twenty-four parts of a round of 100, with midnight at the top, and how far out it goes for a share of the most. */
+export function sliceOf(hour: number, reach: number): string {
+	const [from, to] = [hour * 15 - 96.3, hour * 15 - 83.7].map((a) => (a * Math.PI) / 180);
+	const p = (r: number, a: number) => `${(50 + Math.cos(a) * r).toFixed(2)} ${(50 + Math.sin(a) * r).toFixed(2)}`;
+	return `M${p(17, from)}L${p(reach, from)}A${reach} ${reach} 0 0 1 ${p(reach, to)}L${p(17, to)}A17 17 0 0 0 ${p(17, from)}Z`;
+}
+export const reachOf = (share: number) => +(19 + 23 * Math.sqrt(share)).toFixed(2);
+/** What to call somebody who is here then. */
+export const owl = (hour: number) => (hour < 5 ? 'A night owl' : hour < 9 ? 'An early bird' : hour < 12 ? 'A morning reader' : hour < 17 ? 'An afternoon reader' : hour < 21 ? 'An evening reader' : 'A bedtime reader');
 export const partOfDay = (hour: number) => (hour < 5 ? 'late at night' : hour < 9 ? 'early in the morning' : hour < 12 ? 'in the morning' : hour < 17 ? 'in the afternoon' : hour < 21 ? 'in the evening' : 'at night');
 
 /* ── Whom they are like ─────────────────────────────────────────────────── */
@@ -182,13 +193,44 @@ const WORTH: Record<SceneId, (y: Year) => boolean> = {
 	pages: (y) => y.books.pages >= 200 && paged(y).length > 1,
 	author: (y) => (y.books.topAuthors[0]?.books ?? 0) > 1,
 	best: (y) => y.books.best.length > 1,
+	records: (y) => recordsOf(y).length > 2,
 	read: (y) => y.reading.essays > 0,
 	wrote: (y) => y.essays.published > 0,
 	people: (y) => y.people.heard + y.people.followers > 0,
+	hour: (y) => usualHour(y) !== null,
 	days: (y) => y.days.active > 2 && y.days.calendar !== null,
 	thinker: (y) => thinkerOf(y) !== null,
 	sum: () => true
 };
+export interface Mark {
+	/** What it was the most of, and how much. */
+	kind: string;
+	more: string;
+	book: YearBook;
+}
+/** The books that were the most of something. One that was several things is there once, for the first of them. */
+export function recordsOf({ books: { first, all, longest, shortest, quickest } }: Year, most = 4): Mark[] {
+	const marks = [
+		first && { kind: 'First', more: shortDate(first.endDate), book: first },
+		all[0] && { kind: 'Last', more: shortDate(all[0].endDate), book: all[0] },
+		longest?.pageCount && { kind: 'Longest', more: count(longest.pageCount, 'page'), book: longest },
+		shortest?.pageCount && { kind: 'Shortest', more: count(shortest.pageCount, 'page'), book: shortest },
+		quickest && { kind: 'Quickest', more: count(quickest.days, 'day'), book: quickest }
+	].flatMap((mark) => (mark ? [mark] : []));
+	return marks.filter(({ book }, i) => marks.findIndex((other) => other.book.bookId === book.bookId) === i).slice(0, most);
+}
+
+/** A question before the answer: whom they read most, among others they read less. Null when it would be no question. */
+export function guessOf({ books: { topAuthors }, reader }: Year): { right: string; among: string[] } | null {
+	const [top, ...rest] = topAuthors;
+	const others = rest.filter(({ books }) => books < top.books).slice(0, 2);
+	if (!top || top.books < 2 || others.length < 2) return null;
+	const among = [top.author, ...others.map(({ author }) => author)];
+	// In an order that is not a hint, and the same each time.
+	const turn = [...reader.userId].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 3;
+	return { right: top.author, among: [...among.slice(turn), ...among.slice(0, turn)] };
+}
+
 export const scenesOf = (y: Year): SceneId[] => (Object.keys(WORTH) as SceneId[]).filter((id) => WORTH[id](y));
 
 export interface Saying {
@@ -234,6 +276,12 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 		}
 		case 'best':
 			return { name: 'Favourites', lead: own ? 'The ones you liked best' : `What ${Who} liked best` };
+		case 'records':
+			return { name: 'Records', lead: 'The ones that stood out' };
+		case 'hour': {
+			const hour = usualHour(y) ?? 0;
+			return { name: 'Busiest hour', lead: own ? 'You were mostly here around' : `${Who} was mostly here around`, of: clockAt(hour), line: `${owl(hour)}, ${days.weekdays[peak(days.weekdays)] ? `and most of all on a ${WEEKDAYS[peak(days.weekdays)]}` : partOfDay(hour)}.` };
+		}
 		case 'read':
 			return { name: 'Essays read', lead: `${Who} read`, n: reading.essays, of: `${reading.essays === 1 ? 'essay' : 'essays'} by ${count(reading.writers, 'writer')}`, line: reading.writer && reading.essays > 1 ? `Most of them by @${reading.writer.username}.` : undefined };
 		case 'wrote': {
@@ -246,8 +294,7 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 			return { name: 'Readers', lead: `${Who} heard back`, n: heard, of: heard === 1 ? 'time' : 'times', line: `In likes and comments${followers ? `, and from ${count(followers, 'new follower')}` : ''}.` };
 		}
 		case 'days': {
-			const hour = usualHour(y);
-			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: 'days', line: [days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : '', hour === null ? '' : `Mostly ${partOfDay(hour)}.`].filter(Boolean).join(' ') || undefined };
+			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: 'days', line: days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : undefined };
 		}
 		case 'thinker':
 			return { name: 'Your philosopher', lead: `${Who} ${own ? 'read' : 'reads'} like` };

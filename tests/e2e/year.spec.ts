@@ -3,6 +3,8 @@ import { expect, noSideways, signIn, test } from './support';
 const year = new Date().getFullYear();
 
 test('a year is played, sent as a picture and opened to anyone with the link', async ({ page, browser }) => {
+	// Every picture there is gets drawn.
+	test.slow();
 	await signIn(page, 'ada');
 	await page.getByRole('button', { name: 'Your account' }).click();
 	await page.locator(':popover-open').getByRole('link', { name: 'Stats' }).click();
@@ -21,7 +23,15 @@ test('a year is played, sent as a picture and opened to anyone with the link', a
 	const sheet = page.getByRole('dialog', { name: `Share your ${year}` });
 	await expect(sheet.getByRole('img', { name: /as a picture/ })).toBeVisible({ timeout: 20_000 });
 	const [picture] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Save image' }).click()]);
-	expect(picture.suggestedFilename()).toBe(`tractatus-${year}-ada.jpg`);
+	expect(picture.suggestedFilename()).toBe(`tractatus-${year}-the-year-${year}.jpg`);
+
+	// The card in other colours, and then every slide in one file.
+	await sheet.getByRole('button', { name: 'All of it' }).click();
+	await sheet.getByRole('button', { name: 'Sea' }).click();
+	await expect(sheet.getByRole('button', { name: 'Sea' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(sheet.getByRole('img', { name: /as a picture/ })).toBeVisible({ timeout: 20_000 });
+	const [all] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), sheet.getByRole('button', { name: /^Save all/ }).click()]);
+	expect(all.suggestedFilename()).toBe(`tractatus-${year}-ada.zip`);
 
 	const stranger = await (await browser.newContext()).newPage();
 	expect((await stranger.goto(`/@ada/year/${year}`))!.status()).toBe(404);
