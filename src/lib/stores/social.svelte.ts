@@ -1,14 +1,18 @@
 import { setBlock, setBookmark, setFollow, setReadingGoal } from '$lib/api/mutations';
 import { mySocial } from '$lib/api/queries';
+import type { MessagePolicy } from '$lib/api/schema';
 import { errorMessage } from '$lib/api/errors';
 import { light } from './light.svelte';
 import { toasts } from './toasts.svelte';
 
-const POLL_MS = 3 * 60_000;
+const POLL_MS = 60_000;
 
 /** Whom the reader follows and has blocked, and how much news is waiting. Loaded once per account. */
 class Social {
 	unread = $state(0);
+	/** Conversations with something new in them. */
+	chats = $state(0);
+	messagesFrom = $state<MessagePolicy>('everyone');
 	hasRecoveryCode = $state(true);
 	ready = $state(false);
 	/** Books they mean to finish, by year. */
@@ -32,7 +36,7 @@ class Social {
 			this.#owner = owner;
 			this.#following = this.#blocked = this.#saved = new Set();
 			this.goals = {};
-			this.unread = 0;
+			this.unread = this.chats = 0;
 			this.hasRecoveryCode = true;
 			this.ready = false;
 		}
@@ -46,6 +50,8 @@ class Social {
 			this.#saved = new Set(mine.saved);
 			this.goals = mine.goals ?? {};
 			this.unread = mine.unread;
+			this.chats = mine.chats ?? 0;
+			this.messagesFrom = mine.messagesFrom ?? 'everyone';
 			this.hasRecoveryCode = mine.hasRecoveryCode;
 			this.ready = true;
 		} catch {

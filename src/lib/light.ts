@@ -190,6 +190,10 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 			return { mood: MOODS.essays, strength: 0.4 };
 		case '/notifications':
 			return { mood: MOODS.people, strength: 0.9 };
+		case '/messages':
+			return { mood: MOODS.people, strength: 0.9 };
+		case '/messages/[id]':
+			return { mood: MOODS.people, strength: 0.45 };
 		case '/developers/[part]':
 			return { mood: { diary: MOODS.diary, shelf: MOODS.shelf, essays: MOODS.essays, lists: MOODS.lists, people: MOODS.people, public: MOODS.books }[data.part as string] ?? MOODS.night, strength: 0.8 };
 		case '/keys':

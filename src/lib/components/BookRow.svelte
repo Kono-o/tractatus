@@ -5,6 +5,7 @@
 	import { coverUrl, type BookSummary } from '$lib/api/books';
 	import { asBook } from '$lib/book-lookup.svelte';
 	import { authorHref, bookHref } from '$lib/links';
+	import { focus } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Cover from './Cover.svelte';
@@ -12,7 +13,7 @@
 	import Stars from './Stars.svelte';
 
 	/** A book from the catalogue, with what you already made of it. */
-	let { book, showAuthor = true }: { book: BookSummary; showAuthor?: boolean } = $props();
+	let { book, showAuthor = true, i = 0 }: { book: BookSummary; showAuthor?: boolean; /** Which one of those that arrive together. */ i?: number } = $props();
 	const mine = $derived(diary.of(book.olid));
 
 	function log() {
@@ -20,7 +21,7 @@
 	}
 </script>
 
-<li>
+<li in:focus={{ duration: 420, delay: Math.min(i, 10) * 40 }}>
 	<a class="cover" href={bookHref(book.olid)} tabindex="-1" aria-hidden="true"><Cover src={coverUrl(book.coverI, 'M')} title={book.title} /></a>
 	<div>
 		<h2><a href={bookHref(book.olid)}>{book.title}</a></h2>

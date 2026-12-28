@@ -135,17 +135,30 @@ function bookHtml(title: string, author: string, src: string): string {
 	return `<span class="tome${whole && ` ${whole}`}" style="${style}" aria-hidden="true">${things(under)}<span class="board">${front}${things(on)}</span></span>`;
 }
 
-/** A link with its picture: a page somewhere else, or a book here. */
+/** What a page here is, by its address: an essay, a review and so on, and whose. */
+function ownPage(href: string): { kind: 'book' | 'reader' | 'essay' | 'review' | 'list' | 'comment'; says: string; quoted: boolean } | null {
+	if (href.startsWith('/book/')) return { kind: 'book', says: '', quoted: false };
+	const [, name, rest = '', hash = ''] = /^\/@([\w-]+)\/?([^#?]*)[^#]*(#.*)?$/.exec(href) ?? [];
+	if (!name) return null;
+	if (hash.startsWith('#comment-')) return { kind: 'comment', says: 'Comment', quoted: true };
+	const kind = !rest ? 'reader' : rest.startsWith('book/') ? 'review' : rest.startsWith('list/') ? 'list' : 'essay';
+	const says = { reader: 'Reader', review: `Review by @${name}`, list: `List by @${name}`, essay: `Essay by @${name}` }[kind];
+	return { kind, says, quoted: hash.startsWith('#q=') };
+}
+
+/** A link with its picture: a page somewhere else, or a book, an essay or anything else here. */
 export function cardHtml({ href, title, description, image }: Card): string {
 	const to = safeHref(href);
 	if (!to) return escapeHtml(title);
 	const outside = /^https?:/i.test(to);
 	const src = image && safeImage(image);
-	const site = outside && URL.canParse(to) ? new URL(to).hostname.replace(/^www\./, '') : '';
-	const book = to.startsWith('/book/');
+	const own = outside ? null : ownPage(to);
+	const site = own ? own.says : outside && URL.canParse(to) ? new URL(to).hostname.replace(/^www\./, '') : '';
+	const book = own?.kind === 'book' || own?.kind === 'review' || (own?.kind === 'list' && Boolean(src));
+	const look = book ? ' link-card--book' : own?.kind === 'reader' && src ? ' link-card--face' : src && !own?.quoted ? ' link-card--pictured' : '';
 	return (
-		`<a class="link-card${book ? ' link-card--book' : src ? ' link-card--pictured' : ''}" href="${escapeHtml(to)}"${outside ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>` +
+		`<a class="link-card${look}${own?.quoted ? ' link-card--quoted' : ''}" href="${escapeHtml(to)}"${outside ? ' target="_blank" rel="noopener noreferrer nofollow ugc"' : ''}>` +
 		`<span class="says"><b>${escapeHtml(title || site || to)}</b>${description ? `<span>${escapeHtml(description)}</span>` : ''}${site ? `<small>${escapeHtml(site)}</small>` : ''}</span>` +
-		`${book ? bookHtml(title, description, src || '') : src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`
+		`${book ? bookHtml(title, own?.kind === 'book' ? description : '', src || '') : src && look ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`
 	);
 }

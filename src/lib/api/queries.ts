@@ -3,6 +3,8 @@ import type {
 	BookList,
 	BookListDetail,
 	BookStats,
+	Chat,
+	ChatPage,
 	EssayVersion,
 	TagCount,
 	DataExport,
@@ -103,7 +105,11 @@ export const getVersion = (id: string) => rpc<(EssayVersion & { content: string 
 export const mySocial = () => rpc<MySocial>('my_social');
 export const myBlocks = () => rpc<AuthorRef[]>('my_blocks');
 export const myNotices = ({ limit = 30, cursor = null }: PageArgs = {}) =>
-	rpc<Page<Notice>>('list_notifications', { p_limit: limit, p_cursor: cursor });
+	rpc<Page<Notice>>('list_notifications', { p_limit: limit, p_cursor: cursor, p_named: true });
+export const myChats = ({ limit = 40, cursor = null }: PageArgs = {}) => rpc<Page<Chat>>('my_chats', { p_limit: limit, p_cursor: cursor });
+/** With `since`, only what was written or taken back after that. Null when they are not in it. */
+export const getChat = (id: string, { limit = 40, cursor = null, since = null }: PageArgs & { since?: string | null } = {}) =>
+	rpc<ChatPage | null>('get_chat', { p_id: id, p_limit: limit, p_cursor: cursor, p_since: since });
 export const exportOwnData = () => rpc<DataExport>('export_own_data');
 export const myProfile = () => rpc<MyProfile | null>('my_profile');
 export const myShelf = () => rpc<ShelfItem[]>('get_own_shelf');

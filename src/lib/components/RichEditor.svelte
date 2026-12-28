@@ -16,25 +16,24 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { uploadImage } from '$lib/api/images';
 	import { anchored } from '$lib/anchored';
-	import { become, pasteAddress } from '$lib/editor/cards';
+	import { addRef, become, pasteAddress } from '$lib/editor/cards';
 	import { essayExtensions } from '$lib/editor/extensions';
 	import { placeUpload, takeUpload } from '$lib/editor/figure';
 	import { lookup, type Target } from '$lib/editor/lookup.svelte';
 	import { looksLikeMarkdown } from '$lib/editor/paste';
 	import { dismiss, type TriggerState } from '$lib/editor/slash';
 	import { insertables, toolkit, type Asks } from '$lib/editor/tools';
-	import { bookHref } from '$lib/links';
 	import { markdownToEditorHtml } from '$lib/markdown/editor-html';
 	import { docToMarkdown, type DocNode } from '$lib/markdown/serialize';
 	import { swap } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
-	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import BlockHandle from './editor/BlockHandle.svelte';
 	import BlockMenu, { type Block } from './editor/BlockMenu.svelte';
 	import ContextBar from './editor/ContextBar.svelte';
 	import EditorDialog, { type Dialog } from './editor/EditorDialog.svelte';
 	import LinkCard from './editor/LinkCard.svelte';
+	import RefPicker from './RefPicker.svelte';
 	import Toolbar from './editor/Toolbar.svelte';
 	import ToolButton from './editor/ToolButton.svelte';
 
@@ -286,13 +285,9 @@
 		picture: () => (dialog = { kind: 'image', src: '', alt: '', pos: null }),
 		formula: (display) => (dialog = { kind: 'math', latex: '', display, pos: null }),
 		embed: (card) => (dialog = { kind: 'embed', address: '', card }),
-		book: () =>
-			(dialogs.pick = {
-				title: 'Which book?',
-				onpick: ({ bookId, title, bookAuthor, coverUrl }) =>
-					void editor?.chain().focus().putBlock({ type: 'card', attrs: { href: bookHref(bookId), title, description: bookAuthor ?? '', image: coverUrl } }).run()
-			})
+		reference: () => (referring = true)
 	};
+	let referring = $state(false);
 	const kit = toolkit(asks);
 	const BLOCKS = insertables(() => editor, asks);
 
@@ -419,6 +414,7 @@
 {/if}
 
 <!-- Keyed, because one may be asked for while the last is still on its way out. -->
+{#if referring && editor}<RefPicker title="Add a reference" onpick={(ref) => addRef(editor!, ref)} onclose={() => (referring = false)} />{/if}
 {#if dialog && editor}{#key dialog}<EditorDialog {editor} {dialog} onclose={() => (dialog = null)} onfiles={(files) => addPictures(files)} />{/key}{/if}
 
 <style>

@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
-import type { IconId } from '$lib/icons';
+import { eventOn, planOf, type EventId, type Look } from '$lib/icons';
 import { setLauncherIcon, syncChrome } from '$lib/native';
 import { snapSkies } from '$lib/sky';
 import { prefs } from './prefs.svelte';
@@ -25,8 +25,8 @@ class Theme {
 		}
 		// The light behind the page began with night, and should not be seen turning to day.
 		if (this.light) snapSkies();
-		// The phone may have changed over while the app was closed.
-		this.#wear(this.light);
+		// The phone may have changed over while the app was closed, and there are new holidays to tell it about.
+		this.wear();
 		matchMedia(PHONE).addEventListener('change', ({ matches }) => this.mode === 'auto' && this.#turn(matches));
 	}
 
@@ -71,16 +71,21 @@ class Theme {
 		}
 		// The phone's own bar lies next to the eye, which the change comes from by day and goes to by night.
 		setTimeout(() => void syncChrome(), light || prefersReducedMotion.current ? 0 : 380);
-		this.#wear(light);
+		if (prefs.icons.dark !== prefs.icons.light) this.wear(light);
 	}
 
 	/** What the app looks like on the home screen while this theme is on. */
-	get icon(): IconId {
+	get look(): Look {
 		return prefs.icons[this.light ? 'light' : 'dark'];
 	}
+	/** What it is dressed for today. */
+	get event(): EventId | null {
+		return prefs.holidays ? eventOn(new Date()) : null;
+	}
 
-	#wear(light: boolean): void {
-		if (prefs.icons.dark !== prefs.icons.light) void setLauncherIcon(prefs.icons[light ? 'light' : 'dark']);
+	/** Tells the phone what to show on the home screen. */
+	wear(light = this.light): void {
+		void setLauncherIcon(planOf(prefs.icons[light ? 'light' : 'dark'], prefs.holidays));
 	}
 
 	#paint(light: boolean): void {

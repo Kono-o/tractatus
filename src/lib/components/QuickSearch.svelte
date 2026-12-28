@@ -10,6 +10,7 @@
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import List from '@lucide/svelte/icons/list';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
+	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -22,7 +23,7 @@
 	import { publicRpc } from '$lib/api/rpc';
 	import type { Authored, EssayCard, ReaderHit } from '$lib/api/schema';
 	import { arrows } from '$lib/arrows';
-	import { leave } from '$lib/motion';
+	import { focus, leave } from '$lib/motion';
 	import { bookLookup } from '$lib/book-lookup.svelte';
 	import { bookHref, essayHref, profileHref, searchHref, tagHref } from '$lib/links';
 	import { diary } from '$lib/stores/diary.svelte';
@@ -34,6 +35,7 @@
 	import Avatar from './Avatar.svelte';
 	import BookLine from './BookLine.svelte';
 	import Eye from './Eye.svelte';
+	import Finding from './Finding.svelte';
 
 	/** Jump to a book, an essay, a reader or a page, or start something, without leaving the keyboard. */
 	const lookup = bookLookup(5);
@@ -62,6 +64,7 @@
 		{ label: 'Your lists', icon: List, hue: 'apricot', also: 'collections', href: '/lists' },
 		{ label: 'Your essays', icon: FileText, hue: 'lilac', also: 'drafts', href: '/write' },
 		{ label: 'Saved essays', icon: Bookmark, hue: 'lilac', also: 'bookmarks', href: '/saved' },
+		{ label: 'Messages', icon: MessagesSquare, hue: 'sky', also: 'chat write group inbox', href: '/messages' },
 		{ label: 'Settings', icon: Settings, also: 'account password import export goodreads', href: '/settings' },
 		{ label: 'API keys', icon: KeyRound, hue: 'sage', also: 'developers token script', href: '/keys' },
 		{ label: 'Switch theme', icon: SunMoon, also: 'dark light', run: () => theme.toggle() }
@@ -157,10 +160,11 @@
 					</button>
 				{/each}
 			{/if}
+			{#if lookup.busy}<div class="wait"><Finding began={lookup.began} rows={found.length ? 0 : 3} /></div>{/if}
 			{#if found.length}
 				<h2>Books</h2>
-				{#each found as book (book.olid)}
-					<button type="button" class="item book" data-item onclick={() => go(bookHref(book.olid), true)}>
+				{#each found as book, i (book.olid)}
+					<button in:focus={{ duration: 420, delay: i * 40 }} type="button" class="item book" data-item onclick={() => go(bookHref(book.olid), true)}>
 						<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(', ')} cover={coverUrl(book.coverI, 'S')} />
 					</button>
 				{/each}
@@ -263,6 +267,9 @@
 	}
 	.close { min-height: 2.5rem; min-width: 2.5rem; }
 	.close:hover { color: var(--ink); }
+	.wait {
+		padding-inline: 0.75rem;
+	}
 	.results {
 		overflow-y: auto;
 		overscroll-behavior: contain;

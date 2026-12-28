@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { iconsFrom, type Icons } from '$lib/icons';
+import { DUSK, iconsFrom, type Icons } from '$lib/icons';
 import { isLight, rampFrom, type LightId, type Ramp } from '$lib/ramps';
 
 /** What a reader has set for this device. Theme and drafts keep keys of their own, which are older. */
@@ -12,6 +12,8 @@ interface Prefs {
 	start: '/' | '/books' | '/diary';
 	/** The picture on the home screen, in the dark theme and in the light one. */
 	icons: Icons;
+	/** Which is dressed for Christmas and the like. */
+	holidays: boolean;
 	/** The light behind the pages: each its `own`, one of RAMPS for all of them, or the reader's, `mine`. */
 	light: LightId;
 	/** Theirs, which is kept while another is on. */
@@ -29,7 +31,7 @@ export const SIZES = ['0.9', '1', '1.12', '1.25', '1.4'];
 const KEY = 'tractatus:prefs';
 /** Where the size was kept before there were settings. */
 const OLD_SIZE = 'tractatus:text';
-const DEFAULTS: Prefs = { motion: 'lively', buzz: true, start: '/', icons: { dark: 'dark', light: 'dark' }, light: 'own', ramp: null, keepOwn: false, reading: '1', spoilers: false };
+const DEFAULTS: Prefs = { motion: 'lively', buzz: true, start: '/', icons: { dark: DUSK, light: DUSK }, holidays: true, light: 'own', ramp: null, keepOwn: false, reading: '1', spoilers: false };
 
 function read(): Prefs {
 	if (!browser) return DEFAULTS;
@@ -49,6 +51,7 @@ class Store {
 	get buzz() { return this.#all.buzz; }
 	get start() { return this.#all.start; }
 	get icons() { return this.#all.icons; }
+	get holidays() { return this.#all.holidays; }
 	get light() { return this.#all.light; }
 	get ramp() { return this.#all.ramp; }
 	get keepOwn() { return this.#all.keepOwn; }

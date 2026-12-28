@@ -11,11 +11,14 @@
 	import { longDate } from '$lib/format';
 	import { bookHref, profileHref, reviewHref } from '$lib/links';
 	import { focus } from '$lib/motion';
+	import { logRef } from '$lib/refs';
 	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Discussion from '$lib/components/Discussion.svelte';
 	import PersonMenu from '$lib/components/PersonMenu.svelte';
+	import Said from '$lib/components/Said.svelte';
+	import QuoteBar from '$lib/components/QuoteBar.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Meta from '$lib/components/Meta.svelte';
 	import ShelfButton from '$lib/components/ShelfButton.svelte';
@@ -33,6 +36,10 @@
 
 	const sharing = (): Sharing => [reviewHref(author.username, log.bookId), `${log.title}, reviewed by @${author.username}`, log.updatedAt];
 	const shareIt = () => share(...sharing());
+
+	let talk = $state<Discussion>();
+	let words = $state<HTMLElement>();
+	const quotable = (node: HTMLElement) => ((words = node), () => (words = undefined));
 
 	let seen = dialogs.logsRevision;
 	$effect(() => {
@@ -77,16 +84,18 @@
 	<div class="body">
 		{#if hidden && log.review}
 			<div class="held"><p><EyeOff size={16} /><span>@{author.username} says this review gives things away.</span></p><button type="button" class="btn" onclick={() => (revealed = log.id)}><Eye size={15} />Show it</button></div>
-		{:else if log.review}<p class="review" in:focus>{log.review}</p>{:else}<p class="none">No written review.</p>{/if}
+		{:else if log.review}<p class="review" in:focus {@attach quotable}><Said text={log.review} /></p>{:else}<p class="none">No written review.</p>{/if}
 		<div class="actions">
 			{#if mine}<button type="button" class="btn" onclick={() => dialogs.editLog(log, log)}><Pencil size={15} />Edit</button>
 			{:else}<ShelfButton book={{ bookId: log.bookId, title: log.title, bookAuthor: log.bookAuthor, coverI: coverIndex(log.coverUrl), firstPublishYear: null }} />{/if}
 			<a class="btn btn--quiet" href={bookHref(log.bookId)}><MessageSquareText size={15} />All reviews</a>
 			<PersonMenu person={author} kind="log" id={log.id} what="this review" />
 		</div>
-		<div class="after" {@attach readyToShare(sharing)}>{#key log.id}<Discussion kind="log" id={log.id} owner={author.userId} onshare={shareIt} />{/key}</div>
+		<div class="after" {@attach readyToShare(sharing)}>{#key log.id}<Discussion bind:this={talk} about={logRef(log, author)} onshare={shareIt} />{/key}</div>
 	</div>
 </div>
+
+<QuoteBar root={words} of={logRef(log, author)} oncomment={(quote) => talk?.quote(quote)} />
 
 <style>
 	.layout {

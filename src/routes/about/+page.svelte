@@ -66,6 +66,7 @@
 			<Says n="3.3">The editor understands markdown as you type, with footnotes, formulas and highlighted code.</Says>
 			<Says n="3.31">Paste the address of a song, a video or a post on a line of its own, and it plays right there.</Says>
 			<Says n="3.32">Type <kbd>/</kbd> for everything else: callouts, folded sections, tables, cards for books and links.</Says>
+			<Says n="3.4">Name a reader with <kbd>@</kbd>, or quote a passage from somebody else’s essay. They are told, and the quotation leads back to where it stands.</Says>
 		</div>
 	</section>
 
@@ -74,7 +75,8 @@
 		<div class="words">
 			{@render head(4, 'You are not the only reader.')}
 			<Says n="4.1">Follow someone, and what they publish gathers under <em>Following</em>.</Says>
-			<Says n="4.2">Essays and reviews can be liked, and talked about underneath.</Says>
+			<Says n="4.2">Essays and reviews can be liked, and talked about underneath. A comment can bring a book, a passage or a link along.</Says>
+			<Says n="4.21">Readers can also <a href="/messages">write to each other</a>, two at a time or in a group. You choose who may write to you.</Says>
 			<Says n="4.3">If somebody is unpleasant, the “…” menu beside anything they wrote lets you report it or block them.</Says>
 		</div>
 	</section>

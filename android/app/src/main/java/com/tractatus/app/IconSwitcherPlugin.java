@@ -1,15 +1,11 @@
 package com.tractatus.app;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
@@ -19,25 +15,14 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /** What the phone shows around the page, which follows the theme chosen inside the app. */
 @CapacitorPlugin(name = "IconSwitcher")
 public class IconSwitcherPlugin extends Plugin {
 
-    /**
-     * The entries in the launcher that go by names of their own. All the others are called after their
-     * icon. The second is the dark one of 2.0, for phones that have it on their home screen.
-     */
-    private static final String DARK_ENTRY = "com.tractatus.app.MainActivity";
-    private static final String OLD_DARK_ENTRY = "com.tractatus.app.MainActivityDark";
-    private static final String LIGHT_ENTRY = "com.tractatus.app.LauncherLight";
-    private static final String PREFS = "icon";
-    private static final String CHOSEN = "chosen";
-    /** How it was kept while there were only two. */
-    private static final String LIGHT = "light";
+    /** Somebody is looking at the app. */
+    static volatile boolean seen = false;
 
     private int background = Color.BLACK;
 
@@ -51,6 +36,7 @@ public class IconSwitcherPlugin extends Plugin {
     @Override
     protected void handleOnStart() {
         super.handleOnStart();
+        seen = true;
         if (webViewVersion() >= WEBVIEW_KNOWS_INSETS) return;
         View window = getActivity().getWindow().getDecorView();
         ViewCompat.setOnApplyWindowInsetsListener(window, (view, insets) -> {
@@ -109,57 +95,20 @@ public class IconSwitcherPlugin extends Plugin {
     }
 
     /**
-     * Which entry in the launcher is on. None of them is what runs, see EntryActivity. Some launchers
-     * restart an app whose entry changes all the same, so it waits until nobody looks.
+     * What the app looks like in the launcher, now and on the holidays to come. Some launchers restart an
+     * app whose entry changes, so it waits until nobody looks.
      */
     @PluginMethod
     public void setIcon(PluginCall call) {
-        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(CHOSEN, call.getString("icon", "dark")).apply();
+        JSArray plan = call.getArray("plan");
+        if (plan != null) Icons.keep(getContext(), plan.toString());
         call.resolve();
     }
 
     @Override
     protected void handleOnStop() {
         super.handleOnStop();
-        SharedPreferences kept = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        List<String> entries = entries();
-        String wanted = entryOf(kept.getString(CHOSEN, kept.getBoolean(LIGHT, false) ? "light" : "dark"));
-        if (!entries.contains(wanted)) wanted = DARK_ENTRY;
-        if (wanted.equals(DARK_ENTRY) && isOn(OLD_DARK_ENTRY)) wanted = OLD_DARK_ENTRY;
-        // The new one first, so that there is never a moment without any.
-        turn(wanted, true);
-        for (String entry : entries) if (!entry.equals(wanted)) turn(entry, false);
-    }
-
-    private static String entryOf(String icon) {
-        if (icon.isEmpty() || icon.equals("dark")) return DARK_ENTRY;
-        if (icon.equals("light")) return LIGHT_ENTRY;
-        return "com.tractatus.app.Icon" + icon.substring(0, 1).toUpperCase(Locale.ROOT) + icon.substring(1);
-    }
-
-    /** All there are in the manifest, on or off. */
-    private List<String> entries() {
-        List<String> found = new ArrayList<>();
-        try {
-            int flags = PackageManager.GET_ACTIVITIES | PackageManager.MATCH_DISABLED_COMPONENTS;
-            for (ActivityInfo activity : getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), flags).activities) {
-                if (EntryActivity.class.getName().equals(activity.targetActivity)) found.add(activity.name);
-            }
-        } catch (PackageManager.NameNotFoundException e) {
-            // This is the app asking about itself.
-        }
-        return found;
-    }
-
-    private boolean isOn(String entry) {
-        int now = getContext().getPackageManager().getComponentEnabledSetting(new ComponentName(getContext(), entry));
-        // As the manifest has it: only the first one is on.
-        return now == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ? DARK_ENTRY.equals(entry) : now == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-    }
-
-    private void turn(String entry, boolean on) {
-        if (isOn(entry) == on) return;
-        int state = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-        getContext().getPackageManager().setComponentEnabledSetting(new ComponentName(getContext(), entry), state, PackageManager.DONT_KILL_APP);
+        seen = false;
+        Icons.wear(getContext());
     }
 }

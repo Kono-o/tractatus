@@ -1,6 +1,7 @@
 import { coverUrl, searchBooks, type BookSummary } from '$lib/api/books';
 import { errorMessage } from '$lib/api/errors';
 import type { Favorite } from '$lib/api/schema';
+import { took } from '$lib/pace';
 
 type Found = { items: BookSummary[]; near: boolean };
 /** Deleting a letter should not ask the catalogue again. */
@@ -12,6 +13,8 @@ export function bookLookup(limit = 12) {
 	let found = $state.raw<Found & { for: string }>({ items: [], near: false, for: '' });
 	let error = $state('');
 	let busy = $state(false);
+	/** When the catalogue was asked, for whoever counts the seconds. */
+	let began = $state(0);
 	const wanted = $derived(query.trim().toLowerCase().replace(/\s+/g, ' '));
 
 	$effect(() => {
@@ -30,9 +33,12 @@ export function bookLookup(limit = 12) {
 		}
 		let current = true;
 		busy = true;
+		began = performance.now();
 		const timer = setTimeout(async () => {
+			const asked = performance.now();
 			try {
 				const { items, near = false } = await searchBooks(fetch, text);
+				took('search', performance.now() - asked);
 				known.set(text, { items, near });
 				if (known.size > 60) known.delete(known.keys().next().value!);
 				if (current) found = { items, near, for: text };
@@ -67,6 +73,9 @@ export function bookLookup(limit = 12) {
 		},
 		get busy() {
 			return busy;
+		},
+		get began() {
+			return began;
 		},
 		get error() {
 			return error;

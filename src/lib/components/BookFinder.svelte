@@ -8,11 +8,12 @@
 	import { arrows } from '$lib/arrows';
 	import { asBook, bookLookup } from '$lib/book-lookup.svelte';
 	import { bookHref, searchHref } from '$lib/links';
-	import { swap } from '$lib/motion';
+	import { focus, swap } from '$lib/motion';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import BookLine from './BookLine.svelte';
+	import Finding from './Finding.svelte';
 	import Note from './Note.svelte';
 	import SearchField from './SearchField.svelte';
 
@@ -70,14 +71,15 @@
 	/>
 	{#if shown}
 		<div class="drop" transition:swap={{ duration: 180, y: -8 }}>
+			{#if lookup.busy}<div class="wait"><Finding began={lookup.began} rows={lookup.items.length ? 0 : 6} /></div>{/if}
 			{#if lookup.error}<Note of={lookup.error} />
 			{:else if lookup.none}<Note tone="info" of="Nothing found. Try only the title, or only the author." />
 			{:else if lookup.near && lookup.items.length}<p>Nothing matches exactly. The nearest:</p>{/if}
 			{#if lookup.items.length}
 				<ul class={{ stale: lookup.busy }}>
-					{#each lookup.items as book (book.olid)}
+					{#each lookup.items as book, i (book.olid)}
 						{const mine = $derived(diary.of(book.olid))}
-						<li>
+						<li in:focus={{ duration: 420, delay: i * 40 }}>
 							<!-- While newer ones are on their way, Enter should not open an old one. -->
 							<a href={bookHref(book.olid)} data-item={lookup.busy ? undefined : ''} onclick={() => recent.add(text)}>
 								<BookLine title={book.title} note={[book.author, book.year].filter(Boolean).join(', ')} cover={coverUrl(book.coverI, 'S')} />
@@ -88,8 +90,6 @@
 						</li>
 					{/each}
 				</ul>
-			{:else if lookup.busy}
-				<ul aria-hidden="true">{#each [62, 44, 53, 48] as width (width)}<li class="ghost"><i></i><span><b style:width="{width}%"></b><b style:width="{width - 22}%"></b></span></li>{/each}</ul>
 			{/if}
 			<a class="all" href={searchHref(text)} data-item onclick={(e) => (e.preventDefault(), all())}><span>All results for “{text}”</span><ArrowRight size={16} /></a>
 		</div>
@@ -176,38 +176,15 @@
 	.all:is(:hover, :focus) :global(svg) {
 		translate: 3px 0;
 	}
-	.ghost {
-		gap: 0.875rem;
-		padding: 0.5rem 0.625rem;
-		animation: wait 1.1s ease-in-out infinite alternate;
-	}
-	.ghost i {
-		flex: none;
-		width: 2.25rem;
-		aspect-ratio: 2 / 3;
-		border-radius: 0.25rem;
-		background: var(--raised);
-	}
-	.ghost span {
-		flex: 1;
-	}
-	.ghost b {
-		display: block;
-		height: 0.6875rem;
-		margin-block: 0.4375rem;
-		border-radius: 99px;
-		background: var(--raised);
+	.wait {
+		padding-inline: 0.625rem;
 	}
 	@media (min-width: 900px) {
-		ul {
+		ul,
+		.wait :global(ul) {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.125rem 0.5rem;
-		}
-	}
-	@keyframes wait {
-		to {
-			opacity: 0.45;
 		}
 	}
 </style>

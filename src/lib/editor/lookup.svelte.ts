@@ -1,7 +1,7 @@
 import FileText from '@lucide/svelte/icons/file-text';
 import { auth } from '$lib/api/auth.svelte';
 import { coverUrl, searchBooks } from '$lib/api/books';
-import { myEssays, searchReaders } from '$lib/api/queries';
+import { myEssays, searchEssays, searchReaders } from '$lib/api/queries';
 import type { OwnEssayCard } from '$lib/api/schema';
 import { rpc } from '$lib/api/supabase';
 import { count } from '$lib/format';
@@ -47,9 +47,11 @@ export function lookup(asked: () => { kind: TriggerKind; query: string } | null,
 			// What is at hand shows at once; the catalogue takes a moment.
 			if (current) items = [...near, ...mine];
 			if (wanted.length < 2) return [...near, ...mine];
-			const { items: found } = await searchBooks(fetch, wanted);
-			const known = new Set(near.map((b) => b.key));
-			return [...near, ...mine, ...found.filter((b) => !known.has(b.olid)).slice(0, 7).map((b) => book(b.olid, b.title, b.author, coverUrl(b.coverI, 'S')))];
+			const [{ items: found }, written] = await Promise.all([searchBooks(fetch, wanted), searchEssays(rpc, wanted, 6).catch(() => [])]);
+			const known = new Set([...near, ...mine].map((b) => b.key));
+			const theirs = written.filter((e) => e.title && !known.has(e.id)).slice(0, 3)
+				.map((e) => offer(e.title, `Essay by @${e.author.username}`, { href: essayHref(e.author.username, e.slug), text: e.title }, { key: e.id, icon: FileText }));
+			return [...near, ...mine, ...theirs, ...found.filter((b) => !known.has(b.olid)).slice(0, 7).map((b) => book(b.olid, b.title, b.author, coverUrl(b.coverI, 'S')))];
 		}
 		const timer = setTimeout(() => find().then((all) => current && (items = all), () => {}), wanted ? 220 : 0);
 		return () => {

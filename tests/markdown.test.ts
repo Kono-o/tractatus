@@ -53,6 +53,8 @@ describe('editor round trip', () => {
 		spoilers: 'He ||dies at the **end**|| of it',
 		'pictures in a row': '![a](https://img.test/a-800x600.webp "One")\n![b](https://img.test/b-600x600.webp)',
 		'sized pictures': '![a](https://img.test/a.webp "One"){.wide}\n\n![](https://img.test/b.webp){.small}',
+		mentions: 'With [@ada](/@ada) and `@media`',
+		references: '::: card\n[On language](/@ada/on-language#q=We+must+be+silent. "We must be silent.")\n:::',
 		'mid-word bold': '<b>a:</b>b and <b>"q"</b>x'
 	};
 	for (const [name, md] of Object.entries(stable)) {
@@ -194,5 +196,19 @@ describe('reader', () => {
 		expect(out).toContain('class="katex"');
 		expect(out).toContain('hljs-keyword');
 		expect(out).toContain('plain &lt;b&gt;');
+	});
+
+	it('leads from a name to its reader, wherever that is not something else', () => {
+		expect(html('Ask @Ada, or (@bertrand).')).toContain('Ask <a href="/@ada">@Ada</a>, or (<a href="/@bertrand">@bertrand</a>).');
+		expect(html('[@ada](/@ada)')).toContain('<p><a href="/@ada">@ada</a></p>');
+		for (const other of ['`@ada`', 'me@example', 'see x/@ada', '@ab', '[about @ada](https://e.test)']) expect(html(other), other).not.toContain('href="/@');
+	});
+	it('says of a page here what it is and whose', () => {
+		const card = (href: string, title = 'T') => html(`::: card\n[${title}](${href} "words")\n:::`);
+		expect(card('/@ada/one')).toContain('<small>Essay by @ada</small>');
+		expect(card('/@ada/one#q=words')).toMatch(/link-card--quoted.*Essay by @ada/);
+		expect(card('/@ada/book/OL1W')).toMatch(/link-card--book.*Review by @ada/);
+		expect(card('/@ada/one#comment-1', '@bob on One')).toMatch(/link-card--quoted.*<small>Comment<\/small>/);
+		expect(card('/@ada')).toContain('<small>Reader</small>');
 	});
 });

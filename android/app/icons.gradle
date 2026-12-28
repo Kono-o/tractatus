@@ -1,0 +1,77 @@
+import groovy.json.JsonSlurper
+
+/**
+ * The icons one can put together in the app. Android only changes to icons that have an entry in the
+ * manifest, so each pair of a ground and a mark gets one, and an icon of two layers to go with it. Which
+ * pairs there are is in icons.json, by scripts/icons.ts, which also draws the layers.
+ */
+abstract class MakeIcons extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getList()
+
+    @OutputDirectory
+    abstract DirectoryProperty getRes()
+
+    @OutputFile
+    abstract RegularFileProperty getManifest()
+
+    @TaskAction
+    void make() {
+        def list = new JsonSlurper().parse(this.list.get().asFile)
+        def root = res.get().asFile
+        root.deleteDir()
+        def layered = new File(root, 'mipmap-anydpi-v26')
+        def values = new File(root, 'values')
+        layered.mkdirs()
+        values.mkdirs()
+        def entries = new StringBuilder()
+        def plain = new StringBuilder()
+        def entry = { name, icon ->
+            entries << """
+        <activity-alias android:name="com.tractatus.app.${name}" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_${icon}" android:label="@string/app_name" android:targetActivity="com.tractatus.app.EntryActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>"""
+        }
+        list.every.each { group ->
+            group.grounds.each { ground ->
+                group.marks.each { mark ->
+                    def icon = "${mark}_${ground}".toString()
+                    new File(layered, "ic_launcher_${icon}.xml").text = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_ground_${ground}"/>
+    <foreground android:drawable="@drawable/ic_mark_${mark}"/>
+    <monochrome android:drawable="@drawable/ic_mark_${mark}"/>
+</adaptive-icon>
+"""
+                    // Android 7 has no icons of two layers.
+                    plain << """    <item name="ic_launcher_${icon}" type="mipmap">@mipmap/ic_plain_${ground.endsWith('_day') ? 'day' : 'night'}</item>\n"""
+                    if (!list.own.contains(icon)) entry("Icon_${icon}", icon)
+                }
+            }
+        }
+        list.former.each { name, icon -> entry(name, icon) }
+        new File(values, 'icons.xml').text = """<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${plain}</resources>\n"""
+        def file = manifest.get().asFile
+        file.parentFile.mkdirs()
+        file.text = """<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>${entries}
+    </application>
+</manifest>
+"""
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def icons = tasks.register("make${variant.name.capitalize()}Icons", MakeIcons) {
+            list = layout.projectDirectory.file('icons.json')
+        }
+        variant.sources.res.addGeneratedSourceDirectory(icons, { it.res })
+        variant.sources.manifests.addGeneratedManifestFile(icons, { it.manifest })
+    }
+}

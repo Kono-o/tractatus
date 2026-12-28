@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bell from '@lucide/svelte/icons/bell';
+	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
@@ -31,6 +32,9 @@
 		<div class="end">
 			<a class="search" href="/search" aria-current={page.url.pathname === '/search' ? 'page' : undefined} aria-label="Search" onclick={openSearch}><Search size={20} strokeWidth={1.75} /><span>Search</span><kbd>/</kbd></a>
 			{#if auth.signedIn}
+				<a class="bell talk" href="/messages" aria-label={social.chats ? `Messages, ${social.chats} new` : 'Messages'} aria-current={page.url.pathname.startsWith('/messages') ? 'page' : undefined}>
+					<MessagesSquare size={20} strokeWidth={1.75} />{#if social.chats}<i aria-hidden="true"></i>{/if}
+				</a>
 				<a class="bell" href="/notifications" aria-label={social.unread ? `Notifications, ${social.unread} new` : 'Notifications'} aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}>
 					{#key social.unread > 0}<Bell size={20} strokeWidth={1.75} />{/key}{#if social.unread}<i aria-hidden="true"></i>{/if}
 				</a>
@@ -103,7 +107,7 @@
 	}
 	/* It rings when there is news, and the dot goes on calling until it is read. */
 	@media (prefers-reduced-motion: no-preference) {
-		.bell:has(i) :global(svg) {
+		.bell:not(.talk):has(i) :global(svg) {
 			animation: do-ring 0.8s 0.6s var(--ease);
 		}
 		.bell i::after {
@@ -189,5 +193,6 @@
 	@media (max-width: 899px) {
 		.search { display: none; }
 		.bar { gap: 0; }
+		.end { gap: 0.25rem; }
 	}
 </style>

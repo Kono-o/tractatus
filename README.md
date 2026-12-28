@@ -21,6 +21,7 @@
   <a href="#library">Library</a> ·
   <a href="#reading">Reading</a> ·
   <a href="#writing">Writing</a> ·
+  <a href="#messages">Messages</a> ·
   <a href="#profiles">Profiles</a><br>
   <a href="#android">Android</a> ·
   <a href="#account-and-data">Data &amp; API</a> ·
@@ -64,7 +65,8 @@ The [feed](https://tractatus-opal.vercel.app) opens with the newest essays. **Ev
 
 - **Find your way back.** Save an essay for later, browse its tags or open the author’s profile. Recently opened pages are also available offline.
 - **Settle in.** Adjust the type size in the reader and jump between headings from the contents menu. Open a footnote without losing your place.
-- **Join the discussion.** Leave a comment under an essay or a review. To read in your own feed reader, subscribe to [all essays](https://tractatus-opal.vercel.app/feed.xml) or add `/feed.xml` to a writer’s profile URL.
+- **Join the discussion.** Comment under an essay or a review. You can name a reader with `@`, attach a book or another essay, or quote the lines you mean.
+- **Use your own reader.** To read in your own feed reader, subscribe to [all essays](https://tractatus-opal.vercel.app/feed.xml) or add `/feed.xml` to a writer’s profile URL.
 
 ## Writing
 
@@ -77,19 +79,38 @@ Choose **Create → Write an essay**. The editor formats Markdown as you type. U
 
 | Type | What happens |
 | --- | --- |
-| `[[` | Find a book or essay to link in the text. |
-| `@` | Look up a reader to mention. |
-| `/` | Insert a block, such as a table or a folded note. |
+| `[[` | Find a book, or anybody’s essay, to link in the text. |
+| `@` | Mention a reader. They get a notification. |
+| `/` | Insert a block, such as a table, a folded note or a reference to another essay. |
 | `==a passage==` | Highlight a phrase. |
 | `[^1]` | Point to a footnote defined with `[^1]:` further down. |
 
-The [writing guide](docs/writing.md) covers equations, code, spoilers, callouts, image layouts and embedded media.
+Paste a YouTube, Vimeo or Spotify address on a line of its own and it plays in the essay. Any other link becomes a card with its title and picture.
+
+The [writing guide](docs/writing.md) covers references, equations, code, spoilers, callouts, image layouts and embedded media.
 
 ### Drafts and revisions
 
 Drafts save on your device and in your account. **Library → Essays** keeps drafts and published work together. If the same draft changes on two devices, you can choose which copy to keep. You can also restore up to 50 earlier versions.
 
 Add a cover and tags, then choose **Publish** to review the address. After publication, you can keep revising privately. Readers see the last published version until you choose **Update**. Return the essay to drafts to take it out of public view.
+
+## Messages
+
+[Message](https://tractatus-opal.vercel.app/messages) another reader, or start a group of up to 32.
+
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/chat-still.webp">
+  <img src=".github/readme/chat.webp" width="100%" alt="The Thursday book club picks its next book in a group chat. On the phone, Wren quotes a line from Ines’s essay.">
+</picture>
+</p>
+
+- **Send what you are reading.** The paperclip attaches a book, an essay, a review or a list. For an essay or a review you can pick the exact passage. **Share** does the same from any page.
+- **Answer one message.** Swipe it on a phone, or use the arrow beside it. Pressing the quoted message takes you back to the original.
+- **Decide who gets through.** Readers you don’t follow send a request first. In **Settings → Privacy**, limit messages to people you follow or turn them off.
+
+Messages aren’t end-to-end encrypted, and the Android app doesn’t notify you of new ones while it’s closed.
 
 ## Profiles
 
@@ -117,15 +138,15 @@ Upload a picture or choose **New pattern** to change the colours of your avatar 
 </picture>
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/icons-still.webp">
-  <img src=".github/readme/icons.webp" width="32%" alt="Two scrolling columns of Android launcher icons.">
+  <img src=".github/readme/icons.webp" width="32%" alt="Two scrolling columns of app icons, each put together from an eye, a background and an ornament.">
 </picture>
 </p>
 
 **Covers.** Look closely at a book and you might see a ribbon, dyed page edges or a pressed pattern. The title determines the details, so you can recognise the same copy in a list, a search result or an essay. Books without cover art get a cloth binding.
 
-**Light.** In **Settings → Light**, choose one of ten presets or mix two to five colours. Book and profile pages can take their colours from the cover or avatar. Under **Motion**, choose Lively, Calm or Still.
+**Light.** In **Settings → Appearance**, choose one of ten presets or mix two to five colours. Book and profile pages can take their colours from the cover or avatar. Under **Motion**, choose Lively, Calm or Still.
 
-**Icons.** On Android, choose from twenty designs in **Settings → App icon**. You can pair a different icon with each theme. The launcher updates when you leave the app.
+**Icons.** On Android, build your own in **Settings → Appearance → App icon**. Pick an open or a shut eye, its colour, a background and an ornament, once for the dark theme and once for the light one. On holidays such as Christmas, Diwali and Eid the icon dresses up for a few days, unless you turn that off.
 
 ## Android
 
@@ -152,7 +173,7 @@ Upload a picture or choose **New pattern** to change the colours of your avatar 
 
 **Turn on two-factor authentication** under **Settings → Signing in** if you want a code from an app such as Authy or Google Authenticator to be needed as well as your password. If you lose your phone, your recovery code still gets you in.
 
-[Settings](https://tractatus-opal.vercel.app/settings) also lists signed-in devices and lets you sign them out. Under **Your data**, download a ZIP with your essays and drafts in Markdown, your diary and shelf in CSV, and a JSON export. See [Privacy](https://tractatus-opal.vercel.app/privacy) for what’s public and what stays on your device.
+[Settings](https://tractatus-opal.vercel.app/settings) also lists signed-in devices and lets you sign them out. Under **Privacy**, choose who can message you and see whom you’ve blocked. Under **Your data**, download a ZIP with your essays and drafts in Markdown, your diary and shelf in CSV, and a JSON export. See [Privacy](https://tractatus-opal.vercel.app/privacy) for what’s public and what stays on your device.
 
 <details>
 <summary><strong>Using the API</strong> · Fetch your current reading list</summary>

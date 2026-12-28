@@ -34,7 +34,22 @@ const publicLookup = (host: string, options: object, done: (error: Error | null,
 
 const LARGEST = 400_000;
 
-function read(url: URL, signal: AbortSignal): Promise<{ to: string } | { html: string; type: string }> {
+/** These say little about a video to a program that asks for its page, but answer here. */
+const ASK: [RegExp, string][] = [
+	[/(^|\.)(youtube\.com|youtu\.be)$/, 'https://www.youtube.com/oembed?format=json&url='],
+	[/(^|\.)vimeo\.com$/, 'https://vimeo.com/api/oembed.json?url='],
+	[/^open\.spotify\.com$/, 'https://open.spotify.com/oembed?url='],
+	[/(^|\.)tiktok\.com$/, 'https://www.tiktok.com/oembed?url='],
+	[/(^|\.)soundcloud\.com$/, 'https://soundcloud.com/oembed?format=json&url=']
+];
+export function describeMedia(json: string, href: string): PageInfo {
+	const { title, author_name, provider_name, thumbnail_url } = JSON.parse(json);
+	const text = (value: unknown, most: number) => words(typeof value === 'string' ? value : '', most);
+	const image = typeof thumbnail_url === 'string' && thumbnail_url.startsWith('https://') && thumbnail_url.length < 1000 ? thumbnail_url : null;
+	return { href, title: text(title, 160), description: [text(author_name, 80), text(provider_name, 40)].filter(Boolean).join(', '), image };
+}
+
+function read(url: URL, signal: AbortSignal, wanted = /html/i): Promise<{ to: string } | { html: string; type: string }> {
 	return new Promise((give, fail) => {
 		const bare = url.hostname.replace(/^\[|\]$/g, '');
 		if (!/^https?:$/.test(url.protocol) || (url.port && !/^(80|443)$/.test(url.port)) || url.username || (isIP(bare) && isInside(bare))) return fail(new Error('refused'));
@@ -45,7 +60,7 @@ function read(url: URL, signal: AbortSignal): Promise<{ to: string } | { html: s
 				const { statusCode = 0, headers } = response;
 				if (statusCode >= 300 && statusCode < 400 && headers.location) return response.destroy(), give({ to: headers.location });
 				const type = headers['content-type'] ?? '';
-				if (statusCode !== 200 || !/html/i.test(type)) return response.destroy(), fail(new Error(`answered ${statusCode} ${type}`));
+				if (statusCode !== 200 || !wanted.test(type)) return response.destroy(), fail(new Error(`answered ${statusCode} ${type}`));
 				const chunks: Buffer[] = [];
 				let size = 0;
 				const finish = () => give({ html: new TextDecoder(charset(type, chunks[0]), { fatal: false }).decode(Buffer.concat(chunks)), type });
@@ -99,6 +114,11 @@ export function describe(html: string, href: string): PageInfo {
 export async function pageInfo(address: string): Promise<PageInfo> {
 	const signal = AbortSignal.timeout(6000);
 	let url = new URL(address);
+	const place = ASK.find(([host]) => host.test(url.hostname))?.[1];
+	if (place) {
+		const answer = await read(new URL(place + encodeURIComponent(address)), signal, /json/i).catch(() => null);
+		if (answer && 'html' in answer) return describeMedia(answer.html, address);
+	}
 	for (let hops = 0; hops < 5; hops++) {
 		const answer = await read(url, signal);
 		if ('html' in answer) return describe(answer.html, address);

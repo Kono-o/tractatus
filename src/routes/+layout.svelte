@@ -19,6 +19,7 @@
 	import { leaving, startViews, type View } from '$lib/view.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
+	import { chats } from '$lib/stores/chats.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { light } from '$lib/stores/light.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
@@ -54,11 +55,17 @@
 	/** The editor brings its own bar and hides everything else. */
 	const focused = $derived(page.route.id === '/write/[id]' || page.route.id === '/write/new');
 
+	/** One conversation takes a phone's whole screen, with its own way back. */
+	const talking = $derived(page.route.id === '/messages/[id]' && auth.signedIn);
+	const messages = $derived(page.route.id?.startsWith('/messages') ?? false);
+
 	/** Only downloaded when first opened. */
 	const quickSearch = () => import('$lib/components/QuickSearch.svelte');
 	const welcome = () => import('$lib/components/Welcome.svelte');
 	const shareSheet = () => import('$lib/components/ShareSheet.svelte');
 	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
+	const sendSheet = () => import('$lib/components/SendSheet.svelte');
+	const newChat = () => import('$lib/components/NewChat.svelte');
 	const signOutSheet = () => import('$lib/components/SignOutSheet.svelte');
 	const intro = () => import('$lib/components/Intro.svelte');
 	let native = $state(false);
@@ -191,6 +198,7 @@
 			last = reader;
 			forgetResources();
 			diary.follow(reader);
+			chats.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
 		});
@@ -253,9 +261,9 @@
 	{@render children()}
 {:else}
 	<a class="skip" href="#main">Skip to content</a>
-	<div class="app">
+	<div class={['app', { talking, messages }]}>
 		<Header />
-		<PullToRefresh onrefresh={refresh} enabled={!dialogs.busy} />
+		<PullToRefresh onrefresh={refresh} enabled={!dialogs.busy && !talking} />
 		<main id="main" tabindex="-1">
 			{#if room && auth.signedIn}<div class="shell library-page"><LibraryNav /></div>{/if}
 			<div bind:this={stage}>
@@ -283,7 +291,7 @@
 	{#if !native}<GetApp />{/if}
 {/if}
 <!-- By itself, so that it can sink out of sight while the editor is already there. -->
-{#if !focused}<TabBar />{/if}
+{#if !focused}<div class={{ talking }}><TabBar /></div>{/if}
 
 {#if dialogs.signIn}
 	<Sheet title="Tractatus" onclose={() => (dialogs.signIn = null)}>
@@ -302,6 +310,12 @@
 {/if}
 {#if dialogs.share}
 	{#key dialogs.share}{#await shareSheet() then { default: ShareSheet }}<ShareSheet {...dialogs.share} />{/await}{/key}
+{/if}
+{#if dialogs.send && auth.signedIn}
+	{#key dialogs.send}{#await sendSheet() then { default: SendSheet }}<SendSheet of={dialogs.send} />{/await}{/key}
+{/if}
+{#if dialogs.newChat && auth.signedIn}
+	{#await newChat() then { default: NewChat }}<NewChat />{/await}
 {/if}
 {#if dialogs.more}
 	{#key dialogs.more}{#await moreSheet() then { default: MoreSheet }}<MoreSheet about={dialogs.more} />{/await}{/key}
@@ -328,6 +342,18 @@
 		flex-direction: column;
 		min-height: 100dvh;
 		padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+	}
+	.messages footer {
+		display: none;
+	}
+	@media (max-width: 899px) {
+		.app.talking > :global(header),
+		div.talking:not(.app) {
+			display: none;
+		}
+		.app.talking {
+			padding-bottom: 0;
+		}
 	}
 	main {
 		flex: 1;

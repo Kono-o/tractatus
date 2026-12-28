@@ -4,7 +4,7 @@
  * writing and another once published.
  *
  * Beyond GFM: ==highlight==, ^sup^, ~sub~, <u>underline</u>, ||spoiler||, $math$ and $$math$$,
- * footnotes, `::: center` and `::: card` blocks, `> [!note]` callouts that fold with a "-",
+ * footnotes, @names of readers, `::: center` and `::: card` blocks, `> [!note]` callouts that fold with a "-",
  * `## Heading {#id}`, and pictures that share a line or are {.wide}. Raw HTML is not part of the language: it is lexed as
  * text and therefore escaped, which is what makes the output safe without a sanitiser.
  */
@@ -96,6 +96,19 @@ export const extensions: TokenizerAndRendererExtension[] = [
 		tokenizer(src) {
 			const match = /^<br\s*\/?>/i.exec(src);
 			return match ? { type: 'br', raw: match[0] } : undefined;
+		}
+	},
+	{
+		// A reader. Written out as a link it is the same, which is what the editor's menu does.
+		name: 'mention',
+		level: 'inline',
+		start: (src) => {
+			const at = src.search(/(?<![\w@./-])@[a-z0-9_-]{3,24}(?![\w@])/i);
+			return at < 0 ? undefined : at;
+		},
+		tokenizer(src) {
+			const match = this.lexer.state.inLink ? null : /^@([a-z0-9_-]{3,24})(?![\w@])/i.exec(src);
+			return match ? { type: 'link', raw: match[0], href: `/@${match[1].toLowerCase()}`, title: null, text: match[0], tokens: [{ type: 'text', raw: match[0], text: match[0] }] } : undefined;
 		}
 	},
 	{

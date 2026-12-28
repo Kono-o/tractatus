@@ -4,6 +4,8 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { send } from '$lib/api/avatar';
 import { embedOf } from '$lib/markdown/embeds';
 import { safeHref } from '$lib/markdown/grammar';
+import type { Ref } from '$lib/api/schema';
+import { cardOf, pathOf, refFromLink } from '$lib/refs';
 import { siteOrigin } from '$lib/site';
 
 /** What somebody typed for an address, made whole. Null when it is not one. */
@@ -19,7 +21,10 @@ const host = (href: string) => (URL.canParse(href) ? new URL(href).hostname.repl
 
 /** Asks what a page says about itself. The card stands there meanwhile, and stays if nobody answers. */
 async function fill(editor: Editor, href: string) {
-	const said = await send<{ title: string; description: string; image: string | null }>('/api/link', 'POST', new URL(href, siteOrigin()).href).catch(() => null);
+	const whole = new URL(href, siteOrigin()).href;
+	// What is ours we know better than its page can say.
+	const ref = await refFromLink(whole).catch(() => null);
+	const said = (ref && cardOf(ref)) ?? (await send<{ title: string; description: string; image: string | null }>('/api/link', 'POST', whole).catch(() => null));
 	if (editor.isDestroyed) return;
 	let done = false;
 	editor.state.doc.descendants((node, pos) => {
@@ -37,6 +42,11 @@ export function addCard(editor: Editor, address: string): void {
 	const href = local(address);
 	editor.chain().focus().putBlock(waiting(href)).run();
 	void fill(editor, href);
+}
+/** Something from here that was looked up already. */
+export function addRef(editor: Editor, ref: Ref): void {
+	const card = cardOf(ref);
+	if (card) editor.chain().focus().putBlock({ type: 'card', attrs: { ...card } }).run();
 }
 export function addEmbed(editor: Editor, url: string): void {
 	editor.chain().focus().putBlock({ type: 'embed', attrs: { url } }).run();
@@ -63,18 +73,21 @@ export function become(editor: Editor, pos: number, form: 'link' | 'card' | 'emb
 	view.focus();
 }
 
-/** An address pasted on an empty line becomes the song or the video. Undo makes it a link again. */
+/** An address pasted on an empty line becomes the song, the video, or the essay here. Undo makes it a link again. */
 export function pasteAddress(editor: Editor, address: string): boolean {
 	const { $from, empty } = editor.state.selection;
 	const holder = $from.depth ? $from.node($from.depth - 1) : null;
 	const index = holder ? $from.index($from.depth - 1) : 0;
-	const { embed, paragraph } = editor.schema.nodes;
-	if (!empty || $from.parent.type !== paragraph || $from.parent.content.size || !holder?.canReplaceWith(index, index + 1, embed) || !embedOf(address)) return false;
+	const { embed, card, paragraph } = editor.schema.nodes;
+	const path = pathOf(address);
+	const own = path && /^\/(@|book\/)/.test(path);
+	if (!empty || $from.parent.type !== paragraph || $from.parent.content.size || !holder?.canReplaceWith(index, index + 1, embed) || !(own || embedOf(address))) return false;
 	editor.chain().focus().insertContent({ type: 'text', text: address, marks: [{ type: 'link', attrs: { href: address } }] }).run();
 	const { state, view } = editor;
 	const at = state.selection.$from.before();
-	const tr = closeHistory(state.tr).replaceWith(at, state.selection.$from.after(), embed.create({ url: address }));
+	const tr = closeHistory(state.tr).replaceWith(at, state.selection.$from.after(), own ? card.create(waiting(path).attrs) : embed.create({ url: address }));
 	if (!tr.doc.resolve(at + 1).nodeAfter?.isTextblock) tr.insert(at + 1, paragraph.create());
 	view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
+	if (own) void fill(editor, path);
 	return true;
 }

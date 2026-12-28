@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
+	import { DAWN, DUSK, type Look } from '$lib/icons';
 	import AppIcon from './AppIcon.svelte';
 	import Avatar from './Avatar.svelte';
 	import Cover from './Cover.svelte';
@@ -16,7 +17,13 @@
 	} = $props();
 
 	const READERS = ['ada', 'bertrand', 'gottlob', 'emily', 'jorge', 'mary'];
-	const HOMES = ['dark', 'jade', 'light', 'oxblood', 'coral'] as const;
+	const HOMES: Look[] = [
+		DUSK,
+		{ ...DUSK, open: true, style: 'marble', colour: 'green' },
+		DAWN,
+		{ ...DUSK, ink: 'gold', style: 'cloth', colour: 'red', ornament: 'ring' },
+		{ ...DUSK, open: true, style: 'plain', colour: 'violet', ornament: 'rays' }
+	];
 </script>
 
 <div class={['scene', { on }]} aria-hidden="true">
@@ -39,7 +46,7 @@
 			{#if !hollow}<em><Eye open={on ? 1 : 0} from={0} size={84} /></em>{/if}
 		</div>
 	{:else}
-		<div class="icons">{#each HOMES as icon, n (icon)}<span style:--n={n}><AppIcon {icon} size={n ? '4.25rem' : '6.5rem'} /></span>{/each}</div>
+		<div class="icons">{#each HOMES as icon, n (n)}<span style:--n={n}><AppIcon {icon} size={n ? '4.25rem' : '6.5rem'} /></span>{/each}</div>
 	{/if}
 </div>
 

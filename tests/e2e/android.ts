@@ -54,7 +54,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 					fake.saved = options as typeof fake.saved;
 					return { saved: true };
 				}
-				if (method === 'setIcon') fake.icon = (options as { icon: string }).icon;
+				if (method === 'setIcon') fake.icon = (options as { plan: { icon: string }[] }).plan[0].icon;
 				if (method === 'apps') return apps;
 				if (method === 'send') fake.sent = options as Sent;
 				if (method === 'install') {
