@@ -21,6 +21,8 @@ const ORIGIN = 'https://tractatus-opal.vercel.app';
 /** The id that stands in the examples of the table. */
 const SHOWN = ENDPOINTS.save.params!.id.example!;
 const TODAY = new Date().toISOString().slice(0, 10);
+/** Late in the day it is that already for a year that is shared from further east. */
+const TOMORROW = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
 const CATALOGUE = [
@@ -110,6 +112,7 @@ beforeAll(async () => {
 			JSON.stringify(answers[id].body)
 				.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, uuid)
 				.replace(/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)((?:\.\d+)?(?:Z|[+-]\d\d:\d\d))/g, (all, real, rest) => (real.startsWith(TODAY) ? moment(real, rest) : all))
+				.replaceAll(TOMORROW, '2026-04-23')
 				.replaceAll(TODAY, '2026-04-23')
 				.replaceAll(YESTERDAY, '2026-04-22')
 		);
