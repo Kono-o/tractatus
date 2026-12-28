@@ -261,7 +261,7 @@
 		transition: background-color 0.2s, color 0.2s;
 	}
 	.stat-toggle:hover { color: var(--ink); }
-	.views [aria-expanded='true'] { background: var(--butter-tint); color: var(--butter); }
+	.views [aria-expanded='true'] { background: var(--lilac-tint); color: var(--lilac); }
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
@@ -290,7 +290,7 @@
 		transition: background-color 0.2s, color 0.2s;
 	}
 	.chips button:hover { color: var(--ink); }
-	.chips [aria-pressed='true'] { background: var(--butter-tint); color: var(--butter); }
+	.chips [aria-pressed='true'] { background: var(--lilac-tint); color: var(--lilac); }
 	.results {
 		display: flex;
 		align-items: center;
@@ -403,7 +403,7 @@
 		color: var(--hint);
 		transition: color 0.2s;
 	}
-	.rows li:hover .day { color: var(--butter); }
+	.rows li:hover .day { color: var(--lilac); }
 	.review :global(svg) { display: inline; margin-right: 0.375rem; vertical-align: -0.15em; }
 	h3 { font-size: 1.1875rem; }
 	h3 button {

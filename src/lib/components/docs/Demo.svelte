@@ -11,7 +11,7 @@
 	 * the app shows it. All of it is one run of CSS, begun again when another is chosen.
 	 */
 	const SHOWS: { name: string; call: Pick<Endpoint, 'method' | 'example'>; path: string; status: string; hue: string }[] = [
-		{ name: 'Log a book', call: ENDPOINTS.logBook, path: '/me/diary', status: '201 Created', hue: 'butter' },
+		{ name: 'Log a book', call: ENDPOINTS.logBook, path: '/me/diary', status: '201 Created', hue: 'aqua' },
 		{ name: 'Publish', call: { method: 'POST', example: { title: 'On silence', content: 'Whereof one cannot *speak*…', tags: ['language'], isPublic: true } }, path: '/me/essays', status: '201 Created', hue: 'lilac' },
 		{ name: 'Your year', call: ENDPOINTS.stats, path: '/me/stats?year=2026', status: '200 OK', hue: 'sage' }
 	];
@@ -130,7 +130,7 @@
 	}
 	.word { color: var(--lilac); }
 	.text { color: var(--sage); }
-	.number { color: var(--apricot); }
+	.number { color: var(--indigo); }
 	.name { color: var(--sky); }
 
 	/* The answer arrives with a little light of its own colour. */

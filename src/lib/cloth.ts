@@ -1,15 +1,15 @@
 /** Binding cloth for books without a picture, and for spines: paper, then the ink printed on it. */
 const CLOTHS = [
 	['#3ba0ff', '#04213f'],
-	['#9a78ff', '#190b45'],
+	['#9a86ff', '#160b45'],
 	['#2fcf74', '#04301a'],
-	['#ff8a3c', '#421600'],
-	['#ffc52b', '#3d2a00'],
-	['#ff6aa3', '#470521'],
+	['#6f8cff', '#07134a'],
+	['#27b3de', '#042b3a'],
+	['#cdd2ff', '#1a1c5c'],
 	['#0c4399', '#cfe6ff'],
 	['#4524b8', '#e3d9ff'],
 	['#04603f', '#c6f7d8'],
-	['#96104a', '#ffd5e4']
+	['#0a4f66', '#c6f0fa']
 ];
 
 /** How large a title may be set, as a share of the cover's width, so that its longest word stays whole. */

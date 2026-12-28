@@ -45,14 +45,14 @@
 				<span><b>@{auth.username}</b><small>View profile</small></span>
 			</a>
 		{/if}
-		{#if yearly.ready && yearly.year !== null}<a href={yearHref(yearly.year)} data-hue="rose"><span class="tile"><Play size={15} fill="currentColor" /></span>Your {yearly.year}</a>{/if}
+		{#if yearly.ready && yearly.year !== null}<a href={yearHref(yearly.year)} data-hue="violet"><span class="tile"><Play size={15} fill="currentColor" /></span>Your {yearly.year}</a>{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
-		<a href="/stats" data-hue="apricot" aria-current={page.url.pathname === '/stats' ? 'page' : undefined}><span class="tile"><ChartNoAxesColumn size={16} /></span>Stats</a>
+		<a href="/stats" data-hue="indigo" aria-current={page.url.pathname === '/stats' ? 'page' : undefined}><span class="tile"><ChartNoAxesColumn size={16} /></span>Stats</a>
 		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
 		<a href="/keys" data-hue="sage" aria-current={page.url.pathname === '/keys' ? 'page' : undefined}><span class="tile"><KeyRound size={16} /></span>API keys</a>
-		<button type="button" data-hue="butter" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
-		<a href="/about" data-hue="rose" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
-		<button type="button" data-hue="apricot" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
+		<button type="button" data-hue="aqua" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>
+		<a href="/about" data-hue="violet" aria-current={page.url.pathname === '/about' ? 'page' : undefined}><span class="tile"><Info size={16} /></span>About</a>
+		<button type="button" data-hue="indigo" onclick={signOut}><span class="tile"><LogOut size={16} /></span>Sign out</button>
 	</div>
 {:else}
 	<button
@@ -106,7 +106,7 @@
 		inset: -2px;
 		border-radius: 50%;
 		padding: 2px;
-		background: conic-gradient(var(--rose), var(--butter), var(--sky), var(--lilac), var(--rose));
+		background: conic-gradient(var(--violet), var(--aqua), var(--sky), var(--lilac), var(--violet));
 		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 		animation: fade-in 0.6s backwards;
 	}

@@ -129,7 +129,7 @@
 		color: var(--ink);
 	}
 	.met :global(svg) {
-		color: var(--butter);
+		color: var(--lilac);
 	}
 	form {
 		display: flex;

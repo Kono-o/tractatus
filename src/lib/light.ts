@@ -10,16 +10,16 @@ import { inks } from './marble';
 export type Mood = readonly [string, string, string, string, string];
 
 export const MOODS = {
-	dawn: ['#1b24a0', '#4a5ff0', '#c070c8', '#f58a90', '#f0905a'],
-	day: ['#0b3aa0', '#1f7fe0', '#3fb4c8', '#f09a6a', '#f0823c'],
-	dusk: ['#101a9c', '#2450e0', '#9a5fd0', '#ee6f6a', '#f08a3c'],
-	night: ['#150f58', '#4434b8', '#8f93e6', '#dba6cf', '#c4607e'],
-	books: ['#08286a', '#1f66c4', '#7cc3d6', '#f1dba8', '#e6935a'],
-	diary: ['#2b1a64', '#6a4bb0', '#d596ac', '#f3cc8a', '#e79c3e'],
-	shelf: ['#04383f', '#14786a', '#8ccfae', '#ece2a4', '#dcae58'],
-	lists: ['#3b1450', '#93386e', '#ee9f8c', '#f6cc98', '#e8793e'],
-	essays: ['#1a1466', '#4b3dc4', '#b0a2f0', '#f3bccd', '#e0708c'],
-	people: ['#3a1450', '#8a3f94', '#e79ab4', '#f8c9a8', '#e8805e']
+	dawn: ['#1b24a0', '#3f5ff0', '#6f9cff', '#a9b4ff', '#8f8cff'],
+	day: ['#0b3aa0', '#1f7fe0', '#3fb0ec', '#8fc4ff', '#5f94ff'],
+	dusk: ['#101a9c', '#2450e0', '#4f66f5', '#8f8cff', '#7a66f5'],
+	night: ['#150f58', '#3a34c8', '#6470f0', '#a3a2ff', '#7a6af0'],
+	books: ['#08286a', '#1f66c4', '#4fa4f0', '#a4ccff', '#6a90f5'],
+	diary: ['#1a1a78', '#3f48d0', '#7f8af5', '#b8bcff', '#8a7cf5'],
+	shelf: ['#04304f', '#0f6a98', '#3fb8d8', '#98d8f4', '#5a98f0'],
+	lists: ['#2a1a80', '#5038d8', '#8f7cff', '#c0b6ff', '#9076f8'],
+	essays: ['#1a1466', '#4340c8', '#8488f8', '#b4b8ff', '#7480f5'],
+	people: ['#201a80', '#4a48d8', '#7f90ff', '#a8c4ff', '#8094ff']
 } satisfies Record<string, Mood>;
 
 /** The front page keeps the hours of whoever is looking at it. */
@@ -68,9 +68,9 @@ function shine(h: number, s: number, wanted: number): number[] {
 
 /**
  * Shader numbers. On black a colour keeps its strength and loses its light, or it would turn to mud:
- * yellows go to orange, as embers do. On paper it is thinned with white.
+ * yellows, which only a cover has, go to orange. On paper it is thinned with white.
  */
-export const channels = (mood: Mood, light: boolean, ceiling = CEILING, vivid = [0.78, 1]): number[] =>
+export const channels = (mood: Mood, light: boolean, ceiling = CEILING, vivid = [0.62, 0.84]): number[] =>
 	mood.flatMap((hex, i) => {
 		const [h, s] = toHsl(parse(hex));
 		const hue = h > 14 && h < 70 ? 11 + (h - 14) * 0.24 : h;
@@ -130,7 +130,8 @@ export function fromTitle(title: string): Mood {
 	const { paper, ink } = cloth(title);
 	const [a, b] = [toHsl(parse(paper)), toHsl(parse(ink))];
 	const main = a[1] > b[1] ? a : b;
-	return between(main, [main[0] + 38, main[1], 0.5]);
+	// The second colour is the next one towards the blue of everything else.
+	return between(main, [main[0] + (main[0] < 245 ? 38 : -38), main[1], 0.5]);
 }
 /** The coolest of some colours and the warmest. Null when all of them are grey. */
 function ofColours(all: readonly string[]): Mood | null {

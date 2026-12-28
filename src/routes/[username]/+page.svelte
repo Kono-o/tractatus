@@ -292,7 +292,7 @@
 	.figure :global(.lucide-trophy) {
 		display: inline;
 		vertical-align: -0.125em;
-		color: var(--butter);
+		color: var(--aqua);
 	}
 	.actions {
 		display: flex;

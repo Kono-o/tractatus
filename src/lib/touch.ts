@@ -43,7 +43,7 @@ const RECIPES: Record<Sparks, Recipe> = {
 	// They rise and sway, as warm things do.
 	hearts: {
 		shape: 'M2 9.5a5.5 5.5 0 0 1 9.6-3.7.56.56 0 0 0 .8 0A5.5 5.5 0 0 1 22 9.5c0 2.3-1.5 4-3 5.5l-5.5 5.3a2 2 0 0 1-3 0L5 15c-1.5-1.5-3-3.2-3-5.5',
-		inks: ['heart', 'rose', 'heart', 'apricot'],
+		inks: ['heart', 'violet', 'heart', 'indigo'],
 		many: 7,
 		size: [7, 13],
 		lasts: [750, 1150],
@@ -61,7 +61,7 @@ const RECIPES: Record<Sparks, Recipe> = {
 	},
 	glints: {
 		shape: 'M12 0c.9 8 4 11.1 12 12-8 .9-11.1 4-12 12-.9-8-4-11.1-12-12 8-.9 11.1-4 12-12Z',
-		inks: ['star', 'butter', 'star', 'apricot'],
+		inks: ['star', 'aqua', 'star', 'indigo'],
 		many: 9,
 		size: [6, 13],
 		lasts: [520, 900],
@@ -77,7 +77,7 @@ const RECIPES: Record<Sparks, Recipe> = {
 	// Thrown from a pen: out, and then down.
 	ink: {
 		shape: 'M12 1c3.6 5.4 7.5 9.3 7.5 14a7.5 7.5 0 0 1-15 0C4.5 10.3 8.4 6.4 12 1Z',
-		inks: ['lilac', 'sky', 'rose', 'lilac', 'ink'],
+		inks: ['lilac', 'sky', 'violet', 'lilac', 'ink'],
 		many: 12,
 		size: [5, 11],
 		lasts: [700, 1050],
@@ -93,7 +93,7 @@ const RECIPES: Record<Sparks, Recipe> = {
 	// Torn paper, for the few things worth throwing some.
 	scraps: {
 		shape: 'm3 3 17-1 2 18-18 2Z',
-		inks: ['lilac', 'butter', 'rose', 'sky', 'sage', 'apricot'],
+		inks: ['lilac', 'aqua', 'violet', 'sky', 'sage', 'indigo'],
 		many: 26,
 		size: [5, 10],
 		lasts: [1300, 2100],

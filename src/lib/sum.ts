@@ -11,11 +11,11 @@ import { clockAt, lasting, minutes, usualHour } from '$lib/year';
 /** The marbled sheet behind it: the reader's own, or in other colours. In the order of the dye. */
 export const PAPERS = {
 	own: { name: 'Yours', dye: null },
-	sea: { name: 'Sea', dye: ['#0a63ff', '#0532cf', '#6fbcff', '#b9a0ff', '#ffb06e'] },
-	moss: { name: 'Moss', dye: ['#00a071', '#005c5c', '#7fe8b0', '#c9f08e', '#ffd070'] },
-	ember: { name: 'Ember', dye: ['#ff7f24', '#d93a1c', '#ffc27a', '#ff9dc4', '#ffe9b0'] },
-	rose: { name: 'Rose', dye: ['#ee3f7c', '#a3146a', '#ff9dba', '#d3a0ff', '#ffb765'] },
-	iris: { name: 'Iris', dye: ['#3a2fc0', '#130d55', '#8a8cff', '#dc9bff', '#ff9270'] },
+	sea: { name: 'Sea', dye: ['#0a63ff', '#0532cf', '#6fbcff', '#a0a8ff', '#9fe0ff'] },
+	iris: { name: 'Iris', dye: ['#3a2fc0', '#130d55', '#8a8cff', '#a08cff', '#6fb8ff'] },
+	lilac: { name: 'Lilac', dye: ['#6f5cff', '#3020b0', '#b4b0ff', '#8fa6ff', '#d6dcff'] },
+	lagoon: { name: 'Lagoon', dye: ['#00a6bd', '#0560ab', '#86eae2', '#a3b5ff', '#b8f0ff'] },
+	moss: { name: 'Moss', dye: ['#00a071', '#005c5c', '#7fe8b0', '#8fe0f0', '#c9f5d8'] },
 	ink: { name: 'Black', dye: ['#1b1b1f', '#0b0b0d', '#4a4a52', '#77777f', '#a6a6ad'] }
 } satisfies Record<string, { name: string; dye: Dye | null }>;
 export type PaperId = keyof typeof PAPERS;

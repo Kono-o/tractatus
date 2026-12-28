@@ -42,7 +42,7 @@
 	--muted: #524e46;
 	--hint: #676258;
 	--accent: #17150f;
-	--mark: #d6c6ff;
+	--mark: #d0ceff;
 	--star: #17150f;
 	/* What a star gives off. */
 	--shine: #d9a521;
@@ -64,21 +64,21 @@
 	--slot: #d3cec3;
 	--knob: #ffffff;
 
-	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
-	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
+	/* The inks, all of them from the blue side of the wheel. Each part of the app keeps one, so colour says where you are: books are sky,
+	   essays lilac, the shelf sage, lists indigo, the diary aqua, people and likes violet. The plain
 	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
 	--sky: #0a6bd0;
-	--lilac: #6a3df0;
+	--lilac: #5b3df0;
 	--sage: #0b7a35;
-	--apricot: #c44a06;
-	--butter: #8a6500;
-	--rose: #d11d6b;
+	--indigo: #2f4fe0;
+	--aqua: #007589;
+	--violet: #7a3fe8;
 	--sky-tint: #cbe5ff;
-	--lilac-tint: #e2d7ff;
+	--lilac-tint: #dcd8ff;
 	--sage-tint: #c4f7d4;
-	--apricot-tint: #ffdcc2;
-	--butter-tint: #ffeca3;
-	--rose-tint: #ffd3e3;
+	--indigo-tint: #d3ddff;
+	--aqua-tint: #bff1f9;
+	--violet-tint: #e8dcff;
 
 	--title: 'At', 'Newsreader Variable', Georgia, serif;
 	--text: 'Newsreader Variable', Georgia, serif;
@@ -114,7 +114,7 @@
 	--muted: #bcb9b4;
 	--hint: #a19ea5;
 	--accent: #ffffff;
-	--mark: #4d2fb8;
+	--mark: #3f34c4;
 	--star: #ffffff;
 	--shine: #fff1c9;
 	--heart: #ff3b5c;
@@ -132,25 +132,25 @@
 	--slot: #404047;
 	--knob: #b9b6bd;
 	--sky: #45b0ff;
-	--lilac: #a284ff;
+	--lilac: #9181ff;
 	--sage: #3adb78;
-	--apricot: #ff8a3c;
-	--butter: #ffc93a;
-	--rose: #ff639f;
+	--indigo: #6a86ff;
+	--aqua: #34d2e8;
+	--violet: #b38fff;
 	--sky-tint: #06243f;
-	--lilac-tint: #1f1449;
+	--lilac-tint: #1a1550;
 	--sage-tint: #0b2c18;
-	--apricot-tint: #391905;
-	--butter-tint: #302303;
-	--rose-tint: #3b0c23;
+	--indigo-tint: #0f1c50;
+	--aqua-tint: #05292f;
+	--violet-tint: #25164f;
 }
 
 [data-hue='sky'] { --hue: var(--sky); --tint: var(--sky-tint); }
 [data-hue='lilac'] { --hue: var(--lilac); --tint: var(--lilac-tint); }
 [data-hue='sage'] { --hue: var(--sage); --tint: var(--sage-tint); }
-[data-hue='apricot'] { --hue: var(--apricot); --tint: var(--apricot-tint); }
-[data-hue='butter'] { --hue: var(--butter); --tint: var(--butter-tint); }
-[data-hue='rose'] { --hue: var(--rose); --tint: var(--rose-tint); }
+[data-hue='indigo'] { --hue: var(--indigo); --tint: var(--indigo-tint); }
+[data-hue='aqua'] { --hue: var(--aqua); --tint: var(--aqua-tint); }
+[data-hue='violet'] { --hue: var(--violet); --tint: var(--violet-tint); }
 /* A heart is red, wherever it is. */
 [data-hue='heart'] { --hue: var(--heart); --tint: var(--heart-tint); }
 

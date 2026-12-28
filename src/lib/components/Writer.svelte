@@ -457,12 +457,12 @@
 		background: var(--tint);
 		font-size: 0.875rem;
 		color: var(--ink);
-		--hue: var(--apricot);
-		--tint: var(--apricot-tint);
+		--hue: var(--indigo);
+		--tint: var(--indigo-tint);
 	}
 	.kept {
-		--hue: var(--butter);
-		--tint: var(--butter-tint);
+		--hue: var(--aqua);
+		--tint: var(--aqua-tint);
 	}
 	.notice i {
 		align-self: start;

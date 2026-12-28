@@ -295,14 +295,14 @@
 	--name: 'Important';
 }
 .prose .callout--warning {
-	--hue: var(--butter);
-	--tint: var(--butter-tint);
+	--hue: var(--aqua);
+	--tint: var(--aqua-tint);
 	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
 	--name: 'Warning';
 }
 .prose .callout--caution {
-	--hue: var(--rose);
-	--tint: var(--rose-tint);
+	--hue: var(--violet);
+	--tint: var(--violet-tint);
 	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01M12 8v4M15.3 2a2 2 0 0 1 1.4.6l4.7 4.7a2 2 0 0 1 .6 1.4v6.6a2 2 0 0 1-.6 1.4l-4.7 4.7a2 2 0 0 1-1.4.6H8.7a2 2 0 0 1-1.4-.6l-4.7-4.7a2 2 0 0 1-.6-1.4V8.7a2 2 0 0 1 .6-1.4l4.7-4.7A2 2 0 0 1 8.7 2z'/%3E%3C/svg%3E");
 	--name: 'Caution';
 }
@@ -680,40 +680,40 @@
 .hljs-selector-tag,
 .hljs-built_in,
 .hljs-type {
-	color: #8a4b2a;
+	color: #5b3df0;
 }
 .hljs-string,
 .hljs-attr,
 .hljs-addition,
 .hljs-regexp {
-	color: #4d6b39;
+	color: #0b7a35;
 }
 .hljs-number,
 .hljs-literal,
 .hljs-symbol,
 .hljs-variable {
-	color: #94621a;
+	color: #007589;
 }
 .hljs-title,
 .hljs-section,
 .hljs-name,
 .hljs-function {
-	color: #35597a;
+	color: #0a5cb8;
 }
 .hljs-deletion {
 	color: var(--danger);
 }
 .dark :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type) {
-	color: #d9997a;
+	color: #a596ff;
 }
 .dark :is(.hljs-string, .hljs-attr, .hljs-addition, .hljs-regexp) {
-	color: #a9c08f;
+	color: #6fdc9c;
 }
 .dark :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-variable) {
-	color: #dcb36c;
+	color: #5fd6e8;
 }
 .dark :is(.hljs-title, .hljs-section, .hljs-name, .hljs-function) {
-	color: #92b4d1;
+	color: #7fbcff;
 }
 
 /* The passage that a link led to, or that a comment is about. */

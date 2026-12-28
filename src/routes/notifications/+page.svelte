@@ -66,9 +66,9 @@
 		comment: { icon: MessageCircle, hue: 'sky' },
 		reply: { icon: Reply, hue: 'sky' },
 		publish: { icon: PenLine, hue: 'lilac' },
-		mention: { icon: AtSign, hue: 'butter' },
-		cite: { icon: Quote, hue: 'butter' },
-		year: { icon: LibraryBig, hue: 'rose' }
+		mention: { icon: AtSign, hue: 'aqua' },
+		cite: { icon: Quote, hue: 'aqua' },
+		year: { icon: LibraryBig, hue: 'violet' }
 	} as const;
 	function href(n: Notice): string {
 		if (n.kind === 'year') return yearHref(Number(n.title));

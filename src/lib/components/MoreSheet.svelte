@@ -93,20 +93,20 @@
 			<button type="button" data-hue="sky" disabled={fetching} onclick={download}>
 				<span class="tile">{#if fetching}<Eye open={1} from={0} mood="reading" size={18} />{:else}<Download size={18} strokeWidth={1.75} />{/if}</span><span>Download<small>As a markdown file</small></span>
 			</button>
-			{#if mine}{@render row(Pencil, 'butter', 'Edit', () => then(() => void goto(editHref(item.id))))}{/if}
+			{#if mine}{@render row(Pencil, 'aqua', 'Edit', () => then(() => void goto(editHref(item.id))))}{/if}
 		{:else}
 			{const log = $derived(about.item)}
 			{const wanted = $derived(shelf.has(log.bookId))}
-			{#if mine}{@render row(Pencil, 'butter', 'Edit your log', () => then(() => dialogs.editLog(log, log)))}
+			{#if mine}{@render row(Pencil, 'aqua', 'Edit your log', () => then(() => dialogs.editLog(log, log)))}
 			{:else}
 				{@render row(wanted ? BookmarkCheck : Bookmark, 'sage', wanted ? 'On your shelf' : 'Want to read', want, { on: wanted })}
-				{@render row(Plus, 'butter', 'Log this book', () => allowed('Sign in to keep a record of what you read.') && then(() => dialogs.editLog(log)))}
+				{@render row(Plus, 'aqua', 'Log this book', () => allowed('Sign in to keep a record of what you read.') && then(() => dialogs.editLog(log)))}
 			{/if}
 			{@render row(ListPlus, 'sky', 'Add to a list', () => allowed('Sign in to make lists.') && then(() => (dialogs.lists = { bookId: log.bookId, title: log.title, bookAuthor: log.bookAuthor, coverUrl: log.coverUrl })))}
 		{/if}
 		{#if !mine}
-			{@render row(follows ? UserCheck : UserPlus, 'rose', `${follows ? 'Following' : 'Follow'} @${author.username}`, follow, { on: follows })}
-			{@render row(Flag, 'apricot', 'Report', () => allowed('Sign in to report something.') && then(() => (dialogs.report = { kind: about.kind, id: item.id, what: about.kind === 'essay' ? 'this essay' : 'this review' })))}
+			{@render row(follows ? UserCheck : UserPlus, 'violet', `${follows ? 'Following' : 'Follow'} @${author.username}`, follow, { on: follows })}
+			{@render row(Flag, 'indigo', 'Report', () => allowed('Sign in to report something.') && then(() => (dialogs.report = { kind: about.kind, id: item.id, what: about.kind === 'essay' ? 'this essay' : 'this review' })))}
 			{@render row(Ban, 'danger', `Block @${author.username}`, () => allowed('Sign in to block a reader.') && then(() => (dialogs.block = author)), { danger: true })}
 		{/if}
 	</div>

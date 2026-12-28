@@ -502,7 +502,7 @@
 		animation: lit 1.8s ease-out;
 	}
 	@keyframes lit {
-		0%, 45% { background: var(--butter-tint); box-shadow: 0 0 0 0.5rem var(--butter-tint); }
+		0%, 45% { background: var(--aqua-tint); box-shadow: 0 0 0 0.5rem var(--aqua-tint); }
 	}
 	.answered {
 		display: flex;

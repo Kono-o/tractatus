@@ -108,7 +108,7 @@
 		color: var(--sage);
 	}
 	.number {
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	.name {
 		color: var(--sky);

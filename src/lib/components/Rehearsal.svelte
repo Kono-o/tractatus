@@ -135,7 +135,7 @@
 	.home {
 		background:
 			radial-gradient(90% 45% at 78% 0, #35409c, transparent),
-			radial-gradient(80% 40% at 10% 100%, #7a3f6c, transparent),
+			radial-gradient(80% 40% at 10% 100%, #4a3fa8, transparent),
 			#0b0b12;
 	}
 	time {
@@ -225,7 +225,7 @@
 		inset: auto 0 -0.1875rem;
 		height: 3px;
 		border-radius: 2px;
-		background: linear-gradient(90deg, #7f9cff, #f4a27e);
+		background: linear-gradient(90deg, #5f9cff, #a08cff);
 		transform-origin: 0;
 	}
 	.notice u {

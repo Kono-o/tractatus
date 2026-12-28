@@ -154,7 +154,7 @@
 		gap: 0.75rem;
 		padding: 1rem 1.125rem;
 		border-radius: 1.25rem;
-		background: var(--rose-tint);
+		background: var(--violet-tint);
 		color: var(--muted);
 	}
 	.held p {

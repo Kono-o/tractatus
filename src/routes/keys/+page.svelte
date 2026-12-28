@@ -30,7 +30,7 @@
 	const IDEAS = [
 		{ icon: Sheet, hue: 'sage', name: 'Your diary in a spreadsheet', about: 'It keeps itself up to date', at: '/examples#spreadsheet' },
 		{ icon: FileUp, hue: 'lilac', name: 'Publish a markdown file', about: 'From Obsidian, Hugo or a folder', at: '/examples#markdown' },
-		{ icon: PackageOpen, hue: 'butter', name: 'A backup every night', about: 'One line in your crontab', at: '/examples#backup' }
+		{ icon: PackageOpen, hue: 'aqua', name: 'A backup every night', about: 'One line in your crontab', at: '/examples#backup' }
 	];
 
 	const keys = resource(() => auth.userId, myApiKeys, 'keys/');
@@ -156,7 +156,7 @@
 		color: var(--muted);
 	}
 	.soon {
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	span.over {
 		color: var(--danger);

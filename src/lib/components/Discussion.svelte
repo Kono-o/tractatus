@@ -275,7 +275,7 @@
 		animation: lit 2.4s ease-out;
 	}
 	@keyframes lit {
-		0%, 40% { background: var(--butter-tint); box-shadow: 0 0 0 0.75rem var(--butter-tint); }
+		0%, 40% { background: var(--aqua-tint); box-shadow: 0 0 0 0.75rem var(--aqua-tint); }
 	}
 	.meta {
 		display: flex;

@@ -97,13 +97,13 @@
 					<section class="time">
 						<h2>Time</h2>
 						<p class="big"><Digits of={n(lasting(minutes(y)).n)} /> <span>{lasting(minutes(y)).unit}</span></p>
-						<div class="ribbons">{#key y}<Ribbons {y} inks={['--sky', '--lilac', '--apricot']} />{/key}</div>
+						<div class="ribbons">{#key y}<Ribbons {y} inks={['--sky', '--lilac', '--indigo']} />{/key}</div>
 						<p class="note">{#if y.time.books}Books are estimated from their pages.{/if}{' '}{#if !social.countsTime}Essays and writing are not counted, as you chose in <a class="link" href="/settings#stats">settings</a>.{:else if y.time.since}Essays and writing are counted since {longDate(y.time.since)}.{/if}</p>
 					</section>
 				{/if}
 
 				{#if y.days.active}
-					<section data-hue="butter">
+					<section data-hue="lilac">
 						<h2>Time of day</h2>
 						<div class="hours"><DayShelf hours={y.days.hours} books={y.books.all} ask /></div>
 						<div class="week" role="img" aria-label="Most on {WEEKDAYS[y.days.weekdays.indexOf(mostIn(y.days.weekdays))]}">
@@ -118,7 +118,7 @@
 				{/if}
 
 				{#if y.days.calendar && year && y.days.active}
-					<section class="wide calendar" data-hue="butter">
+					<section class="wide calendar" data-hue="lilac">
 						<h2>Days {#if y.days.streak && y.days.streak.days > 1}<small>{y.days.streak.days} in a row, from {shortDate(y.days.streak.from)}</small>{/if}</h2>
 						<Bookcase {year} calendar={y.days.calendar} inks={spread(inksOf('own', y.reader.avatarSeed || y.reader.userId, tint.dye ?? dyeOf(y.reader.avatarUrl)), 12)} ask />
 					</section>

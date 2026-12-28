@@ -96,9 +96,9 @@
 		</ul>
 		<div class="choices">
 			{#if group && chat.people.length < 31}<button type="button" data-hue="sky" onclick={() => (adding = true)}><span class="tile"><UserPlus size={17} /></span>Add people</button>{/if}
-			<button type="button" data-hue="butter" aria-pressed={chat.muted} onclick={() => run(() => chats.mute(chat.id, !chat.muted))}><span class="tile">{#if chat.muted}<Bell size={17} />{:else}<BellOff size={17} />{/if}</span><span>{chat.muted ? 'Unmute' : 'Mute'}<small>{chat.muted ? 'It counts as new again when somebody writes' : 'No dot when somebody writes'}</small></span></button>
-			<button type="button" data-hue="apricot" onclick={() => (leaving = true)}><span class="tile">{#if group}<LogOut size={17} />{:else}<Trash2 size={17} />{/if}</span><span>{group ? 'Leave the group' : 'Delete for me'}{#if !group}<small>@{chat.people[0]?.username ?? 'The other'} keeps their copy</small>{/if}</span></button>
-			{#if !group && chat.people[0]}<button type="button" data-hue="rose" onclick={() => ((dialogs.block = chat.people[0]), onclose())}><span class="tile"><Ban size={17} /></span>Block @{chat.people[0].username}</button>{/if}
+			<button type="button" data-hue="aqua" aria-pressed={chat.muted} onclick={() => run(() => chats.mute(chat.id, !chat.muted))}><span class="tile">{#if chat.muted}<Bell size={17} />{:else}<BellOff size={17} />{/if}</span><span>{chat.muted ? 'Unmute' : 'Mute'}<small>{chat.muted ? 'It counts as new again when somebody writes' : 'No dot when somebody writes'}</small></span></button>
+			<button type="button" data-hue="indigo" onclick={() => (leaving = true)}><span class="tile">{#if group}<LogOut size={17} />{:else}<Trash2 size={17} />{/if}</span><span>{group ? 'Leave the group' : 'Delete for me'}{#if !group}<small>@{chat.people[0]?.username ?? 'The other'} keeps their copy</small>{/if}</span></button>
+			{#if !group && chat.people[0]}<button type="button" data-hue="violet" onclick={() => ((dialogs.block = chat.people[0]), onclose())}><span class="tile"><Ban size={17} /></span>Block @{chat.people[0].username}</button>{/if}
 		</div>
 	</Sheet>
 {/if}

@@ -34,7 +34,7 @@
 		{#each all ? list : list.slice(0, FEW) as one (one.current ? 'here' : one.id)}
 			{const { name, model, kind } = $derived(device(one.agent))}
 			{const Icon = $derived(ICONS[kind])}
-			<li data-hue={one.current ? 'sage' : 'apricot'} animate:flip={{ duration: 300 }} transition:unfold>
+			<li data-hue={one.current ? 'sage' : 'indigo'} animate:flip={{ duration: 300 }} transition:unfold>
 				<span class="tile" aria-hidden="true"><Icon size={18} strokeWidth={1.75} /></span>
 				<div>
 					<h3>{name}</h3>

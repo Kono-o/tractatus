@@ -59,7 +59,7 @@
 	}
 	small b {
 		font-weight: 520;
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	dd {
 		font-size: 0.875rem;

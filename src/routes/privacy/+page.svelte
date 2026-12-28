@@ -11,15 +11,15 @@
 	import { ISSUES } from '$lib/maker';
 
 	const WHO = [
-		{ open: 1, name: 'Everyone', hue: 'butter', line: 'Search engines too.', things: ['Your profile and username', 'Published essays', 'Diary entries, ratings and reviews', 'Comments', 'Public lists and reading goals', 'Whom you follow, and who follows you', 'How many books are on your shelf'] },
+		{ open: 1, name: 'Everyone', hue: 'aqua', line: 'Search engines too.', things: ['Your profile and username', 'Published essays', 'Diary entries, ratings and reviews', 'Comments', 'Public lists and reading goals', 'Whom you follow, and who follows you', 'How many books are on your shelf'] },
 		{ open: 0.5, name: 'Those you write to', hue: 'sky', line: 'And nobody else here.', things: ['Your messages', 'What you attach to them', 'That you have read theirs', 'Who is in a group with you'] },
 		{ open: 0, name: 'Only you', hue: 'lilac', line: 'When you are signed in.', things: ['Drafts and earlier versions', 'The books on your shelf', 'Private lists', 'Saved essays', 'Your stats, and time spent here', 'Notifications', 'Whom you blocked', 'Your devices'] }
 	];
 	const OTHERS = [
 		{ icon: Database, hue: 'sage', name: 'Supabase', line: 'Hosts the database and signs you in.' },
 		{ icon: Globe, hue: 'sky', name: 'Vercel', line: 'Hosts the website.' },
-		{ icon: Cloud, hue: 'apricot', name: 'Cloudflare', line: 'Stores the pictures you upload.' },
-		{ icon: LibraryBig, hue: 'butter', name: 'Open Library', line: 'Knows the books. Covers load straight from it, so it sees your IP address.' }
+		{ icon: Cloud, hue: 'indigo', name: 'Cloudflare', line: 'Stores the pictures you upload.' },
+		{ icon: LibraryBig, hue: 'aqua', name: 'Open Library', line: 'Knows the books. Covers load straight from it, so it sees your IP address.' }
 	];
 </script>
 

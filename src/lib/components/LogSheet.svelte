@@ -265,7 +265,7 @@
 				<button type="button" data-hue="sky" aria-pressed={form.reread} onclick={() => (form.reread = !form.reread)}>
 					<RotateCcw size={15} />Reread
 				</button>
-				{#if form.review.trim()}<button type="button" data-hue="apricot" aria-label="Contains spoilers" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Spoilers</button>{/if}
+				{#if form.review.trim()}<button type="button" data-hue="indigo" aria-label="Contains spoilers" aria-pressed={form.spoilers} in:swap onclick={() => (form.spoilers = !form.spoilers)}><EyeOff size={15} />Spoilers</button>{/if}
 			</div>
 		</div>
 		<Note of={error} />

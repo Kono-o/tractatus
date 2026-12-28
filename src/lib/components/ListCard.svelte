@@ -41,7 +41,7 @@
 		grid-column: 1 / -1;
 		aspect-ratio: 5 / 2;
 		border-radius: 0.5rem;
-		background: var(--apricot-tint);
+		background: var(--indigo-tint);
 	}
 	b {
 		display: -webkit-box;

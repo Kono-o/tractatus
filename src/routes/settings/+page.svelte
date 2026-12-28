@@ -259,7 +259,7 @@
 
 {#snippet device()}
 	<section id="look" {@attach toHash}>
-		{@render head(Palette, 'butter', 'Appearance', 'On this device.')}
+		{@render head(Palette, 'aqua', 'Appearance', 'On this device.')}
 		<div class="panel"><DeviceSettings of="looks" /></div>
 		<div class="panel" id="light" {@attach toHash}><LightPicker /></div>
 	</section>
@@ -285,7 +285,7 @@
 			<Sections name="Settings" of={PLACES} />
 			<div class="all">
 			<section id="profile" {@attach toHash}>
-				{@render head(CircleUserRound, 'apricot', 'Profile', 'What other readers see of you.')}
+				{@render head(CircleUserRound, 'indigo', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
 						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>
@@ -403,14 +403,14 @@
 			</section>
 
 			<section id="stats" {@attach toHash}>
-				{@render head(ChartNoAxesColumn, 'rose', 'Stats', 'What you read and wrote, in numbers.')}
+				{@render head(ChartNoAxesColumn, 'violet', 'Stats', 'What you read and wrote, in numbers.')}
 				<div class="panel"><StatsPanel /></div>
 			</section>
 
 			{@render device()}
 
 			<section id="devices" {@attach toHash}>
-				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
+				{@render head(MonitorSmartphone, 'indigo', 'Devices', 'Where you are signed in.')}
 				<div class="panel"><Devices /></div>
 			</section>
 
@@ -420,7 +420,7 @@
 			</section>
 
 			<section id="data" {@attach toHash}>
-				{@render head(PackageOpen, 'butter', 'Your data', 'It is yours. Take it, or take it down.')}
+				{@render head(PackageOpen, 'aqua', 'Your data', 'It is yours. Take it, or take it down.')}
 				<div class="panel">
 					<div class="line">
 						<div>
@@ -445,7 +445,7 @@
 			</section>
 
 			<section id="about" {@attach toHash}>
-				{@render head(Info, 'rose', 'About', 'Who made this, and where to reach them.')}
+				{@render head(Info, 'violet', 'About', 'Who made this, and where to reach them.')}
 				<Credits />
 			</section>
 			</div>
@@ -512,7 +512,7 @@
 		display: inline;
 		margin-right: 0.375rem;
 		vertical-align: -0.15em;
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	h2 {
 		font-size: 1.25rem;

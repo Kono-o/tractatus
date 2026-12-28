@@ -38,7 +38,7 @@
 		gap: 0.375rem;
 	}
 	[aria-pressed='true'] span :global(svg) {
-		color: var(--rose);
+		color: var(--violet);
 	}
 	/* One soft ring goes out from it. */
 	@media (prefers-reduced-motion: no-preference) {
@@ -47,7 +47,7 @@
 			position: absolute;
 			inset: 0;
 			border-radius: inherit;
-			box-shadow: 0 0 0 1.5px var(--rose);
+			box-shadow: 0 0 0 1.5px var(--violet);
 			pointer-events: none;
 			animation: ring 0.8s var(--ease) both;
 		}

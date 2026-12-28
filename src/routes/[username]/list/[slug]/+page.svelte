@@ -125,8 +125,8 @@
 		display: block;
 		width: calc(var(--far) * 100%);
 		height: 100%;
-		--from: var(--apricot);
-		--to: var(--butter);
+		--from: var(--indigo);
+		--to: var(--aqua);
 		animation: far 1.1s var(--ease) 0.2s backwards;
 	}
 	.through.all i {

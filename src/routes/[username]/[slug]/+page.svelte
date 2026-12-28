@@ -193,7 +193,7 @@
 		width: 100%;
 		height: 2px;
 		--from: var(--sky);
-		--to: var(--rose);
+		--to: var(--violet);
 		transform-origin: left;
 		scale: 0 1;
 	}

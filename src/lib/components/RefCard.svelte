@@ -27,12 +27,12 @@
 
 	const LOOKS = {
 		essay: { icon: PenLine, hue: 'lilac', gone: 'This essay is no longer public.' },
-		log: { icon: Star, hue: 'butter', gone: 'This review is no longer here.' },
+		log: { icon: Star, hue: 'aqua', gone: 'This review is no longer here.' },
 		book: { icon: BookOpen, hue: 'sky', gone: '' },
-		list: { icon: ListIcon, hue: 'apricot', gone: 'This list is no longer public.' },
+		list: { icon: ListIcon, hue: 'indigo', gone: 'This list is no longer public.' },
 		comment: { icon: MessageCircle, hue: 'sky', gone: 'This comment was deleted.' },
 		link: { icon: Link2, hue: 'sage', gone: '' },
-		reader: { icon: User, hue: 'rose', gone: 'This reader has left.' }
+		reader: { icon: User, hue: 'violet', gone: 'This reader has left.' }
 	} as const;
 	const { icon: Icon, hue, gone } = $derived(LOOKS[of.kind]);
 	const quote = $derived(of.gone ? null : of.kind === 'comment' ? of.body : 'quote' in of ? of.quote : null);
