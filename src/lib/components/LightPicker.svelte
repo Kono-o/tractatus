@@ -110,7 +110,7 @@
 	}
 	@media (min-width: 640px) {
 		.swatches {
-			grid-template-columns: repeat(12, minmax(0, 2.5rem));
+			grid-template-columns: repeat(9, minmax(0, 2.75rem));
 		}
 	}
 	button {

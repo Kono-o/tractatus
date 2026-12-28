@@ -1,6 +1,6 @@
 import type { Year, YearBook } from '$lib/api/schema';
 import { onTheWay, unpacked, vivid, type Dye } from './dye';
-import { inks } from './marble';
+import { quiet } from './marble';
 import { lettering } from './spine';
 import { clockAt, lasting, minutes, usualHour } from '$lib/year';
 
@@ -28,7 +28,7 @@ export const dyeOn = (paper: Paper): Dye | null => (isOne(paper) ? PAPERS[paper]
 
 /** Three inks to draw with on it: whatever is counted is drawn in the colours of the reader's paper, only brighter. */
 export function inksOf(paper: Paper, seed: string, dye: Dye | null | undefined): [string, string, string] {
-	const [field, , , tint, warm] = dyeOn(paper) ?? dye ?? inks(seed);
+	const [field, , , tint, warm] = dyeOn(paper) ?? dye ?? quiet(seed);
 	return [vivid(field), vivid(tint), vivid(warm)];
 }
 /** Those, spread over so many steps. */

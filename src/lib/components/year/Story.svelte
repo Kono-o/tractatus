@@ -10,6 +10,7 @@
 	import Share from '@lucide/svelte/icons/share';
 	import X from '@lucide/svelte/icons/x';
 	import type { Year } from '$lib/api/schema';
+	import { quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { yearHref } from '$lib/links';
@@ -177,7 +178,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class={['story dark', { held }]} onpointerdown={press} onpointermove={drag} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => held && e.preventDefault()}
 	style:translate={pulled ? `0 ${pulled * 0.6}px` : undefined} style:--long="{long}ms">
-	<div class="glow" style:--x="{pool[0]}%" style:--y="{pool[1]}%" style:--size={pool[2]} style:--share={pool[3]}><div class="pool"><Marble seed={sheet} {dye} from={touched} /></div></div>
+	<div class="glow" style:--x="{pool[0]}%" style:--y="{pool[1]}%" style:--size={pool[2]} style:--share={pool[3]}><div class="pool"><Marble seed={sheet} dye={dye ?? quiet(sheet)} from={touched} /></div></div>
 
 	<header>
 		<div class="bars" aria-hidden="true">
@@ -204,7 +205,7 @@
 					</div>
 				{/if}
 				<div class="art">
-					{#if id === 'open'}<Opening {y} {dye} {inks} />
+					{#if id === 'open'}<Opening {y} dye={dye ?? quiet(seed)} {inks} />
 					{:else if id === 'time'}<Ribbons {y} {inks} />
 					{:else if id === 'books'}{#if y.books.all.length > 4}<Books books={y.books.all} best={y.books.best} />{:else}<Fan books={y.books.all} />{/if}
 					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} />
@@ -216,7 +217,7 @@
 					{:else if id === 'wrote'}<Written {y} />
 					{:else if id === 'people'}<Company {y} {own} {inks} />
 					{:else if id === 'days'}<div class="calendar"><Bookcase year={y.year!} calendar={y.days.calendar!} inks={months} /></div>
-					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} {dye} />
+					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} dye={dye ?? quiet(seed)} />
 					{:else}<Poster {y} {inks} /><div class="party"><Confetti {inks} delay={1300} many={120} from={0.8} /></div>{/if}
 				</div>
 				{#if id === 'thinker' && thinker}<div class="because"><p>{thinker.because}</p><p>{thinker.fact}</p></div>{/if}

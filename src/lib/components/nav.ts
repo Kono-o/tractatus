@@ -12,7 +12,7 @@ export const NAV = [
 ];
 
 const mine = (path: string) =>
-	/^\/(diary|shelf|lists|write)(\/|$)/.test(path) || (auth.username !== null && path === profileHref(auth.username));
+	/^\/(diary|shelf|stats|lists|write)(\/|$)/.test(path) || (auth.username !== null && path === profileHref(auth.username));
 
 export const isCurrent = (href: string, path: string) =>
 	href === '/'

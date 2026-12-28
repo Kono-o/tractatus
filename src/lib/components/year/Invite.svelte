@@ -10,6 +10,7 @@
 	import { sharedYearHref, yearHref } from '$lib/links';
 	import { unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
+	import { quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { yearly } from '$lib/stores/yearly.svelte';
@@ -35,7 +36,7 @@
 	const y = $derived(mine.data && !isEmpty(mine.data) ? mine.data : null);
 	$effect(() => void (y && yearly.found()));
 	const seed = $derived(y ? y.reader.avatarSeed || y.reader.userId : '');
-	const dye = $derived(tint.dye ?? (y ? dyeOf(y.reader.avatarUrl) : null));
+	const dye = $derived(tint.dye ?? (y ? dyeOf(y.reader.avatarUrl) : null) ?? quiet(seed));
 	const shelf = $derived(y ? shelfOf(y, 1, 3).map(({ book, faced }) => ({ ...book, faced })) : []);
 	const said = $derived(y ? figuresOf(y).slice(0, 2).map(([value, label]) => `${value} ${label}`).join(', ') : '');
 </script>

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { banner } from './banner.ts';
+import { banner, social } from './banner.ts';
 import { loop } from './motion.ts';
 import { phone as android } from '../../tests/e2e/android.ts';
 import { gallery, icons } from './gallery.ts';
@@ -158,6 +158,9 @@ async function type(page: Page, text: string, speed = 1) {
 const scenes: Record<string, (browser: Browser) => Promise<void>> = {
 	async banner(browser) {
 		await banner(browser, OUT);
+	},
+	async social(browser) {
+		await social(browser, OUT);
 	},
 	async intro(browser) {
 		const page = await open(browser, { width: 390, height: 844 }, { guest: true, scale: 1 });

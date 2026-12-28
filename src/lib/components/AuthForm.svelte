@@ -14,6 +14,7 @@
 	import CodeInput from './CodeInput.svelte';
 	import Eye from './Eye.svelte';
 	import Grow from './Grow.svelte';
+	import { quiet } from '$lib/marble';
 	import Marble from './Marble.svelte';
 	import Note from './Note.svelte';
 
@@ -123,7 +124,7 @@
 
 <div class={['auth', { page: title }]}>
 	<div class="paper">
-		<Marble seed={title ?? 'Tractatus'} />
+		<Marble seed={title ?? 'Tractatus'} dye={quiet(title ?? 'Tractatus')} />
 		<div class="onlooker">
 			<span><Eye bind:this={onlooker} open={secret && !show ? 0 : 1} from={0} mood={busy ? 'reading' : 'still'} lively size={title ? 132 : 84} stroke={1.35} /></span>
 			{#if name}

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
-	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -47,7 +46,6 @@
 		{/if}
 		{#if yearly.ready && yearly.year !== null}<a href={yearHref(yearly.year)} data-hue="violet"><span class="tile"><Play size={15} fill="currentColor" /></span>Your {yearly.year}</a>{/if}
 		<a href="/saved" data-hue="lilac" aria-current={page.url.pathname === '/saved' ? 'page' : undefined}><span class="tile"><Bookmark size={16} /></span>Saved essays</a>
-		<a href="/stats" data-hue="indigo" aria-current={page.url.pathname === '/stats' ? 'page' : undefined}><span class="tile"><ChartNoAxesColumn size={16} /></span>Stats</a>
 		<a href="/settings" data-hue="sky" aria-current={page.url.pathname === '/settings' ? 'page' : undefined}><span class="tile"><Settings size={16} /></span>Settings</a>
 		<a href="/keys" data-hue="sage" aria-current={page.url.pathname === '/keys' ? 'page' : undefined}><span class="tile"><KeyRound size={16} /></span>API keys</a>
 		<button type="button" data-hue="aqua" onclick={() => theme.toggle()}><span class="tile">{#key theme.light}<i in:turn>{#if theme.light}<Moon size={16} />{:else}<Sun size={16} />{/if}</i>{/key}</span>{theme.light ? 'Dark theme' : 'Light theme'}</button>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Heart from '@lucide/svelte/icons/heart';
 	import { DAWN, DUSK, type Look } from '$lib/icons';
+	import { quiet } from '$lib/marble';
 	import AppIcon from './AppIcon.svelte';
 	import Avatar from './Avatar.svelte';
 	import Cover from './Cover.svelte';
@@ -36,7 +37,7 @@
 		<div class="stars">{#each { length: 5 }, n (n)}<i style:--n={n}><Stars value={1} quiet size={26} /></i>{/each}<i class="love" style:--n={6}><Heart size={26} fill="var(--heart)" color="var(--heart)" /></i></div>
 	{:else if of === 'essay'}
 		<div class="sheet">
-			<div class="art"><Marble seed="on the limits of language" /></div>
+			<div class="art"><Marble seed="on the limits of language" dye={quiet('on the limits of language')} /></div>
 			<b>On the limits<br />of language</b>
 			{#each [96, 88, 97, 64] as width, n (n)}<i style:--n={n} style:--wide="{width}%"></i>{/each}
 		</div>

@@ -1,3 +1,5 @@
+import type { Dye } from './dye';
+
 /**
  * The sheet that stands in for a picture: petals, or folds of silk, seen so close that they are out of
  * focus. It is drawn from a seed, so everyone has their own. There is one square of it, and everything
@@ -15,8 +17,24 @@ export interface Sheet {
 	wash: string;
 }
 
-/** The field, its shade, its light, a second colour for the light to turn into, and what glows at the heart. */
+/**
+ * The field, its shade, its light, a second colour for the light to turn into, and what glows at the
+ * heart. A face can be of any colour there is, so that readers are told apart by it.
+ */
 const INKS = [
+	['#8b4df2', '#4f22c4', '#d9a8ff', '#ff8fc6', '#ff9b52'],
+	['#0a63ff', '#0532cf', '#6fbcff', '#b9a0ff', '#ffb06e'],
+	['#00a071', '#005c5c', '#7fe8b0', '#c9f08e', '#ffd070'],
+	['#f2602a', '#9a2fd6', '#ffa36b', '#f58ad8', '#ffd08a'],
+	['#ee3f7c', '#a3146a', '#ff9dba', '#d3a0ff', '#ffb765'],
+	['#7cc41e', '#13803c', '#d2f27a', '#7fe8b8', '#fff0a0'],
+	['#00a6bd', '#0560ab', '#86eae2', '#b3b5ff', '#ffc48c'],
+	['#f5b714', '#e0701a', '#ffe27a', '#c8ec7c', '#fff3b8'],
+	['#3a2fc0', '#130d55', '#8a8cff', '#dc9bff', '#ff9270'],
+	['#e02638', '#8a0d3c', '#ff8a7a', '#ff9dcb', '#ffc46e']
+];
+/** The app itself keeps to blue and purple: for paper that is nobody's face. */
+const QUIET = [
 	['#5a4df5', '#2a22c8', '#a8a6ff', '#8fb4ff', '#c0ccff'],
 	['#0a63ff', '#0532cf', '#6fbcff', '#a0a8ff', '#9fe0ff'],
 	['#00a071', '#005c5c', '#7fe8b0', '#8fe0f0', '#c9f5d8'],
@@ -42,6 +60,8 @@ export function generator(seed: string) {
 
 /** The colours a seed's sheet is made of: its field, then the rest. */
 export const inks = (seed: string) => INKS[Math.floor(generator(seed)() * INKS.length)];
+/** The colours for a sheet that is not a face, from its seed as well. */
+export const quiet = (seed: string) => QUIET[Math.floor(generator(seed)() * QUIET.length)] as unknown as Dye;
 
 type Stops = [at: number, colour: string, opacity: number][];
 const n = (v: number) => +v.toFixed(1);

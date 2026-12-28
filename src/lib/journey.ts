@@ -11,8 +11,8 @@ import type { Hint } from './components/Ahead.svelte';
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 /** The places in the bar, in the order they stand there. */
-const place = (path: string) => (path === '/' ? 0 : path === '/books' ? 1 : path === '/search' ? 2 : /^\/(diary|shelf|lists|write)$/.test(path) ? 3 : -1);
-const ROOMS = ['/diary', '/lists', '/shelf', '/write'];
+const place = (path: string) => (path === '/' ? 0 : path === '/books' ? 1 : path === '/search' ? 2 : /^\/(diary|shelf|lists|write|stats)$/.test(path) ? 3 : -1);
+const ROOMS = ['/diary', '/lists', '/shelf', '/write', '/stats'];
 
 /** How the new page should arrive, by where it lies from the old one. `mine` is the reader's own page, the first room of their library. */
 export function direction(from: string, to: string, back: boolean, mine?: string): { x: number; y: number } {

@@ -18,7 +18,7 @@ describe('a light of one’s own', () => {
 		// Halfway from red to blue is a purple.
 		expect(Math.abs(hslOf(colourAt(ramp, 0.5))[0] - 290)).toBeLessThan(25);
 		for (const { ramp } of RAMPS) expect(moodOf(ramp)).toEqual(ramp.map((stop) => stop.hex));
-		expect(strip(RAMPS[0].ramp)).toMatch(/^linear-gradient\(to right, #101a9c 0\.0%, .* #7a66f5 100\.0%\)$/);
+		expect(strip(RAMPS[0].ramp)).toMatch(/^linear-gradient\(to right, #101a9c 0\.0%, .* #b56cf5 100\.0%\)$/);
 	});
 
 	it('never hides the words on it, whatever is chosen', () => {

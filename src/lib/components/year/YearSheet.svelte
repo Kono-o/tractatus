@@ -22,7 +22,7 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
 	import { PAPERS, dyeOn, type Paper } from '$lib/sum';
-	import { inks } from '$lib/marble';
+	import { quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { fromDye, fromSeed } from '$lib/light';
 	import { sayingOf, scenesOf, type SceneId } from '$lib/year';
@@ -131,7 +131,7 @@
 	const apps = $derived(APPS.filter(({ id }) => able.includes(id)));
 	const sendTo = (app: App) => run(async () => (await sharing()).it.send({ app: app.id, title, picture: base64(await bytesOf(drawn!.blob)) }));
 
-	const colours = $derived([...(theirs ? [{ id: theirs, name: 'Your light', dye: dyeOn(theirs) }] : []), ...Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id, name: id === 'own' && theirs ? 'Your picture' : name, dye }))].map(({ dye, ...rest }) => ({ ...rest, dye: dye ?? dyeOf(y.reader.avatarUrl) ?? inks(y.reader.avatarSeed || userId) })));
+	const colours = $derived([...(theirs ? [{ id: theirs, name: 'Your light', dye: dyeOn(theirs) }] : []), ...Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id, name: id === 'own' && theirs ? 'Your picture' : name, dye }))].map(({ dye, ...rest }) => ({ ...rest, dye: dye ?? dyeOf(y.reader.avatarUrl) ?? quiet(y.reader.avatarSeed || userId) })));
 	const chosenDye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl));
 
 	/** The slide they came from may be further along than fits. */

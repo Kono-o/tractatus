@@ -20,7 +20,7 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
 		kind: 'Subject',
 		mood: fromSeed(tag),
 		moment: tag,
-		beside: [sheet(room, tag), slips(room, essays.map((essay) => ({ title: essay.title || 'Untitled', note: `@${essay.author.username}, ${readTime(essay.wordCount).replace(/~|s$/g, '')} read` })))],
+		beside: [sheet(room, tag, fromSeed(tag)), slips(room, essays.map((essay) => ({ title: essay.title || 'Untitled', note: `@${essay.author.username}, ${readTime(essay.wordCount).replace(/~|s$/g, '')} read` })))],
 		body: [heading(title, titleSize(title, 120, room.words)), passage(essays.length > 1 ? 'The newest essays on the subject.' : 'An essay on the subject.', 33)]
 	});
 };

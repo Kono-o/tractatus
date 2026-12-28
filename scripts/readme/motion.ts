@@ -12,7 +12,9 @@ export async function loop(
 	count: number,
 	draw: (t: number) => Promise<void>,
 	fps = 20,
-	quality = 80
+	quality = 80,
+	/** Every frame complete. Where only what changed is kept, a slow fade in the dark leaves squares behind. */
+	whole = false
 ) {
 	const dir = mkdtempSync(join(tmpdir(), 'tract-loop-'));
 	try {
@@ -29,7 +31,7 @@ export async function loop(
 			'-i',
 			join(dir, '%d.png'),
 			'-c:v',
-			'libwebp_anim',
+			whole ? 'libwebp' : 'libwebp_anim',
 			'-quality',
 			String(quality),
 			'-loop',

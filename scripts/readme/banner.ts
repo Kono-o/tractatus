@@ -55,7 +55,7 @@ function sky(second: number): Buffer {
 			heat *= 0.6 + 0.4 * Math.exp(-x * x * 2.2) + 0.08 * drift(u * 1.3 - y + 9, [9, 7, 5]);
 			const steps = [smooth(0.12, 0.4, heat), smooth(0.34, 0.6, heat), smooth(0.56, 0.8, heat), smooth(0.76, 1, heat)];
 			const a = smooth(0, 0.5, heat) * glow;
-			const angle = 0.3 * Math.sin(t * 4 + u * 1.9 - y * 1.4) + 0.08 * Math.sin(t * 2 + 2);
+			const angle = 0.1 * Math.sin(t * 4 + u * 1.9 - y * 1.4) + 0.03 * Math.sin(t * 2 + 2);
 			const rgb = [0, 1, 2].map((k) => steps.reduce((v, step, n) => mix(v, c[(n + 1) * 3 + k], step), c[k]));
 			// As `turn` there: round the wheel, and no brighter or darker.
 			const [s, k] = [Math.sin(angle), Math.cos(angle)];
@@ -154,4 +154,38 @@ ${lights()}
 	execFileSync('convert', ['-', '-quality', '95', still], { input: shot });
 	await page.close();
 	console.log('banner', Math.round(svg.length / 1024), 'KB');
+}
+
+/** The picture GitHub shows with a link to the repository. It is set by hand, under Settings. */
+export async function social(browser: Browser, out: string): Promise<void> {
+	const [width, height, cell] = [1280, 640, 32];
+	const { path } = await lettering(200);
+	const sans = readFileSync(new URL('../../src/lib/server/fonts/sans-latin.woff', import.meta.url)).toString('base64');
+	const page = await browser.newPage({ viewport: { width, height } });
+	// A sheet of squares over the light, a few of them lit. The same ones every time.
+	const squares = Array.from({ length: (width / cell) * (height / cell) }, (_, i) => {
+		const chance = Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1;
+		const [x, y] = [(i % (width / cell)) * cell + 9, Math.floor(i / (width / cell)) * cell + 9];
+		return `<rect x="${x}" y="${y}" width="14" height="14" rx="4" opacity="${chance > 0.965 ? 0.4 : n(0.03 + chance * 0.07)}"/>`;
+	}).join('');
+	await page.setContent(`<style>@font-face{font-family:Sans;src:url(data:font/woff;base64,${sans})}body{margin:0;background:#000}svg{display:block}</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+<defs><pattern id="grain" width="80" height="80" patternUnits="userSpaceOnUse"><image width="80" height="80" href="${grain}"/></pattern>
+<linearGradient id="fade" x1="1" y1="0" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="lit"><path d="M0 0h${width}v${height}H0z" fill="url(#fade)"/></mask></defs>
+<image width="${width}" height="${height}" preserveAspectRatio="none" href="${picture(2)}"/>
+<g fill="#fff" mask="url(#lit)">${squares}</g>
+<path d="M0 0h${width}v${height}H0z" fill="url(#grain)" opacity=".2" style="mix-blend-mode:overlay"/>
+<g transform="translate(860 84) scale(14)" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="${LID + UNDER}"/><circle cx="12" cy="12" r="${IRIS}"/></g>
+<path id="name" fill="#fff" d="${path}"/>
+<text x="82" y="586" fill="#fff" fill-opacity=".78" font-family="Sans" font-size="29">Publish essays. Keep a diary of the books you read.</text>
+</svg>`);
+	await page.evaluate(async () => {
+		await document.fonts.load('29px Sans');
+		const name = document.querySelector<SVGPathElement>('#name')!;
+		const box = name.getBBox();
+		name.setAttribute('transform', `translate(${78 - box.x} ${520 - box.y - box.height})`);
+	});
+	await page.screenshot({ path: join(out, '../social.png') });
+	await page.close();
+	console.log('social');
 }
