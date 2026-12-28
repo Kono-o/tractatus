@@ -1,29 +1,26 @@
 <script lang="ts">
-	import { resizeCover } from '$lib/api/books';
 	import type { Year } from '$lib/api/schema';
-	import { dyeOf } from '$lib/stores/dyes.svelte';
-	import { figures, rankings, spanOf, standing, tintsOf, weeksOf, type PaperId } from '$lib/sum';
+	import { figures, rankings, shelfOf, spanOf, spread, weeksOf } from '$lib/sum';
 	import { thinkerOf } from '$lib/year';
-	import Avatar from '../Avatar.svelte';
-	import Cover from '../Cover.svelte';
+	import Shelf from '../Shelf.svelte';
 	import Counter from './Counter.svelte';
 	import Emblem from './Emblem.svelte';
 
 	/** The whole year on one page. The sheet it stands on is behind the slide. The picture of it is drawn by the server, from the same parts. */
-	let { y, paper }: { y: Year; paper: PaperId } = $props();
-	const books = $derived(standing(y));
+	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
+	const shelf = $derived(shelfOf(y).map(({ book, faced }) => ({ ...book, faced })));
 	const lists = $derived(rankings(y));
 	const facts = $derived(figures(y));
 	const of = $derived(thinkerOf(y));
 	const year = $derived(weeksOf(y));
-	const tints = $derived(tintsOf(paper, y.reader.avatarSeed || y.reader.userId, dyeOf(y.reader.avatarUrl), year?.weeks ?? 1));
-	const STEP = 10;
+	const tints = $derived(spread(inks, year?.weeks.length ?? 1));
+	const [WIDE, HIGH] = [10, 78];
 </script>
 
 <div class="poster">
 	<div class="front">
 		<div class="figures" aria-label={String(y.year)}>{#each String(y.year) as digit, i (i)}<span aria-hidden="true"><b style:--i={i}>{digit}</b></span>{/each}</div>
-		{#if books.length}<div class="books">{#each books as { bookId, title, bookAuthor, coverUrl }, i (bookId)}<div style:--i={i}><Cover src={resizeCover(coverUrl, 'M')} {title} author={bookAuthor} eager /></div>{/each}</div>{/if}
+		{#if shelf.length}<div class="books"><Shelf books={shelf} faced={({ faced }) => faced} rows={1} centred gap={0} most={400} lasts={700} delay={550} /></div>{/if}
 	</div>
 
 	{#if lists.length}
@@ -31,7 +28,7 @@
 			{#each lists as { name, rows }, k (name)}
 				<div style:--k={k}>
 					<h3>{name}</h3>
-					<ul>{#each rows as { what, kind, more }, i (what)}<li><small>{kind ?? i + 1}</small><span>{what}</span>{#if more}<small>{more}</small>{/if}</li>{/each}</ul>
+					<ul>{#each rows as { what, more }, i (what)}<li><small>{i + 1}</small><span style:--fit={Math.min(1, 19 / what.length)}>{what}</span>{#if more}<small>{more}</small>{/if}</li>{/each}</ul>
 				</div>
 			{/each}
 		</div>
@@ -45,16 +42,17 @@
 
 	{#if year}
 		<div class="strip">
-			<svg viewBox="0 0 {year.weeks * STEP - 1.8} {7 * STEP - 1.8}" aria-hidden="true">
-				{#each year.days as { week, day, level }, i (i)}<rect x={week * STEP} y={day * STEP} width="8.2" height="8.2" rx="2.2" class={{ lit: level }} fill={level ? tints[week] : '#fff'} fill-opacity={level || 0.1} style:--w={week} />{/each}
+			<svg viewBox="0 0 {year.weeks.length * WIDE - 1.4} {HIGH + 4}" aria-hidden="true">
+				<rect class="ground" y={HIGH} width="100%" height="4" rx="2" />
+				{#each year.weeks as level, week (week)}{#if level}<rect class="week" x={week * WIDE} y={HIGH * (1 - level)} width="8.6" height={HIGH * level} rx="1.6" fill={tints[week]} style:--w={week} />{/if}{/each}
 			</svg>
-			<p aria-hidden="true">{#each year.months as { name, week } (name)}<span style:left="{(week / year.weeks) * 100}%">{name}</span>{/each}</p>
+			<p aria-hidden="true">{#each year.months as { name, week } (name)}<span style:left="{(week / year.weeks.length) * 100}%">{name}</span>{/each}</p>
 		</div>
 	{/if}
 
 	<footer>
 		{#if of}<span class="drawing"><Emblem of={of.id} delay={1900} /></span><p><b>{of.name}</b>{of.kind}</p>{/if}
-		<p class="who"><span><Avatar of={y.reader} size={20} eager />@{y.reader.username}</span>{spanOf(y.year!)}</p>
+		<p class="span">{spanOf(y.year!)}</p>
 	</footer>
 </div>
 
@@ -75,7 +73,7 @@
 	.figures {
 		display: flex;
 		justify-content: center;
-		font: 400 calc(var(--u) * 25.5) / 0.72 var(--title);
+		font: 400 calc(var(--u) * 26) / 0.72 var(--title);
 		font-variant-numeric: lining-nums;
 		letter-spacing: -0.045em;
 	}
@@ -92,15 +90,10 @@
 		animation: up 0.9s calc(0.1s + var(--i) * 0.07s) var(--ease) backwards;
 	}
 	.books {
+		--board: rgb(255 255 255 / 0.34);
 		position: relative;
-		display: flex;
-		justify-content: center;
-		gap: calc(var(--u) * 1.5);
-		margin-top: calc(var(--u) * -6.4);
-	}
-	.books > div {
-		width: calc(var(--u) * 9.6);
-		animation: stand 0.85s calc(0.55s + var(--i) * 80ms) var(--ease) backwards;
+		height: calc(var(--u) * 15.5);
+		margin-top: calc(var(--u) * -5.6);
 	}
 	h3,
 	small,
@@ -136,12 +129,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: calc(1em * var(--fit));
+		line-height: calc(1.42em / var(--fit));
 	}
 	li small:first-child {
 		min-width: 0.7em;
-	}
-	.lists > div:nth-child(2) li small:first-child {
-		min-width: 4.1em;
 	}
 	dl {
 		display: grid;
@@ -174,10 +166,13 @@
 		width: 100%;
 		overflow: visible;
 	}
-	.lit {
+	.ground {
+		fill: rgb(255 255 255 / 0.34);
+	}
+	.week {
 		transform-box: fill-box;
-		transform-origin: center;
-		animation: light 0.5s calc(1.1s + var(--w) * 24ms) var(--ease) backwards;
+		transform-origin: bottom;
+		animation: stand 0.55s calc(1.1s + var(--w) * 20ms) var(--ease) backwards;
 	}
 	.strip p {
 		position: relative;
@@ -206,15 +201,8 @@
 		letter-spacing: -0.02em;
 		color: var(--ink);
 	}
-	.who {
-		justify-items: end;
+	.span {
 		margin-left: auto;
-	}
-	.who span {
-		display: flex;
-		align-items: center;
-		gap: 0.3125rem;
-		color: var(--ink);
 	}
 	/* Side by side, where there is the width for it. */
 	@container (min-aspect-ratio: 1.15) {
@@ -235,10 +223,7 @@
 			font-size: calc(var(--u) * 29);
 		}
 		.books {
-			margin-top: calc(var(--u) * -6.6);
-		}
-		.books > div {
-			width: calc(var(--u) * 10.4);
+			height: calc(var(--u) * 17);
 		}
 		.lists {
 			grid-area: 1 / 2;
@@ -253,6 +238,12 @@
 			grid-area: 3 / 1;
 		}
 	}
+	/* The buttons need the room on the smallest of phones. */
+	@media (max-width: 480px) and (max-height: 620px) {
+		footer {
+			display: none;
+		}
+	}
 	@keyframes up {
 		from {
 			transform: translateY(105%);
@@ -260,14 +251,7 @@
 	}
 	@keyframes stand {
 		from {
-			opacity: 0;
-			transform: translateY(2.5rem) rotate(5deg);
-		}
-	}
-	@keyframes light {
-		from {
-			scale: 0.2;
-			opacity: 0;
+			transform: scaleY(0);
 		}
 	}
 </style>

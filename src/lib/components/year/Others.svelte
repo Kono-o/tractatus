@@ -28,7 +28,7 @@
 	.face {
 		--s: min(74cqw, 56cqh);
 		width: var(--s);
-		animation: appear 1s 0.25s var(--ease) backwards;
+		animation: appear 1s 0.25s var(--ease) backwards, hover 5s ease-in-out infinite alternate;
 	}
 	.face :global(.avatar) {
 		width: 100%;
@@ -58,9 +58,17 @@
 	li {
 		padding: 0.4375rem 0.875rem;
 		border-radius: 99px;
-		background: var(--btn);
+		background: rgb(255 255 255 / 0.16);
 		font: 520 0.9375rem/1.2 var(--ui);
-		animation: rise-in 0.5s calc(0.9s + var(--i) * 80ms) var(--ease) backwards;
+		animation: rise-in 0.5s calc(0.9s + var(--i) * 80ms) var(--ease) backwards, hover 3.6s calc(var(--i) * -0.8s) ease-in-out infinite alternate;
+	}
+	@keyframes hover {
+		from {
+			translate: 0 -0.1875rem;
+		}
+		to {
+			translate: 0 0.1875rem;
+		}
 	}
 	@keyframes appear {
 		from {

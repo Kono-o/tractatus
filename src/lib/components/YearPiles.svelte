@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { cloth } from '$lib/cloth';
 	import { count } from '$lib/format';
 	import type { OwnLog } from '$lib/api/schema';
+	import Spine from './Spine.svelte';
 
 	/** The year as twelve piles of books lying flat. A long book has a thick spine. Tap a month to see only that. */
 	let { logs, month = $bindable(0) }: { logs: OwnLog[]; month: number } = $props();
@@ -11,10 +11,10 @@
 		for (const log of logs) if (log.endDate) values[Number(log.endDate.slice(5, 7)) - 1].push(log);
 		return values;
 	});
-	const thickness = (log: OwnLog) => Math.max(5, Math.min(14, 4 + (log.pageCount ?? 280) / 70));
-	const tallest = $derived(Math.max(1, ...piles.map((pile) => pile.reduce((sum, log) => sum + thickness(log) + 2, 0))));
+	const thickness = (log: OwnLog) => Math.max(6, Math.min(12, 5 + (log.pageCount ?? 280) / 100));
+	const tallest = $derived(Math.max(1, ...piles.map((pile) => pile.reduce((sum, log) => sum + thickness(log) + 1, 0))));
 	/** Busy months are pressed to fit, and a quiet year gets thicker spines instead of empty air. */
-	const squeeze = $derived(Math.min(2, 112 / tallest));
+	const squeeze = $derived(Math.min(1.15, 120 / tallest));
 	let over = $state<number | null>(null);
 	const shown = $derived(over ?? (month ? month - 1 : null));
 	const best = $derived(piles.reduce((best, pile, i) => (pile.length > piles[best].length ? i : best), 0));
@@ -27,7 +27,7 @@
 			<span class="pile" aria-hidden="true">
 				{#each piles[i].toReversed() as log, n (log.id)}
 					{const nudge = $derived((log.title.length * 7) % 5)}
-					<i style:height="{(thickness(log) * squeeze).toFixed(1)}px" style:background={cloth(log.title).paper} style:margin-inline="{nudge}px {4 - nudge}px" style:--i={i + n}></i>
+					<i style:height="{(thickness(log) * squeeze).toFixed(1)}px" style:margin-inline="{nudge}px {4 - nudge}px" style:--i={i + n}><Spine title={log.title} src={log.coverUrl} lying plain /></i>
 				{/each}
 			</span>
 			<span class="name"><span>{name.slice(0, 3)}</span><span>{name[0]}</span></span>
@@ -63,13 +63,12 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: end;
-		gap: 2px;
+		gap: 1px;
 		padding: 0 clamp(1px, 0.4vw, 5px) 1px;
-		border-bottom: 1px solid var(--feed-rule);
+		border-bottom: 2px solid var(--raised);
 	}
 	i {
 		flex: none;
-		border-radius: 2px;
 		animation: settle 0.5s var(--ease) backwards;
 		animation-delay: calc(var(--i) * 25ms);
 		transition: translate 0.3s var(--spring);

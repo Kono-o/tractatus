@@ -38,7 +38,7 @@
 		border-radius: 0.375rem;
 		background: #cdc9c1;
 		rotate: var(--turn, 0deg);
-		animation: lay 0.8s calc(0.2s + (4 - var(--i, 0)) * 80ms) var(--ease) backwards;
+		animation: lay 0.8s calc(0.2s + (4 - var(--i, 0)) * 80ms) var(--ease) backwards, stir 6s calc(var(--i, 0) * -1.4s) ease-in-out infinite alternate;
 	}
 	.sheet:nth-child(even) {
 		background: #dedad2;
@@ -88,6 +88,14 @@
 		background: #d2cec5;
 		transform-origin: left;
 		animation: write 0.35s calc(0.8s + var(--i) * 0.11s) linear backwards;
+	}
+	@keyframes stir {
+		from {
+			translate: 0 -0.25rem;
+		}
+		to {
+			translate: 0.1875rem 0.25rem;
+		}
 	}
 	@keyframes lay {
 		from {

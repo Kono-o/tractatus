@@ -4,6 +4,7 @@
 --     and nobody but the reader gets to see either. An author is told how many read them, never who.
 --   * Books are read away from here, so the time for them is an estimate from their pages.
 --   * A year is private until its reader makes a link to it, and again once they take that back.
+--   * In the first days of January a reader gets one notification that the year before is there to look at.
 --
 -- Does not depend on 0012 and may be applied before it.
 
@@ -370,6 +371,39 @@ returns jsonb language sql security definer set search_path = public as $$
       from public.essay_reads r join public.essays e on e.id = r.essay_id and e.is_public join public.usernames u on u.user_id = e.user_id where r.user_id = auth.uid()));
 $$;
 
+-- News from nobody but the year itself, so the reader stands in for who did it. An app that does not know
+-- the kind leaves it out.
+alter table public.notifications drop constraint notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check check (kind in ('follow', 'like', 'comment', 'reply', 'publish', 'mention', 'cite', 'year'));
+alter table public.notifications add column year integer;
+alter table public.notifications add constraint notifications_year_check check ((kind = 'year') = (year is not null));
+create unique index notifications_year_key on public.notifications (user_id, year) where kind = 'year';
+select pg_temp.amend('public.list_notifications(integer, text, boolean)', 'coalesce(e.title, l.title) as title', 'coalesce(e.title, l.title, n.year::text) as title');
+select pg_temp.amend('public.list_notifications(integer, text, boolean)', 'not in (''mention'', ''cite'')', 'not in (''mention'', ''cite'', ''year'')');
+
+-- Asked by a device whose calendar says that it is January. Says it once, and only if there is something to see.
+create function public.year_is_here(p_year integer)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_new boolean := false;
+begin
+  if v_uid is null then return public.refuse('unauthenticated', 'Your session expired. Sign in again.'); end if;
+  -- It is January already in the east, and still for a while in the west.
+  if p_year is distinct from extract(year from now() + interval '14 hours')::integer - 1 or now() > make_date(p_year + 1, 1, 9) then
+    return jsonb_build_object('ok', true, 'told', false);
+  end if;
+  if exists (select 1 from public.reading_logs where user_id = v_uid and extract(year from end_date::date) = p_year)
+    or exists (select 1 from public.essays where user_id = v_uid and is_public and extract(year from published_at) = p_year)
+    or exists (select 1 from public.essay_reads where user_id = v_uid and year = p_year)
+    or exists (select 1 from public.time_spent where user_id = v_uid and day between make_date(p_year, 1, 1) and make_date(p_year, 12, 31)) then
+    insert into public.notifications (user_id, actor_id, kind, year) values (v_uid, v_uid, 'year', p_year) on conflict do nothing;
+    v_new := found;
+  end if;
+  return jsonb_build_object('ok', true, 'told', v_new);
+end;
+$$;
+
 -- ============================================================
 -- 4. Privileges
 -- ============================================================
@@ -382,7 +416,7 @@ begin
   loop
     if fn.name in ('known_zone', 'year_book', 'year_person', 'year_of', 'export_own_data_written') then
       execute format('revoke all on function %s from public, anon, authenticated', fn.sig);
-    elsif fn.name in ('note_time', 'set_time_counting', 'my_year', 'years_around', 'share_year', 'export_own_data') then
+    elsif fn.name in ('note_time', 'set_time_counting', 'my_year', 'years_around', 'share_year', 'year_is_here', 'export_own_data') then
       execute format('revoke all on function %s from public, anon', fn.sig);
       execute format('grant execute on function %s to authenticated', fn.sig);
     elsif fn.name = 'shared_year' then

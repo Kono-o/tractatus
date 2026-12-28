@@ -106,7 +106,7 @@
 		inset: -2px;
 		border-radius: 50%;
 		padding: 2px;
-		background: conic-gradient(#f3c1cb, #f0e2ac, #b7d5ee, #cfc5f3, #f3c1cb);
+		background: conic-gradient(var(--rose), var(--butter), var(--sky), var(--lilac), var(--rose));
 		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 		animation: fade-in 0.6s backwards;
 	}

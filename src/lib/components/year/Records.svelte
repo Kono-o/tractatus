@@ -3,8 +3,9 @@
 	import type { Year } from '$lib/api/schema';
 	import { recordsOf } from '$lib/year';
 	import Cover from '../Cover.svelte';
+	import Spine from '../Spine.svelte';
 
-	/** The first book of the year, the last, the longest and so on, each with what it was. */
+	/** The first book of the year, the last, the longest and so on, each with what it was. They are taken off the shelf one after the other and turned to the front. */
 	let { y }: { y: Year } = $props();
 	const marks = $derived(recordsOf(y));
 </script>
@@ -12,7 +13,7 @@
 <ul style:--many={marks.length}>
 	{#each marks as { kind, more, book }, i (kind)}
 		<li style:--i={i}>
-			<div class="book"><Cover src={resizeCover(book.coverUrl, 'L')} title={book.title} author={book.bookAuthor} eager /></div>
+			<div class="book" data-book={book.bookId}><div class="back"><Spine title={book.title} src={book.coverUrl} /></div><div class="front"><Cover src={resizeCover(book.coverUrl, 'L')} title={book.title} author={book.bookAuthor} eager /></div></div>
 			<div class="words"><small>{kind}, {more}</small><b>{book.title}</b>{#if book.bookAuthor}<span>{book.bookAuthor}</span>{/if}</div>
 		</li>
 	{/each}
@@ -36,13 +37,27 @@
 	.book {
 		flex: none;
 		width: calc(var(--high) / 1.5);
-		animation: stand 0.9s calc(0.25s + var(--i) * 0.35s) var(--ease) backwards;
+		position: relative;
+		perspective: 900px;
+		animation: sway 5s calc(var(--i) * -1.3s) ease-in-out infinite alternate;
+	}
+	.front {
+		transform-origin: 0 50%;
+		animation: turn-front 0.8s calc(0.5s + var(--i) * 0.3s) cubic-bezier(0.3, 0, 0.1, 1) backwards;
+	}
+	.back {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 17%;
+		transform-origin: 0 50%;
+		transform: rotateY(-90deg);
+		animation: turn-back 0.8s calc(0.5s + var(--i) * 0.3s) cubic-bezier(0.3, 0, 0.1, 1) backwards;
 	}
 	.words {
 		display: grid;
 		gap: 0.25rem;
 		min-width: 0;
-		animation: fade-in 0.6s calc(0.6s + var(--i) * 0.35s) backwards;
+		animation: fade-in 0.6s calc(0.85s + var(--i) * 0.3s) backwards;
 	}
 	small {
 		font: 520 0.875rem/1.2 var(--ui);
@@ -73,10 +88,22 @@
 			font-size: 1.125rem;
 		}
 	}
-	@keyframes stand {
+	@keyframes turn-front {
 		from {
-			opacity: 0;
-			transform: translateX(-2.5rem) rotate(-9deg);
+			transform: translateX(17%) rotateY(90deg);
+		}
+	}
+	@keyframes turn-back {
+		from {
+			transform: none;
+		}
+	}
+	@keyframes sway {
+		from {
+			translate: 0 -2px;
+		}
+		to {
+			translate: 0 2px;
 		}
 	}
 </style>

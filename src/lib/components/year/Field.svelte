@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 
 	/**
 	 * As many marks as there are of something, so that a number can be seen at once: in rows, or in the
-	 * order of the seeds in a sunflower. Each part has a colour, given as the name of an ink.
+	 * order of the seeds in a sunflower. Each part has a colour, given as `ink`, or by its name as `hue`.
 	 */
 	let { parts, as = 'rows', hole = 0, lasts = 1900, from = 'start' }: {
-		parts: { n: number; hue: string }[]; as?: 'rows' | 'seeds';
+		parts: { n: number; hue?: string; ink?: string; shape?: 'heart' | 'word' }[]; as?: 'rows' | 'seeds';
 		/** How much of the middle is left free, as a share of the shorter side. */
 		hole?: number;
 		lasts?: number;
@@ -30,19 +31,23 @@
 		const reach = Math.min(w, h) / 2;
 		const inner = hole * reach;
 		// Few of them stay near the middle instead of being strewn about.
-		const outer = Math.min(reach * 0.97, Math.sqrt(inner ** 2 + all * 26 ** 2 * 0.34));
+		const outer = Math.min(reach * 0.97, Math.sqrt(inner ** 2 + all * (all < 40 ? 40 : 26) ** 2 * 0.34));
 		const step = Math.sqrt((outer ** 2 - inner ** 2) / Math.max(1, all));
 		return Array.from({ length: all }, (_, i) => {
 			const r = Math.sqrt(inner ** 2 + (i + 0.7) * step ** 2);
 			const angle = i * 2.399963;
-			return { x: w / 2 + Math.cos(angle) * r, y: h / 2 + Math.sin(angle) * r, s: Math.min(24, step * 1.22) * (0.72 + 0.28 * (r / outer)) };
+			return { x: w / 2 + Math.cos(angle) * r, y: h / 2 + Math.sin(angle) * r, s: Math.min(all < 40 ? 38 : 24, step * 1.22) * (0.72 + 0.28 * (r / outer)) };
 		});
 	}
+
+	const HEART = browser ? new Path2D('M0 9.4C-6.6 4.6-10.4.9-10.4-3.4-10.4-6.7-7.9-9-5-9-2.9-9-1-7.9 0-6 1-7.9 2.900-9 5-9 7.900-9 10.400-6.700 10.400-3.400 10.400.9 6.600 4.600 0 9.400Z') : null!;
+	const WORD = browser ? new Path2D('M-6-9H6a4.5 4.5 0 0 1 4.5 4.5V1A4.5 4.5 0 0 1 6 5.5H-.5L-6 10V5.5a4.5 4.5 0 0 1-4.5-4.5V-4.5A4.5 4.5 0 0 1-6-9Z') : null!;
 
 	const drawn: Attachment<HTMLCanvasElement> = (canvas) => {
 		const pen = canvas.getContext('2d')!;
 		const style = getComputedStyle(canvas);
-		const inks = parts.flatMap(({ n, hue }) => Array<string>(n).fill(style.getPropertyValue(`--${hue}`)));
+		const inks = parts.flatMap(({ n, hue, ink }) => Array<string>(n).fill(ink ?? style.getPropertyValue(`--${hue}`)));
+		const shapes = parts.flatMap(({ n, shape }) => Array<string | undefined>(n).fill(shape));
 		let marks: Mark[] = [];
 		let began = 0;
 		let frame = 0;
@@ -61,6 +66,15 @@
 				pen.fillStyle = inks[i];
 				pen.globalAlpha = own;
 				pen.beginPath();
+				if (shapes[i]) {
+					// Both are drawn on 24 by 24.
+					pen.save();
+					pen.translate(x, y);
+					pen.scale(size / 22, size / 22);
+					pen.fill(shapes[i] === 'heart' ? HEART : WORD);
+					pen.restore();
+					return;
+				}
 				if (as === 'rows') pen.roundRect(x - size / 2, y - size / 2, size, size, size * 0.24);
 				else pen.arc(x, y, size / 2, 0, Math.PI * 2);
 				pen.fill();

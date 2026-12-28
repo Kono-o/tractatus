@@ -4,13 +4,15 @@
 	import Field from './Field.svelte';
 
 	/** Everyone who said something, around whoever said it most, or around the reader. */
-	let { y, own }: { y: Year; own: boolean } = $props();
+	let { y, own, inks }: { y: Year; own: boolean; inks: readonly string[] } = $props();
 	const closest = $derived(own ? y.people.closest : null);
 	const n = $derived(Math.min(900, y.people.heard || y.people.followers));
 	const few = $derived(n < 40);
+	/** Hearts for likes, and for comments what somebody says is drawn in. */
 	const parts = $derived.by(() => {
-		const rose = Math.ceil(n * 0.62);
-		return [{ n: rose, hue: 'rose' }, { n: n - rose, hue: 'apricot' }];
+		const { likes, comments } = y.essays;
+		const hearts = Math.round(n * (likes + comments ? likes / (likes + comments) : 1));
+		return [{ n: hearts, ink: inks[1], shape: 'heart' as const }, { n: n - hearts, ink: inks[2], shape: 'word' as const }];
 	});
 </script>
 
@@ -37,7 +39,7 @@
 	.round {
 		width: var(--all);
 		height: var(--all);
-		animation: about 90s linear infinite;
+		animation: about 8s ease-in-out infinite alternate, breathe 5s ease-in-out infinite alternate;
 	}
 	.middle {
 		width: calc(var(--all) * 0.27);
@@ -61,9 +63,17 @@
 		font: 480 1.1875rem/1.2 var(--title);
 		color: var(--ink);
 	}
-	@keyframes about {
+	@keyframes breathe {
 		to {
-			rotate: 360deg;
+			scale: 0.95;
+		}
+	}
+	@keyframes about {
+		from {
+			rotate: -7deg;
+		}
+		to {
+			rotate: 7deg;
 		}
 	}
 	@keyframes pop {

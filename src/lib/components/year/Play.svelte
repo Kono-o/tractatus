@@ -3,6 +3,7 @@
 	import type { AuthorRef } from '$lib/api/schema';
 	import { yearHref } from '$lib/links';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
+	import { tint } from '$lib/stores/tint.svelte';
 	import Marble from '../Marble.svelte';
 
 	/** The way into a year's slides, on the paper of whoever it is about. */
@@ -10,7 +11,7 @@
 </script>
 
 <a class="play" href={yearHref(year)}>
-	<span class="paper"><Marble seed={reader.avatarSeed || reader.userId} dye={dyeOf(reader.avatarUrl)} /></span>
+	<span class="paper"><Marble seed={reader.avatarSeed || reader.userId} dye={tint.dye ?? dyeOf(reader.avatarUrl)} /></span>
 	<span class="words"><b>Your {year}</b><small>{note}</small></span>
 	<i><Play size={20} fill="currentColor" /></i>
 </a>

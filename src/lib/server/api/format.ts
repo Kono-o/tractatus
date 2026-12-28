@@ -1,7 +1,7 @@
 import type { DataExport } from '$lib/api/schema';
 import { THINGS } from '$lib/api/things';
 import { archive, csv, essayFile } from '$lib/export';
-import { bookHref, editHref, essayHref, listHref, profileHref, reviewHref, sharedYearHref } from '$lib/links';
+import { bookHref, editHref, essayHref, listHref, profileHref, reviewHref, sharedYearHref, yearHref } from '$lib/links';
 import { Fail } from './request';
 
 type Row = Record<string, any>;
@@ -10,6 +10,7 @@ const isRow = (value: unknown): value is Row => typeof value === 'object' && val
 /** The page a thing has on the website, or null when it has none. `owner` is whose it is when it does not say. */
 function pageOf(o: Row, owner: string | null): string | null {
 	if ('shared' in o && o.reader) return o.shared && o.year ? sharedYearHref(o.reader.username, o.year) : null;
+	if (o.kind === 'year' && 'read' in o) return yearHref(Number(o.title));
 	const by: string | null = o.author?.username ?? (typeof o.owner === 'string' ? o.owner : owner);
 	if (typeof o.slug === 'string') {
 		if ('ranked' in o) return by && listHref(by, o.slug);

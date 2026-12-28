@@ -1,4 +1,6 @@
 <script lang="ts">
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Plus from '@lucide/svelte/icons/plus';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Dices from '@lucide/svelte/icons/dices';
@@ -11,6 +13,7 @@
 	import type { ShelfItem } from '$lib/api/schema';
 	import { count } from '$lib/format';
 	import { bookHref } from '$lib/links';
+	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { swap } from '$lib/motion';
@@ -21,6 +24,7 @@
 	import Empty from '$lib/components/Empty.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
 	import Meta from '$lib/components/Meta.svelte';
+	import Shelf from '$lib/components/Shelf.svelte';
 	import Sheet from '$lib/components/Sheet.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
@@ -40,6 +44,16 @@
 		if (sort === 'year') list.sort((a, b) => (a.firstPublishYear ?? 9999) - (b.firstPublishYear ?? 9999));
 		return list;
 	});
+
+	/** Every cover, or all of them standing together. */
+	let standing = $state(false);
+	const VIEW = 'tractatus:shelf-view';
+	onMount(() => void (standing = localStorage.getItem(VIEW) === 'spines'));
+	function turn() {
+		standing = !standing;
+		localStorage.setItem(VIEW, standing ? 'spines' : 'covers');
+	}
+	const backs = $derived(books.map((book) => ({ ...book, coverUrl: coverUrl(book.coverI, 'M') })));
 
 	const target = (b: ShelfItem) => ({ bookId: b.bookId, title: b.title, bookAuthor: b.bookAuthor, coverUrl: coverUrl(b.coverI, 'M') });
 
@@ -84,6 +98,7 @@
 					{#each Object.entries(SORTS) as [id, label] (id)}<option value={id}>{label}</option>{/each}
 				</select>
 				<button type="button" class="btn" title="Pick one for me" aria-label="Pick one for me" onclick={choose}><Dices size={17} /><span>Pick for me</span></button>
+				<button type="button" class="iconbtn" aria-label={standing ? 'Show covers' : 'Show on shelves'} title={standing ? 'Show covers' : 'Show on shelves'} onclick={turn}>{#if standing}<LayoutGrid size={16} />{:else}<LibraryBig size={16} />{/if}</button>
 			</div>
 		{/if}
 		</header>
@@ -96,6 +111,8 @@
 			<Empty title="An empty shelf" body="Find a book and mark it “Want to read”. It will wait here."><a class="btn" href="/search"><Search size={15} />Find a book</a></Empty>
 		{:else if !books.length}
 			<Empty title="Nothing matches “{filter.trim()}”" />
+		{:else if standing}
+			<div class="standing" in:swap><Shelf books={backs} href={(book) => bookHref(book.bookId)} high={168} gap={26} lasts={900} delay={60} /></div>
 		{:else}
 			<ul>
 				{#each books as book (book.id)}
@@ -135,6 +152,9 @@
 {/if}
 
 <style>
+	.standing {
+		padding: 1rem 0.375rem 0.5rem;
+	}
 	.chosen {
 		display: grid;
 		grid-template-columns: 8rem minmax(0, 1fr);
@@ -160,7 +180,8 @@
 	}
 	.tools {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
+		align-items: center;
 		gap: 0.5rem;
 	}
 	.tools .input {

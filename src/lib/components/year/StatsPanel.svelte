@@ -5,7 +5,6 @@
 	import { errorMessage } from '$lib/api/errors';
 	import { setTimeCounting } from '$lib/api/mutations';
 	import { myYear } from '$lib/api/queries';
-	import { unfold } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -13,7 +12,6 @@
 	import { figuresOf, isEmpty } from '$lib/year';
 	import Confirm from '../Confirm.svelte';
 	import Note from '../Note.svelte';
-	import Play from './Play.svelte';
 
 	/** The year so far in the settings, and whether time is counted at all. */
 	const year = new Date().getFullYear();
@@ -49,9 +47,6 @@
 	}
 </script>
 
-{#if y && !isEmpty(y)}
-	<div transition:unfold><Play {year} reader={y.reader} /></div>
-{/if}
 <div class="line sums">
 	{#if y && !isEmpty(y)}
 		<dl>{#each figuresOf(y).slice(0, 3) as [value, label] (label)}<div><dd>{value}</dd><dt>{label}</dt></div>{/each}</dl>

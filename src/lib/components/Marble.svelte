@@ -20,7 +20,7 @@
 	const paper = $derived({ seed, dye: inks?.split(',') });
 	const hung: Attachment<HTMLElement> = (frame) => {
 		const sheet = untrack(() => hang(frame, paper, () => (drawn = true), from));
-		$effect(() => sheet.change(paper));
+		$effect(() => sheet.change(paper, untrack(() => from)));
 		return sheet.down;
 	};
 </script>

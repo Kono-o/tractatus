@@ -360,7 +360,7 @@ let watch: IntersectionObserver | undefined;
  * Puts somebody's paper in a frame, at whatever size that has. `drawn` is called once there is a picture.
  * Given another one later on, it turns into that, beginning at `origin`.
  */
-export function hang(frame: HTMLElement, paper: Paper, drawn: () => void, origin = '50% 50%'): { change: (to: Paper) => void; down: () => void } {
+export function hang(frame: HTMLElement, paper: Paper, drawn: () => void, origin = '50% 50%'): { /** `from` is where this change begins, when that is somewhere else. */ change: (to: Paper, from?: string) => void; down: () => void } {
 	if (!watch) {
 		watch = new IntersectionObserver((entries) => {
 			for (const { target, isIntersecting } of entries) {
@@ -385,7 +385,10 @@ export function hang(frame: HTMLElement, paper: Paper, drawn: () => void, origin
 	sizing.observe(frame);
 	watch.observe(frame);
 	return {
-		change: (to) => change(one, to),
+		change(to, from) {
+			if (from && !one.turning) one.origin = from;
+			change(one, to);
+		},
 		down() {
 			sizing.disconnect();
 			one.tide?.cancel();

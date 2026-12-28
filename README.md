@@ -117,9 +117,9 @@ Messages aren’t end-to-end encrypted, and the Android app doesn’t notify you
 
 Open **Stats** in the menu under your picture to see the books, pages, essays, hours and days of any year, or of all of them.
 
-**Play the year as slides.** Choose **Your 2026** at the top. Tap or use the arrow keys to move on, and hold to pause. It comes up at the top of the feed in December and January, and it’s in Stats and in **Settings → Stats** all year.
+**Play the year as slides.** On 1 January you get a notification that it’s ready, and it stays at the top of the feed for a week. Watch it or make it smaller and only a small button is left there. After that it’s in Stats, along with the years before. Tap or use the arrow keys to move on, and hold to pause.
 
-**Share a slide** as a tall picture for stories or a square one for everything else. The last one has the whole year on it and comes in seven colours. **Save all** gives you every slide at once. To let people see all of it, switch on **Anyone with the link can see it** and send them the link. Readers who follow you then find it on their feed too. Messages and whom you talk to are never in it.
+**Share a slide** as a tall picture for stories or a square one for everything else. The last one has the whole year on it. All of them come in the colours of your own picture, in those of your theme, or in six others. **Save all** gives you every slide at once. To let people see all of it, switch on **Anyone with the link can see it** and send them the link. Readers who follow you then find it on their feed too. Messages and whom you talk to are never in it.
 
 Time spent reading essays and writing is counted by the day, and only you see it. **Settings → Stats** turns that off and deletes what was counted.
 

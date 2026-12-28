@@ -194,3 +194,35 @@ describe('a link to it', () => {
 		await expect(db.rpc(null, 'years_around', { p_year: YEAR })).rejects.toThrow(/permission denied/);
 	});
 });
+
+describe('the first of January', () => {
+	const kinds = async (who: string, named = true) => (await db.rpc(who, 'list_notifications', { p_named: named })).items.filter((n: any) => n.kind === 'year').map((n: any) => n.title);
+	const at = async (moment: string) => {
+		const { rows } = await db.pg.query<{ def: string }>(`select pg_get_functiondef('public.year_is_here(integer)'::regprocedure) as def`);
+		await db.pg.exec(rows[0].def.replace(/now\(\)|timestamptz '[^']+'/g, `timestamptz '${moment}'`));
+	};
+	const told = async (who: string, year = YEAR - 1) => (await db.rpc(who, 'year_is_here', { p_year: year })).told;
+
+	it('tells whoever did something, once and only then', async () => {
+		await log(ada, 'Last year', `${YEAR - 1}-06-01`);
+		await at(`${YEAR - 1}-12-31T09:00Z`);
+		expect(await told(ada)).toBe(false);
+		// New Year in Kiribati.
+		await at(`${YEAR - 1}-12-31T11:00Z`);
+		expect(await told(ada)).toBe(true);
+		await at(`${YEAR}-01-07T20:00Z`);
+		expect(await told(ada)).toBe(false);
+		expect(await told(bob)).toBe(false);
+		expect(await told(ada, YEAR - 2)).toBe(false);
+		await log(bob, 'Last year', `${YEAR - 1}-06-01`);
+		await at(`${YEAR}-01-20T09:00Z`);
+		expect(await told(bob)).toBe(false);
+		expect(await kinds(ada)).toEqual([String(YEAR - 1)]);
+		expect(await kinds(ada, false)).toEqual([]);
+		expect(await kinds(bob)).toEqual([]);
+	});
+
+	it('is not for anybody signed out', async () => {
+		await expect(db.rpc(null, 'year_is_here', { p_year: YEAR - 1 })).rejects.toThrow(/permission denied/);
+	});
+});

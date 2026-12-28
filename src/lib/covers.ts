@@ -1,6 +1,7 @@
 import { fromPixels, type Mood } from '$lib/light';
 import { isNativeApp } from '$lib/native';
 import { siteOrigin } from '$lib/site';
+import { ACROSS, DOWN, skinFrom, type Skin } from '$lib/spine';
 
 /**
  * What the browser remembers of covers. One that has been shown is there at once the next time, in
@@ -53,39 +54,58 @@ export function setFace(olid: string | undefined, shown: string | null | undefin
 
 /* Their colours. */
 
-const moods = new Map<string, Mood | null>();
+interface Colours { mood: Mood | null; skin: Skin | null }
+const colours = new Map<string, Colours>();
 /** What is known already of a cover's colours. */
-export function coverMood(src: string): Mood | null | undefined {
+export function coverColours(src: string): Colours | undefined {
 	const at = near(src);
-	if (moods.has(at)) return moods.get(at);
+	if (colours.has(at)) return colours.get(at);
 	const like = likeness(at);
 	const image = recall(at) ?? (like ? recall(like) : undefined);
 	return image && read(at, image);
 }
-function read(at: string, image: HTMLImageElement): Mood | null {
-	let mood: Mood | null = null;
+export const coverMood = (src: string): Mood | null | undefined => coverColours(src)?.mood;
+function read(at: string, image: HTMLImageElement): Colours {
+	let found: Colours = { mood: null, skin: null };
 	try {
 		const canvas = document.createElement('canvas');
-		[canvas.width, canvas.height] = [24, 36];
+		[canvas.width, canvas.height] = [ACROSS, DOWN];
 		const paint = canvas.getContext('2d', { willReadFrequently: true })!;
-		paint.drawImage(image, 0, 0, 24, 36);
-		if (image.naturalWidth >= 5) mood = fromPixels(paint.getImageData(0, 0, 24, 36).data);
+		paint.drawImage(image, 0, 0, ACROSS, DOWN);
+		if (image.naturalWidth >= 5) {
+			const { data } = paint.getImageData(0, 0, ACROSS, DOWN);
+			found = { mood: fromPixels(data), skin: skinFrom(data) };
+		}
 	} catch {
 		// A picture from elsewhere that may be shown and not read.
 	}
-	moods.set(at, mood);
-	return mood;
+	colours.set(at, found);
+	return found;
 }
+const asked = new Map<string, Promise<Colours>>();
 /** Reads a cover's colours in the browser. */
-export function fromCover(src: string): Promise<Mood | null> {
-	const known = coverMood(src);
-	if (known !== undefined) return Promise.resolve(known);
-	return new Promise((resolve) => {
-		const at = near(src);
+export function readCover(src: string): Promise<Colours> {
+	const known = coverColours(src);
+	if (known) return Promise.resolve(known);
+	const at = near(src);
+	const waiting = asked.get(at);
+	if (waiting) return waiting;
+	const answer = new Promise<Colours>((resolve) => {
 		const image = new Image();
 		image.crossOrigin = 'anonymous';
-		image.onerror = () => (moods.set(at, null), resolve(null));
-		image.onload = () => resolve(read(at, image));
+		image.onerror = () => {
+			const none = { mood: null, skin: null };
+			colours.set(at, none);
+			resolve(none);
+		};
+		image.onload = () => {
+			if (image.naturalWidth >= 5) remember(at, image);
+			resolve(read(at, image));
+		};
 		image.src = at;
 	});
+	asked.set(at, answer);
+	void answer.then(() => asked.delete(at));
+	return answer;
 }
+export const fromCover = (src: string): Promise<Mood | null> => readCover(src).then(({ mood }) => mood);

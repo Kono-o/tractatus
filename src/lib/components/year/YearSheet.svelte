@@ -21,15 +21,16 @@
 	import { siteOrigin } from '$lib/site';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
-	import { PAPERS, type PaperId } from '$lib/sum';
+	import { PAPERS, dyeOn, type Paper } from '$lib/sum';
 	import { inks } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
-	import { LIGHTS, sayingOf, scenesOf, type SceneId } from '$lib/year';
+	import { fromDye, fromSeed } from '$lib/light';
+	import { sayingOf, scenesOf, type SceneId } from '$lib/year';
 	import Eye from '../Eye.svelte';
 	import Sheet from '../Sheet.svelte';
 
 	/** A slide of the year as a picture, to keep or to send, and the link to all of it. */
-	let { y, own, scene, paper = $bindable('own'), onclose }: { y: Year; own: boolean; scene: SceneId; paper?: PaperId; onclose: () => void } = $props();
+	let { y, own, scene, theirs = null, paper = $bindable('own'), onclose }: { y: Year; own: boolean; scene: SceneId; /** The light they chose for the app, as a paper. */ theirs?: string | null; paper?: Paper; onclose: () => void } = $props();
 
 	const native = isNativeApp();
 	const scenes = $derived([...scenesOf(y).filter((id) => id === 'sum'), ...scenesOf(y).filter((id) => id !== 'sum')]);
@@ -38,7 +39,7 @@
 	const { username, userId } = $derived(y.reader);
 	const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const path = $derived(sharedYearHref(username, y.year!));
-	const addressOf = (scene: SceneId) => `${siteOrigin()}/api/og${own ? `/year/${y.year}` : path}?scene=${scene}&shape=${shape}${scene === 'sum' && paper !== 'own' ? `&paper=${paper}` : ''}${own ? `&zone=${encodeURIComponent(zone)}&of=${userId}` : ''}&v=${stamp(y)}`;
+	const addressOf = (scene: SceneId) => `${siteOrigin()}/api/og${own ? `/year/${y.year}` : path}?scene=${scene}&shape=${shape}${paper !== 'own' ? `&paper=${paper}` : ''}${own ? `&zone=${encodeURIComponent(zone)}&of=${userId}` : ''}&v=${stamp(y)}`;
 	const address = $derived(addressOf(chosen));
 	const title = $derived(`@${username}’s ${y.year}`);
 
@@ -130,7 +131,8 @@
 	const apps = $derived(APPS.filter(({ id }) => able.includes(id)));
 	const sendTo = (app: App) => run(async () => (await sharing()).it.send({ app: app.id, title, picture: base64(await bytesOf(drawn!.blob)) }));
 
-	const colours = $derived(Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id: id as PaperId, name, dye: dye ?? dyeOf(y.reader.avatarUrl) ?? inks(y.reader.avatarSeed || userId) })));
+	const colours = $derived([...(theirs ? [{ id: theirs, name: 'Your light', dye: dyeOn(theirs) }] : []), ...Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id, name: id === 'own' && theirs ? 'Your picture' : name, dye }))].map(({ dye, ...rest }) => ({ ...rest, dye: dye ?? dyeOf(y.reader.avatarUrl) ?? inks(y.reader.avatarSeed || userId) })));
+	const chosenDye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl));
 
 	/** The slide they came from may be further along than fits. */
 	const toChosen = (row: HTMLElement) => {
@@ -157,7 +159,7 @@
 </script>
 
 <div class="dark">
-	<Sheet wide title="Share {own ? 'your' : title.replace(/ \d+$/, '')} {y.year}" lit={{ mood: LIGHTS[chosen], strength: 0.7 }} {onclose}>
+	<Sheet wide title="Share {own ? 'your' : title.replace(/ \d+$/, '')} {y.year}" lit={{ mood: chosenDye ? fromDye(chosenDye) : fromSeed(y.reader.avatarSeed || userId), strength: 0.7 }} {onclose}>
 		<div class="all-of-it">
 		<div class="look {shape}">
 			{#if drawn}<img src={drawn.src} alt="{sayingOf(y, chosen, own).name}, as a picture" in:fade={{ duration: 260 }} />
@@ -167,11 +169,9 @@
 		</div>
 
 		<div class="controls">
-		{#if chosen === 'sum'}
-			<div class="papers" role="group" aria-label="Colour" transition:unfold>
+			<div class="papers" role="group" aria-label="Colour">
 				{#each colours as { id, name, dye } (id)}<button type="button" aria-label={name} title={name} aria-pressed={paper === id} onclick={() => (buzz('tick'), (paper = id))}><i style:background="radial-gradient(circle at 70% 25%, {dye[4]}, transparent 60%), radial-gradient(circle at 25% 75%, {dye[2]}, transparent 55%), linear-gradient({dye[0]}, {dye[1]})"></i></button>{/each}
 			</div>
-		{/if}
 
 		<div class="which">
 			<div class="slides" role="group" aria-label="Which slide" {@attach toChosen}>

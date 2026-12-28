@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
-import { figures, paperAsked, rankings, standing, tintsOf, weeksOf } from '../src/lib/sum';
-import { figuresOf, guessOf, height, isEmpty, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour } from '../src/lib/year';
+import { figures, inksOf, paperAsked, rankings, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
+import { figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour } from '../src/lib/year';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$app/server', () => ({ read: (url: string) => new Response(new Uint8Array(readFileSync(new URL(`..${url}`, import.meta.url)))) }));
@@ -75,8 +75,9 @@ describe('what it comes to', () => {
 		expect(thinkerOf(year((y) => { y.books.finished = 5; y.books.averageRating = 1.5; y.books.ratings[2] = 5; }))?.id).toBe('schopenhauer');
 		expect(thinkerOf(year((y) => (y.essays.published = 9)))?.id).toBe('montaigne');
 	});
-	it('is brought up as the year ends', () => {
-		expect([11, 0, 1, 6].map((month) => season(new Date(month === 11 ? 2026 : 2027, month, 9)))).toEqual([2026, 2026, null, null]);
+	it('is brought up for the first week after it', () => {
+		expect([[2026, 11, 31, 23], [2027, 0, 1, 0], [2027, 0, 7, 23], [2027, 0, 8, 0], [2027, 6, 1, 0]].map(([y, m, d, h]) => season(new Date(y, m, d, h)))).toEqual([null, 2026, 2026, null, null]);
+		expect([isOver(2026, new Date(2026, 11, 31)), isOver(2026, new Date(2027, 0, 1))]).toEqual([false, true]);
 	});
 });
 
@@ -94,21 +95,27 @@ describe('the last slide', () => {
 		expect(recordsOf(only)).toHaveLength(1);
 		expect(rankings(only)).toEqual([]);
 	});
-	it('has a place for every day from the first of January to the last of December', () => {
-		const { days, weeks, months } = weeksOf(full)!;
-		expect(days).toHaveLength(365);
-		expect(weeks).toBe(53);
-		// It began on a Thursday.
-		expect(days[0]).toMatchObject({ week: 0, day: 3 });
-		expect(days.filter(({ level }) => level)).toEqual([{ week: 8, day: 6, level: 1 }]);
-		expect(months.map(({ name }) => name)).toHaveLength(12);
-		expect(weeksOf({ ...full, year: 2028 })!.days).toHaveLength(366);
+	it('has a place for every week from the first of January to the last of December', () => {
+		const { weeks, months } = weeksOf(full)!;
+		expect(weeks).toHaveLength(53);
+		// It began on a Thursday, and the first of March was a Sunday.
+		expect(weeks.flatMap((tall, week) => (tall ? [[week, tall]] : []))).toEqual([[8, 1]]);
+		expect(months).toHaveLength(12);
+		expect(months[2]).toEqual({ week: 8, name: 'Mar' });
 		expect(weeksOf(year())).toBeNull();
 	});
 	it('takes only colours there are', () => {
 		expect([paperAsked('moss'), paperAsked('toString'), paperAsked(null)]).toEqual(['moss', 'own', 'own']);
-		expect(tintsOf('moss', 'ada', null, 5)).toHaveLength(5);
-		expect(tintsOf('own', 'ada', null, 1)[0]).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+		expect(paperAsked('ff0000'.repeat(5))).toBe('ff0000'.repeat(5));
+		expect(paperAsked('ff0000'.repeat(4))).toBe('own');
+		expect(inksOf('own', 'ada', null)).toEqual(inksOf('own', 'ada', undefined));
+		expect(inksOf('moss', 'ada', null)).toEqual(inksOf('moss', 'bertrand', null));
+		expect(inksOf('own', 'ada', null)).not.toEqual(inksOf('own', 'bertrand', null));
+		expect(spread(inksOf('own', 'ada', null), 12)).toHaveLength(12);
+	});
+	it('has the best in the middle of its shelf, facing you', () => {
+		expect(shelfOf(full).map(({ faced }) => (faced ? 'F' : '|')).join('')).toBe('||||FFF||||');
+		expect(shelfOf(year((y) => { y.books.all = [book(1)]; }))).toMatchObject([{ faced: true }]);
 	});
 	it('asks whom they read most only when there is something to choose from', () => {
 		expect(guessOf(full)).toBeNull();

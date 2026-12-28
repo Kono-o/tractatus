@@ -113,16 +113,32 @@ export function compose(glow: Glow, over: Pixels, paper?: Paper): Pixels {
 	return merged(under, over);
 }
 
-/** The words on a sheet that hangs from the top and goes out into black, as the light behind a page does. */
-export function hung(sheet: Pixels, over: Pixels): Pixels {
+/** Where paper is lit: its middle, and how far that reaches across and down, all as shares of the picture. `share` is how much of it is seen there. */
+export interface Pool {
+	x: number;
+	y: number;
+	across: number;
+	down: number;
+	share: number;
+}
+/** The words on a sheet that is lit in one place and goes out into black around it, as it does behind the slides. */
+export function lit(sheet: Pixels, over: Pixels, { x: cx, y: cy, across, down, share }: Pool): Pixels {
 	const { width, height } = over;
 	const under = new Uint8Array(width * height * 3);
-	for (let y = 0; y < Math.min(height, sheet.height); y++)
+	let grain = 1;
+	for (let y = 0; y < height; y++) {
+		const v = ((y + 0.5) / height - cy) / down;
 		for (let x = 0; x < width; x++) {
-			const share = 0.8 * (1 - smooth(0.3, 1, Math.hypot(((x + 0.5) / width - 0.5) / 1.05, y / sheet.height)));
-			const at = y * width + x;
-			for (let n = 0; n < 3; n++) under[at * 3 + n] = sheet.data[at * 4 + n] * share;
+			const u = ((x + 0.5) / width - cx) / across;
+			const r = u * u + v * v;
+			if (r >= 1) continue;
+			const part = share * Math.exp(-r * 2.6244) * (1 - r * r);
+			grain = Math.imul(grain, 1664525) + 1013904223;
+			const noise = (grain >>> 16) / 65536;
+			const [from, to] = [(Math.min(sheet.height - 1, Math.floor((y * sheet.height) / height)) * sheet.width + Math.min(sheet.width - 1, Math.floor((x * sheet.width) / width))) * 4, (y * width + x) * 3];
+			for (let n = 0; n < 3; n++) under[to + n] = sheet.data[from + n] * part + noise;
 		}
+	}
 	return merged(under, over);
 }
 

@@ -17,9 +17,9 @@
 </script>
 
 <div class="guess" role="group" aria-label="Authors">
-	{#each among.map((author) => ({ author, ...book(author) })) as { author, title, bookAuthor, coverUrl }, i (author)}
+	{#each among.map((author) => ({ author, ...book(author) })) as { author, bookId, title, bookAuthor, coverUrl }, i (author)}
 		<button type="button" style:--i={i} class={{ right: chosen && author === right, wrong: chosen === author && author !== right, out: chosen && author !== right && author !== chosen }} aria-pressed={chosen === author} onclick={() => choose(author)}>
-			<span class="book"><Cover src={resizeCover(coverUrl, 'M')} {title} author={bookAuthor} eager /></span><b>{author}</b>
+			<span class="book" data-book={bookId}><Cover src={resizeCover(coverUrl, 'M')} {title} author={bookAuthor} eager /></span><b>{author}</b>
 		</button>
 	{/each}
 </div>

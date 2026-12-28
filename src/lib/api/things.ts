@@ -325,9 +325,9 @@ export const THINGS: Record<ThingId, Thing> = {
 		about: 'Something that happened to you or to what you made.',
 		fields: {
 			id: ['id', 'Its own.'],
-			kind: ['text', 'follow, like, comment, reply, publish, mention or cite.'],
-			actor: ['object', 'Who did it.', 'person'],
-			title: ['text?', 'The essay or book it is about.'],
+			kind: ['text', 'follow, like, comment, reply, publish, mention, cite or year.'],
+			actor: ['object', 'Who did it. For a year, you.', 'person'],
+			title: ['text?', 'The essay, book or year it is about.'],
 			slug: ['text?', 'Of the essay, if it is about one.'],
 			bookId: ['text?', 'Of the book, if it is about a review.'],
 			owner: ['text?', 'The username of whoever wrote that essay or review.'],

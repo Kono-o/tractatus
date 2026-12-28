@@ -9,8 +9,9 @@ test('a year is played, sent as a picture and opened to anyone with the link', a
 	await page.getByRole('button', { name: 'Your account' }).click();
 	await page.locator(':popover-open').getByRole('link', { name: 'Stats' }).click();
 	await expect(page.getByRole('heading', { name: 'Stats', level: 1 })).toBeVisible();
-	await page.getByRole('link', { name: `Your ${year}` }).click();
-	await expect(page).toHaveURL(`/year/${year}`);
+	// Only a year that is over is offered there.
+	await expect(page.locator('main').getByRole('link', { name: `Your ${year}` })).toHaveCount(0);
+	await page.goto(`/year/${year}`);
 	const slide = page.locator('.slide').last();
 	await expect(slide).toHaveClass(/open/);
 	await page.keyboard.press('Space');
@@ -48,10 +49,33 @@ test('a year is played, sent as a picture and opened to anyone with the link', a
 	await page.keyboard.press('Escape');
 	await expect(sheet).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(page).toHaveURL('/stats');
+	await page.goto('/stats');
 	await noSideways(page);
 	await page.getByRole('button', { name: 'All time' }).click();
 	await expect(page).toHaveURL('/stats?year=all');
+});
+
+test('the year comes to the feed on the first of January and leaves a week later', async ({ page }) => {
+	await signIn(page, 'ada');
+	const card = page.getByRole('region', { name: `The year ${year}` });
+	await page.clock.setFixedTime(new Date(year, 11, 31, 20));
+	await page.goto('/');
+	await expect(page.locator('main article:visible').first()).toBeVisible();
+	await expect(card).toHaveCount(0);
+
+	await page.clock.setFixedTime(new Date(year + 1, 0, 1, 9));
+	await page.goto('/');
+	await expect(card.getByText('Watch', { exact: true })).toBeVisible();
+	await noSideways(page);
+	await card.getByRole('button', { name: 'Make it smaller' }).click();
+	await expect(card.getByText('Watch', { exact: true })).toHaveCount(0);
+	await page.reload();
+	await expect(card.getByRole('link', { name: `Your ${year}` })).toHaveAttribute('href', `/year/${year}`);
+
+	await page.clock.setFixedTime(new Date(year + 1, 0, 8, 9));
+	await page.goto('/');
+	await expect(page.locator('main article:visible').first()).toBeVisible();
+	await expect(card).toHaveCount(0);
 });
 
 test('time is counted while somebody reads, and not once they turn it off', async ({ page }) => {

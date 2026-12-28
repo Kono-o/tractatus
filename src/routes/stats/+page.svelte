@@ -10,7 +10,10 @@
 	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
-	import { duration, height, isEmpty, lasting, minutes, monthName, partOfDay, peak, thinkerOf, timeKinds, usualHour, WEEKDAYS } from '$lib/year';
+	import { dyeOf } from '$lib/stores/dyes.svelte';
+	import { tint } from '$lib/stores/tint.svelte';
+	import { inksOf, spread } from '$lib/sum';
+	import { height, isEmpty, isOver, lasting, minutes, monthName, partOfDay, peak, thinkerOf, usualHour, WEEKDAYS } from '$lib/year';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BookLine from '$lib/components/BookLine.svelte';
 	import Cover from '$lib/components/Cover.svelte';
@@ -21,10 +24,12 @@
 	import Ratings from '$lib/components/Ratings.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
-	import Clock from '$lib/components/year/Clock.svelte';
+	import Bookcase from '$lib/components/year/Bookcase.svelte';
+	import DayShelf from '$lib/components/year/DayShelf.svelte';
+	import Ribbons from '$lib/components/year/Ribbons.svelte';
+	import Shelf from '$lib/components/Shelf.svelte';
+	import Spine from '$lib/components/Spine.svelte';
 	import Emblem from '$lib/components/year/Emblem.svelte';
-	import Field from '$lib/components/year/Field.svelte';
-	import Months from '$lib/components/year/Months.svelte';
 	import Play from '$lib/components/year/Play.svelte';
 
 	const now = new Date().getFullYear();
@@ -38,7 +43,6 @@
 
 	const n = (value: number) => value.toLocaleString('en-GB');
 	const rated = $derived(y?.books.ratings.reduce((a, b) => a + b, 0) ?? 0);
-	const each = $derived(y && minutes(y) < 60 * 12 ? 10 : 60);
 	const thinker = $derived(y && thinkerOf(y));
 	const hour = $derived(y && usualHour(y) !== null ? peak(y.days.hours) : null);
 	/** A book that holds two of them is there once. */
@@ -52,6 +56,8 @@
 		].flatMap((it) => (it ? [it] : []));
 		return [...Map.groupBy(all, ({ book }) => book.bookId).values()].map((same) => ({ book: same[0].book, what: same.map(({ what }, i) => (i ? what[0].toLowerCase() + what.slice(1) : what)).join(', and ') }));
 	}
+	/** What is known of the books of each month. */
+	const piled = $derived(Array.from({ length: 12 }, (_, m) => y?.books.all.filter(({ endDate }) => Number(endDate.slice(5, 7)) === m + 1) ?? []));
 	let month = $state<number | null>(null);
 	const mostIn = (all: number[]) => Math.max(1, ...all);
 </script>
@@ -74,7 +80,7 @@
 			<Empty title={year ? `Nothing in ${year} yet` : 'Nothing yet'} body="Finish a book or publish an essay, and it is counted here."><a class="btn btn--primary" href="/books">Find a book</a></Empty>
 		{:else}
 			<div class="panels" {@attach turned(() => (year === null ? years.length : years.indexOf(year)))}>
-				{#if year}<div class="wide"><Play {year} reader={y.reader} /></div>{/if}
+				{#if year && isOver(year)}<div class="wide"><Play {year} reader={y.reader} /></div>{/if}
 
 				<section class="wide" aria-label="In short">
 					<dl class="large">
@@ -91,16 +97,15 @@
 					<section class="time">
 						<h2>Time</h2>
 						<p class="big"><Digits of={n(lasting(minutes(y)).n)} /> <span>{lasting(minutes(y)).unit}</span></p>
-						<div class="field" style:--n={Math.ceil(minutes(y) / each)}>{#key y}<Field parts={timeKinds(y).map(({ hue, min }) => ({ hue, n: Math.max(1, Math.round(min / each)) }))} />{/key}</div>
-						<ul class="kinds">{#each timeKinds(y) as { name, hue, min } (name)}<li><i style:background="var(--{hue})"></i>{name}<b>{duration(min)}</b></li>{/each}</ul>
-						<p class="note">A square is {each === 60 ? 'an hour' : 'ten minutes'}. {#if y.time.books}Books are estimated from their pages.{/if}{' '}{#if !social.countsTime}Essays and writing are not counted, as you chose in <a class="link" href="/settings#stats">settings</a>.{:else if y.time.since}Essays and writing are counted since {longDate(y.time.since)}.{/if}</p>
+						<div class="ribbons">{#key y}<Ribbons {y} inks={['--sky', '--lilac', '--apricot']} />{/key}</div>
+						<p class="note">{#if y.time.books}Books are estimated from their pages.{/if}{' '}{#if !social.countsTime}Essays and writing are not counted, as you chose in <a class="link" href="/settings#stats">settings</a>.{:else if y.time.since}Essays and writing are counted since {longDate(y.time.since)}.{/if}</p>
 					</section>
 				{/if}
 
 				{#if y.days.active}
 					<section data-hue="butter">
 						<h2>Time of day</h2>
-						<Clock hours={y.days.hours} />
+						<div class="hours"><DayShelf hours={y.days.hours} books={y.books.all} ask /></div>
 						<div class="week" role="img" aria-label="Most on {WEEKDAYS[y.days.weekdays.indexOf(mostIn(y.days.weekdays))]}">
 							{#each y.days.weekdays as things, d (d)}<span><i style:--part={things / mostIn(y.days.weekdays)}></i>{WEEKDAYS[d].slice(0, 2)}</span>{/each}
 						</div>
@@ -108,10 +113,14 @@
 					</section>
 				{/if}
 
+				{#if y.books.all.length > 1}
+					<section class="wide" aria-label="Books read"><Shelf books={y.books.all.toReversed()} faced={(book) => y.books.best.slice(0, 1 + Math.floor(y.books.all.length / 9)).some(({ bookId }) => bookId === book.bookId)} href={(book) => bookHref(book.bookId)} high={148} gap={24} /></section>
+				{/if}
+
 				{#if y.days.calendar && year && y.days.active}
 					<section class="wide calendar" data-hue="butter">
 						<h2>Days {#if y.days.streak && y.days.streak.days > 1}<small>{y.days.streak.days} in a row, from {shortDate(y.days.streak.from)}</small>{/if}</h2>
-						<Months {year} calendar={y.days.calendar} seen />
+						<Bookcase {year} calendar={y.days.calendar} inks={spread(inksOf('own', y.reader.avatarSeed || y.reader.userId, tint.dye ?? dyeOf(y.reader.avatarUrl)), 12)} ask />
 					</section>
 				{/if}
 
@@ -122,7 +131,7 @@
 						<div class="piles" style:--tall={mostIn(y.books.months)} data-hue="sky" onpointerleave={() => (month = null)}>
 							{#each y.books.months as books, m (m)}
 								<div class={{ dim: month !== null && month !== m }} onpointerenter={() => (month = m)} onpointerdown={() => (month = m)}>
-									<span>{#each { length: Math.min(books, 40) }, i (i)}<i style:--i={i + m}></i>{/each}</span>{monthName(m)[0]}
+									<span>{#each { length: Math.min(books, 40) }, i (i)}{const book = $derived(piled[m][i])}<i style:--i={i + m} style:width="{84 + ((i * 7 + m) % 5) * 4}%"><Spine title={book?.title ?? `${m} ${i}`} src={book?.coverUrl} lying plain /></i>{/each}</span>{monthName(m)[0]}
 								</div>
 							{/each}
 						</div>
@@ -305,69 +314,53 @@
 	.time h2 {
 		margin-bottom: 0.5rem;
 	}
-	.field {
+	.ribbons {
+		position: relative;
 		flex: 1;
-		min-height: clamp(5rem, calc(var(--n) * 0.055rem), 15rem);
-		margin-block: 1.125rem 1rem;
+		min-height: 15rem;
+		margin-top: 1rem;
 	}
-	.kinds {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.375rem 1.25rem;
-		font: 500 0.875rem/1.4 var(--ui);
-		color: var(--muted);
-	}
-	.kinds li {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-	}
-	.kinds i {
-		width: 0.6875rem;
-		height: 0.6875rem;
-		border-radius: 0.1875rem;
-	}
-	.kinds b {
-		font-weight: 560;
-		color: var(--ink);
+	.hours {
+		container-type: size;
+		height: 17rem;
 	}
 
 	.week {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 0.375rem;
-		max-width: 20rem;
+		max-width: 24rem;
 		margin: 1.25rem auto 0;
 	}
 	.week span {
 		display: grid;
+		grid-template-rows: 4.5rem auto;
+		align-items: end;
 		justify-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		font: 500 0.75rem/1 var(--ui);
 		color: var(--hint);
+		background: linear-gradient(var(--raised) 0 0) 0 4.5rem / 100% 5px no-repeat;
+		row-gap: 0.75rem;
 	}
 	.week i {
-		display: grid;
-		place-items: center;
-		width: 100%;
-		max-width: 2rem;
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: var(--raised);
-	}
-	.week i::before {
-		content: '';
-		width: calc(sqrt(var(--part)) * 100%);
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: var(--hue);
+		width: 62%;
+		height: calc(8% + var(--part) * 92%);
+		border-radius: 2px 2px 0 0;
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.12) 24%, transparent 50%, rgb(0 0 0 / 0.14)), var(--hue);
 	}
 	.calendar {
-		--gap: 1.125rem 1.25rem;
+		--gap: 0.875rem 2rem;
+		--high: 29rem;
+	}
+	@media (min-width: 720px) {
+		.calendar {
+			--across: 2;
+			--high: 20rem;
+		}
 	}
 
 	.piles {
-		--thick: min(1rem, calc(7rem / var(--tall) - 2px));
+		--thick: min(0.5625rem, calc(5.5rem / var(--tall) - 1px));
 		display: grid;
 		grid-template-columns: repeat(12, minmax(0, 1fr));
 		gap: 0.25rem;
@@ -384,22 +377,17 @@
 	.piles span {
 		display: flex;
 		flex-direction: column-reverse;
-		gap: 2px;
-		height: 7rem;
+		gap: 1px;
+		height: calc(var(--tall) * (var(--thick) + 1px));
+		min-height: 2.5rem;
+		border-bottom: 2px solid var(--raised);
 		margin-bottom: 0.4375rem;
 	}
 	.piles i {
 		flex: none;
 		height: var(--thick);
-		border-radius: 2px;
-		background: var(--hue);
+		margin-inline: auto;
 		animation: settle 0.5s calc(var(--i) * 25ms) var(--ease) backwards;
-	}
-	.piles span:empty::after {
-		content: '';
-		height: 2px;
-		border-radius: 2px;
-		background: var(--raised);
 	}
 	.piles ~ dl {
 		margin-top: 1.125rem;
@@ -444,6 +432,10 @@
 	.records {
 		display: grid;
 		gap: 0.75rem;
+	}
+	.records :global(small) {
+		white-space: normal;
+		line-height: 1.35;
 	}
 	.person {
 		display: flex;
@@ -507,7 +499,8 @@
 			padding: 1.375rem 1.5rem 1.5rem;
 		}
 		.calendar {
-			--across: 6;
+			--across: 3;
+			--high: 15rem;
 			--gap: 1.5rem 1.75rem;
 		}
 	}

@@ -237,10 +237,10 @@ export interface Discussion {
 
 export interface Notice {
 	id: string;
-	/** `mention` names them with an @. `cite` links to, or quotes, something they wrote. */
-	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish' | 'mention' | 'cite';
+	/** `mention` names them with an @. `cite` links to, or quotes, something they wrote. `year` is their own that is over. */
+	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish' | 'mention' | 'cite' | 'year';
 	actor: AuthorRef;
-	/** The essay or book it is about, and whose it is. */
+	/** The essay or book it is about, and whose it is. Of a year, which. */
 	title: string | null;
 	slug: string | null;
 	bookId: string | null;

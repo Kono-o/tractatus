@@ -1,25 +1,31 @@
 <script lang="ts">
 	import type { AuthorRef } from '$lib/api/schema';
-	import { dyeOf } from '$lib/stores/dyes.svelte';
+	import type { Dye } from '$lib/dye';
 	import type { Thinker } from '$lib/year';
 	import Eye from '../Eye.svelte';
 	import Marble from '../Marble.svelte';
 	import Emblem from './Emblem.svelte';
 
 	/** Whom their reading is like. It lies on its face at first. */
-	let { thinker, reader }: { thinker: Thinker; reader: AuthorRef } = $props();
+	let { thinker, reader, dye }: { thinker: Thinker; reader: AuthorRef; dye: Dye | null | undefined } = $props();
+
+	/** It follows a pointer a little. */
+	let lean = $state.raw({ x: 0, y: 0 });
+	const tilt = (event: PointerEvent) => event.pointerType === 'mouse' && (lean = { x: event.clientX / innerWidth - 0.5, y: event.clientY / innerHeight - 0.5 });
 </script>
 
-<div class="table">
+<svelte:window onpointermove={tilt} />
+
+<div class="table"><div class="held" style:transform="rotateY({(lean.x * 16).toFixed(1)}deg) rotateX({(lean.y * -12).toFixed(1)}deg)">
 	<div class="card">
-		<div class="back" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} dye={dyeOf(reader.avatarUrl)} /><span><Eye open={0} size={84} stroke={1.2} /></span></div>
-		<div class="face">
+		<div class="back" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /><span><Eye open={0} size={84} stroke={1.2} /></span></div>
+		<div class="face"><div class="edge" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /></div>
 			<div class="drawing"><Emblem of={thinker.id} delay={1500} /></div>
 			<h2>{thinker.name}</h2>
 			<p>{thinker.kind}</p>
 		</div>
 	</div>
-</div>
+</div></div>
 
 <style>
 	.table {
@@ -29,13 +35,17 @@
 		place-items: center;
 		perspective: 1400px;
 	}
+	.held {
+		transform-style: preserve-3d;
+		transition: transform 0.5s var(--ease);
+	}
 	.card {
 		--w: min(78cqw, 70cqh, 24rem);
 		display: grid;
 		width: var(--w);
 		aspect-ratio: 5 / 7;
 		transform-style: preserve-3d;
-		animation: turn-over 1.3s 0.5s cubic-bezier(0.5, 0, 0.15, 1) backwards;
+		animation: turn-over 1.3s 0.5s cubic-bezier(0.5, 0, 0.15, 1) backwards, hang 6s 1.8s ease-in-out infinite alternate;
 	}
 	.card > * {
 		grid-area: 1 / 1;
@@ -63,9 +73,23 @@
 		color: #17150f;
 		text-align: center;
 	}
+	/* The reader's own paper goes round it. */
+	.face {
+		position: relative;
+	}
+	.edge {
+		position: absolute;
+		inset: 0;
+		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+		padding: calc(var(--w) * 0.035);
+	}
+	.edge :global(.sheet) {
+		position: absolute;
+		inset: 0;
+	}
 	.drawing {
 		align-self: center;
-		width: 68%;
+		width: 80%;
 	}
 	h2 {
 		font: 440 calc(var(--w) * 0.118) / 1 var(--title);
@@ -75,6 +99,14 @@
 		margin-top: 0.5rem;
 		font: 520 calc(var(--w) * 0.047) / 1.2 var(--ui);
 		color: #676258;
+	}
+	@keyframes hang {
+		from {
+			rotate: y -4deg;
+		}
+		to {
+			rotate: y 5deg;
+		}
 	}
 	@keyframes turn-over {
 		from {

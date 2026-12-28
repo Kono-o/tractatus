@@ -1,7 +1,8 @@
 import type { Year, YearBook } from '$lib/api/schema';
-import type { Dye } from './dye';
+import { onTheWay, unpacked, vivid, type Dye } from './dye';
 import { inks } from './marble';
-import { clockAt, lasting, minutes, recordsOf, usualHour } from '$lib/year';
+import { lettering } from './spine';
+import { clockAt, lasting, minutes, usualHour } from '$lib/year';
 
 /** What stands on the last slide of a year, for the screen and for the picture of it alike. */
 
@@ -18,18 +19,25 @@ export const PAPERS = {
 	ink: { name: 'Black', dye: ['#1b1b1f', '#0b0b0d', '#4a4a52', '#77777f', '#a6a6ad'] }
 } satisfies Record<string, { name: string; dye: Dye | null }>;
 export type PaperId = keyof typeof PAPERS;
-export const paperAsked = (asked: string | null | undefined): PaperId => (asked && Object.hasOwn(PAPERS, asked) ? (asked as PaperId) : 'own');
+/** One of those, or five colours of somebody's own as `packed` has them: the light they chose for the app. */
+export type Paper = PaperId | (string & {});
+const isOne = (asked: string): asked is PaperId => Object.hasOwn(PAPERS, asked);
+export const paperAsked = (asked: string | null | undefined): Paper => (asked && (isOne(asked) || unpacked(asked)) ? asked : 'own');
+/** Its colours, when they are not the reader's own. */
+export const dyeOn = (paper: Paper): Dye | null => (isOne(paper) ? PAPERS[paper].dye : unpacked(paper));
 
-/** The three light colours of it, spread over so many steps: what is lit on the card is lit in these. */
-export function tintsOf(paper: PaperId, seed: string, dye: Dye | null | undefined, steps: number): string[] {
-	const three = (PAPERS[paper].dye ?? dye ?? inks(seed)).slice(2, 5).map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
-	return Array.from({ length: steps }, (_, i) => {
-		const along = (i / Math.max(1, steps - 1)) * 2;
-		const [from, to, part] = [three[Math.min(1, Math.floor(along))], three[Math.min(1, Math.floor(along)) + 1], along - Math.min(1, Math.floor(along))];
-		// A little nearer to white, since they are small on black.
-		return `rgb(${from.map((v, n) => Math.round((v + (to[n] - v) * part) * 0.8 + 51)).join(',')})`;
-	});
+/** Three inks to draw with on it: whatever is counted is drawn in the colours of the reader's paper, only brighter. */
+export function inksOf(paper: Paper, seed: string, dye: Dye | null | undefined): [string, string, string] {
+	const [field, , , tint, warm] = dyeOn(paper) ?? dye ?? inks(seed);
+	return [vivid(field), vivid(tint), vivid(warm)];
 }
+/** Those, spread over so many steps. */
+export const spread = (three: readonly string[], steps: number): string[] =>
+	Array.from({ length: steps }, (_, i) => {
+		const along = (i / Math.max(1, steps - 1)) * (three.length - 1);
+		const from = Math.min(three.length - 2, Math.floor(along));
+		return onTheWay(three[from], three[from + 1], along - from);
+	});
 
 /* ── What is on it ──────────────────────────────────────────────────────── */
 
@@ -58,16 +66,16 @@ export function figures(y: Year): { value: string; /** Said small, after it. */ 
 
 export interface Ranking {
 	name: string;
-	/** `kind` is said before it, and `more` after. */
-	rows: { what: string; kind?: string; more?: string }[];
+	/** `more` is said after it. */
+	rows: { what: string; more?: string }[];
 }
-/** Two short lists that stand side by side: whom they read, and which book was the most of something. */
+/** Two short lists that stand side by side: whom they read most, and which books they liked best. */
 export function rankings(y: Year): Ranking[] {
 	const authors = y.books.topAuthors.slice(0, 5).map(({ author, books }) => ({ what: author, more: n(books) }));
-	const records = recordsOf(y, 5).map(({ kind, book }) => ({ what: book.title, kind }));
+	const best = standing(y, 5).map(({ title }) => ({ what: lettering(title, 28) }));
 	return [
 		{ name: 'Authors', rows: authors },
-		{ name: 'Books', rows: records }
+		{ name: y.books.best.length > 2 ? 'Best books' : 'Books', rows: best }
 	].filter(({ rows }) => rows.length > 1);
 }
 
@@ -77,19 +85,26 @@ export function standing({ books }: Year, most = 5): YearBook[] {
 	return [...books.best, ...books.all].filter(({ bookId }) => !seen.has(bookId) && seen.add(bookId)).slice(0, most);
 }
 
-/** Every day of a year in weeks from Monday down, and how full each was, 0 to 1. */
-export function weeksOf(y: Year): { weeks: number; days: { week: number; day: number; level: number }[]; months: { week: number; name: string }[] } | null {
+/** The year as one long shelf: a book for every week, 0 to 1 tall, and where each month begins. Null when there is no calendar. */
+export function weeksOf(y: Year): { weeks: number[]; months: { week: number; name: string }[] } | null {
 	const { year, days: { calendar } } = y;
 	if (!year || !calendar || !Object.keys(calendar).length) return null;
-	const first = (new Date(Date.UTC(year, 0, 1)).getUTCDay() + 6) % 7;
-	const long = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
-	const most = Math.max(...Object.values(calendar));
-	const days = Array.from({ length: long }, (_, d) => {
-		const things = calendar[new Date(Date.UTC(year, 0, 1 + d)).toISOString().slice(0, 10)] ?? 0;
-		return { week: Math.floor((first + d) / 7), day: (first + d) % 7, level: things ? 0.55 + 0.45 * Math.sqrt(things / most) : 0 };
-	});
-	const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((name, m) => ({ name, week: days[(Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / 86_400_000].week }));
-	return { weeks: Math.ceil((first + long) / 7), days, months };
+	const begin = Date.UTC(year, 0, 1);
+	const first = (new Date(begin).getUTCDay() + 6) % 7;
+	const weekOf = (time: number) => Math.floor((first + (time - begin) / 86_400_000) / 7);
+	const sums = Array<number>(weekOf(Date.UTC(year, 11, 31)) + 1).fill(0);
+	for (const [day, things] of Object.entries(calendar)) sums[weekOf(Date.parse(day))] += things;
+	const most = Math.max(...sums);
+	const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((name, m) => ({ name, week: weekOf(Date.UTC(year, m, 1)) }));
+	return { weeks: sums.map((n) => (n ? 0.3 + 0.7 * Math.sqrt(n / most) : 0)), months };
+}
+
+/** Those that stand on the shelf in front of the figures: the best show their front, and the others stand on either side of them. */
+export function shelfOf(y: Year, fronts = 3, sides = 4): { book: YearBook; faced: boolean }[] {
+	const all = standing(y, fronts + sides * 2);
+	const others = all.slice(fronts).map((book) => ({ book, faced: false }));
+	const half = Math.ceil(others.length / 2);
+	return [...others.slice(0, half), ...all.slice(0, fronts).map((book) => ({ book, faced: true })), ...others.slice(half)];
 }
 
 /** Every day of it. */

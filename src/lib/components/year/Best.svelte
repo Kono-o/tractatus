@@ -11,13 +11,13 @@
 
 <div class="best">
 	<figure class="first">
-		<div class="book"><Cover src={resizeCover(first.coverUrl, 'L')} title={first.title} author={first.bookAuthor} eager /></div>
+		<div class="book" data-book={first.bookId}><Cover src={resizeCover(first.coverUrl, 'L')} title={first.title} author={first.bookAuthor} eager /></div>
 		<figcaption><b>{first.title}</b>{#if first.bookAuthor}<span>{first.bookAuthor}</span>{/if}{#if first.rating}<Stars value={first.rating} size={18} />{/if}</figcaption>
 	</figure>
 	{#if rest.length}
 		<div class="rest">
 			{#each rest as { bookId, title, bookAuthor, coverUrl, rating }, i (`${bookId} ${i}`)}
-				<div style:--i={i}><Cover src={resizeCover(coverUrl, 'M')} {title} author={bookAuthor} eager />{#if rating}<Stars value={rating} size={11} quiet />{/if}</div>
+				<div style:--i={i} data-book={bookId}><Cover src={resizeCover(coverUrl, 'M')} {title} author={bookAuthor} eager />{#if rating}<Stars value={rating} size={11} quiet />{/if}</div>
 			{/each}
 		</div>
 	{/if}
@@ -39,7 +39,7 @@
 	}
 	.book {
 		width: min(52cqw, 39cqh);
-		animation: up 0.9s 0.25s var(--ease) backwards;
+		animation: up 0.9s 0.25s var(--ease) backwards, hover 4.6s ease-in-out infinite alternate;
 	}
 	figcaption {
 		display: grid;
@@ -64,7 +64,8 @@
 			gap: 1rem;
 		}
 		.book {
-			width: min(66cqw, 39cqh);
+			/* What is left by the others below it, and by its own name and stars. */
+			width: min(66cqw, (96.5cqh - min(37cqw, 31cqh) - 7.25rem) / 1.5);
 		}
 		figcaption {
 			justify-items: center;
@@ -81,10 +82,18 @@
 		display: grid;
 		justify-items: start;
 		gap: 0.5rem;
-		animation: up 0.8s calc(0.6s + var(--i) * 90ms) var(--ease) backwards;
+		animation: up 0.8s calc(0.6s + var(--i) * 90ms) var(--ease) backwards, hover 4s calc(var(--i) * -0.9s) ease-in-out infinite alternate;
 	}
 	.rest :global(.cover) {
 		width: 100%;
+	}
+	@keyframes hover {
+		from {
+			translate: 0 -0.25rem;
+		}
+		to {
+			translate: 0 0.25rem;
+		}
 	}
 	@keyframes up {
 		from {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import LogMarks from '$lib/components/LogMarks.svelte';
+	import Shelf from '$lib/components/Shelf.svelte';
 	import GoalLine from '$lib/components/GoalLine.svelte';
 	import Ratings from '$lib/components/Ratings.svelte';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -173,6 +174,7 @@
 								</li>
 							{/each}
 						</ul>
+						{#if logs.items.length > 7}<div class="older"><Shelf books={logs.items.slice(4)} href={(log) => reviewHref(profile.username, log.bookId)} high={116} gap={18} lasts={900} /></div>{/if}
 					{:else if !profile.favorites.length && !essays.items.length}
 						<Empty title="No activity yet" body={mine ? 'Log a book or publish an essay to get started.' : undefined}>
 							{#if mine}<a class="btn" href="/search"><Search size={15} />Find a book</a>{/if}
@@ -239,6 +241,9 @@
 </div>
 
 <style>
+	.older {
+		margin: 1.75rem 0.375rem 0;
+	}
 	header {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);

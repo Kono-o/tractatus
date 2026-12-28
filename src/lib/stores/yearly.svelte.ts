@@ -1,14 +1,15 @@
 import { browser } from '$app/environment';
+import { yearIsHere } from '$lib/api/queries';
 import { season } from '$lib/year';
 
 /** Whether there is a year to look back on just now, and what its reader has done about it on this device. */
-const KEYS = { ready: 'tractatus-year-ready', seen: 'tractatus-year-seen', away: 'tractatus-year' };
+const KEYS = { told: 'tractatus-year-told', ready: 'tractatus-year-ready', seen: 'tractatus-year-seen', small: 'tractatus-year-small' };
 type Key = keyof typeof KEYS;
 
 class Yearly {
-	/** Null outside December and January. */
+	/** Null but for the first week of January. */
 	year = $state(season());
-	#kept = $state<Record<Key, string | null>>({ ready: null, seen: null, away: null });
+	#kept = $state<Record<Key, string | null>>({ told: null, ready: null, seen: null, small: null });
 	constructor() {
 		if (browser) for (const key of Object.keys(KEYS) as Key[]) this.#kept[key] = this.#read(key);
 	}
@@ -32,11 +33,24 @@ class Yearly {
 	/** There is something in it. */
 	get ready() { return this.#is('ready'); }
 	get seen() { return this.#is('seen'); }
-	/** Sent away from the feed. */
-	get away() { return this.#is('away'); }
+	/** Only a pill on the feed: they have watched it, or would rather have it out of the way. */
+	get small() { return this.#is('small') || this.seen; }
+	/** Leaves a notification that it is here, the first time this device is used in January. Answers whether there is a new one. */
+	async tell(): Promise<boolean> {
+		this.year = season();
+		if (this.year === null || this.#is('told')) return false;
+		try {
+			const result = await yearIsHere(this.year);
+			if (result.ok) this.#mark('told', this.year);
+			return result.ok && result.told;
+		} catch {
+			// Another time will do.
+			return false;
+		}
+	}
 	found = () => this.#mark('ready', this.year);
 	watched = (year: number) => void (year === this.year && this.#mark('seen', year));
-	dismiss = () => this.#mark('away', this.year);
+	shrink = () => this.#mark('small', this.year);
 	/** Whoever signs in next has a year of their own. */
 	forget = () => (Object.keys(KEYS) as Key[]).forEach((key) => {
 		this.#kept[key] = null;

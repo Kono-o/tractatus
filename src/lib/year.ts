@@ -1,6 +1,5 @@
 import type { Year, YearBook } from '$lib/api/schema';
 import { count, shortDate } from '$lib/format';
-import { MOODS, type Mood } from '$lib/light';
 
 /**
  * What there is to say about somebody's year, and in which order. The slides, the pictures to send and
@@ -8,10 +7,10 @@ import { MOODS, type Mood } from '$lib/light';
  */
 export type SceneId = 'open' | 'time' | 'books' | 'pages' | 'author' | 'best' | 'records' | 'hour' | 'read' | 'wrote' | 'people' | 'days' | 'thinker' | 'sum';
 
-/** The light each stands in. They flow into one another, so neighbours are never alike. */
-export const LIGHTS: Record<SceneId, Mood> = {
-	open: MOODS.dusk, time: MOODS.night, books: MOODS.books, pages: MOODS.diary, author: MOODS.shelf, best: MOODS.dawn, records: MOODS.shelf, hour: MOODS.diary,
-	read: MOODS.essays, wrote: MOODS.lists, people: MOODS.people, days: MOODS.day, thinker: MOODS.night, sum: MOODS.dusk
+/** Where the paper lies on each, across and down in hundredths of the screen, how large it is and how much of it is seen. */
+export const POOLS: Record<SceneId, [x: number, y: number, size: number, share: number]> = {
+	open: [0, 0, 1.35, 0.55], time: [16, -24, 1.2, 0.9], books: [-20, -26, 1.25, 0.9], pages: [22, 4, 1.2, 0.85], author: [-14, 18, 1.25, 0.9], best: [0, -8, 1.35, 0.95], records: [-24, -4, 1.3, 0.9],
+	read: [0, -14, 1.3, 0.95], wrote: [16, 0, 1.35, 0.95], people: [0, 10, 1.3, 0.85], hour: [20, -26, 1.2, 0.9], days: [-20, -26, 1.2, 0.9], thinker: [0, -4, 1.35, 0.95], sum: [0, -16, 1.4, 0.8]
 };
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
@@ -20,9 +19,9 @@ export const share = (part: number, of: number) => (of ? part / of : 0);
 export const peak = (all: readonly number[]) => all.indexOf(Math.max(...all));
 
 export const minutes = ({ time }: Year) => time.books + time.essays + time.writing;
-/** What they were spent on, and the ink each is drawn in. */
-export const timeKinds = ({ time }: Year): { name: string; hue: 'sky' | 'lilac' | 'apricot'; min: number }[] =>
-	([['Books', 'sky', time.books], ['Essays', 'lilac', time.essays], ['Writing', 'apricot', time.writing]] as const).flatMap(([name, hue, min]) => (min ? [{ name, hue, min }] : []));
+/** What they were spent on. */
+export const timeKinds = ({ time }: Year): { name: string; min: number }[] =>
+	([['Books', time.books], ['Essays', time.essays], ['Writing', time.writing]] as const).flatMap(([name, min]) => (min ? [{ name, min }] : []));
 /** "214 hours", or minutes while there are not three hours of them. */
 export function lasting(min: number): { n: number; unit: string } {
 	const n = min < 180 ? min : Math.round(min / 60);
@@ -54,13 +53,6 @@ export function usualHour({ days }: Year): number | null {
 }
 /** As somebody would say it. */
 export const clockAt = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? 'am' : 'pm'}`;
-/** One of the twenty-four parts of a round of 100, with midnight at the top, and how far out it goes for a share of the most. */
-export function sliceOf(hour: number, reach: number): string {
-	const [from, to] = [hour * 15 - 96.3, hour * 15 - 83.7].map((a) => (a * Math.PI) / 180);
-	const p = (r: number, a: number) => `${(50 + Math.cos(a) * r).toFixed(2)} ${(50 + Math.sin(a) * r).toFixed(2)}`;
-	return `M${p(17, from)}L${p(reach, from)}A${reach} ${reach} 0 0 1 ${p(reach, to)}L${p(17, to)}A17 17 0 0 0 ${p(17, from)}Z`;
-}
-export const reachOf = (share: number) => +(19 + 23 * Math.sqrt(share)).toFixed(2);
 /** What to call somebody who is here then. */
 export const owl = (hour: number) => (hour < 5 ? 'A night owl' : hour < 9 ? 'An early bird' : hour < 12 ? 'A morning reader' : hour < 17 ? 'An afternoon reader' : hour < 21 ? 'An evening reader' : 'A bedtime reader');
 export const partOfDay = (hour: number) => (hour < 5 ? 'late at night' : hour < 9 ? 'early in the morning' : hour < 12 ? 'in the morning' : hour < 17 ? 'in the afternoon' : hour < 21 ? 'in the evening' : 'at night');
@@ -313,9 +305,11 @@ export function figuresOf(y: Year): [value: string, label: string][] {
 	].slice(0, 6);
 }
 
-/** December and January are when it is put in front of people. Any other year can be looked at whenever they like. */
+/** How many days a year stands at the head of the feed once it is over. */
+export const WEEK = 7;
+/** It comes on the first of January and stays for a week. Any other year can be looked at whenever they like. */
 export function season(now = new Date()): number | null {
-	return now.getMonth() === 11 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
+	return now.getMonth() === 0 && now.getDate() <= WEEK ? now.getFullYear() - 1 : null;
 }
-/** The year is not over, so neither is the story. */
-export const unfinished = (year: number | null, now = new Date()) => year === now.getFullYear() && now.getMonth() < 11;
+/** Whether the year is over, so that all of it can be told. */
+export const isOver = (year: number, now = new Date()) => year < now.getFullYear();

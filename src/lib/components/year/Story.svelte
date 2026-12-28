@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { onMount, untrack, type Component } from 'svelte';
-	import { cubicOut } from 'svelte/easing';
-	import { fade } from 'svelte/transition';
+	import { onMount, untrack } from 'svelte';
+	import { cubicIn } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -15,27 +14,31 @@
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { yearHref } from '$lib/links';
 	import { buzz } from '$lib/touch';
-	import { PAPERS, type PaperId } from '$lib/sum';
-	import { LIGHTS, guessOf, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
-	import Light from '../Light.svelte';
+	import { packed } from '$lib/dye';
+	import { tint } from '$lib/stores/tint.svelte';
+	import { dyeOn, inksOf, spread, type Paper } from '$lib/sum';
+	import { POOLS, usualHour, guessOf, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
+	import Avatar from '../Avatar.svelte';
 	import Marble from '../Marble.svelte';
 	import Authors from './Authors.svelte';
 	import Best from './Best.svelte';
 	import Card from './Card.svelte';
-	import Clockface from './Clockface.svelte';
+	import Bookcase from './Bookcase.svelte';
+	import Books from './Books.svelte';
+	import { Carrier } from './carry';
 	import Company from './Company.svelte';
+	import Confetti from './Confetti.svelte';
 	import Counter from './Counter.svelte';
 	import Fan from './Fan.svelte';
 	import Guess from './Guess.svelte';
-	import Hours from './Hours.svelte';
-	import Months from './Months.svelte';
+	import DayShelf from './DayShelf.svelte';
 	import Opening from './Opening.svelte';
 	import Others from './Others.svelte';
 	import Poster from './Poster.svelte';
 	import Records from './Records.svelte';
+	import Ribbons from './Ribbons.svelte';
 	import Sheet from './YearSheet.svelte';
 	import Tower from './Tower.svelte';
-	import Wall from './Wall.svelte';
 	import Written from './Written.svelte';
 
 	/**
@@ -57,10 +60,15 @@
 		if (asking) return { name: said.name, lead: 'Who did you read most?' };
 		return id === 'author' && guess ? { ...said, line: guess === question?.right ? 'You knew.' : `Not ${guess}, as you thought.` } : said;
 	});
-	/** What the last slide stands on. */
-	let paper = $state<PaperId>('own');
+	/** What all of it is printed on: the light the reader chose for the app, or the colours of their face. */
+	const theirs = untrack(() => (own && tint.dye ? packed(tint.dye) : null));
+	let paper = $state<Paper>(theirs ?? 'own');
+	const seed = $derived(y.reader.avatarSeed || y.reader.userId);
+	const dye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl));
+	const inks = $derived(inksOf(paper, seed, dyeOf(y.reader.avatarUrl)));
+	const months = $derived(spread(inks, 12));
 	const thinker = $derived(thinkerOf(y));
-	const LONG: Partial<Record<SceneId, number>> = { open: 5200, author: 8200, records: 8000, days: 7600, best: 8000, thinker: 8600, people: 7600 };
+	const LONG: Partial<Record<SceneId, number>> = { open: 6000, books: 7600, pages: 7600, time: 7400, author: 8200, records: 8000, days: 7600, best: 8000, thinker: 8600, people: 7600 };
 	const long = $derived(asking ? 12000 : (LONG[id] ?? 6800));
 
 	/** Stopped by a button, or for as long as a finger is down. */
@@ -72,8 +80,18 @@
 	let round = $state(0);
 	const last = $derived(at >= scenes.length - 1);
 
+	/* ── Between two slides ── */
+	const carrier = new Carrier();
+	let stage = $state<HTMLElement>();
+	/** Where a finger or the pointer last was. The paper is stirred from there. */
+	let touched = $state('50% 30%');
+	const pool = $derived(POOLS[id]);
+	/** The first and the last are on the very sheet their face is cut from. */
+	const sheet = $derived(id === 'open' || id === 'sum' ? seed : `${seed} ${id}`);
+
 	function tell(answer: string | null) {
 		if (!asking) return;
+		carrier.note(stage);
 		guess = answer;
 		told = true;
 		way = 1;
@@ -83,12 +101,14 @@
 		const next = at + by;
 		if (next >= scenes.length) return;
 		way = by;
+		carrier.note(stage);
 		if (next < 0) return void round++;
 		at = next;
 		buzz('tick');
 	}
 	function again(): void {
 		way = -1;
+		carrier.note(stage);
 		paused = false;
 		at = 0;
 	}
@@ -100,6 +120,7 @@
 	const control = (target: EventTarget | null) => (target as Element | null)?.closest('button, a, dialog');
 	function press(event: PointerEvent) {
 		if (event.button || control(event.target)) return;
+		touched = `${((event.clientX / innerWidth) * 100).toFixed(0)}% ${((event.clientY / innerHeight) * 100).toFixed(0)}%`;
 		down = { x: event.clientX, y: event.clientY, at: event.timeStamp };
 		hold = window.setTimeout(() => (held = true), 180);
 	}
@@ -141,10 +162,10 @@
 	});
 
 	const calm = () => prefersReducedMotion.current;
-	const enter = (_: Element) => ({ duration: calm() ? 0 : 520, easing: cubicOut, css: (t: number, u: number) => `opacity:${t};transform:translateX(${u * 44 * untrack(() => way)}px)` });
-	const leave = (_: Element) => ({ duration: calm() ? 0 : 240, easing: cubicOut, css: (t: number, u: number) => `opacity:${t * t};transform:translateX(${u * -30 * untrack(() => way)}px)` });
+	/** It is turned over like a page, and what was behind it has begun already. */
+	const leave = (_: Element) => ({ duration: calm() ? 0 : 340, easing: cubicIn, css: (t: number, u: number) => `opacity:${t};transform:perspective(1400px) translateX(${u * -26 * untrack(() => way)}%) rotateY(${u * -32 * untrack(() => way)}deg);transform-origin:${untrack(() => way) > 0 ? 0 : 100}% 50%` });
 	/** Words come in one line after the other. */
-	const line = (i: number) => `animation-delay:${0.08 + i * 0.09}s`;
+	const line = (i: number) => `animation-delay:${0.2 + i * 0.08}s`;
 	/** So that a long number stays on the screen. */
 	const digits = $derived(say.n?.toLocaleString('en-GB').length ?? 1);
 	const named = $derived(id === 'author');
@@ -156,8 +177,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class={['story dark', { held }]} onpointerdown={press} onpointermove={drag} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => held && e.preventDefault()}
 	style:translate={pulled ? `0 ${pulled * 0.6}px` : undefined} style:--long="{long}ms">
-	<div class="glow"><Light lit={{ mood: LIGHTS[id], strength: 1 }} night /></div>
-	{#if id === 'sum'}<div class="hung" transition:fade={{ duration: calm() ? 0 : 700 }}><Marble seed={y.reader.avatarSeed || y.reader.userId} dye={PAPERS[paper].dye ?? dyeOf(y.reader.avatarUrl)} from="50% 100%" /></div>{/if}
+	<div class="glow" style:--x="{pool[0]}%" style:--y="{pool[1]}%" style:--size={pool[2]} style:--share={pool[3]}><div class="pool"><Marble seed={sheet} {dye} from={touched} /></div></div>
 
 	<header>
 		<div class="bars" aria-hidden="true">
@@ -166,15 +186,15 @@
 			{/each}
 		</div>
 		<div class="top">
-			<span>{own ? `Your ${y.year}` : `@${y.reader.username}, ${y.year}`}</span>
+			<span class={['whose', { whole: id === 'sum', gone: id === 'open' }]} style:--len={Math.max(6, y.reader.username.length * 0.52)}><Avatar of={y.reader} size={44} eager /><b>@{y.reader.username}</b> {y.year}</span>
 			{#if !last && !calm()}<button type="button" class="iconbtn" aria-label={paused ? 'Go on' : 'Pause'} onclick={() => (paused = !paused)}>{#if paused}<Play size={19} />{:else}<Pause size={19} />{/if}</button>{/if}
 			<button type="button" class="iconbtn" aria-label="Close" onclick={onclose}><X size={21} /></button>
 		</div>
 	</header>
 
-	<div class="stage">
+	<div class="stage" bind:this={stage}>
 		{#key `${id} ${round} ${asking}`}
-			<section class={['slide', id, { asking }]} aria-label="{say.name}, {at + 1} of {scenes.length}" in:enter out:leave>
+			<section class={['slide', id, { asking }]} aria-label="{say.name}, {at + 1} of {scenes.length}" {@attach carrier.arrive} out:leave>
 				{#if id !== 'sum'}
 					<div class="words" aria-live="polite">
 						<p class="lead" style={line(0)}>{say.lead}</p>
@@ -184,20 +204,20 @@
 					</div>
 				{/if}
 				<div class="art">
-					{#if id === 'open'}<Opening {y} />
-					{:else if id === 'time'}<Hours {y} />
-					{:else if id === 'books'}{#if y.books.all.length > 5}<Wall books={y.books.all} />{:else}<Fan books={y.books.all} />{/if}
+					{#if id === 'open'}<Opening {y} {dye} {inks} />
+					{:else if id === 'time'}<Ribbons {y} {inks} />
+					{:else if id === 'books'}{#if y.books.all.length > 4}<Books books={y.books.all} best={y.books.best} />{:else}<Fan books={y.books.all} />{/if}
 					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} />
-					{:else if id === 'author'}{#if asking && question}<Guess {y} {...question} ontold={tell} />{:else}<Authors {y} />{/if}
+					{:else if id === 'author'}{#if asking && question}<Guess {y} {...question} ontold={tell} />{:else}{#if guess && guess === question?.right}<div class="party"><Confetti {inks} from={0.7} /></div>{/if}<Authors {y} />{/if}
 					{:else if id === 'records'}<Records {y} />
-					{:else if id === 'hour'}<Clockface {y} />
+					{:else if id === 'hour'}<DayShelf hours={y.days.hours} usual={usualHour(y)} books={y.books.all} />
 					{:else if id === 'best'}<Best books={y.books.best} />
 					{:else if id === 'read'}<Others {y} />
 					{:else if id === 'wrote'}<Written {y} />
-					{:else if id === 'people'}<Company {y} {own} />
-					{:else if id === 'days'}<div class="calendar" data-hue="butter"><Months year={y.year!} calendar={y.days.calendar!} /></div>
-					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} />
-					{:else}<Poster {y} {paper} />{/if}
+					{:else if id === 'people'}<Company {y} {own} {inks} />
+					{:else if id === 'days'}<div class="calendar"><Bookcase year={y.year!} calendar={y.days.calendar!} inks={months} /></div>
+					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} {dye} />
+					{:else}<Poster {y} {inks} /><div class="party"><Confetti {inks} delay={1300} many={120} from={0.8} /></div>{/if}
 				</div>
 				{#if id === 'thinker' && thinker}<div class="because"><p>{thinker.because}</p><p>{thinker.fact}</p></div>{/if}
 			</section>
@@ -217,7 +237,7 @@
 		<button type="button" class="btn arrow" aria-label="Next" disabled={last} onclick={() => go(1)}><ArrowRight size={20} /></button>
 	</footer>
 </div>
-{#if sharing}<Sheet {y} {own} scene={id} bind:paper onclose={() => (sharing = false)} />{/if}
+{#if sharing}<Sheet {y} {own} scene={id} {theirs} bind:paper onclose={() => (sharing = false)} />{/if}
 
 <style>
 	:global(html:has(.story)) {
@@ -242,22 +262,34 @@
 	.story.held {
 		transition: none;
 	}
+	/* Light on the paper, which moves on from slide to slide and is never quite still. */
 	.glow {
 		position: absolute;
 		inset: 0;
 		z-index: -1;
+		animation: drift 17s ease-in-out infinite alternate;
 	}
-	.glow :global(.light) {
-		height: 62%;
-	}
-	.hung {
+	.pool {
 		position: absolute;
-		inset: 0 0 auto;
-		height: 62%;
-		z-index: -1;
-		background: #000;
-		filter: brightness(0.8);
-		mask: radial-gradient(105% 100% at 50% 0, #000 30%, transparent);
+		inset: 4% -22%;
+		transform: translate(var(--x), var(--y)) scale(var(--size));
+		opacity: var(--share);
+		mask: radial-gradient(50% 50%, rgb(0 0 0 / 1.000) 0%, rgb(0 0 0 / 0.974) 10%, rgb(0 0 0 / 0.899) 20%, rgb(0 0 0 / 0.783) 30%, rgb(0 0 0 / 0.640) 40%, rgb(0 0 0 / 0.486) 50%, rgb(0 0 0 / 0.338) 60%, rgb(0 0 0 / 0.210) 70%, rgb(0 0 0 / 0.110) 80%, rgb(0 0 0 / 0.041) 90%, rgb(0 0 0 / 0.000) 100%);
+		transition: transform 1.4s var(--ease), opacity 1.1s ease-out;
+	}
+	@keyframes drift {
+		from {
+			transform: translate(-2.5%, -2%) rotate(-3deg);
+		}
+		to {
+			transform: translate(2.5%, 2%) rotate(3deg) scale(1.06);
+		}
+	}
+	.party {
+		position: absolute;
+		inset: -9rem calc(var(--pad) * -1) -5rem;
+		z-index: 1;
+		pointer-events: none;
 	}
 	header {
 		z-index: 2;
@@ -294,14 +326,45 @@
 	.top {
 		display: flex;
 		align-items: center;
-		height: 2.75rem;
+		height: 3.25rem;
 		margin-right: -0.625rem;
 		font: 540 0.9375rem/1 var(--ui);
 	}
-	.top span {
+	.whose {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
 		margin-right: auto;
 	}
+	.whose :global(.avatar) {
+		width: 1.875rem;
+		height: auto;
+		aspect-ratio: 1;
+		transition: width 0.6s var(--ease);
+	}
+	/* At the start it is written large below, and at the end it is here. */
+	.whose.gone {
+		visibility: hidden;
+	}
+	.whole {
+		font-size: 1.125rem;
+	}
+	.whole :global(.avatar) {
+		width: 2.5rem;
+	}
+	.whose b {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font: 460 1.375rem/1.3 var(--title);
+		letter-spacing: -0.02em;
+	}
+	.whose.whole b {
+		font-size: min(2rem, 58vw / var(--len));
+	}
 	.stage {
+		--board: rgb(255 255 255 / 0.26);
 		position: relative;
 	}
 	.slide {
@@ -343,7 +406,7 @@
 	.line {
 		margin-top: 0.5rem;
 		font: 1.125rem/1.35 var(--text);
-		color: var(--muted);
+		color: rgb(255 255 255 / 0.84);
 		text-wrap: pretty;
 	}
 	.art {
@@ -351,7 +414,6 @@
 		container-type: size;
 		min-height: 0;
 	}
-	.books .art,
 	.open .art {
 		margin-inline: calc(var(--pad) * -1);
 	}
@@ -365,13 +427,8 @@
 		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	}
 	.calendar {
-		--quiet: #1d1d21;
 		position: absolute;
 		inset: 0;
-		display: grid;
-		align-content: center;
-		width: min(100%, 78cqh);
-		margin-inline: auto;
 	}
 	/* Where nothing is counted, the words are what is large. */
 	:is(.best, .records, .asking, .thinker) .lead {
@@ -428,8 +485,14 @@
 			margin-inline: auto;
 			padding-inline: 2.5rem;
 		}
-		.glow :global(.light) {
-			height: 78%;
+		.whose:not(.whole) b {
+			font-size: 1.75rem;
+		}
+		.whole b {
+			font-size: 2.75rem;
+		}
+		.pool {
+			inset: -22% 4%;
 		}
 		.slide {
 			grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.12fr);
@@ -478,9 +541,6 @@
 		.thinker .art {
 			grid-area: 1 / 2 / 5 / 2;
 		}
-		.books .art {
-			margin-inline: 0;
-		}
 		.open {
 			grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
 			gap: 0;
@@ -494,9 +554,8 @@
 			grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		}
 		.calendar {
-			--across: 4;
-			--gap: 1.75rem 2rem;
-			width: min(100%, 118cqh);
+			--across: 2;
+			--gap: 1.25rem 2.25rem;
 		}
 		.arrow {
 			display: inline-grid;
@@ -519,7 +578,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.bars b {
+		.bars b,
+		.glow {
 			animation: none;
 		}
 	}

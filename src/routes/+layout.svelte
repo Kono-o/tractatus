@@ -208,6 +208,7 @@
 			chats.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
+			if (reader) void yearly.tell().then((told) => void (told && social.load(reader)));
 		});
 	});
 
