@@ -205,6 +205,21 @@ const table = {
 		about: 'Books, pages, ratings, months and authors, for a year or for good.',
 		query: { year: { type: 'integer', about: 'Leave it out for all of them.', example: '2026' } }
 	},
+	year: {
+		method: 'GET', path: '/me/year', group: 'Account', title: 'Your year', access: 'read', gives: 'year',
+		about: 'Everything on your stats page: books, essays written and read, time spent, days, hours and people.',
+		query: {
+			year: { type: 'integer', about: 'Leave it out for all of them.', example: '2026' },
+			zone: { type: 'text', about: 'Where a day begins and ends, like Europe/Vienna. UTC if left out.' }
+		}
+	},
+	shareYear: {
+		method: 'PUT', path: '/me/year/{year}/share', group: 'Account', title: 'Share a year', access: 'write', says: 'shared, which is true.',
+		about: 'Anyone with the link can then see its slides. Messages and whom you talk to are left out.',
+		params: { year: { type: 'integer', about: 'The year.', required: true, example: '2026' } },
+		body: { zone: { type: 'text', about: 'Where a day begins and ends, like Europe/Vienna. UTC if left out.' } }, example: { zone: 'Europe/Vienna' }
+	},
+	unshareYear: { method: 'DELETE', path: '/me/year/{year}/share', group: 'Account', title: 'Stop sharing a year', access: 'write', says: 'shared, which is false.', params: { year: { type: 'integer', about: 'The year.', required: true, example: '2026' } } },
 	goals: { method: 'GET', path: '/me/goals', group: 'Account', title: 'Your goals', access: 'read', says: 'How many books, by year.', about: 'How many books you mean to read, by year.' },
 	setGoal: {
 		method: 'PUT', path: '/me/goals/{year}', group: 'Account', title: 'Set a goal', access: 'write', says: 'All your goals, as they now are.',
@@ -254,6 +269,7 @@ const table = {
 
 	// ── Public ─────────────────────────────────────────────────────────────
 	user: { method: 'GET', path: '/users/{username}', group: 'Public', title: 'A reader’s profile', access: 'public', gives: 'reader', params: { username: USERNAME } },
+	userYear: { method: 'GET', path: '/users/{username}/year/{year}', group: 'Public', title: 'A year that a reader shares', access: 'public', gives: 'year', params: { username: USERNAME, year: { type: 'integer', about: 'The year.', required: true, example: '2026' } } },
 	userEssays: { method: 'GET', path: '/users/{username}/essays', group: 'Public', title: 'A reader’s essays', access: 'public', gives: 'essay', many: true, formats: ['csv'], params: { username: USERNAME }, query: paged(100, 50) },
 	userEssay: { method: 'GET', path: '/users/{username}/essays/{slug}', group: 'Public', title: 'One essay, in full', access: 'public', gives: 'essay', says: 'With its content.', formats: ['md'], params: { username: USERNAME, slug: { ...ESSAY, about: 'The last part of its address.', example: 'on-the-limits-of-language' } } },
 	userDiary: { method: 'GET', path: '/users/{username}/diary', group: 'Public', title: 'A reader’s diary', access: 'public', gives: 'entry', many: true, formats: ['csv'], params: { username: USERNAME }, query: paged(200, 60) },

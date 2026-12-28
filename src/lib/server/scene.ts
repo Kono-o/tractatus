@@ -15,6 +15,9 @@ export const WIDE: Size = { width: 1200, height: 630 };
 /** For sending the picture itself, to where a wide one would be lost. */
 export const SQUARE: Size = { width: 1080, height: 1080 };
 
+/** A whole phone, for the places where a picture is shown for a day. */
+export const STORY: Size = { width: 1080, height: 1920 };
+
 export interface Pixels {
 	width: number;
 	height: number;

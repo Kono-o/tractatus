@@ -30,6 +30,7 @@
 	import { count, readTime, shortDate } from '$lib/format';
 	import { essayHref } from '$lib/links';
 	import { readyToShare, share, type Sharing } from '$lib/share';
+	import { count as countTime } from '$lib/stores/clock';
 	import { light } from '$lib/stores/light.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { come, swap, unfold } from '$lib/motion';
@@ -45,6 +46,7 @@
 	import RichEditor, { type Heading } from './RichEditor.svelte';
 
 	let { session }: { session: EssaySession } = $props();
+	onMount(() => countTime('writing', () => ({})));
 
 	let editor = $state<RichEditor>();
 	let titleBox = $state<HTMLTextAreaElement>();

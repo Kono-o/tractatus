@@ -29,8 +29,10 @@ import type {
 	Page,
 	Profile,
 	ReaderHit,
+	Result,
 	Session,
-	ShelfItem
+	ShelfItem,
+	Year
 } from './schema';
 import { rpc } from './supabase';
 import type { Rpc } from './rpc';
@@ -125,3 +127,9 @@ export const myEssays = (username: string, { limit = 50, cursor = null }: PageAr
 export const myApiKeys = () => rpc<ApiKey[]>('list_api_keys');
 export const mySessions = () => rpc<Session[]>('my_sessions');
 export const dataUsage = () => rpc<DataUsage>('get_own_data_usage');
+/** The reader's own zone, which decides what day it was. */
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const myYear = (year: number | null) => rpc<Year | null>('my_year', { p_year: year, p_zone: zone() });
+/** Null unless its reader has made a link to it. */
+export const getSharedYear = (call: Rpc, username: string, year: number) => call<Year | null>('shared_year', { p_username: username, p_year: year });
+export const shareYear = (year: number, on: boolean) => rpc<Result<{ shared: boolean }>>('share_year', { p_year: year, p_on: on, p_zone: zone() });

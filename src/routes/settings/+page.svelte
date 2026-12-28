@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
+	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -55,6 +56,7 @@
 	import Note from '$lib/components/Note.svelte';
 	import Sections from '$lib/components/Sections.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
+	import StatsPanel from '$lib/components/year/StatsPanel.svelte';
 
 	// Where the API keys were until they had a page of their own.
 	const toKeys = () => {
@@ -73,6 +75,7 @@
 		{ id: 'profile', label: 'Profile', icon: CircleUserRound },
 		{ id: 'account', label: 'Signing in', icon: KeyRound, alert: social.ready && !social.hasRecoveryCode ? 'No recovery code yet' : undefined },
 		{ id: 'privacy', label: 'Privacy', icon: LockKeyhole },
+		{ id: 'stats', label: 'Stats', icon: ChartNoAxesColumn },
 		{ id: 'look', label: 'Appearance', icon: Palette },
 		{ id: 'device', label: 'This device', icon: SlidersHorizontal },
 		{ id: 'devices', label: 'Devices', icon: MonitorSmartphone },
@@ -392,11 +395,16 @@
 					<div class="line">
 						<div>
 							<h3>What others can see</h3>
-							<p>Published essays, your diary, lists and shelf are public. Drafts, private notes and messages are not.</p>
+							<p>Published essays, your diary and public lists. Drafts, your shelf, stats and messages are yours alone.</p>
 						</div>
 						<a class="btn" href="/privacy"><Eye open={0.5} size={16} />Read more</a>
 					</div>
 				</div>
+			</section>
+
+			<section id="stats" {@attach toHash}>
+				{@render head(ChartNoAxesColumn, 'rose', 'Stats', 'What you read and wrote, in numbers.')}
+				<div class="panel"><StatsPanel /></div>
 			</section>
 
 			{@render device()}

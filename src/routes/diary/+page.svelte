@@ -186,6 +186,7 @@
 						</dl>
 					</section>
 					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
+					<a class="btn wide" href="/stats{year === 'all' ? '?year=all' : year === thisYear ? '' : `?year=${year}`}"><ChartNoAxesColumn size={15} />All stats</a>
 				</div>
 			{/if}
 			<div {@attach turned(() => ['all', ...years].indexOf(year))} {@attach turned(() => view + kind)}>

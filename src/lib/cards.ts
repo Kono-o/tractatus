@@ -19,14 +19,15 @@ let busy = false;
 
 export const cardAt = (address: string): Card | undefined => ready.get(address);
 
-/** Fetches it at once. */
-export function card(address: string): Promise<Card> {
+/** Fetches it at once. One that is only for its reader needs to be asked for with their name to it. */
+export function card(address: string, signed?: () => Promise<string | null>): Promise<Card> {
 	const known = ready.get(address);
 	if (known) return Promise.resolve(known);
 	const asked = coming.get(address);
 	if (asked) return asked;
 	const fetched = (async () => {
-		const response = await fetch(address);
+		const token = await signed?.();
+		const response = await fetch(address, token ? { headers: { authorization: `Bearer ${token}` } } : undefined);
 		if (!response.ok) throw new Error(`The picture could not be drawn: ${response.status}`);
 		const blob = await response.blob();
 		const image = new Image();
@@ -84,3 +85,12 @@ export const inSight = (address: () => string): Attachment<HTMLElement> => (node
 		node.removeEventListener('pointerenter', now);
 	};
 };
+
+export const bytesOf = async (blob: Blob): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await blob.arrayBuffer());
+/** Clipboards take no JPEG. */
+export async function pngOf(blob: Blob): Promise<Blob> {
+	const bitmap = await createImageBitmap(blob);
+	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+	canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+	return canvas.convertToBlob();
+}

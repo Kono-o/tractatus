@@ -262,6 +262,8 @@ export interface MySocial {
 	/** Conversations with something new in them. */
 	chats: number;
 	messagesFrom: MessagePolicy;
+	/** Whether the time they spend reading and writing here is counted. */
+	countsTime?: boolean;
 	hasRecoveryCode: boolean;
 }
 
@@ -322,6 +324,101 @@ export interface DataExport {
 	saved?: { title: string; author: string; slug: string; savedAt: string }[];
 	pictures?: string[];
 	goals?: Record<string, number>;
+	time?: { day: string; kind: TimeKind; seconds: number }[];
+	read?: { title: string; author: string; slug: string; year: number; seconds: number; finished: boolean }[];
+}
+
+export type TimeKind = 'reading' | 'writing';
+/** What a device has counted: so many seconds on a day by the reader's own calendar. */
+export interface TimeEntry {
+	day: string;
+	kind: TimeKind;
+	seconds: number;
+	/** Which one was read. */
+	essay?: string;
+	finished?: boolean;
+}
+
+export interface YearBook extends Favorite {
+	rating: number | null;
+	liked: boolean;
+	pageCount: number | null;
+	endDate: string;
+}
+interface YearEssay {
+	id: string;
+	title: string;
+	slug: string;
+	wordCount: number;
+}
+/** One reader's year in numbers, or with no `year` all of them together. */
+export interface Year {
+	year: number | null;
+	reader: AuthorRef;
+	/** Those there is something to say about, the latest first. */
+	years: number[];
+	/** Anyone with the link can see it. */
+	shared: boolean;
+	books: {
+		finished: number;
+		pages: number;
+		reviews: number;
+		liked: number;
+		rereads: number;
+		authors: number;
+		averageRating: number | null;
+		/** How many got ½, 1, … 5 stars. */
+		ratings: number[];
+		months: number[];
+		goal: number | null;
+		/** Finished in the year before. */
+		before: number | null;
+		topAuthors: { author: string; books: number; covers: YearBook[] }[];
+		best: YearBook[];
+		/** The last sixty. */
+		all: YearBook[];
+		first: YearBook | null;
+		longest: YearBook | null;
+		shortest: YearBook | null;
+		quickest: (YearBook & { days: number }) | null;
+	};
+	essays: {
+		published: number;
+		words: number;
+		likes: number;
+		comments: number;
+		readers: number;
+		/** Minutes that others spent on them. */
+		readFor: number;
+		tags: string[];
+		longest: YearEssay | null;
+		loved: (YearEssay & { likeCount: number; commentCount: number; cover: EssayCover | null }) | null;
+	};
+	/** Essays by others. */
+	reading: { essays: number; words: number; writers: number; writer: (AuthorRef & { essays: number }) | null; tags: string[] };
+	/** Minutes. The ones for books are an estimate. `since` is the day counting began. */
+	time: { books: number; essays: number; writing: number; since: string | null };
+	days: {
+		active: number;
+		streak: { days: number; from: string; to: string } | null;
+		busiest: { day: string; things: number } | null;
+		/** What was done on each day that anything was. Only for one year. */
+		calendar: Record<string, number> | null;
+		hours: number[];
+		/** From Monday. */
+		weekdays: number[];
+	};
+	people: {
+		likesGiven: number;
+		comments: number;
+		/** Likes and comments on what they made. */
+		heard: number;
+		followers: number;
+		following: number;
+		/** These two are told to the reader alone. */
+		messages?: number;
+		closest?: (AuthorRef & { times: number }) | null;
+	};
 }
 
 export interface ListBook extends Favorite {

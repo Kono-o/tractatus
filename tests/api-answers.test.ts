@@ -76,7 +76,7 @@ beforeAll(async () => {
 	const ids = Object.keys(ENDPOINTS) as EndpointId[];
 	const deletes = ids.filter((id) => ENDPOINTS[id].method === 'DELETE');
 	// Some have something to say only after others, and whoever is blocked cannot be liked.
-	const last: EndpointId[] = ['versions', 'version', 'goals', 'me', 'stats', 'saved', 'changes', 'export'];
+	const last: EndpointId[] = ['versions', 'version', 'goals', 'me', 'stats', 'year', 'saved', 'changes', 'export'];
 	const final: EndpointId[] = ['block', 'blocks', 'unblock'];
 	const inOrder = [...ids.filter((id) => ![...deletes, ...last, ...final].includes(id)), ...last, ...deletes.filter((id) => !final.includes(id)).reverse(), ...final];
 	for (const id of inOrder) {

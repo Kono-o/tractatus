@@ -8,6 +8,9 @@ export const bookHref = (bookId: string) => `/book/${normalizeOlid(bookId) ?? ''
 export const listHref = (username: string, slug: string) => `${profileHref(username)}/list/${encodeURIComponent(slug)}`;
 export const authorHref = (authorId: string) => `/author/${authorId}`;
 export const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag)}`;
+export const yearHref = (year: number | string) => `/year/${year}`;
+/** For others, once its reader has made it one. */
+export const sharedYearHref = (username: string, year: number) => `${profileHref(username)}/year/${year}`;
 export const editHref = (id: string) => `/write/${id}`;
 export const editListHref = (slug: string) => `/lists/${encodeURIComponent(slug)}/edit`;
 

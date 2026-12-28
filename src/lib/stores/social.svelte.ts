@@ -13,6 +13,7 @@ class Social {
 	/** Conversations with something new in them. */
 	chats = $state(0);
 	messagesFrom = $state<MessagePolicy>('everyone');
+	countsTime = $state(false);
 	hasRecoveryCode = $state(true);
 	ready = $state(false);
 	/** Books they mean to finish, by year. */
@@ -37,6 +38,7 @@ class Social {
 			this.#following = this.#blocked = this.#saved = new Set();
 			this.goals = {};
 			this.unread = this.chats = 0;
+			this.countsTime = false;
 			this.hasRecoveryCode = true;
 			this.ready = false;
 		}
@@ -52,6 +54,7 @@ class Social {
 			this.unread = mine.unread;
 			this.chats = mine.chats ?? 0;
 			this.messagesFrom = mine.messagesFrom ?? 'everyone';
+			this.countsTime = mine.countsTime ?? false;
 			this.hasRecoveryCode = mine.hasRecoveryCode;
 			this.ready = true;
 		} catch {

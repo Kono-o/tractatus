@@ -28,13 +28,13 @@ import { publicBase } from './r2';
 import { SQUARE, WIDE, compose, encode, raster, type Paper, type Pixels, type Size } from './scene';
 import { sheetOf } from './sheet';
 
-const C = { ink: '#ffffff', muted: '#d6d3d0', hint: '#a5a2a8', faint: 'rgba(255,255,255,0.2)', paper: '#f8f4ec', print: '#1d1a17', faded: '#7b746a' };
+export const C = { ink: '#ffffff', muted: '#d6d3d0', hint: '#a5a2a8', faint: 'rgba(255,255,255,0.2)', paper: '#f8f4ec', print: '#1d1a17', faded: '#7b746a' };
 
 type Style = Record<string, string | number>;
 export type Node = { type: string; props: Record<string, unknown> };
-export type Child = Node | string | null | false;
+export type Child = Node | string | null | undefined | false | 0;
 
-function el(type: string, props: Record<string, unknown>, children: Child[]): Node {
+export function el(type: string, props: Record<string, unknown>, children: Child[]): Node {
 	const kept = children.filter((c): c is Node | string => Boolean(c));
 	return { type, props: { ...props, children: kept.length === 1 ? kept[0] : kept } };
 }
@@ -55,7 +55,7 @@ const loadFonts = () =>
 	));
 
 /** Marks a card drawn without a picture it should have had, so it is not kept for long. */
-const DEGRADED = 'data-degraded';
+export const DEGRADED = 'data-degraded';
 
 /**
  * Pictures come only from hosts we chose. An avatar address is text a user can set, and this server
@@ -89,8 +89,8 @@ function shape(data: Buffer): number {
 	return found ? found.width / found.height : 2 / 3;
 }
 
-const image = (src: string, width: number, height: number, style: Style = {}, extra = {}): Node => el('img', { src, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
-const drawing = (svg: string, width: number, height: number, style: Style = {}): Node => image(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style);
+export const image = (src: string, width: number, height: number, style: Style = {}, extra = {}): Node => el('img', { src, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
+export const drawing = (svg: string, width: number, height: number, style: Style = {}): Node => image(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style);
 
 /* The words. */
 
@@ -133,7 +133,7 @@ export const passage = (text: string, size = 30, style: Style = {}) =>
 export const small = (text: string, size = 24, style: Style = {}) => box({ fontFamily: 'Sans', fontSize: size, lineHeight: 1.25, color: C.hint, ...style }, text);
 
 /** The eye from the logo, shut as it is by night. */
-const eye = (size: number, stroke = STROKE, style: Style = {}) =>
+export const eye = (size: number, stroke = STROKE, style: Style = {}) =>
 	el('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: C.ink, 'stroke-width': stroke, 'stroke-linecap': 'round', style: { flexShrink: 0, ...style } }, [el('path', { d: SHUT + LASHES.join('') }, [])]);
 
 export function stars(value: number, size: number, style: Style = {}): Node {
@@ -271,10 +271,10 @@ function bound({ title, author }: Volume, w: number, h: number): Node {
 	);
 }
 
-const SHADOW = '0 2px 6px rgba(0,0,0,0.28), 0 22px 44px rgba(0,0,0,0.42)';
+export const SHADOW = '0 2px 6px rgba(0,0,0,0.28), 0 22px 44px rgba(0,0,0,0.42)';
 
 /** A book as tome.css draws it, with the same small things about it. Drawn in hundredths of its width. */
-function front(book: Volume, height: number, width = Math.round(height * book.ratio)): Node {
+export function front(book: Volume, height: number, width = Math.round(height * book.ratio)): Node {
 	const made = bind(book.title);
 	const u = width / 100;
 	const [one, two, three] = made.colours;
@@ -440,13 +440,13 @@ function shrunk(node: Child, by: number): Child {
 async function fitted(body: Child[], width: number, room: number): Promise<Node> {
 	for (let size = 1; ; size *= 0.94) {
 		const words = box({ flexDirection: 'column', width }, ...body.map((part) => shrunk(part, size)));
-		const height = Number(/height="([\d.]+)"/.exec(await set(words, width))?.[1]);
+		const height = Number(/height="([\d.]+)"/.exec(await outline(words, width))?.[1]);
 		if (height <= room || size < 0.5) return words;
 	}
 }
 
 /** The same page always gets the same moment of the light, and its neighbour another. */
-const momentOf = (seed: string) => [...seed].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7);
+export const momentOf = (seed: string) => [...seed].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7);
 
 export async function card(size: Size, { kind, mood, moment, beside, body, foot, photograph = false, versioned = false, missing = false }: Card): Promise<Response> {
 	const { width, height, words } = roomOf(size, photograph);
@@ -486,9 +486,9 @@ export async function card(size: Size, { kind, mood, moment, beside, body, foot,
 }
 
 /** Without a height, it is as high as what is in it. */
-const set = async (node: Node, width: number, height?: number): Promise<string> =>
+export const outline = async (node: Node, width: number, height?: number): Promise<string> =>
 	satori(node as unknown as Parameters<typeof satori>[0], { width, ...(height && { height }), fonts: await loadFonts() } as Parameters<typeof satori>[1]);
-const flat = async (node: Node, { width, height }: Size): Promise<Pixels> => raster(await set(node, width, height));
+export const flat = async (node: Node, { width, height }: Size): Promise<Pixels> => raster(await outline(node, width, height));
 
 export async function found<T>(read: Promise<T>): Promise<NonNullable<T>> {
 	const value = await read.catch((e: unknown) => {

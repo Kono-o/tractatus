@@ -21,7 +21,7 @@ export interface Thing {
 	fields: Record<string, Property>;
 }
 
-export type ThingId = 'entry' | 'shelved' | 'essay' | 'version' | 'list' | 'listed' | 'reader' | 'stats' | 'person' | 'comment' | 'notification' | 'book' | 'opinion';
+export type ThingId = 'entry' | 'shelved' | 'essay' | 'version' | 'list' | 'listed' | 'reader' | 'stats' | 'person' | 'comment' | 'notification' | 'book' | 'opinion' | 'year' | 'yearBooks' | 'yearEssays' | 'yearReading' | 'yearTime' | 'yearDays' | 'yearPeople';
 
 const URL: Property = ['link', 'Its page on Tractatus.'];
 const COVER: Property = ['link?', 'A picture of the cover, from Open Library.'];
@@ -190,6 +190,109 @@ export const THINGS: Record<ThingId, Thing> = {
 			topAuthors: ['objects', 'The author and how many books, for those you read most.'],
 			essays: ['number', 'What you published.'],
 			wordsPublished: ['number', 'The words in them.']
+		}
+	},
+	year: {
+		name: 'year', many: 'years', part: 'Account',
+		about: 'What a reader did in a year, or in all of them. A year that somebody else shares looks the same.',
+		fields: {
+			year: ['number?', 'The year, or null for all.'],
+			reader: ['object', 'Whose it is.', 'person'],
+			shared: ['boolean', 'Whether anyone with the link can see it.'],
+			url: ['link', 'Its slides. Only when it is shared.'],
+			books: ['object', 'Books finished.', 'yearBooks'],
+			essays: ['object', 'Essays published.', 'yearEssays'],
+			reading: ['object', 'Essays by others, read to the end.', 'yearReading'],
+			time: ['object', 'How long.', 'yearTime'],
+			days: ['object', 'When.', 'yearDays'],
+			people: ['object', 'Likes, comments and follows.', 'yearPeople'],
+			philosopher: ['object?', 'Whom they read like: name, kind, because and fact. null if there is too little to go by.'],
+			years: ['numbers', 'Every year there is something about, the latest first.']
+		}
+	},
+	yearBooks: {
+		name: 'books of a year', many: 'books of years', part: 'Account',
+		about: 'A book here has its bookId, title, bookAuthor, coverUrl, rating, liked, pageCount, endDate and url.',
+		fields: {
+			finished: ['number', 'Read to the end.'],
+			pages: ['number', 'In those that say how long they are.'],
+			authors: ['number', 'How many different ones.'],
+			averageRating: ['number?', 'Of the stars given.'],
+			ratings: ['numbers', 'How many books got ½, 1, 1½ and so on up to 5 stars.'],
+			months: ['numbers', 'Finished in each month, from January.'],
+			reviews: ['number', 'With something written about them.'],
+			liked: ['number', 'With a heart.'],
+			rereads: ['number', 'Read before.'],
+			goal: ['number?', 'How many were meant to be read.'],
+			before: ['number?', 'Finished in the year before.'],
+			topAuthors: ['objects', 'Those read most: author, books, and covers, which are the books.'],
+			best: ['objects', 'The books they liked best.'],
+			first: ['object?', 'The first one finished.'],
+			longest: ['object?', 'The one with the most pages.'],
+			shortest: ['object?', 'The one with the fewest.'],
+			quickest: ['object?', 'The one read in the fewest days, with the days.'],
+			all: ['objects', 'The last sixty.']
+		}
+	},
+	yearEssays: {
+		name: 'essays of a year', many: 'essays of years', part: 'Account',
+		about: 'What was published.',
+		fields: {
+			published: ['number', 'How many.'],
+			words: ['number', 'In all of them.'],
+			likes: ['number', 'They got.'],
+			comments: ['number', 'They got.'],
+			readers: ['number', 'How many people read them. Not who.'],
+			readFor: ['number', 'Minutes that others spent on them.'],
+			tags: ['words', 'The topics used most.'],
+			longest: ['object?', 'The one with the most words.'],
+			loved: ['object?', 'The one that was liked most.']
+		}
+	},
+	yearReading: {
+		name: 'essays read', many: 'essays read', part: 'Account',
+		about: 'Counted only while Count time is on in the settings.',
+		fields: {
+			essays: ['number', 'How many.'],
+			words: ['number', 'In all of them.'],
+			writers: ['number', 'How many people wrote them.'],
+			writer: ['object?', 'Whom they read most, and how many essays.'],
+			tags: ['words', 'The topics read most.']
+		}
+	},
+	yearTime: {
+		name: 'time', many: 'times', part: 'Account',
+		about: 'In minutes.',
+		fields: {
+			books: ['number', 'Estimated from their pages.'],
+			essays: ['number', 'Spent reading essays here.'],
+			writing: ['number', 'Spent in the editor.'],
+			since: ['date?', 'The day counting began.']
+		}
+	},
+	yearDays: {
+		name: 'days', many: 'days', part: 'Account',
+		about: 'A day counts when a book was logged, or something written, liked or read.',
+		fields: {
+			active: ['number', 'How many there were.'],
+			streak: ['object?', 'The most in a row: days, from and to.'],
+			busiest: ['object?', 'The fullest: day, and how many things.'],
+			calendar: ['object?', 'How many things on each day, by the date. Only for one year.'],
+			hours: ['numbers', 'How many things in each hour, from midnight.'],
+			weekdays: ['numbers', 'How many things on each weekday, from Monday.']
+		}
+	},
+	yearPeople: {
+		name: 'people of a year', many: 'people of years', part: 'Account',
+		about: 'What went back and forth.',
+		fields: {
+			likesGiven: ['number', 'To others.'],
+			comments: ['number', 'Written.'],
+			heard: ['number', 'Likes and comments that others gave them.'],
+			followers: ['number', 'New ones.'],
+			following: ['number', 'People they began to follow.'],
+			messages: ['number', 'Sent. Only you get this.'],
+			closest: ['object?', 'Whom you talked with most, and how often. Only you get this.']
 		}
 	},
 	person: {

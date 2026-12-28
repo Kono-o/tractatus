@@ -173,6 +173,7 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 		case '/search':
 			return { mood: MOODS.night, strength: 0.9 };
 		case '/diary':
+		case '/stats':
 			return { mood: MOODS.diary, strength: 1 };
 		case '/shelf':
 			return { mood: MOODS.shelf, strength: 1 };
@@ -201,6 +202,8 @@ export function lightOf(route: string | null, data: Record<string, any>, hour: n
 		case '/developers/basics':
 		case '/developers/examples':
 			return { mood: MOODS.night, strength: 0.8 };
+		case '/year/[year]':
+		case '/[username]/year/[year]':
 		case '/about':
 		case '/app':
 		case '/developers':
