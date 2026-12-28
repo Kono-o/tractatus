@@ -26,7 +26,7 @@ import org.unifiedpush.android.connector.UnifiedPush;
 /**
  * The phone's own notifications. Google Play services keep a line open for every app on the phone, and
  * give this one an address on it that the website can send to, as they do for a browser. There is no
- * Google project behind it. What comes in is PushService's.
+ * Google project behind it. What comes in is PushReceiver's.
  */
 @CapacitorPlugin(name = "Push", permissions = @Permission(alias = PushPlugin.SHOW, strings = { Manifest.permission.POST_NOTIFICATIONS }))
 public class PushPlugin extends Plugin {
@@ -39,17 +39,33 @@ public class PushPlugin extends Plugin {
     /** The page, while there is one. */
     private static volatile PushPlugin page;
 
+    /** Somebody is looking at the app. Not so once it is minimised, or the screen goes dark. */
+    static volatile boolean inFront = false;
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private PluginCall waiting;
 
     @Override
     public void load() {
         page = this;
-        PushService.makeChannels(getContext());
+        PushReceiver.makeChannels(getContext());
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        inFront = true;
+    }
+
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        inFront = false;
     }
 
     @Override
     protected void handleOnDestroy() {
+        inFront = false;
         if (page == this) page = null;
     }
 
@@ -87,7 +103,7 @@ public class PushPlugin extends Plugin {
         answer(call);
     }
 
-    /** Asks for the address again each time, as it may have changed. PushService hears it. */
+    /** Asks for the address again each time, as it may have changed. PushReceiver hears it. */
     @PluginMethod
     public void address(PluginCall call) {
         String key = call.getString("key", "");
@@ -139,10 +155,10 @@ public class PushPlugin extends Plugin {
 
     @PluginMethod
     public void leave(PluginCall call) {
-        SharedPreferences kept = PushService.kept(getContext());
+        SharedPreferences kept = PushReceiver.kept(getContext());
         JSObject ret = new JSObject();
-        ret.put("endpoint", kept.getString(PushService.ENDPOINT, null));
-        kept.edit().remove(PushService.ENDPOINT).apply();
+        ret.put("endpoint", kept.getString(PushReceiver.ENDPOINT, null));
+        kept.edit().remove(PushReceiver.ENDPOINT).apply();
         UnifiedPush.unregister(getContext(), INSTANCE);
         call.resolve(ret);
     }
@@ -152,7 +168,7 @@ public class PushPlugin extends Plugin {
         String tag = call.getString("tag");
         NotificationManagerCompat shown = NotificationManagerCompat.from(getContext());
         if (tag == null) shown.cancelAll();
-        else shown.cancel(tag, PushService.ID);
+        else shown.cancel(tag, PushReceiver.ID);
         call.resolve();
     }
 

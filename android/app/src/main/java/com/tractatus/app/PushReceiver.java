@@ -15,6 +15,7 @@ import android.graphics.Shader;
 import android.net.Uri;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
+import android.util.LruCache;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationChannelCompat;
@@ -26,6 +27,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.unifiedpush.android.connector.FailedReason;
+import org.unifiedpush.android.connector.MessagingReceiver;
 import org.unifiedpush.android.connector.data.PublicKeySet;
 import org.unifiedpush.android.connector.data.PushEndpoint;
 import org.unifiedpush.android.connector.data.PushMessage;
@@ -35,18 +37,33 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
-/** Hears what the website sends, also while the app is closed, and shows it. What is in it: `News` in src/lib/push.ts. */
-public class PushService extends org.unifiedpush.android.connector.PushService {
+/**
+ * Hears what the website sends, also while the app is closed or in the background, and shows it. What
+ * is in it: `News` in src/lib/push.ts.
+ *
+ * The library would rather hand it to a service. That runs after Android has been told that all is
+ * done, and an app in the background may be frozen from then on, with the notification still to come.
+ */
+public class PushReceiver extends MessagingReceiver {
 
     static final String ENDPOINT = "endpoint";
     /** The tag tells them apart. */
     static final int ID = 1;
     private static final int FACE_PX = 192;
     private static final int FACE_MAX_BYTES = 8_000_000;
+    /** Nothing that has to wait for the network goes in here, or what comes next would wait with it. */
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    private static final ExecutorService FACES = Executors.newSingleThreadExecutor();
+    /** How long Android is kept from freezing the app for a face. It does not give out the next message until then. */
+    private static final long FACE_PATIENCE_MS = 1500;
+    private static final LruCache<String, Bitmap> faces = new LruCache<>(24);
 
     static SharedPreferences kept(Context context) {
         return context.getSharedPreferences("push", Context.MODE_PRIVATE);
@@ -68,36 +85,48 @@ public class PushService extends org.unifiedpush.android.connector.PushService {
     }
 
     @Override
-    public void onNewEndpoint(@NonNull PushEndpoint endpoint, @NonNull String instance) {
+    public void onReceive(@NonNull Context context, @NonNull Intent intent) {
+        PendingResult result = goAsync();
+        WORK.execute(() -> {
+            try {
+                super.onReceive(context, intent);
+            } catch (RuntimeException e) {
+                Log.e("Push", "Failed", e);
+            } finally {
+                result.finish();
+            }
+        });
+    }
+
+    @Override
+    public void onNewEndpoint(@NonNull Context context, @NonNull PushEndpoint endpoint, @NonNull String instance) {
         PublicKeySet keys = endpoint.getPubKeySet();
         if (keys == null) return;
         // While the app is closed it waits here, and the app asks again when it opens.
-        kept(this).edit().putString(ENDPOINT, endpoint.getUrl()).apply();
+        kept(context).edit().putString(ENDPOINT, endpoint.getUrl()).apply();
         PushPlugin.found(endpoint.getUrl(), keys.getPubKey(), keys.getAuth());
     }
 
     @Override
-    public void onRegistrationFailed(@NonNull FailedReason reason, @NonNull String instance) {
+    public void onRegistrationFailed(@NonNull Context context, @NonNull FailedReason reason, @NonNull String instance) {
         PushPlugin.refused(reason == FailedReason.NETWORK);
     }
 
     @Override
-    public void onUnregistered(@NonNull String instance) {
-        kept(this).edit().remove(ENDPOINT).apply();
+    public void onUnregistered(@NonNull Context context, @NonNull String instance) {
+        kept(context).edit().remove(ENDPOINT).apply();
     }
 
     @Override
-    public void onMessage(@NonNull PushMessage message, @NonNull String instance) {
+    public void onMessage(@NonNull Context context, @NonNull PushMessage message, @NonNull String instance) {
         // Only the website can have encrypted it for this phone.
         if (!message.getDecrypted()) return;
-        if (IconSwitcherPlugin.seen) {
+        if (PushPlugin.inFront) {
             PushPlugin.news();
             return;
         }
-        Context context = getApplicationContext();
         try {
-            JSONObject news = new JSONObject(new String(message.getContent(), StandardCharsets.UTF_8));
-            WORK.execute(() -> show(context, news));
+            show(context.getApplicationContext(), new JSONObject(new String(message.getContent(), StandardCharsets.UTF_8)));
         } catch (JSONException e) {
             Log.w("Push", "Unreadable", e);
         }
@@ -106,13 +135,25 @@ public class PushService extends org.unifiedpush.android.connector.PushService {
     private static void show(Context context, JSONObject news) {
         makeChannels(context);
         String tag = news.optString("tag");
+        String address = news.optString("face");
         NotificationCompat.MessagingStyle talk = "messages".equals(news.optString("channel")) ? talkOf(context, tag) : null;
         long now = System.currentTimeMillis();
+        Bitmap known = faces.get(address);
         // At once, and with the face when that has come. It may never come, and nobody should miss it over that.
-        post(context, tag, build(context, news, talk, null, now, false));
-        Bitmap face = faceAt(news.optString("face"));
-        // Pressed or swiped away in the meantime, it stays away.
-        if (face != null && find(context, tag) != null) post(context, tag, build(context, news, talk, face, now, true));
+        post(context, tag, build(context, news, talk, known, now, false));
+        if (known != null || address.isEmpty()) return;
+        Future<Bitmap> coming = FACES.submit(() -> {
+            Bitmap face = faceAt(address);
+            if (face != null) faces.put(address, face);
+            return face;
+        });
+        try {
+            Bitmap face = coming.get(FACE_PATIENCE_MS, TimeUnit.MILLISECONDS);
+            // Pressed or swiped away in the meantime, it stays away.
+            if (face != null && find(context, tag) != null) post(context, tag, build(context, news, talk, face, now, true));
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            // The next one from them has it.
+        }
     }
 
     private static void post(Context context, String tag, Notification notification) {

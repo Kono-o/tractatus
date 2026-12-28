@@ -79,9 +79,9 @@ They are Web Push throughout, also in the Android app, so there is no Firebase p
 1. A device leaves its address with `save_push` (`stores/push.svelte.ts`). It is tied to the session, and nothing is sent once that has ended.
 2. A trigger on `notifications` and one on `chat_messages` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
 3. `server/push.ts` puts it into words (`tell`), encrypts it for each device, signs it and hands it over. Addresses that are gone are dropped.
-4. `service-worker.ts` shows it in a browser, and `PushService.java` on Android. If somebody is looking at the app just then, only the page is told.
+4. `service-worker.ts` shows it in a browser, and `PushReceiver.java` on Android. If somebody has the app in front of them just then, only the page is told. Minimised, it counts as closed.
 
-On Android, [UnifiedPush](https://unifiedpush.org) asks Google Play services for an address as a browser does. A phone without them has no notifications. The channels in `PushService.makeChannels` have to match `News['channel']` in `push.ts`.
+On Android, [UnifiedPush](https://unifiedpush.org) asks Google Play services for an address as a browser does. A phone without them has no notifications. The channels in `PushReceiver.makeChannels` have to match `News['channel']` in `push.ts`.
 
 To send something new, insert into `notifications` and add its words to `tell`. To try it, run the mock database with `PUSH_TO=http://localhost:4173/api/push` and a `PUSH_SECRET`, and `vite preview` with the same secret and a `VAPID_PRIVATE_KEY`.
 
