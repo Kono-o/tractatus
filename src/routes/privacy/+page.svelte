@@ -52,7 +52,8 @@
 		<Says n="2.5">Your stats for a year, open to anyone with the link, if you choose to share them. Your followers then also see it on their feed. Messages and whom you talk to are left out. You can stop sharing at any time.</Says>
 		<Says n="2.6">A scrambled form of your recovery code, if you made one, and the key of your authenticator app, if you turned on two-factor authentication.</Says>
 		<Says n="2.7">For each device you are signed in on, what it calls itself, its IP address and when it was last used. <a href="/settings#devices">Settings</a> shows them, and signs them out.</Says>
-		<Says n="2.8">Technical logs of the companies that host the site, with IP addresses in them. When a page breaks we also log the error, without your username.</Says>
+		<Says n="2.8">If you allow notifications, an address at the push service of your browser or phone, which belongs to Google, Mozilla, Apple or Microsoft. They carry what we send there and see when, but it is encrypted and they cannot read it. <a href="/settings#device">Settings</a> turns them off and deletes the address.</Says>
+		<Says n="2.9">Technical logs of the companies that host the site, with IP addresses in them. When a page breaks we also log the error, without your username.</Says>
 	</Clause>
 
 	<Clause n={3} title="Messages">

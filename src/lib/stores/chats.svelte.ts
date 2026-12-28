@@ -5,6 +5,7 @@ import { errorMessage } from '$lib/api/errors';
 import type { AuthorRef, Chat, ChatPage, Message, Ref } from '$lib/api/schema';
 import { uuid } from '$lib/id';
 import { asInput } from '$lib/refs';
+import { push } from './push.svelte';
 import { social } from './social.svelte';
 
 /** While people are writing, and once it has been quiet for a while. */
@@ -233,6 +234,7 @@ export class Talk {
 		const last = this.messages.at(-1);
 		if (!last || !this.chat?.unread || this.chat.asked || last.id === this.#read || document.visibilityState !== 'visible') return;
 		this.#read = last.id;
+		void push.clear(`chat:${this.id}`);
 		readChat(this.id, last.id)
 			.then((result) => {
 				if (!result.ok || !this.chat) return;

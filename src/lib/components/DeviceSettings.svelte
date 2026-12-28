@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Download from '@lucide/svelte/icons/download';
+	import Settings from '@lucide/svelte/icons/settings-2';
 	import Link from '@lucide/svelte/icons/link';
 	import { isNativeApp, linksHere, linkSettings } from '$lib/native';
+	import { auth } from '$lib/api/auth.svelte';
 	import { prefs } from '$lib/stores/prefs.svelte';
+	import { push } from '$lib/stores/push.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { buzz } from '$lib/touch';
 	import IconPicker from './IconPicker.svelte';
@@ -16,7 +19,10 @@
 	let hand = $state(false);
 	/** Links to Tractatus open in the browser, though they could open here. */
 	let astray = $state(false);
-	const look = () => void linksHere().then((here) => (astray = !here));
+	const look = () => {
+		void linksHere().then((here) => (astray = !here));
+		void push.look();
+	};
 	onMount(() => {
 		native = isNativeApp();
 		look();
@@ -54,6 +60,24 @@
 		{@render choice('Motion', MOTIONS, prefs.motion, (motion) => prefs.set({ motion }))}
 	</div>
 {:else}
+	{#if auth.signedIn && push.leave === 'denied'}
+		<div class="row">
+			<div><h3>Notifications</h3><p>{native ? 'Turned off in your phone’s settings' : 'Blocked in your browser’s settings for this site'}</p></div>
+			{#if native}<button type="button" class="btn" onclick={push.settings}><Settings size={15} />Allow them</button>{/if}
+		</div>
+	{:else if auth.signedIn && push.leave === 'never'}
+		<div class="row"><div><h3>Notifications</h3><p>{native ? 'They need Google Play services, which this phone does not have' : 'This browser cannot show them'}</p></div></div>
+	{:else if auth.signedIn && push.leave}
+		<label class="row">
+			<span><b>Notifications</b><small>Messages, comments and follows, also while Tractatus is closed</small></span>
+			<input type="checkbox" role="switch" checked={push.on} disabled={push.busy} onchange={async (e) => {
+				const box = e.currentTarget;
+				buzz('tick');
+				await (box.checked ? push.turnOn() : push.turnOff());
+				box.checked = push.on;
+			}} />
+		</label>
+	{/if}
 	{#if native}
 		<div class="row">
 			<h3>Open on</h3>

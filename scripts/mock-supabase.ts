@@ -222,6 +222,20 @@ async function person(name: string) {
 if (process.env.MOCK_WORLD) await (await import(pathToFileURL(process.env.MOCK_WORLD).href)).default(db, person);
 else await seed();
 
+// PUSH_TO is the /api/push of a running site, with PUSH_SECRET as it has it. Then notifications arrive as they do in production.
+const { PUSH_TO, PUSH_SECRET } = process.env;
+if (PUSH_TO)
+	await db.pg.exec(`create schema net; create table net.waiting (body jsonb);
+		create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000)
+		returns bigint language sql as $$ insert into net.waiting values (body) returning 1::bigint $$;
+		insert into push_target (url, token) values ('https://localhost/api/push', repeat('x', 40));`);
+async function push() {
+	if (!PUSH_TO) return;
+	const { rows } = await db.pg.query<{ body: object }>('delete from net.waiting returning body');
+	for (const { body } of rows)
+		void fetch(PUSH_TO, { method: 'POST', headers: { authorization: `Bearer ${PUSH_SECRET}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => console.log('push', r.status, await r.text()), (e) => console.error('push', e.message));
+}
+
 async function handle(request: IncomingMessage, body: Record<string, any>): Promise<[number, unknown]> {
 	const url = new URL(request.url!, 'http://mock');
 	const { sub: me, session_id: session, aal } = claims(request);
@@ -300,5 +314,6 @@ createServer(async (request, response) => {
 	let text = '';
 	for await (const chunk of request) text += chunk;
 	const [status, value] = await serial(() => handle(request, text ? JSON.parse(text) : {})).catch((e): [number, unknown] => [500, { message: String(e) }]);
+	await serial(push);
 	response.writeHead(status, { ...cors, 'content-type': 'application/json' }).end(status === 204 ? undefined : JSON.stringify(value));
 }).listen(PORT, '127.0.0.1', () => console.log(`mock Supabase on http://127.0.0.1:${PORT}`));

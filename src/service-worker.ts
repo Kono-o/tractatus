@@ -3,6 +3,7 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import { build, files, version } from '$service-worker';
+import type { News } from '$lib/push';
 
 /**
  * Lets the website open without a connection. Pages come from the network whenever it answers and
@@ -66,4 +67,41 @@ worker.addEventListener('fetch', (event) => {
 	if (request.method !== 'GET' || url.origin !== worker.location.origin) return;
 	if (known.has(url.pathname)) event.respondWith(asset(request));
 	else if (request.mode === 'navigate' && !url.pathname.startsWith('/api/') && !url.pathname.endsWith('.xml')) event.respondWith(document(request));
+});
+
+type Kept = { path: string; lines?: string[] };
+
+/** Whoever is looking at Tractatus sees it there. Everyone else is told by the system. */
+async function tell(news: News): Promise<void> {
+	const open = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true });
+	const looking = open.filter((client) => client.visibilityState === 'visible' && client.focused);
+	if (looking.length) return looking.forEach((client) => client.postMessage({ type: 'news' }));
+	// A conversation is one notification, with the last few things that were said.
+	const [before] = news.channel === 'messages' ? await worker.registration.getNotifications({ tag: news.tag }) : [];
+	const lines = [...((before?.data as Kept | undefined)?.lines ?? []), news.body].slice(-4);
+	await worker.registration.showNotification(news.title, {
+		body: lines.join('\n'),
+		tag: news.tag,
+		renotify: news.channel === 'messages',
+		icon: news.face || '/icon-192.png',
+		badge: '/badge.png',
+		data: { path: news.path, lines } satisfies Kept
+	} as NotificationOptions);
+}
+
+worker.addEventListener('push', (event) => {
+	if (event.data) event.waitUntil(tell(event.data.json() as News));
+});
+
+worker.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const { path } = event.notification.data as Kept;
+	event.waitUntil(
+		worker.clients.matchAll({ type: 'window' }).then(async ([client]) => {
+			// An open tab goes there by itself, without loading everything again.
+			if (!client) return void (await worker.clients.openWindow(path));
+			await client.focus();
+			client.postMessage({ type: 'open', path });
+		})
+	);
 });

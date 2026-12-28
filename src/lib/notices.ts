@@ -1,4 +1,5 @@
 import type { AuthorRef, Notice } from './api/schema';
+import { essayHref, profileHref, reviewHref, yearHref } from './links';
 
 /** Several notices that say the same thing, told once: the newest of them, and whoever else did it. */
 export interface News extends Notice {
@@ -30,3 +31,10 @@ export function gather(notices: Notice[]): News[] {
 /** What comes after the first name: "and bertrand", "and 4 others". */
 export const company = ({ others }: News): string =>
 	!others.length ? '' : others.length === 1 ? ` and @${others[0].username}` : ` and ${others.length} others`;
+
+/** Where it leads. */
+export function noticeHref(n: Pick<Notice, 'kind' | 'title' | 'slug' | 'bookId' | 'owner' | 'commentId'> & { actor: Pick<AuthorRef, 'username'> }): string {
+	if (n.kind === 'year') return yearHref(Number(n.title));
+	if (n.kind === 'follow' || !n.owner) return profileHref(n.actor.username);
+	return (n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '')) + (n.commentId ? `#comment-${n.commentId}` : '');
+}
