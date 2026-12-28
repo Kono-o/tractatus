@@ -229,7 +229,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 	{
 		id: 'github',
 		title: 'Publish whatever you push',
-		hue: 'apricot',
+		hue: 'indigo',
 		text: ['An action for a repository of essays: each markdown file in the folder `essays` that is new goes to Tractatus when you push it. One with `published: true` at the top is published, the others wait as drafts. Keep the key among the secrets of the repository, as `TRACTATUS_KEY`.'],
 		code: [
 			{
@@ -241,7 +241,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 	{
 		id: 'backup',
 		title: 'A backup every night',
-		hue: 'butter',
+		hue: 'aqua',
 		text: ['One line in your crontab. The zip has your essays as markdown, your diary and shelf as spreadsheets, and all of it once more as JSON.'],
 		code: [{ name: 'crontab', tongue: 'curl', text: `0 3 * * * curl -s -o ~/tractatus.zip -H "Authorization: Bearer ${key}" "${base}/me/export.zip"` }]
 	},
@@ -260,7 +260,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 	{
 		id: 'year',
 		title: 'Your year in the terminal',
-		hue: 'rose',
+		hue: 'violet',
 		text: ['A square for every book, month by month.'],
 		code: [
 			{
@@ -268,6 +268,16 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 				text: `import requests\nfrom calendar import month_abbr\nfrom datetime import date\n\nyear = date.today().year\nstats = requests.get(\n    f"${base}/me/stats?year={year}",\n    headers={"Authorization": "Bearer ${key}"},\n).json()\n\nfor number, books in enumerate(stats["months"], start=1):\n    print(month_abbr[number], "■ " * books)\nprint(stats["finished"], "of", stats["goal"] or "as many as you like")`
 			}
 		]
+	},
+	{
+		id: 'year-pictures',
+		title: 'Your year as pictures',
+		hue: 'aqua',
+		text: [
+			'Every slide of [your year](/stats) can be saved as a JPEG with a key. `scene` is open, time, books, pages, author, best, records, read, wrote, people, hour, days, thinker or sum, and one you have nothing for answers with 404. `shape` is story, for 1080 by 1920, or square. With `sum`, `paper` picks the colours: own, sea, iris, lilac, lagoon, moss or ink.',
+			`If you share the year, its card is at \`/api/og/@${user}/year/2026\` for anybody, and the same \`scene\` and \`shape\` work there.`
+		],
+		code: [{ tongue: 'curl', text: `for scene in books pages best sum; do\n  curl -s -o "2026-$scene.jpg" -H "Authorization: Bearer ${key}" \\\n    "${base.replace(/\/v1$/, '')}/og/year/2026?scene=$scene&shape=story"\ndone` }]
 	},
 	{
 		id: 'phone',
@@ -294,7 +304,7 @@ export const EXAMPLES = ({ base, key, user }: Place): Topic[] => [
 	{
 		id: 'at-once',
 		title: 'Several things in one go',
-		hue: 'apricot',
+		hue: 'indigo',
 		text: ['Up to twenty requests in one, in order. Each has its own status, and one that fails does not stop the rest. Good for phones and slow connections.'],
 		code: [
 			{ tongue: 'curl', text: `curl "${base}/batch" \\\n  -H "Authorization: Bearer ${key}" \\\n  -d '{\n    "requests": [\n      {"method": "POST", "path": "/me/diary", "body": {"book": "Beyond Good and Evil", "rating": 5}},\n      {"method": "POST", "path": "/me/shelf", "body": {"book": "Being and Time"}},\n      {"path": "/me/stats?year=2026"}\n    ]\n  }'` }

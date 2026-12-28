@@ -59,8 +59,8 @@
 		text-align: left;
 		color: var(--ink);
 	}
-	.warn { --hue: var(--apricot); --tint: var(--apricot-tint); }
-	.wait { --hue: var(--butter); --tint: var(--butter-tint); }
+	.warn { --hue: var(--indigo); --tint: var(--indigo-tint); }
+	.wait { --hue: var(--aqua); --tint: var(--aqua-tint); }
 	.offline { --hue: var(--sky); --tint: var(--sky-tint); }
 	.info { --hue: var(--lilac); --tint: var(--lilac-tint); }
 	.ok { --hue: var(--sage); --tint: var(--sage-tint); }

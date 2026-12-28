@@ -36,7 +36,7 @@
 
 	<Clause n={2} title="What is not allowed" wide>
 		<ul>
-			{#each NOT as { icon: Icon, name, line } (name)}<li data-hue="rose"><span class="tile"><Icon size={18} strokeWidth={1.75} /></span><div><h3>{name}</h3><p>{line}</p></div></li>{/each}
+			{#each NOT as { icon: Icon, name, line } (name)}<li data-hue="violet"><span class="tile"><Icon size={18} strokeWidth={1.75} /></span><div><h3>{name}</h3><p>{line}</p></div></li>{/each}
 		</ul>
 		<div class="says">
 			<Says n="2.1">This goes for essays, reviews, comments, lists, profiles and messages alike.</Says>

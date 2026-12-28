@@ -3,7 +3,7 @@ import { ENDPOINTS, GROUPS, type Endpoint, type EndpointId, type Group } from '.
 /** The pages under /developers, in the order they are read. The last part of a reference page's address is its group. */
 export const DOCS = '/developers';
 
-export type Hue = 'sky' | 'lilac' | 'sage' | 'apricot' | 'butter' | 'rose';
+export type Hue = 'sky' | 'lilac' | 'sage' | 'indigo' | 'aqua' | 'violet';
 export interface Part {
 	slug: string;
 	href: string;
@@ -13,7 +13,7 @@ export interface Part {
 	calls: { id: EndpointId; endpoint: Endpoint }[];
 }
 
-const HUES: Record<Group, Hue> = { Diary: 'butter', Shelf: 'sage', Essays: 'lilac', Lists: 'apricot', Account: 'sage', People: 'rose', Public: 'sky', Batch: 'lilac' };
+const HUES: Record<Group, Hue> = { Diary: 'aqua', Shelf: 'sage', Essays: 'lilac', Lists: 'indigo', Account: 'sage', People: 'violet', Public: 'sky', Batch: 'lilac' };
 
 export const GUIDES = [
 	{ href: DOCS, name: 'Start here' },

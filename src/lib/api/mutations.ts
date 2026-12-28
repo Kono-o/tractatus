@@ -1,4 +1,4 @@
-import type { ApiKey, BookList, Chat, Comment, EssayCover, Favorite, ListBook, Message, MessagePolicy, OwnLog, RefInput, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind } from './schema';
+import type { ApiKey, BookList, Chat, Comment, EssayCover, Favorite, ListBook, Message, MessagePolicy, OwnLog, RefInput, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind, TimeEntry } from './schema';
 import { outdate } from '$lib/era';
 import { rpc as call } from './supabase';
 
@@ -192,6 +192,10 @@ export const renameChat = (chat: string, title: string) => call<Result<object>>(
 export const addToChat = (chat: string, people: string[]) => call<Result<object>>('add_to_chat', { p_chat: chat, p_people: people });
 export const removeFromChat = (chat: string, username: string) => call<Result<object>>('remove_from_chat', { p_chat: chat, p_username: username });
 export const setMessagePolicy = (who: MessagePolicy) => call<Result<object>>('set_message_policy', { p_who: who });
+
+export const noteTime = (entries: TimeEntry[]) => call<Result<{ counted: boolean }>>('note_time', { p_entries: entries });
+/** With `forget`, what was counted so far goes as well. */
+export const setTimeCounting = (on: boolean, forget = false) => call<Result<{ countsTime: boolean }>>('set_time_counting', { p_on: on, p_forget: forget });
 
 export const markNoticesRead = (until: string) => rpc<Result<object>>('mark_notifications_read', { p_until: until });
 

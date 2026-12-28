@@ -27,22 +27,22 @@
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const MARKS: Record<Mark, [icon: Component<any>, hue: string]> = {
 		done: [Check, 'sage'],
-		book: [BookCheck, 'butter'],
+		book: [BookCheck, 'aqua'],
 		link: [Link2, 'sky'],
 		copied: [Copy, 'sky'],
-		gone: [Trash2, 'rose'],
+		gone: [Trash2, 'violet'],
 		kept: [Bookmark, 'lilac'],
 		pen: [PenLine, 'lilac'],
 		published: [Feather, 'lilac'],
 		back: [Undo2, 'sky'],
 		file: [FileCheck, 'sky'],
-		key: [KeyRound, 'butter'],
+		key: [KeyRound, 'aqua'],
 		out: [LogOut, 'sky'],
-		flag: [Flag, 'apricot'],
-		goal: [Trophy, 'butter'],
+		flag: [Flag, 'indigo'],
+		goal: [Trophy, 'aqua'],
 		error: [CircleAlert, 'danger'],
 		offline: [WifiOff, 'sky'],
-		wait: [Hourglass, 'butter']
+		wait: [Hourglass, 'aqua']
 	};
 
 	/** Pushed aside with a thumb. */

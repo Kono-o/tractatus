@@ -15,18 +15,18 @@ export interface Sheet {
 	wash: string;
 }
 
-/** The field, its shade, its light, a second colour for the light to turn into, and the warmth at the heart. */
+/** The field, its shade, its light, a second colour for the light to turn into, and what glows at the heart. */
 const INKS = [
-	['#8b4df2', '#4f22c4', '#d9a8ff', '#ff8fc6', '#ff9b52'],
-	['#0a63ff', '#0532cf', '#6fbcff', '#b9a0ff', '#ffb06e'],
-	['#00a071', '#005c5c', '#7fe8b0', '#c9f08e', '#ffd070'],
-	['#f2602a', '#9a2fd6', '#ffa36b', '#f58ad8', '#ffd08a'],
-	['#ee3f7c', '#a3146a', '#ff9dba', '#d3a0ff', '#ffb765'],
-	['#ff7f24', '#d93a1c', '#ffc27a', '#ff9dc4', '#ffe9b0'],
-	['#00a6bd', '#0560ab', '#86eae2', '#b3b5ff', '#ffc48c'],
-	['#6f8fff', '#3d50dd', '#c9dcff', '#ffbfe3', '#ffd39a'],
-	['#3a2fc0', '#130d55', '#8a8cff', '#dc9bff', '#ff9270'],
-	['#0b5f8f', '#06283f', '#5fc4e8', '#8fe3c4', '#ffb27c']
+	['#5a4df5', '#2a22c8', '#a8a6ff', '#8fb4ff', '#c0ccff'],
+	['#0a63ff', '#0532cf', '#6fbcff', '#a0a8ff', '#9fe0ff'],
+	['#00a071', '#005c5c', '#7fe8b0', '#8fe0f0', '#c9f5d8'],
+	['#5a5ff5', '#1f1a9c', '#9ab0ff', '#b8a8ff', '#8fd8ff'],
+	['#3f7cff', '#1438a8', '#9fc8ff', '#b0a8ff', '#d5e4ff'],
+	['#6f5cff', '#3020b0', '#b4b0ff', '#8fa6ff', '#d6dcff'],
+	['#00a6bd', '#0560ab', '#86eae2', '#a3b5ff', '#b8f0ff'],
+	['#6f8fff', '#3d50dd', '#c9dcff', '#b0a8ff', '#a8ecff'],
+	['#3a2fc0', '#130d55', '#8a8cff', '#a08cff', '#6fb8ff'],
+	['#0b5f8f', '#06283f', '#5fc4e8', '#8fc8f4', '#a0a8ff']
 ];
 
 export function generator(seed: string) {

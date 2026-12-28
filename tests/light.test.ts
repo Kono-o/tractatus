@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MOODS, channels, fromPixels, fromSeed, fromTitle, hourly, lightOf, luminance, type Mood } from '../src/lib/light';
+import { cloth } from '../src/lib/cloth';
+import { MOODS, channels, fromPixels, fromSeed, fromTitle, hourly, hslOf, lightOf, luminance, type Mood } from '../src/lib/light';
+import { inks } from '../src/lib/marble';
+import { RAMPS, moodOf } from '../src/lib/ramps';
+import { PAPERS } from '../src/lib/sum';
 
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const hex = (h: string) => luminance([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number]);
@@ -21,6 +25,14 @@ describe('the light behind a page', () => {
 		}
 	});
 
+	it('is never orange, yellow or pink of its own accord', () => {
+		const own = [...everyone, ...Array.from({ length: 200 }, (_, i) => fromSeed(`reader ${i}`)), ...RAMPS.map(({ ramp }) => moodOf(ramp))].flat();
+		const all = [...own, ...Array.from({ length: 200 }, (_, i) => inks(`reader ${i}`)).flat(), ...Object.values(PAPERS).flatMap(({ dye }) => dye ?? []), ...Array.from({ length: 100 }, (_, i) => cloth(`Book ${i}`).paper)];
+		for (const colour of all) {
+			const [h, s] = hslOf(colour);
+			if (s > 0.1) expect(h >= 135 && h <= 268, `${colour} at ${Math.round(h)}`).toBe(true);
+		}
+	});
 	it('takes its colours from a cover, cool end first', () => {
 		const mood = fromPixels(picture([20, 60, 200], [20, 60, 200], [220, 90, 30]))!;
 		const [cool, hot] = [mood[1], mood[4]].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));

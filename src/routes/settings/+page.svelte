@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
+	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -55,6 +56,7 @@
 	import Note from '$lib/components/Note.svelte';
 	import Sections from '$lib/components/Sections.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
+	import StatsPanel from '$lib/components/year/StatsPanel.svelte';
 
 	// Where the API keys were until they had a page of their own.
 	const toKeys = () => {
@@ -73,6 +75,7 @@
 		{ id: 'profile', label: 'Profile', icon: CircleUserRound },
 		{ id: 'account', label: 'Signing in', icon: KeyRound, alert: social.ready && !social.hasRecoveryCode ? 'No recovery code yet' : undefined },
 		{ id: 'privacy', label: 'Privacy', icon: LockKeyhole },
+		{ id: 'stats', label: 'Stats', icon: ChartNoAxesColumn },
 		{ id: 'look', label: 'Appearance', icon: Palette },
 		{ id: 'device', label: 'This device', icon: SlidersHorizontal },
 		{ id: 'devices', label: 'Devices', icon: MonitorSmartphone },
@@ -256,7 +259,7 @@
 
 {#snippet device()}
 	<section id="look" {@attach toHash}>
-		{@render head(Palette, 'butter', 'Appearance', 'On this device.')}
+		{@render head(Palette, 'aqua', 'Appearance', 'On this device.')}
 		<div class="panel"><DeviceSettings of="looks" /></div>
 		<div class="panel" id="light" {@attach toHash}><LightPicker /></div>
 	</section>
@@ -282,7 +285,7 @@
 			<Sections name="Settings" of={PLACES} />
 			<div class="all">
 			<section id="profile" {@attach toHash}>
-				{@render head(CircleUserRound, 'apricot', 'Profile', 'What other readers see of you.')}
+				{@render head(CircleUserRound, 'indigo', 'Profile', 'What other readers see of you.')}
 				<div class="panel">
 					<div class="picture">
 						<div class="paper"><Banner of={profile} from="3.5rem 100%" /></div>
@@ -392,17 +395,22 @@
 					<div class="line">
 						<div>
 							<h3>What others can see</h3>
-							<p>Published essays, your diary, lists and shelf are public. Drafts, private notes and messages are not.</p>
+							<p>Published essays, your diary and public lists. Drafts, your shelf, stats and messages are yours alone.</p>
 						</div>
 						<a class="btn" href="/privacy"><Eye open={0.5} size={16} />Read more</a>
 					</div>
 				</div>
 			</section>
 
+			<section id="stats" {@attach toHash}>
+				{@render head(ChartNoAxesColumn, 'violet', 'Stats', 'What you read and wrote, in numbers.')}
+				<div class="panel"><StatsPanel /></div>
+			</section>
+
 			{@render device()}
 
 			<section id="devices" {@attach toHash}>
-				{@render head(MonitorSmartphone, 'apricot', 'Devices', 'Where you are signed in.')}
+				{@render head(MonitorSmartphone, 'indigo', 'Devices', 'Where you are signed in.')}
 				<div class="panel"><Devices /></div>
 			</section>
 
@@ -412,7 +420,7 @@
 			</section>
 
 			<section id="data" {@attach toHash}>
-				{@render head(PackageOpen, 'butter', 'Your data', 'It is yours. Take it, or take it down.')}
+				{@render head(PackageOpen, 'aqua', 'Your data', 'It is yours. Take it, or take it down.')}
 				<div class="panel">
 					<div class="line">
 						<div>
@@ -437,7 +445,7 @@
 			</section>
 
 			<section id="about" {@attach toHash}>
-				{@render head(Info, 'rose', 'About', 'Who made this, and where to reach them.')}
+				{@render head(Info, 'violet', 'About', 'Who made this, and where to reach them.')}
 				<Credits />
 			</section>
 			</div>
@@ -504,7 +512,7 @@
 		display: inline;
 		margin-right: 0.375rem;
 		vertical-align: -0.15em;
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	h2 {
 		font-size: 1.25rem;

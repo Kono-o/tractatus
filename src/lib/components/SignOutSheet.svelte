@@ -33,8 +33,8 @@
 	const app = isNativeApp();
 	const PLACES = [
 		['here', app ? Smartphone : AppWindow, 'sky', app ? 'This phone' : 'This browser'],
-		['others', MonitorSmartphone, 'butter', 'Everywhere else'],
-		['everywhere', Globe, 'apricot', 'Everywhere']
+		['others', MonitorSmartphone, 'aqua', 'Everywhere else'],
+		['everywhere', Globe, 'indigo', 'Everywhere']
 	] as const;
 	const ACTIONS: Record<SignOutFrom, string> = { here: 'Sign out', others: 'Sign out the others', everywhere: 'Sign out everywhere' };
 	const NEWS: Record<SignOutFrom, string> = { here: 'Signed out', others: 'Signed out everywhere else', everywhere: 'Signed out everywhere' };

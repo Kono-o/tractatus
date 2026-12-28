@@ -58,6 +58,9 @@ export function archive(data: DataExport): Uint8Array<ArrayBuffer> {
 			])
 		)
 	};
+	if (data.time?.length) files['time.csv'] = strToU8(csv(data.time, [['Day', (t) => t.day], ['Doing', (t) => t.kind], ['Seconds', (t) => t.seconds]]));
+	if (data.read?.length)
+		files['essays-read.csv'] = strToU8(csv(data.read, [['Title', (e) => e.title], ['Author', (e) => `@${e.author}`], ['Year', (e) => e.year], ['Seconds', (e) => e.seconds], ['Finished', (e) => (e.finished ? 'yes' : '')]]));
 	const used = new Set<string>();
 	for (const essay of data.essays) {
 		const folder = essay.isPublic ? 'essays' : 'drafts';

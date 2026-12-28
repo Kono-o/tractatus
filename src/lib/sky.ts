@@ -130,8 +130,8 @@ export class Sky {
 			time: this.#time, wide, c: this.#now.slice(0, 15), page: this.#now.slice(15, 18),
 			// Brighter than this, paper is only white.
 			strength: Math.min(this.isLight() ? 1 : 1.5, this.#now[18] * (1 + this.#energy * 0.5)),
-			// How far its colours wander from what they are. A yellow that was asked for should not turn up orange.
-			sway: this.#lit.chosen ? 0.3 : 1
+			// How far its colours wander from what they are. Blue should not turn up pink.
+			sway: 0.3
 		};
 		const scale = this.#width > 700 ? 1 : 1.5;
 		for (const pane of this.#panes) {

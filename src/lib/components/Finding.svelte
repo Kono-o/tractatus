@@ -82,7 +82,7 @@
 	.flow {
 		height: 100%;
 		--from: var(--sky);
-		--to: var(--rose);
+		--to: var(--violet);
 		transform-origin: left;
 		transition: scale 0.16s linear;
 	}

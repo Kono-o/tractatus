@@ -14,25 +14,25 @@ test('one light for all of the app, or each page its own', async ({ page }) => {
 	await expect(picker.getByRole('slider')).toHaveCount(0);
 	await lights.getByRole('radio', { name: 'Tide' }).click();
 	await expect(picker.getByText('Tide', { exact: true })).toBeVisible();
-	await expect.poll(() => behind(page)).toBe('#5fd6c0');
+	await expect.poll(() => behind(page)).toBe('#5fd6dc');
 	await noSideways(page);
 
 	// Everywhere, also after coming back, and on a page that would have the colours of a book.
 	for (const path of ['/', '/books', '/@ada/book/OL608737W', '/@ada']) {
 		await page.goto(path);
-		await expect.poll(() => behind(page), path).toBe('#5fd6c0');
+		await expect.poll(() => behind(page), path).toBe('#5fd6dc');
 	}
 	await page.goto('/settings');
 	await picker.getByRole('switch', { name: 'Books and readers keep theirs' }).check();
 	await page.goto('/@ada');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	expect(await behind(page)).not.toBe('#5fd6c0');
+	expect(await behind(page)).not.toBe('#5fd6dc');
 	await page.goto('/books');
-	await expect.poll(() => behind(page)).toBe('#5fd6c0');
+	await expect.poll(() => behind(page)).toBe('#5fd6dc');
 
 	await page.goto('/settings');
 	await lights.getByRole('radio', { name: 'Automatic' }).click();
-	await expect.poll(() => behind(page)).not.toBe('#5fd6c0');
+	await expect.poll(() => behind(page)).not.toBe('#5fd6dc');
 	await expect(picker.getByRole('slider')).toHaveCount(0);
 });
 
@@ -41,14 +41,14 @@ test('a ramp is mixed by hand', async ({ page }) => {
 	const picker = page.locator('#light');
 	const points = picker.getByRole('slider', { name: /^Colour \d of/ });
 	const hex = picker.getByRole('textbox', { name: 'Colour as a hex code' });
-	await picker.getByRole('radio', { name: 'Ember' }).click();
+	await picker.getByRole('radio', { name: 'Cobalt' }).click();
 	await expect(points).toHaveCount(5);
-	await expect(hex).toHaveValue('#ffc860');
+	await expect(hex).toHaveValue('#a8dcff');
 
 	// The first change makes it theirs.
 	await picker.getByRole('slider', { name: 'Hue' }).fill('200');
 	await expect(picker.getByRole('radio', { name: 'Yours' })).toBeChecked();
-	await expect(hex).not.toHaveValue('#ffc860');
+	await expect(hex).not.toHaveValue('#a8dcff');
 	// A grey keeps in mind which colour it was.
 	const before = await hex.inputValue();
 	await picker.getByRole('slider', { name: 'Saturation' }).fill('0');

@@ -317,6 +317,12 @@
 	background: color-mix(in srgb, var(--pale) 34%, #fffdf6);
 }
 /* Too small to read: the ones with a place for it keep a letter, the others their picture. */
+/* A name that would be cut off is better left out. */
+@container (max-width: 76px) {
+	.tome .plain em {
+		display: none;
+	}
+}
 @container (max-width: 56px) {
 	.tome .plain em,
 	.tome .plain b span {

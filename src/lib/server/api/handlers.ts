@@ -1,6 +1,7 @@
 import { BookError, coverUrl, fold, normalizeOlid, openLibraryBook, openLibrarySearch, type BookDetails, type BookSummary, bookSort } from '$lib/api/books';
-import type { BookList, BookListDetail, DataExport, Discussion, Favorite, ListBook, Notice, OwnEssay, OwnEssayCard, OwnLog, Page, Profile, ShelfItem } from '$lib/api/schema';
+import type { BookList, BookListDetail, DataExport, Discussion, Favorite, ListBook, Notice, OwnEssay, OwnEssayCard, OwnLog, Page, Profile, ShelfItem, Year } from '$lib/api/schema';
 import type { EndpointId } from '$lib/api/v1';
+import { thinkerOf } from '$lib/year';
 import { Fail, day, isId } from './request';
 
 export interface Context {
@@ -42,6 +43,12 @@ const sent = (args: Record<string, unknown>) => Object.fromEntries(Object.entrie
 function found<T>(value: T | null | undefined, what: string): T {
 	if (value === null || value === undefined) throw new Fail('not_found', what);
 	return value;
+}
+
+/** With whom they read like, which the slides work out for themselves. */
+function summed(y: Year) {
+	const { name, kind, because, fact } = thinkerOf(y) ?? {};
+	return { ...y, philosopher: name ? { name, kind, because, fact } : null };
 }
 
 // ── Books ──────────────────────────────────────────────────────────────────
@@ -286,6 +293,9 @@ export const handlers: Record<EndpointId, Handler> = {
 		});
 	},
 	stats: ({ db, args }) => db('my_stats', sent({ p_year: args.year })),
+	year: async ({ db, args }) => summed(await db<Year>('my_year', sent({ p_year: args.year, p_zone: args.zone }))),
+	shareYear: ({ db, args }) => db('share_year', sent({ p_year: args.year, p_on: true, p_zone: args.zone })),
+	unshareYear: ({ db, args }) => db('share_year', { p_year: args.year, p_on: false }),
 	goals: async ({ db }) => (await db('my_social')).goals,
 	setGoal: async ({ db, args }) => (await db('set_reading_goal', { p_year: args.year, p_goal: args.goal })).goals,
 	clearGoal: async ({ db, args }) => (await db('set_reading_goal', { p_year: args.year, p_goal: null })).goals,
@@ -360,6 +370,7 @@ export const handlers: Record<EndpointId, Handler> = {
 	},
 
 	user: profile,
+	userYear: async ({ db, args }) => summed(found(await db<Year | null>('shared_year', { p_username: args.username, p_year: args.year }), `@${args.username} does not share that year.`)),
 	userEssays: async (context) => (await Promise.all([context.db('list_essays', { p_username: context.args.username, ...paging(context.args) }), profile(context)]))[0],
 	userEssay: async ({ db, args }) => found(await db('get_essay', { p_username: args.username, p_slug: args.slug }), `@${args.username} has published no such essay.`),
 	userDiary: async (context) => (await Promise.all([context.db('list_logs', { p_username: context.args.username, ...paging(context.args) }), profile(context)]))[0],

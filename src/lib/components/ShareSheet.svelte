@@ -10,7 +10,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { APPS, type App } from '$lib/apps';
-	import { card as fetched, cardAt } from '$lib/cards';
+	import { bytesOf, card as fetched, cardAt, pngOf } from '$lib/cards';
 	import { base64, saveFile } from '$lib/download';
 	import { STROKE } from '$lib/eye';
 	import { isNativeApp } from '$lib/native';
@@ -45,7 +45,7 @@
 	});
 
 	const close = () => (dialogs.share = null);
-	const bytes = async (blob: Blob) => base64(new Uint8Array(await blob.arrayBuffer()));
+	const bytes = async (blob: Blob) => base64(await bytesOf(blob));
 
 	/** Every way out of here is the same: it is done and the panel goes, or it says why not. */
 	async function run(work: () => Promise<unknown>, said?: () => void) {
@@ -76,21 +76,14 @@
 	const copyPicture = () =>
 		run(async () => {
 			if (native) return (await sharing()).it.copy({ picture: await bytes(picture!) });
-			// Clipboards take no JPEG. A promise, because Safari wants to be asked while the finger is still there.
-			await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(picture!) })]);
+			// A promise, because Safari wants to be asked while the finger is still there.
+			await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngOf(picture!) })]);
 		}, () => toasts.copied('Picture copied'));
-
-	async function png(blob: Blob): Promise<Blob> {
-		const bitmap = await createImageBitmap(blob);
-		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-		canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
-		return canvas.convertToBlob();
-	}
 
 	const save = () =>
 		run(async () => {
 			const { fileName } = await import('$lib/editor/files');
-			await saveFile(fileName(title).replace(/\.md$/, '.jpg'), new Uint8Array(await picture!.arrayBuffer()), 'image/jpeg');
+			await saveFile(fileName(title).replace(/\.md$/, '.jpg'), await bytesOf(picture!), 'image/jpeg');
 		});
 </script>
 

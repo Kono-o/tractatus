@@ -6,7 +6,7 @@
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import Digits from './Digits.svelte';
-	import GoalLine from './GoalLine.svelte';
+	import GoalShelf from './GoalShelf.svelte';
 	import Note from './Note.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { count } from '$lib/format';
@@ -14,7 +14,8 @@
 	import { social } from '$lib/stores/social.svelte';
 
 	/** How the year is going against the number you set yourself. */
-	let { done, year }: { done: number; year: number } = $props();
+	let { books, year }: { books: { title: string; coverUrl: string | null }[]; year: number } = $props();
+	const done = $derived(books.length);
 
 	const goal = $derived(social.goals[year] ?? null);
 	let editing = $state(false);
@@ -68,7 +69,7 @@
 	<div class="goal" in:swap>
 		<p class="sum"><b><Digits of={done} /></b> of {count(goal, 'book')} in {year}</p>
 		<button type="button" class="change" aria-label="Change reading goal" onclick={() => ((wanted = goal), (editing = true))}><Pencil size={13} />Change</button>
-		<div class="line"><GoalLine {done} {goal} /></div>
+		<div class="line"><GoalShelf {books} {goal} /></div>
 		<p class={['pace', { met: done >= goal, late: Sign === TrendingDown }]}><Sign size={15} />{pace}</p>
 	</div>
 {:else}
@@ -112,6 +113,7 @@
 		margin-block: 0.875rem 0.625rem;
 	}
 	.pace {
+		grid-column: 1 / -1;
 		display: flex;
 		align-items: center;
 		gap: 0.4375rem;
@@ -127,7 +129,7 @@
 		color: var(--ink);
 	}
 	.met :global(svg) {
-		color: var(--butter);
+		color: var(--lilac);
 	}
 	form {
 		display: flex;

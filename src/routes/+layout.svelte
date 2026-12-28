@@ -17,6 +17,7 @@
 	import { apiDocs } from '$lib/site';
 	import { forgetResources, refreshResources } from '$lib/resource.svelte';
 	import { leaving, startViews, type View } from '$lib/view.svelte';
+	import { sendLeft } from '$lib/stores/clock';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { chats } from '$lib/stores/chats.svelte';
@@ -25,9 +26,11 @@
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
+	import { yearly } from '$lib/stores/yearly.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import Eye from '$lib/components/Eye.svelte';
 	import Ahead, { type Hint } from '$lib/components/Ahead.svelte';
 	import AuthForm from '$lib/components/AuthForm.svelte';
 	import BlockReader from '$lib/components/BlockReader.svelte';
@@ -51,9 +54,6 @@
 	import uiFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 
 	let { children } = $props();
-
-	/** The editor brings its own bar and hides everything else. */
-	const focused = $derived(page.route.id === '/write/[id]' || page.route.id === '/write/new');
 
 	/** One conversation takes a phone's whole screen, with its own way back. */
 	const talking = $derived(page.route.id === '/messages/[id]' && auth.signedIn);
@@ -89,6 +89,8 @@
 	/** What the page shows. It may still be on its way, and the page waits for it here. */
 	const view = $derived(page.error ? undefined : (page.data.view as View<Record<string, any>> | undefined));
 	const waiting = $derived(Boolean(view && !view.ready));
+	/** The editor brings its own bar and hides everything else, and so do the slides of a year. */
+	const focused = $derived(['/write/[id]', '/write/new', '/year/[year]', '/[username]/year/[year]'].includes(page.route.id ?? '') && !page.error && !view?.problem);
 	let hint = $state.raw<Hint>({});
 	let stage = $state<HTMLElement>();
 	/** The rooms of the library keep their tabs while what is under them changes. */
@@ -154,13 +156,17 @@
 		toasts.show('You were signed out', { mark: 'out', action });
 	}
 
+	$effect(() => {
+		if (auth.userId && social.countsTime) sendLeft();
+	});
+
 	/** While nobody is waiting for anything, what is most likely to be opened next is fetched. */
 	function warmUp() {
 		if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
 		const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
 		idle(makeReady, { timeout: 2500 });
 		idle(() => {
-			for (const path of ['/', '/books', '/diary', '/search', '/book/OL1W', '/@reader', '/@reader/essay', '/settings']) void preloadCode(path).catch(() => {});
+			for (const path of ['/', '/books', '/diary', '/search', '/book/OL1W', '/@reader', '/@reader/essay', '/settings', '/stats']) void preloadCode(path).catch(() => {});
 			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
 			diary.need(auth.userId);
 			// Panels that should be there the moment they are asked for.
@@ -194,6 +200,7 @@
 				// Whoever is next at this computer need not know what was looked for.
 				recent.clear();
 				dialogs.forget();
+				yearly.forget();
 			}
 			last = reader;
 			forgetResources();
@@ -201,6 +208,7 @@
 			chats.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
+			if (reader) void yearly.tell().then((told) => void (told && social.load(reader)));
 		});
 	});
 
@@ -258,7 +266,7 @@
 
 <Light page {lit} busy={waiting || Boolean(navigating.to)} />
 {#if focused}
-	{@render children()}
+	{#if waiting}<div class="soon" aria-busy="true"><Eye open={1} from={0} mood="reading" size={64} /></div>{:else}{@render children()}{/if}
 {:else}
 	<a class="skip" href="#main">Skip to content</a>
 	<div class={['app', { talking, messages }]}>
@@ -337,6 +345,11 @@
 {#if booting}<Boot ready={!waiting} stay={greet} onend={() => (booting = false)} />{/if}
 
 <style>
+	.soon {
+		display: grid;
+		place-items: center;
+		min-height: 100dvh;
+	}
 	.app {
 		display: flex;
 		flex-direction: column;

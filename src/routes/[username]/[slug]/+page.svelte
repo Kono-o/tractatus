@@ -9,6 +9,8 @@
 	import { essayRef } from '$lib/refs';
 	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
+	import { auth } from '$lib/api/auth.svelte';
+	import { count as countTime, finished } from '$lib/stores/clock';
 	import { light } from '$lib/stores/light.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -41,6 +43,8 @@
 
 	const scale = $derived(prefs.reading);
 	let done = $state(false);
+	const mine = $derived(author.userId === auth.userId);
+	$effect(() => countTime('reading', () => (mine ? null : { essay: essay.id })));
 	function finish(node: HTMLElement) {
 		void data.essay.id;
 		done = false;
@@ -48,6 +52,7 @@
 		const observer = new IntersectionObserver(([seen]) => {
 			if (!seen.isIntersecting) return;
 			observer.disconnect();
+			if (!mine) finished(data.essay.id);
 			setTimeout(() => ((done = true), light.swell()), 500);
 		}, { rootMargin: '0px 0px -25% 0px', threshold: 1 });
 		observer.observe(node);
@@ -188,7 +193,7 @@
 		width: 100%;
 		height: 2px;
 		--from: var(--sky);
-		--to: var(--rose);
+		--to: var(--violet);
 		transform-origin: left;
 		scale: 0 1;
 	}

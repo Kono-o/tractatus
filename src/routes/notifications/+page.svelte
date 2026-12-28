@@ -3,6 +3,7 @@
 	import AtSign from '@lucide/svelte/icons/at-sign';
 	import Heart from '@lucide/svelte/icons/heart';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Quote from '@lucide/svelte/icons/quote';
 	import Reply from '@lucide/svelte/icons/reply';
@@ -12,7 +13,7 @@
 	import { myNotices } from '$lib/api/queries';
 	import type { Notice, Page } from '$lib/api/schema';
 	import { ago } from '$lib/format';
-	import { essayHref, profileHref, reviewHref } from '$lib/links';
+	import { essayHref, profileHref, reviewHref, yearHref } from '$lib/links';
 	import { company, gather } from '$lib/notices';
 	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -56,7 +57,8 @@
 		reply: (n) => `replied to you on ${what(n)}`,
 		publish: () => 'published',
 		mention: (n) => (n.commentId ? `mentioned you in a comment on ${what(n)}` : 'mentioned you in'),
-		cite: (n) => (n.commentId ? `quoted you in a comment on ${what(n)}` : 'linked to you in')
+		cite: (n) => (n.commentId ? `quoted you in a comment on ${what(n)}` : 'linked to you in'),
+		year: () => ''
 	};
 	const SIGNS = {
 		follow: { icon: UserPlus, hue: 'sage' },
@@ -64,10 +66,12 @@
 		comment: { icon: MessageCircle, hue: 'sky' },
 		reply: { icon: Reply, hue: 'sky' },
 		publish: { icon: PenLine, hue: 'lilac' },
-		mention: { icon: AtSign, hue: 'butter' },
-		cite: { icon: Quote, hue: 'butter' }
+		mention: { icon: AtSign, hue: 'aqua' },
+		cite: { icon: Quote, hue: 'aqua' },
+		year: { icon: LibraryBig, hue: 'violet' }
 	} as const;
 	function href(n: Notice): string {
+		if (n.kind === 'year') return yearHref(Number(n.title));
 		if (n.kind === 'follow' || !n.owner) return profileHref(n.actor.username);
 		return (n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '')) + (n.commentId ? `#comment-${n.commentId}` : '');
 	}
@@ -86,7 +90,8 @@
 						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
-								<a class="to" href={href(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>
+								{#if n.kind === 'year'}<a class="to" href={href(n)}><b>Your {n.title} is here</b><br />See what you read and wrote</a>
+								{:else}<a class="to" href={href(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>{/if}
 							</p>
 							{#if n.body}<p class="body">{n.body}</p>{/if}
 						</div>

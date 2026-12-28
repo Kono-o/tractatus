@@ -15,7 +15,7 @@
 	const seen = $derived(at === null ? null : label(at));
 </script>
 
-<div class="ratings" data-hue="butter">
+<div class="ratings" data-hue="lilac">
 	<p class="average">
 		{#if seen}{#key at}<b in:swap={{ duration: 160 }}>{seen.score}<small>★</small></b>{/key}<span>{count(seen.n, 'rating')}, {seen.share}%</span>
 		{:else}<b><Digits of={stats.average?.toFixed(1) ?? ''} /></b><span>{count(stats.ratings, 'rating')}</span>{/if}

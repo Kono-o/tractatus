@@ -222,8 +222,8 @@
 		color: var(--sage);
 	}
 	.warn {
-		background: var(--butter-tint);
-		color: var(--butter);
+		background: var(--aqua-tint);
+		color: var(--aqua);
 	}
 	.actions {
 		position: relative;

@@ -3,6 +3,7 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import Clock from '@lucide/svelte/icons/clock';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Hash from '@lucide/svelte/icons/hash';
@@ -55,13 +56,14 @@
 		run?: () => void;
 	}
 	const COMMANDS: Command[] = [
-		{ label: 'Log a book', icon: Star, hue: 'butter', also: 'rate review add', run: () => dialogs.pickAndLog(auth.signedIn) },
+		{ label: 'Log a book', icon: Star, hue: 'aqua', also: 'rate review add', run: () => dialogs.pickAndLog(auth.signedIn) },
 		{ label: 'Start reading', icon: BookOpen, hue: 'sky', also: 'current', run: () => dialogs.pickAndLog(auth.signedIn, true) },
 		{ label: 'Write an essay', icon: PenLine, hue: 'lilac', also: 'new draft', href: '/write/new' },
-		{ label: 'Make a list', icon: ListPlus, hue: 'apricot', also: 'new', href: '/lists/new' },
-		{ label: 'Your diary', icon: CalendarDays, hue: 'butter', also: 'goal stats', href: '/diary' },
+		{ label: 'Make a list', icon: ListPlus, hue: 'indigo', also: 'new', href: '/lists/new' },
+		{ label: 'Your diary', icon: CalendarDays, hue: 'aqua', also: 'goal', href: '/diary' },
+		{ label: 'Stats', icon: ChartNoAxesColumn, hue: 'indigo', also: 'your year numbers time wrapped review', href: '/stats' },
 		{ label: 'Your shelf', icon: LibraryBig, hue: 'sage', also: 'want to read', href: '/shelf' },
-		{ label: 'Your lists', icon: List, hue: 'apricot', also: 'collections', href: '/lists' },
+		{ label: 'Your lists', icon: List, hue: 'indigo', also: 'collections', href: '/lists' },
 		{ label: 'Your essays', icon: FileText, hue: 'lilac', also: 'drafts', href: '/write' },
 		{ label: 'Saved essays', icon: Bookmark, hue: 'lilac', also: 'bookmarks', href: '/saved' },
 		{ label: 'Messages', icon: MessagesSquare, hue: 'sky', also: 'chat write group inbox', href: '/messages' },

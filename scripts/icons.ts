@@ -37,20 +37,20 @@ const fall = (paper: boolean, mood?: Mood) => spread(light(paper, 13, { w: 240, 
 const GLOWS = each<Mood | undefined>({
 	night: undefined,
 	day: undefined,
-	violet: ['#150f58', '#3f2fd0', '#8b5cf0', '#c58cf5', '#f0a8d8'],
-	blue: ['#04264f', '#0a5fc0', '#16a0c4', '#5fd6c0', '#c8f0b0'],
-	green: ['#03301f', '#0b7a45', '#3fae52', '#a8cf4a', '#f0d860'],
+	violet: ['#150f58', '#3f2fd0', '#6f5cf5', '#9a8cff', '#bcb4ff'],
+	blue: ['#04184f', '#0a3fd0', '#1f7cff', '#5fb0ff', '#a8dcff'],
+	green: ['#03301f', '#0b7a45', '#2fae6a', '#6fd8a0', '#b8f4d0'],
 	amber: ['#4a2004', '#b0560a', '#ee8a1c', '#f8b43c', '#ffe08c'],
 	red: ['#4a0716', '#b0142c', '#ee4a24', '#f88a2c', '#ffc860'],
 	pink: ['#4a0a3a', '#b01c78', '#f04a8c', '#ff8fa0', '#ffc8a0']
 });
 /** Sheets as in src/lib/marble.ts: its shade, its field, its light, a second colour and a warm one. The seeds are ones with a quiet fold behind the eye. */
 const SHEETS = each<[string, Mood]>({
-	night: ['kant', ['#08080c', '#1b1b24', '#4a4a5c', '#8a86a0', '#c9b8a8']],
-	day: ['frege', ['#d9cfe6', '#f1ebe2', '#fffdf8', '#f6d9cf', '#f7e6b8']],
-	violet: ['kripke', ['#4f22c4', '#8b4df2', '#d9a8ff', '#ff8fc6', '#ff9b52']],
-	blue: ['zeno', ['#0532cf', '#0a63ff', '#6fbcff', '#b9a0ff', '#ffb06e']],
-	green: ['foot', ['#00484a', '#008a5e', '#4fd69a', '#a8e07a', '#ffd070']],
+	night: ['kant', ['#08080c', '#1b1b24', '#4a4a5c', '#8a86a0', '#b4b8cc']],
+	day: ['frege', ['#cfd4ee', '#eceef8', '#fdfdff', '#d6dcff', '#e4ecff']],
+	violet: ['kripke', ['#2f22c4', '#6a4df2', '#b0a8ff', '#8fb4ff', '#c4c8ff']],
+	blue: ['zeno', ['#0532cf', '#0a63ff', '#6fbcff', '#a0a8ff', '#9fe0ff']],
+	green: ['foot', ['#00484a', '#008a5e', '#4fd69a', '#8fe0f0', '#c9f5d8']],
 	amber: ['hobbes', ['#c22a10', '#f56a10', '#ffa94d', '#ff7f7f', '#ffd98a']],
 	red: ['russell', ['#5a0614', '#b01022', '#ee3a2a', '#f8643c', '#ffb070']],
 	pink: ['stirner', ['#a3146a', '#ee3f7c', '#ff9dba', '#d3a0ff', '#ffb765']]

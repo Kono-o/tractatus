@@ -168,12 +168,12 @@
 		--tint: var(--sage-tint);
 	}
 	.verb:is([data-verb='PATCH'], [data-verb='PUT']) {
-		--hue: var(--butter);
-		--tint: var(--butter-tint);
+		--hue: var(--aqua);
+		--tint: var(--aqua-tint);
 	}
 	.verb[data-verb='DELETE'] {
-		--hue: var(--rose);
-		--tint: var(--rose-tint);
+		--hue: var(--violet);
+		--tint: var(--violet-tint);
 	}
 	.who {
 		display: flex;

@@ -156,7 +156,7 @@
 		inset: 0 -10% -30%;
 		background:
 			radial-gradient(32% 44% at 34% 46%, color-mix(in srgb, var(--lilac) 34%, transparent), transparent),
-			radial-gradient(32% 40% at 68% 38%, color-mix(in srgb, var(--apricot) 28%, transparent), transparent);
+			radial-gradient(32% 40% at 68% 38%, color-mix(in srgb, var(--indigo) 28%, transparent), transparent);
 		animation: dim 7s ease-in-out infinite;
 	}
 	.words {

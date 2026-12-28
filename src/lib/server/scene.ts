@@ -15,6 +15,9 @@ export const WIDE: Size = { width: 1200, height: 630 };
 /** For sending the picture itself, to where a wide one would be lost. */
 export const SQUARE: Size = { width: 1080, height: 1080 };
 
+/** A whole phone, for the places where a picture is shown for a day. */
+export const STORY: Size = { width: 1080, height: 1920 };
+
 export interface Pixels {
 	width: number;
 	height: number;
@@ -105,9 +108,42 @@ export interface Paper {
 
 /** The light, a sheet on it, and over both the words and everything beside them. */
 export function compose(glow: Glow, over: Pixels, paper?: Paper): Pixels {
-	const { width, height } = over;
 	const under = light(glow, over);
-	if (paper) lay(under, width, paper);
+	if (paper) lay(under, over.width, paper);
+	return merged(under, over);
+}
+
+/** Where paper is lit: its middle, and how far that reaches across and down, all as shares of the picture. `share` is how much of it is seen there. */
+export interface Pool {
+	x: number;
+	y: number;
+	across: number;
+	down: number;
+	share: number;
+}
+/** The words on a sheet that is lit in one place and goes out into black around it, as it does behind the slides. */
+export function lit(sheet: Pixels, over: Pixels, { x: cx, y: cy, across, down, share }: Pool): Pixels {
+	const { width, height } = over;
+	const under = new Uint8Array(width * height * 3);
+	let grain = 1;
+	for (let y = 0; y < height; y++) {
+		const v = ((y + 0.5) / height - cy) / down;
+		for (let x = 0; x < width; x++) {
+			const u = ((x + 0.5) / width - cx) / across;
+			const r = u * u + v * v;
+			if (r >= 1) continue;
+			const part = share * Math.exp(-r * 2.6244) * (1 - r * r);
+			grain = Math.imul(grain, 1664525) + 1013904223;
+			const noise = (grain >>> 16) / 65536;
+			const [from, to] = [(Math.min(sheet.height - 1, Math.floor((y * sheet.height) / height)) * sheet.width + Math.min(sheet.width - 1, Math.floor((x * sheet.width) / width))) * 4, (y * width + x) * 3];
+			for (let n = 0; n < 3; n++) under[to + n] = sheet.data[from + n] * part + noise;
+		}
+	}
+	return merged(under, over);
+}
+
+function merged(under: Uint8Array, over: Pixels): Pixels {
+	const { width, height } = over;
 	const data = new Uint8Array(width * height * 4);
 	for (let i = 0; i < width * height; i++) {
 		// What resvg draws has its transparency multiplied in already.

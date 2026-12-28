@@ -174,8 +174,8 @@
 		background: var(--btn);
 	}
 	.bar i {
-		--from: #7f9cff;
-		--to: #f4a27e;
+		--from: #5f9cff;
+		--to: #a08cff;
 		height: 100%;
 	}
 	.allow {

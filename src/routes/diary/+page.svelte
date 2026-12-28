@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Sliders from '@lucide/svelte/icons/sliders-horizontal';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
+	import Shelf from '$lib/components/Shelf.svelte';
 	import LogMarks from '$lib/components/LogMarks.svelte';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
 	import AlignLeft from '@lucide/svelte/icons/align-left';
@@ -45,10 +47,19 @@
 		filter = '';
 		kind = 'All';
 	}
-	let view = $state<'rows' | 'covers'>('rows');
+	let view = $state<keyof typeof VIEWS>('rows');
+	/** The one that shows its front among the others. */
+	const favourite = (entries: OwnLog[]) => entries.reduce((best, log) => ((log.rating ?? 0) + Number(log.liked) > (best.rating ?? 0) + Number(best.liked) ? log : best));
+	/** What the button beside it shows next. */
+	const VIEWS = {
+		rows: { next: 'covers', label: 'Show covers', icon: LayoutGrid },
+		covers: { next: 'spines', label: 'Show on shelves', icon: LibraryBig },
+		spines: { next: 'rows', label: 'Show as a list', icon: Rows3 }
+	} as const;
 	const VIEW = 'tractatus:diary-view';
 	onMount(() => {
-		if (localStorage.getItem(VIEW) === 'covers') view = 'covers';
+		const kept = localStorage.getItem(VIEW);
+		if (kept && kept in VIEWS) view = kept as typeof view;
 	});
 	function show(next: typeof view) {
 		view = next;
@@ -147,11 +158,8 @@
 					<div class="views">
 						<button type="button" class="stat-toggle" aria-expanded={showStats} onclick={() => (showStats = !showStats)}><ChartNoAxesColumn size={16} />Stats</button>
 						<button type="button" class="iconbtn" aria-label="Filter entries" aria-expanded={filtering} onclick={() => (filtering = !filtering)}><Sliders size={16} /></button>
-						{#if view === 'rows'}
-							<button type="button" class="iconbtn" aria-label="Show covers" title="Show covers" onclick={() => show('covers')}><LayoutGrid size={16} /></button>
-						{:else}
-							<button type="button" class="iconbtn" aria-label="Show as a list" title="Show as a list" onclick={() => show('rows')}><Rows3 size={16} /></button>
-						{/if}
+						{const { next, label, icon: Icon } = $derived(VIEWS[view])}
+						<button type="button" class="iconbtn" aria-label={label} title={label} onclick={() => show(next)}><Icon size={16} /></button>
 					</div>
 				</div>
 				{#if filtering}
@@ -173,7 +181,7 @@
 			{/if}
 			{#if !finished.length || showStats}
 				<section class="panel" aria-label="Reading goal" transition:unfold>
-					<GoalCard done={finished.filter((l) => l.endDate!.startsWith(thisYear)).length} year={Number(thisYear)} />
+					<GoalCard books={finished.filter((l) => l.endDate!.startsWith(thisYear)).toReversed()} year={Number(thisYear)} />
 				</section>
 			{/if}
 
@@ -186,14 +194,17 @@
 						</dl>
 					</section>
 					{#if ratings.ratings}<section class="panel" aria-label="Ratings"><Ratings stats={ratings} /></section>{/if}
+					<a class="btn wide" href="/stats{year === 'all' ? '?year=all' : year === thisYear ? '' : `?year=${year}`}"><ChartNoAxesColumn size={15} />All stats</a>
 				</div>
 			{/if}
-			<div {@attach turned(() => ['all', ...years].indexOf(year))} {@attach turned(() => view + kind)}>
+			<div class={{ standing: view === 'spines' }} {@attach turned(() => ['all', ...years].indexOf(year))} {@attach turned(() => view + kind)}>
 			{#each months as [month, entries] (month)}
 				<section class="month">
 					<h2 class="section-title">{monthYear(`${month}-01`)} <span>{count(entries.length, 'book')}</span></h2>
 					{#if view === 'rows'}
 						<ul class="rows">{#each entries as log (log.id)}{@render row(log)}{/each}</ul>
+					{:else if view === 'spines'}
+						<div class="spines"><Shelf books={entries} faced={(log) => log === favourite(entries)} high={150} gap={22} lasts={700} delay={60} onpick={(log) => dialogs.editLog(log, log)} /></div>
 					{:else}
 						<ul class="covers">
 							{#each entries as log (log.id)}
@@ -214,6 +225,7 @@
 </SignInGate>
 
 <style>
+	.spines { padding: 0.75rem 0.375rem 0.5rem; }
 	section[aria-label='Reading now'] { margin-bottom: 0.75rem; }
 	.reading {
 		display: grid;
@@ -249,7 +261,7 @@
 		transition: background-color 0.2s, color 0.2s;
 	}
 	.stat-toggle:hover { color: var(--ink); }
-	.views [aria-expanded='true'] { background: var(--butter-tint); color: var(--butter); }
+	.views [aria-expanded='true'] { background: var(--lilac-tint); color: var(--lilac); }
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
@@ -278,7 +290,7 @@
 		transition: background-color 0.2s, color 0.2s;
 	}
 	.chips button:hover { color: var(--ink); }
-	.chips [aria-pressed='true'] { background: var(--butter-tint); color: var(--butter); }
+	.chips [aria-pressed='true'] { background: var(--lilac-tint); color: var(--lilac); }
 	.results {
 		display: flex;
 		align-items: center;
@@ -300,6 +312,9 @@
 	}
 	.figures {
 		display: grid;
+	}
+	.figures > .btn {
+		margin-top: 0.5rem;
 	}
 	dl {
 		display: grid;
@@ -388,7 +403,7 @@
 		color: var(--hint);
 		transition: color 0.2s;
 	}
-	.rows li:hover .day { color: var(--butter); }
+	.rows li:hover .day { color: var(--lilac); }
 	.review :global(svg) { display: inline; margin-right: 0.375rem; vertical-align: -0.15em; }
 	h3 { font-size: 1.1875rem; }
 	h3 button {
@@ -430,6 +445,14 @@
 		.book { grid-template-columns: minmax(0, 1fr) 9rem; column-gap: 1.5rem; align-items: center; }
 		.book p { grid-column: 1; }
 		.book :global(.marks) { grid-column: 2; grid-row: 1 / 3; }
+	}
+	/* A few books do not need a whole board to themselves. */
+	@media (min-width: 760px) {
+		.standing {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+			gap: 0.5rem 3.5rem;
+		}
 	}
 	@media (min-width: 900px) {
 		.covers {

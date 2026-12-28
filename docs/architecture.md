@@ -60,6 +60,18 @@ The app runs in whatever WebView a phone has, which can be years old. `src/lib/o
 
 `EssaySession` writes to the device first and to the server when typing pauses. Every essay has a revision number, and a save that began from an older one is refused, which is how two devices find out about each other.
 
+## A year
+
+`my_year` and `shared_year` put the numbers together in the database, from what is there anyway: diary, essays, likes, comments and messages. Only two things are counted for it. `stores/clock.ts` adds up seconds while somebody reads or writes, stops when they look away, and sends them now and then as so many on a day. It also says when an essay by somebody else was read to its end. Both stop with the switch in the settings (`time_off`).
+
+What there is to say about a year, in which order and in what words, is in `src/lib/year.ts`. The slides (`components/year/Story.svelte`), the pictures (`server/year.ts`) and `/stats` all ask it, so a new slide is a line in each of its tables, a component and a drawing. A slide without enough behind it is left out. The last slide holds more than the others; what stands on it, and the colours all of them come in, is in `src/lib/sum.ts`, for `Poster.svelte` and the picture alike.
+
+The backs of books are made from their covers. `src/lib/spine.ts` reads the colours off a cover and decides how the back is bound, `src/lib/shelf.ts` says where each book stands, and `Spine.svelte`, `Shelf.svelte` and `server/og.ts` draw them. The marble behind a slide stays from one to the next and is stirred in between, and a book that is on both flies over (`components/year/carry.ts`).
+
+`season()` in `year.ts` brings the year up from the first to the seventh of January by the reader's own calendar. There is no job that runs at midnight: the first device to be opened then calls `year_is_here`, which leaves one notification of the kind `year`.
+
+A shared year is worked out again each time it is opened, in the time zone it was shared from. Messages and whom somebody talks to are never in it. `years_around` lists the followed readers who have shared one, for the feed.
+
 ## The API
 
 All of it comes from one table, `src/lib/api/v1.ts`: the routes, the checks on what is sent, `openapi.json`, the pages under `/developers` and the same in one file at `/developers.md`. To add a call:

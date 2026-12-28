@@ -229,7 +229,7 @@
 		transition: color 0.2s;
 	}
 	.checks label:has(:checked) :global(svg) {
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	.section-title {
 		margin-top: 2.25rem;
@@ -271,7 +271,7 @@
 		font: 360 1.5rem/1 var(--title);
 		font-variant-numeric: lining-nums;
 		text-align: right;
-		color: var(--apricot);
+		color: var(--indigo);
 	}
 	.cover {
 		flex: none;

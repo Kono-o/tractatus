@@ -22,6 +22,7 @@
   <a href="#reading">Reading</a> ·
   <a href="#writing">Writing</a> ·
   <a href="#messages">Messages</a> ·
+  <a href="#your-year">Your year</a> ·
   <a href="#profiles">Profiles</a><br>
   <a href="#android">Android</a> ·
   <a href="#account-and-data">Data &amp; API</a> ·
@@ -111,6 +112,16 @@ Add a cover and tags, then choose **Publish** to review the address. After publi
 - **Decide who gets through.** Readers you don’t follow send a request first. In **Settings → Privacy**, limit messages to people you follow or turn them off.
 
 Messages aren’t end-to-end encrypted, and the Android app doesn’t notify you of new ones while it’s closed.
+
+## Your year
+
+Open **Stats** in the menu under your picture to see the books, pages, essays, hours and days of any year, or of all of them.
+
+**Play the year as slides.** On 1 January you get a notification that it’s ready, and it stays at the top of the feed for a week. Watch it or make it smaller and only a small button is left there. After that it’s in Stats, along with the years before. Tap or use the arrow keys to move on, and hold to pause.
+
+**Share a slide** as a tall picture for stories or a square one for everything else. The last one has the whole year on it. All of them come in the colours of your own picture, in those of your theme, or in six others. **Save all** gives you every slide at once. To let people see all of it, switch on **Anyone with the link can see it** and send them the link. Readers who follow you then find it on their feed too. Messages and whom you talk to are never in it.
+
+Time spent reading essays and writing is counted by the day, and only you see it. **Settings → Stats** turns that off and deletes what was counted.
 
 ## Profiles
 

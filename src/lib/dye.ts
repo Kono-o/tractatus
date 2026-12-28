@@ -34,6 +34,13 @@ export function onTheWay(from: string, to: string, share: number): string {
 	const mix = (x: number, y: number) => x + (y - x) * share;
 	return toHex({ l: mix(p.l, q.l), a: mix(p.a, q.a), b: mix(p.b, q.b) });
 }
+/** The same colour, bright enough to draw with on black, and as full as the app's own inks. A grey stays one. */
+export function vivid(hex: string): string {
+	const { l, a, b } = toLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
+	const c = Math.hypot(a, b);
+	const share = c < 0.025 ? 1 : Math.max(c, 0.17) / c;
+	return toHex({ l: clamp(l, 0.66, 0.8), a: a * share, b: b * share });
+}
 const colour = ({ a, b }: Lab) => Math.hypot(a, b);
 /** Two shades of one colour are nearer to each other than two colours. */
 const apart = (p: Lab, q: Lab) => Math.hypot((p.l - q.l) * 0.7, p.a - q.a, p.b - q.b);

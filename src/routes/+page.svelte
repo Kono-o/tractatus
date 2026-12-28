@@ -21,6 +21,7 @@
 	import Meta from '$lib/components/Meta.svelte';
 	import ReadingCard from '$lib/components/ReadingCard.svelte';
 	import ReviewRow from '$lib/components/ReviewRow.svelte';
+	import Invite from '$lib/components/year/Invite.svelte';
 	import Tags from '$lib/components/Tags.svelte';
 
 	/** Beside the feed there is room for this; a phone need not make it at all. */
@@ -51,6 +52,7 @@
 		<a href="/?feed=following" aria-current={following ? 'page' : undefined} data-sveltekit-noscroll onclick={onlySignedIn}>Following</a>
 	</nav>
 	<div {@attach turned(() => Number(following))}>
+	{#if !following}<Invite />{/if}
 	{#if diary.reading.length && !following}<div class="now"><ReadingCard log={diary.reading[0]} /></div>{/if}
 	{#if following}
 		<FollowingFeed />

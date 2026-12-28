@@ -42,7 +42,7 @@
 	--muted: #524e46;
 	--hint: #676258;
 	--accent: #17150f;
-	--mark: #dcd3fb;
+	--mark: #d0ceff;
 	--star: #17150f;
 	/* What a star gives off. */
 	--shine: #d9a521;
@@ -64,21 +64,21 @@
 	--slot: #d3cec3;
 	--knob: #ffffff;
 
-	/* The inks. Each part of the app keeps one, so colour says where you are: books are sky,
-	   essays lilac, the shelf sage, lists apricot, the diary butter, people and likes rose. The plain
+	/* The inks, all of them from the blue side of the wheel. Each part of the app keeps one, so colour says where you are: books are sky,
+	   essays lilac, the shelf sage, lists indigo, the diary aqua, people and likes violet. The plain
 	   name is for marks and icons, `-tint` for what sits behind them. Words stay in ink. */
-	--sky: #2f6592;
-	--lilac: #5f51ad;
+	--sky: #0a6bd0;
+	--lilac: #5b3df0;
 	--sage: #0b7a35;
-	--apricot: #a45428;
-	--butter: #7d6415;
-	--rose: #b2476a;
-	--sky-tint: #dcebf8;
-	--lilac-tint: #e8e2fb;
-	--sage-tint: #d3f7de;
-	--apricot-tint: #fce6d6;
-	--butter-tint: #f8efcb;
-	--rose-tint: #fbe2e8;
+	--indigo: #2f4fe0;
+	--aqua: #007589;
+	--violet: #7a3fe8;
+	--sky-tint: #cbe5ff;
+	--lilac-tint: #dcd8ff;
+	--sage-tint: #c4f7d4;
+	--indigo-tint: #d3ddff;
+	--aqua-tint: #bff1f9;
+	--violet-tint: #e8dcff;
 
 	--title: 'At', 'Newsreader Variable', Georgia, serif;
 	--text: 'Newsreader Variable', Georgia, serif;
@@ -114,7 +114,7 @@
 	--muted: #bcb9b4;
 	--hint: #a19ea5;
 	--accent: #ffffff;
-	--mark: #4a4180;
+	--mark: #3f34c4;
 	--star: #ffffff;
 	--shine: #fff1c9;
 	--heart: #ff3b5c;
@@ -131,27 +131,27 @@
 	--chosen: #404047;
 	--slot: #404047;
 	--knob: #b9b6bd;
-	--sky: #b7d5ee;
-	--lilac: #cfc5f3;
+	--sky: #45b0ff;
+	--lilac: #9181ff;
 	--sage: #3adb78;
-	--apricot: #f6cfb3;
-	--butter: #f0e2ac;
-	--rose: #f3c1cb;
-	--sky-tint: #16222d;
-	--lilac-tint: #211d33;
+	--indigo: #6a86ff;
+	--aqua: #34d2e8;
+	--violet: #b38fff;
+	--sky-tint: #06243f;
+	--lilac-tint: #1a1550;
 	--sage-tint: #0b2c18;
-	--apricot-tint: #2d1f16;
-	--butter-tint: #282311;
-	--rose-tint: #2d1a20;
+	--indigo-tint: #0f1c50;
+	--aqua-tint: #05292f;
+	--violet-tint: #25164f;
 }
 
 [data-hue='sky'] { --hue: var(--sky); --tint: var(--sky-tint); }
 [data-hue='lilac'] { --hue: var(--lilac); --tint: var(--lilac-tint); }
 [data-hue='sage'] { --hue: var(--sage); --tint: var(--sage-tint); }
-[data-hue='apricot'] { --hue: var(--apricot); --tint: var(--apricot-tint); }
-[data-hue='butter'] { --hue: var(--butter); --tint: var(--butter-tint); }
-[data-hue='rose'] { --hue: var(--rose); --tint: var(--rose-tint); }
-/* Not a pastel like the others: a heart is red. */
+[data-hue='indigo'] { --hue: var(--indigo); --tint: var(--indigo-tint); }
+[data-hue='aqua'] { --hue: var(--aqua); --tint: var(--aqua-tint); }
+[data-hue='violet'] { --hue: var(--violet); --tint: var(--violet-tint); }
+/* A heart is red, wherever it is. */
 [data-hue='heart'] { --hue: var(--heart); --tint: var(--heart-tint); }
 
 @media (min-width: 900px) {
@@ -327,6 +327,7 @@ html.snapping *::after {
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
