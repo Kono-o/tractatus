@@ -124,8 +124,10 @@ class Push {
 	async #ask(): Promise<string> {
 		if (this.#key) return this.#key;
 		const response = await fetch(`${siteOrigin()}/api/push`);
-		if (!response.ok) throw new Error('Notifications cannot be turned on right now. Try again later.');
-		return (this.#key = (await response.json()).key as string);
+		// Read whatever it is. An answer that nobody reads keeps its connection.
+		const said = (await response.json().catch(() => null)) as { key?: string } | null;
+		if (!response.ok || !said?.key) throw new Error('Notifications cannot be turned on right now. Try again later.');
+		return (this.#key = said.key);
 	}
 
 	async #register(always = false): Promise<void> {

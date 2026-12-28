@@ -2,7 +2,8 @@ import type { CDPSession } from '@playwright/test';
 import { expect, signIn, test } from './support';
 
 // What a push service does with a browser is left to them. From where it hands something over, it is ours.
-test.use({ serviceWorkers: 'allow', permissions: ['notifications'] });
+// The small browser that CI has for the other tests has no notifications.
+test.use({ serviceWorkers: 'allow', permissions: ['notifications'], channel: process.env.CI ? 'chromium' : 'chrome' });
 
 const said = (body: string) => JSON.stringify({
 	title: '@bertrand', body, path: '/messages', tag: 'chat:1', channel: 'messages', face: '', who: '@bertrand', said: body, room: ''

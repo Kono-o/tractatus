@@ -56,6 +56,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 				}
 				if (method === 'setIcon') fake.icon = (options as { plan: { icon: string }[] }).plan[0].icon;
 				if (method === 'apps') return apps;
+				if (method === 'allowed' || method === 'ask') return { leave: 'denied' };
 				if (method === 'send') fake.sent = options as Sent;
 				if (method === 'install') {
 					if (fail) throw Object.assign(new Error('no'), { code: fail });
@@ -76,6 +77,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 						plugin('IconSwitcher', ['setIcon', 'setBackground', 'awake']),
 						plugin('Files', ['save']),
 						plugin('Sharing', ['apps', 'send', 'copy']),
+						plugin('Push', ['allowed', 'ask', 'address', 'leave', 'clear', 'settings']),
 						plugin('Filesystem', ['stat', 'mkdir', 'downloadFile', 'rmdir']),
 						plugin('Updater', ['state', 'openSettings', 'install', 'installWhenAway'])
 					],
