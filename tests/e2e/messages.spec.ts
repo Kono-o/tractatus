@@ -51,6 +51,43 @@ test('a reader writes to another, who accepts and answers with an essay', async 
 	await theirs.context().close();
 });
 
+test('a card stays inside the conversation, and so do the words with it', async ({ page, browser }) => {
+	const [me, them] = [newName('carnap'), newName('neurath')];
+	const theirs = await other(browser, them);
+	await signUp(page, me);
+	await page.keyboard.press('Escape');
+	await page.goto(`/@${them}`);
+	await page.getByRole('button', { name: `Message @${them}` }).click();
+	await say(page, `Nice essay ${new URL('/@ada/on-the-limits-of-language', page.url())}`);
+	const message = page.locator('.message', { hasText: 'Nice essay' });
+	await expect(message.locator('.thing')).toContainText('On the limits of language');
+	const row = (await message.boundingBox())!;
+	for (const part of ['.thing', '.bubble']) {
+		const box = (await message.locator(part).boundingBox())!;
+		expect(Math.abs(box.x + box.width - row.x - row.width), part).toBeLessThan(1);
+		expect(box.x, part).toBeGreaterThan(row.x);
+	}
+
+	// What was taken back has no "Sent" hanging over it.
+	await theirs.goto('/messages');
+	await theirs.getByRole('link', { name: new RegExp(`@${me}`) }).click();
+	await theirs.getByRole('button', { name: 'Accept' }).click();
+	await expect(page.locator('.state')).toHaveText(/Sent|Seen/, { timeout: 15_000 });
+	await say(page, 'Never mind');
+	const second = page.locator('.message', { hasText: 'Never mind' });
+	await expect(page.locator('.state')).toHaveText(/Sent|Seen/);
+	if (test.info().project.use.isMobile) await second.locator('.stack').dispatchEvent('pointerdown', { pointerType: 'touch' });
+	else {
+		await second.hover();
+		await second.getByRole('button', { name: 'More' }).click();
+	}
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+	await expect(page.locator('.bubble.gone')).toBeVisible();
+	await expect(page.locator('.state')).toHaveCount(0);
+	await theirs.context().close();
+});
+
 test('a group, a reply in it, and leaving', async ({ page, browser }) => {
 	const [me, them] = [newName('schlick'), newName('waismann')];
 	const theirs = await other(browser, them);

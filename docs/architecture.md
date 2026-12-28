@@ -68,9 +68,22 @@ What there is to say about a year, in which order and in what words, is in `src/
 
 The backs of books are made from their covers. `src/lib/spine.ts` reads the colours off a cover and decides how the back is bound, `src/lib/shelf.ts` says where each book stands, and `Spine.svelte`, `Shelf.svelte` and `server/og.ts` draw them. The marble behind a slide stays from one to the next and is stirred in between, and a book that is on both flies over (`components/year/carry.ts`).
 
-`season()` in `year.ts` brings the year up from the first to the seventh of January by the reader's own calendar. There is no job that runs at midnight: the first device to be opened then calls `year_is_here`, which leaves one notification of the kind `year`.
+`season()` in `year.ts` brings the year up from the first to the seventh of January by the reader's own calendar. The first device to be opened then calls `year_is_here`, which leaves one notification of the kind `year`. A job in the database (`tell_everyone_of_the_year`, on the first at nine in the morning, UTC) does the same for everybody who has not been here yet.
 
 A shared year is worked out again each time it is opened, in the time zone it was shared from. Messages and whom somebody talks to are never in it. `years_around` lists the followed readers who have shared one, for the feed.
+
+## Notifications while it is closed
+
+They are Web Push throughout, also in the Android app, so there is no Firebase project and no key of Google's.
+
+1. A device leaves its address with `save_push` (`stores/push.svelte.ts`). It is tied to the session, and nothing is sent once that has ended.
+2. A trigger on `notifications` and one on `chat_messages` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
+3. `server/push.ts` puts it into words (`tell`), encrypts it for each device, signs it and hands it over. Addresses that are gone are dropped.
+4. `service-worker.ts` shows it in a browser, and `PushService.java` on Android. If somebody is looking at the app just then, only the page is told.
+
+On Android, [UnifiedPush](https://unifiedpush.org) asks Google Play services for an address as a browser does. A phone without them has no notifications. The channels in `PushService.makeChannels` have to match `News['channel']` in `push.ts`.
+
+To send something new, insert into `notifications` and add its words to `tell`. To try it, run the mock database with `PUSH_TO=http://localhost:4173/api/push` and a `PUSH_SECRET`, and `vite preview` with the same secret and a `VAPID_PRIVATE_KEY`.
 
 ## The API
 

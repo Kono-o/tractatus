@@ -23,6 +23,7 @@
 	import { chats } from '$lib/stores/chats.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { light } from '$lib/stores/light.svelte';
+	import { push } from '$lib/stores/push.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -122,6 +123,12 @@
 		native = isNativeApp();
 		void startNativeShell(() => dialogs.closeTop(), () => dialogs.closeAll());
 		startViews();
+		// A notification of the browser was pressed, and this tab was open already.
+		navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+			if (data?.type !== 'open') return;
+			dialogs.closeAll();
+			void goto(data.path);
+		});
 		document.documentElement.classList.remove('tinted');
 		warmUp();
 		return social.watch();
@@ -208,8 +215,21 @@
 			chats.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
+			void push.follow(reader, () => void social.load(auth.userId)).catch(() => {});
 			if (reader) void yearly.tell().then((told) => void (told && social.load(reader)));
 		});
+	});
+
+	// Notifications are on from the start. The phone or browser asks once whether that is all right, when nothing else is asked.
+	$effect(() => {
+		if (booting || !auth.signedIn || !push.open || dialogs.busy || focused) return;
+		if (push.needsPress) {
+			const offer = () => void push.offer();
+			document.addEventListener('click', offer, { once: true });
+			return () => document.removeEventListener('click', offer);
+		}
+		const timer = setTimeout(() => void push.offer(), 1200);
+		return () => clearTimeout(timer);
 	});
 
 	// After a release the old files are gone from the server, so take the new ones between two pages.

@@ -13,9 +13,10 @@
 	import { myNotices } from '$lib/api/queries';
 	import type { Notice, Page } from '$lib/api/schema';
 	import { ago } from '$lib/format';
-	import { essayHref, profileHref, reviewHref, yearHref } from '$lib/links';
-	import { company, gather } from '$lib/notices';
+	import { profileHref } from '$lib/links';
+	import { company, gather, noticeHref } from '$lib/notices';
 	import { resource } from '$lib/resource.svelte';
+	import { push } from '$lib/stores/push.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Empty from '$lib/components/Empty.svelte';
@@ -32,6 +33,7 @@
 		const newest = notices.data?.items[0];
 		if (!newest) return;
 		untrack(() => {
+			void push.clear();
 			if (!social.unread && newest.read) return;
 			markNoticesRead(newest.createdAt)
 				.then((result) => result.ok && (social.unread = 0))
@@ -70,11 +72,6 @@
 		cite: { icon: Quote, hue: 'aqua' },
 		year: { icon: LibraryBig, hue: 'violet' }
 	} as const;
-	function href(n: Notice): string {
-		if (n.kind === 'year') return yearHref(Number(n.title));
-		if (n.kind === 'follow' || !n.owner) return profileHref(n.actor.username);
-		return (n.slug ? essayHref(n.owner, n.slug) : reviewHref(n.owner, n.bookId ?? '')) + (n.commentId ? `#comment-${n.commentId}` : '');
-	}
 </script>
 
 <Meta title="Notifications" description="" noindex />
@@ -90,8 +87,8 @@
 						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
-								{#if n.kind === 'year'}<a class="to" href={href(n)}><b>Your {n.title} is here</b><br />See what you read and wrote</a>
-								{:else}<a class="to" href={href(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>{/if}
+								{#if n.kind === 'year'}<a class="to" href={noticeHref(n)}><b>Your {n.title} is here</b><br />See what you read and wrote</a>
+								{:else}<a class="to" href={noticeHref(n)}><b>@{n.actor.username}</b>{company(n)} {PHRASES[n.kind](n)}{#if n.title}{' '}<cite>{n.title}</cite>{/if}</a>{/if}
 							</p>
 							{#if n.body}<p class="body">{n.body}</p>{/if}
 						</div>

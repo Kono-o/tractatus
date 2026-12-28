@@ -111,7 +111,13 @@ Add a cover and tags, then choose **Publish** to review the address. After publi
 - **Answer one message.** Swipe it on a phone, or use the arrow beside it. Pressing the quoted message takes you back to the original.
 - **Decide who gets through.** Readers you don’t follow send a request first. In **Settings → Privacy**, limit messages to people you follow or turn them off.
 
-Messages aren’t end-to-end encrypted, and the Android app doesn’t notify you of new ones while it’s closed.
+Messages aren’t end-to-end encrypted.
+
+## Notifications
+
+Messages, comments, mentions, likes, follows and new essays reach you while Tractatus is closed. They are on from the start: your phone or browser asks once whether that is all right, and **Settings → This device** turns them off. A message shows the last few things that were said, and pressing it opens the conversation.
+
+Conversations you mute stay quiet. On Android each kind can be turned off by itself in the phone’s settings, and they need Google Play services. Nothing is shown while you are looking at Tractatus.
 
 ## Your year
 

@@ -1,5 +1,6 @@
 import type { ApiKey, BookList, Chat, Comment, EssayCover, Favorite, ListBook, Message, MessagePolicy, OwnLog, RefInput, ReportKind, ReportReason, Result, SaveEssayResult, SaveLogResult, ShelfItem, TargetKind, TimeEntry } from './schema';
 import { outdate } from '$lib/era';
+import type { Address } from '$lib/push';
 import { rpc as call } from './supabase';
 
 /** Pages that were read before a change are read again when they are next seen. */
@@ -215,6 +216,10 @@ export const createApiKey = (name: string, canWrite: boolean, days: number | nul
 
 /** Signs another device out. */
 export const endSession = (id: string) => rpc<Result<object>>('end_session', { p_id: id });
+
+/** Where this device can be reached while the app is closed. */
+export const savePush = ({ endpoint, key, secret }: Address) => rpc<Result<object>>('save_push', { p_endpoint: endpoint, p_key: key, p_secret: secret });
+export const dropPush = (endpoints: string[]) => rpc<Result<object>>('drop_push', { p_endpoints: endpoints });
 
 export const deleteApiKey = (id: string) => rpc<Result<{ id: string }>>('delete_api_key', { p_id: id });
 

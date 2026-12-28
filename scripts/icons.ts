@@ -157,6 +157,9 @@ for (const [name, look] of [['night', DUSK], ['day', DAWN]] as const) write(`${r
 /** On the phone's own screen while the app starts. The page begins with the same, as large: see Boot.svelte. */
 write(`${res}drawable/splash_eye.xml`, vector({ ink: '#ffffff' }, false, 100, 43));
 
+/** Beside the clock, and in a corner of every notification. There only its shape is used. */
+write(`${res}drawable/ic_push.xml`, vector({ ink: '#ffffff' }, true, 100, 96).replaceAll('108dp', '24dp'));
+
 /** Dusk and Dawn go by names of their own in the launcher, and so do the twenty there were before. */
 const upper = (id: string) => id[0].toUpperCase() + id.slice(1);
 write(
@@ -171,6 +174,7 @@ const tab = (look: Look, paper: boolean) => svg(`${flat(paper ? '#fbfaf7' : '#00
 write('static/tab-dark.svg', tab(DUSK, false) + '\n');
 write('static/tab-light.svg', tab(DAWN, true) + '\n');
 write('static/favicon.ico', ico(tab(DUSK, false), [16, 32, 48]));
+write('static/badge.png', png(svg(mark({ ...DUSK, open: true, ornament: 'none' }, 96, 2.1)), 96));
 write('static/icon-192.png', png(icon(DUSK, 22), 192));
 write('static/icon-512.png', png(icon(DUSK, 22), 512));
 write('static/icon-maskable-512.png', png(icon(DUSK, 0, 25), 512));

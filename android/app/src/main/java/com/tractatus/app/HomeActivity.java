@@ -42,6 +42,7 @@ public class HomeActivity extends BridgeActivity {
         registerPlugin(IconSwitcherPlugin.class);
         registerPlugin(FilesPlugin.class);
         registerPlugin(LinksPlugin.class);
+        registerPlugin(PushPlugin.class);
         registerPlugin(SharingPlugin.class);
         registerPlugin(UpdaterPlugin.class);
         super.onCreate(savedInstanceState);

@@ -23,6 +23,24 @@ Migrations go before the code that needs them.
 
 The `R2_*` variables, for a Cloudflare R2 bucket, are only needed for uploading pictures.
 
+### Notifications
+
+They need two more variables, which only the server sees:
+
+```bash
+node -p "crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' }).d"   # VAPID_PRIVATE_KEY
+openssl rand -hex 32                                                                                        # PUSH_SECRET
+```
+
+Then tell the database where to send them, in the SQL editor:
+
+```sql
+insert into push_target (url, token) values ('https://<your site>/api/push', '<PUSH_SECRET>')
+on conflict (one) do update set url = excluded.url, token = excluded.token;
+```
+
+`0021_push.sql` turns on `pg_net`, and `pg_cron` for the first of January. `select status_code, content from net._http_response order by id desc limit 5` has the last answers. With another `VAPID_PRIVATE_KEY`, every device has to come back once before it hears anything again.
+
 Point a monitor at `/api/health`. It reads from the database, and answers 503 when it cannot. Errors from the server and from readers’ browsers are lines of JSON in the Vercel log, marked `"source":"server"` or `"source":"browser"`.
 
 ## Android
