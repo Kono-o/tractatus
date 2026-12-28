@@ -83,7 +83,10 @@
 		}
 		return under;
 	});
-	const lastMine = $derived(rows.findLast((r) => r.mine && r.m.kind === 'text' && !r.m.deleted)?.m.id);
+	const lastMine = $derived.by(() => {
+		const m = rows.findLast((r) => r.mine && r.m.kind === 'text')?.m;
+		return m?.deleted ? undefined : m?.id;
+	});
 
 	/* ── Where in it one is ── */
 	let scroller = $state<HTMLElement>();
@@ -450,6 +453,8 @@
 	}
 	.stack {
 		display: grid;
+		/* A card asks for more than a phone has, and would widen the column past the edge. */
+		grid-template-columns: minmax(0, 1fr);
 		justify-items: start;
 		gap: 0.1875rem;
 		min-width: 0;
