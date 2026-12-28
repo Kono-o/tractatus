@@ -164,7 +164,7 @@ export interface LinkRef {
 export type Ref =
 	| { kind: 'essay'; gone?: undefined; id: string; title: string; slug: string; excerpt: string; wordCount: number; cover: EssayCover | null; author: AuthorRef; quote: string | null }
 	| { kind: 'log'; gone?: undefined; id: string; bookId: string; title: string; bookAuthor: string | null; coverUrl: string | null; rating: number | null; review: string; author: AuthorRef; quote: string | null }
-	| { kind: 'list'; gone?: undefined; id: string; title: string; slug: string; author: AuthorRef; bookCount: number; coverUrl: string | null }
+	| { kind: 'list'; gone?: undefined; id: string; title: string; slug: string; author: AuthorRef; bookCount: number; coverUrl: string | null; /** Its first few books. */ covers?: { title: string; coverUrl: string | null }[] }
 	| { kind: 'reader'; gone?: undefined; id: string; author: AuthorRef; bio: string }
 	| ({ kind: 'book'; gone?: undefined } & Favorite)
 	/** `title` is the essay or the book it was said about, and `owner` whose that is. */

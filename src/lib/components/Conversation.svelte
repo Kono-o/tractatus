@@ -34,8 +34,8 @@
 	import LoadError from './LoadError.svelte';
 	import LoadMore from './LoadMore.svelte';
 	import Names from './Names.svelte';
-	import RefCard from './RefCard.svelte';
 	import Said from './Said.svelte';
+	import Sent from './Sent.svelte';
 	import Skeleton from './Skeleton.svelte';
 
 	/** One conversation. The newest is at the bottom, where it stays while more is written. */
@@ -83,6 +83,12 @@
 		}
 		return under;
 	});
+	/** Two go side by side, but not what is there to be read or played, nor the first of an odd number. */
+	const takesAll = (ref: Ref) => ref.gone || ref.kind === 'link' || ref.kind === 'comment' || Boolean('quote' in ref && ref.quote);
+	function across(things: Ref[], i: number): boolean {
+		const halves = things.filter((ref) => !takesAll(ref));
+		return takesAll(things[i]) || (halves.length % 2 === 1 && halves[0] === things[i]);
+	}
 	const lastMine = $derived.by(() => {
 		const m = rows.findLast((r) => r.mine && r.m.kind === 'text')?.m;
 		return m?.deleted ? undefined : m?.id;
@@ -256,7 +262,7 @@
 										{#if reply}
 											<button type="button" class="answered" onclick={() => find(reply.id)}><Reply size={13} /><span><b>{reply.username === auth.username ? 'You' : reply.username ? `@${reply.username}` : 'Somebody'}</b> {reply.deleted ? 'Message deleted' : reply.body || `Sent ${NAMES[reply.what ?? 'book']}`}</span></button>
 										{/if}
-										{#each things as ref, i (i)}<div class="thing"><RefCard of={ref} quiet={chat?.asked} /></div>{/each}
+										{#if things.length}<div class={['things', { several: things.length > 1 }]}>{#each things as ref, i (i)}<div class={['thing', { across: across(things, i), link: ref.kind === 'link' }]}><Sent of={ref} quiet={chat?.asked} /></div>{/each}</div>{/if}
 										{#if said}<p class="bubble"><Said text={said} /></p>{/if}
 									{/if}
 								</div>
@@ -495,9 +501,24 @@
 		box-shadow: inset 0 0 0 1px var(--rule);
 		color: var(--hint);
 	}
-	.thing {
-		width: 21rem;
+	.things {
+		display: grid;
+		gap: 0.25rem;
+		width: 18rem;
 		max-width: 100%;
+	}
+	/* A video wants to be wider. */
+	.things:has(> .link) {
+		width: 21rem;
+	}
+	.several {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.thing {
+		min-width: 0;
+	}
+	.several > .across {
+		grid-column: 1 / -1;
 	}
 	.away .stack {
 		opacity: 0.55;

@@ -6,8 +6,8 @@
 	import { siteOrigin } from '$lib/site';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
-	import RefCard from './RefCard.svelte';
 	import SendTo from './SendTo.svelte';
+	import Sent from './Sent.svelte';
 	import Sheet from './Sheet.svelte';
 
 	/** Sends one thing, or a passage of it, to other readers. */
@@ -18,14 +18,15 @@
 </script>
 
 <Sheet title="Send" onclose={close}>
-	<div class="what"><RefCard {of} /></div>
+	<div class="what"><Sent {of} /></div>
 	{#if auth.signedIn}<SendTo what={() => of} ondone={close} open />{/if}
 	{#if href}<button type="button" class="btn btn--block" onclick={copy}><Link2 size={16} />Copy link</button>{/if}
 </Sheet>
 
 <style>
 	.what {
-		margin-bottom: 0.75rem;
+		width: min(18rem, 100%);
+		margin: 0 auto 1rem;
 		pointer-events: none;
 	}
 	.btn {

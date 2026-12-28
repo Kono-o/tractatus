@@ -26,7 +26,9 @@ An address belongs to one thing for good. An essay gets one when it is first pub
 
 A conversation is between two or a group of up to 32. Somebody who is not followed asks first, and until they are accepted nothing they send loads a picture or a link. Who may ask is up to the reader. All of it is in `0019_messages.sql`, and API keys have no way to it.
 
-There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. The phone is not told of messages while the app is closed. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
+What is sent with a message looks like the picture that goes with a link to it: `Still.svelte` lays the thing on paper in its own colours, `Sent.svelte` puts the words below, and `stores/hues.svelte.ts` knows the colours. `RefCard.svelte` is the same in one row, for comments and for what is not sent yet.
+
+There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
 
 ## What refers to what
 

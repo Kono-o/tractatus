@@ -8,15 +8,13 @@
 	import Star from '@lucide/svelte/icons/star';
 	import User from '@lucide/svelte/icons/user';
 	import X from '@lucide/svelte/icons/x';
-	import { resizeCover } from '$lib/api/books';
 	import type { Ref } from '$lib/api/schema';
 	import { count, readTime } from '$lib/format';
 	import { refHref } from '$lib/refs';
 	import Avatar from './Avatar.svelte';
-	import Cover from './Cover.svelte';
-	import EssayCover from './EssayCover.svelte';
 	import Linked from './Linked.svelte';
 	import Stars from './Stars.svelte';
+	import Still from './Still.svelte';
 
 	/**
 	 * A book, essay, review, list, comment, reader or link that somebody points at, with the passage they
@@ -46,10 +44,10 @@
 		<span class="line">
 			{#if of.gone}<span class="tile"><Icon size={16} /></span>
 			{:else if of.kind === 'essay'}
-				{#if of.cover}<span class="art"><EssayCover cover={of.cover} sizes="4rem" /></span>{:else}<span class="tile"><Icon size={16} /></span>{/if}
-			{:else if of.kind === 'reader' || of.kind === 'comment'}<Avatar of={of.author} size={of.kind === 'reader' ? 36 : 28} />
+				<span class="still"><Still {of} sizes="4rem" /></span>
+			{:else if of.kind === 'comment' || of.kind === 'reader'}<Avatar of={of.author} size={of.kind === 'reader' ? 44 : 28} />
 			{:else if of.kind === 'link'}{#if of.image}<img class="art" src={of.image} alt="" referrerpolicy="no-referrer" />{:else}<span class="tile"><Icon size={16} /></span>{/if}
-			{:else}<span class="mini"><Cover src={resizeCover(of.coverUrl, 'S')} title={of.title} /></span>{/if}
+			{:else}<span class="still"><Still {of} /></span>{/if}
 			<span class="text">
 				{#if of.gone}<small>{gone}</small>
 				{:else if of.kind === 'essay'}<b>{of.title || 'Untitled'}</b><small>Essay by @{of.author.username}, {readTime(of.wordCount)}</small>
@@ -90,7 +88,7 @@
 		min-width: 0;
 		display: grid;
 		gap: 0.625rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.5rem 0.75rem 0.5rem 0.5rem;
 	}
 	.line {
 		display: flex;
@@ -103,9 +101,11 @@
 			background: var(--raised);
 		}
 	}
-	.mini {
+	.still {
 		flex: none;
-		width: 1.875rem;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 0.6875rem;
 	}
 	.art {
 		flex: none;
@@ -114,9 +114,6 @@
 		border-radius: 0.5rem;
 		overflow: hidden;
 		object-fit: cover;
-	}
-	.art :global(.essay-cover) {
-		height: 100%;
 	}
 	.text {
 		min-width: 0;
@@ -151,6 +148,7 @@
 		-webkit-line-clamp: 8;
 		line-clamp: 8;
 		overflow: hidden;
+		margin: 0.25rem 0.25rem 0;
 		padding-left: 0.875rem;
 		font: 400 1.0625rem/1.45 var(--text);
 		white-space: pre-line;

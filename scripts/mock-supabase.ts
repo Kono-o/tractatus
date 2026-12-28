@@ -195,7 +195,7 @@ Then home.`,
 	await log('ada', { p_book_id: 'OL1445824W', p_title: 'The Ego and Its Own', p_author: 'Max Stirner', p_page: 120, p_page_count: 379 });
 	await log('gottlob', { p_book_id: 'OL608737W', p_title: 'The Foundations of Arithmetic', p_author: 'Gottlob Frege', p_rating: 3, p_end_date: '2026-06-09', p_review: 'Russell writes him a letter, and all of arithmetic falls over.', p_spoilers: true });
 	const listed = books.map(([bookId, title, bookAuthor, coverUrl], i) => ({ bookId, title, bookAuthor, coverUrl, note: i ? '' : 'Start here. It is short.' }));
-	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: listed });
+	const ladders = await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'Ladders to throw away', p_description: 'Climb them first.', p_ranked: true, p_public: true, p_books: listed });
 	await db.rpc(people.ada, 'save_list', { p_id: null, p_title: 'To lend out', p_description: '', p_ranked: false, p_public: false, p_books: listed.slice(0, 1) });
 
 	// Some conversations: a group, somebody known, and a stranger who asks.
@@ -210,6 +210,14 @@ Then home.`,
 	const club = await chat('bertrand', ['ada', 'gottlob'], 'Reading group', true);
 	await say('bertrand', club, 'First ten sections by Sunday?');
 	await say('gottlob', club, 'My review from the last time, for whoever is new.', [{ kind: 'log', id: logRow.id }]);
+	// One of everything that can be sent, alone and with others.
+	await say('ada', club, '', [{ kind: 'essay', id: notes[2].id }]);
+	await say('bertrand', club, 'With a picture by @ada.', [{ kind: 'essay', id: essayRow.id }]);
+	await say('ada', club, '', [{ kind: 'list', id: ladders.id }]);
+	await say('gottlob', club, '', [{ kind: 'reader', id: people.ada }]);
+	await say('ada', club, 'You threw the ladder away.', [{ kind: 'comment', id: comment.id }]);
+	await say('bertrand', club, 'Pick one of these.', listed.slice(0, 4).map((book) => ({ kind: 'book', ...book, note: undefined })));
+	await say('ada', club, '', [{ kind: 'essay', id: notes[1].id }, { kind: 'list', id: ladders.id }, { kind: 'reader', id: people.bertrand }]);
 	await say('gottlob', await chat('gottlob', ['ada']), 'I read your essay on language. May I send you a question about section two?');
 }
 /** An account whose password is "password". */

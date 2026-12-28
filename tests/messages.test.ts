@@ -220,6 +220,13 @@ describe('groups', () => {
 
 describe('pointing at something', () => {
 	const book = { kind: 'book', bookId: '/works/OL1W', title: 'A Book', bookAuthor: null, coverUrl: null };
+	it('brings the first four books of a list', async () => {
+		const books = [5, 1, 2, 3, 4].map((n) => ({ bookId: `OL${n}W`, title: `Book ${n}`, bookAuthor: null, coverUrl: null, note: '' }));
+		const list = await db.rpc(ada, 'save_list', { p_id: null, p_title: 'Ladders', p_description: '', p_ranked: true, p_public: true, p_books: JSON.stringify(books) });
+		const { chat } = await start(ada, ['bob']);
+		const { message } = await send(ada, chat.id, '', refs({ kind: 'list', id: list.id }));
+		expect(message.refs).toMatchObject([{ kind: 'list', bookCount: 5, covers: [5, 1, 2, 3].map((n) => ({ title: `Book ${n}`, coverUrl: null })) }]);
+	});
 	it('shows it as it is now', async () => {
 		const { chat } = await start(ada, ['bob']);
 		const { message } = await send(ada, chat.id, '', refs({ kind: 'essay', id: essay, quote: 'limits of my language' }, { kind: 'log', id: log }, book, { kind: 'reader', id: cy }));
