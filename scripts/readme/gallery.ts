@@ -53,7 +53,7 @@ export async function gallery(browser: Browser, app: Page, base: string, out: st
 		content: '#light .view{border-radius:0!important} #light .view>div:not(.light){visibility:hidden}'
 	});
 	const lights: Record<string, string> = {};
-	for (const name of ['Aurora', 'Ember', 'Midnight', 'Moss', 'Peony', 'Tide', 'Sand', 'Dusk', 'Lilac', 'Graphite']) {
+	for (const name of ['Dusk', 'Aurora', 'Midnight', 'Tide', 'Lilac', 'Moss', 'Cobalt', 'Frost', 'Indigo', 'Graphite']) {
 		await app.getByRole('radio', { name, exact: true }).click();
 		await app.waitForTimeout(1150);
 		lights[name] = data(await picker.screenshot());
@@ -94,24 +94,24 @@ const LOOKS = (
 		[true, 'black', 'cloth', 'day', 'frame'],
 		[true, 'white', 'marble', 'violet', 'ring'],
 		[false, 'gold', 'cloth', 'green', 'rays'],
-		[true, 'rose', 'glow', 'blue', 'stars'],
-		[false, 'white', 'plain', 'red', 'none'],
+		[true, 'white', 'glow', 'blue', 'stars'],
+		[false, 'white', 'plain', 'green', 'none'],
 		[true, 'gold', 'marble', 'night', 'frame'],
-		[false, 'black', 'marble', 'amber', 'rays'],
+		[false, 'black', 'marble', 'day', 'rays'],
 		[true, 'black', 'glow', 'day', 'ring'],
 		[false, 'white', 'cloth', 'blue', 'stars'],
-		[true, 'white', 'marble', 'pink', 'none'],
-		[false, 'gold', 'glow', 'red', 'ring'],
+		[true, 'white', 'marble', 'blue', 'none'],
+		[false, 'white', 'glow', 'violet', 'ring'],
 		[true, 'gold', 'plain', 'violet', 'rays'],
 		[false, 'white', 'marble', 'green', 'stars'],
-		[true, 'gold', 'cloth', 'red', 'none'],
-		[false, 'rose', 'glow', 'pink', 'frame'],
+		[true, 'white', 'cloth', 'night', 'none'],
+		[false, 'white', 'glow', 'night', 'frame'],
 		[true, 'white', 'plain', 'blue', 'ring'],
-		[false, 'deep', 'plain', 'day', 'stars'],
+		[false, 'black', 'plain', 'day', 'stars'],
 		[true, 'white', 'glow', 'green', 'frame'],
-		[false, 'white', 'marble', 'red', 'rays']
+		[false, 'white', 'cloth', 'violet', 'rays']
 	] as const
-).map(([open, ink, style, colour, ornament]) => ({ open, ink: ink === 'deep' ? 'rose' : ink, style, colour, ornament }) as Look);
+).map(([open, ink, style, colour, ornament]) => ({ open, ink, style, colour, ornament }) as Look);
 
 export async function icons(browser: Browser, out: string) {
 	const { icons: made, STROKE } = await import('../brand.ts');
@@ -193,7 +193,9 @@ async function gradients(browser: Browser, out: string, lights: Record<string, s
 				});
 			}, t);
 		},
-		16
+		16,
+		88,
+		true
 	);
 	await page.close();
 }
