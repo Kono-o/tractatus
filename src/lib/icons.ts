@@ -178,10 +178,17 @@ function lookFrom(kept: unknown): Look | null {
 	const { open, ink, style, colour, ornament } = kept as Look;
 	return has(INKS, ink) && has(STYLES, style) && has(COLOURS, colour) && has(ORNAMENTS, ornament) ? seen({ open: open === true, ink, style, colour, ornament }) : null;
 }
-/** Out of what was kept. Until 2.2 that was one for both, or `match` for Dusk by night and Dawn by day. */
-export function iconsFrom({ icon, icons }: { icon?: unknown; icons?: Partial<Record<keyof Icons, unknown>> | null }): Icons {
-	const both = lookFrom(icon) ?? DUSK;
-	return { dark: lookFrom(icons?.dark) ?? both, light: lookFrom(icons?.light) ?? (icon === 'match' ? DAWN : both) };
+/** What each theme has until its reader puts together something else. */
+export const OWN: Icons = { dark: DUSK, light: DAWN };
+/**
+ * Out of what was kept. Until 2.2 that was one for both, or `match` for Dusk by night and Dawn by day.
+ * Until 2.8 Dusk was what the light theme had too, and was written down with every other setting: it
+ * only counts as a choice when it was `picked`.
+ */
+export function iconsFrom({ icon, icons, picked }: { icon?: unknown; icons?: Partial<Record<keyof Icons, unknown>> | null; picked?: unknown }): Icons {
+	const both = lookFrom(icon);
+	const light = lookFrom(icons?.light) ?? both ?? DAWN;
+	return { dark: lookFrom(icons?.dark) ?? both ?? DUSK, light: picked !== true && iconId(light) === iconId(DUSK) ? DAWN : light };
 }
 
 /** Any of them, for whoever leaves it to chance. */

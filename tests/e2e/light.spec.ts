@@ -10,29 +10,29 @@ test('one light for all of the app, or each page its own', async ({ page }) => {
 	const picker = page.locator('#light');
 	const lights = picker.getByRole('radiogroup', { name: 'Light' });
 	await expect(lights.getByRole('radio', { name: 'Automatic' })).toBeChecked();
-	await expect(lights.getByRole('radio')).toHaveCount(12);
+	await expect(lights.getByRole('radio')).toHaveCount(18);
 	await expect(picker.getByRole('slider')).toHaveCount(0);
 	await lights.getByRole('radio', { name: 'Tide' }).click();
 	await expect(picker.getByText('Tide', { exact: true })).toBeVisible();
-	await expect.poll(() => behind(page)).toBe('#5fd6dc');
+	await expect.poll(() => behind(page)).toBe('#5fd6c0');
 	await noSideways(page);
 
 	// Everywhere, also after coming back, and on a page that would have the colours of a book.
 	for (const path of ['/', '/books', '/@ada/book/OL608737W', '/@ada']) {
 		await page.goto(path);
-		await expect.poll(() => behind(page), path).toBe('#5fd6dc');
+		await expect.poll(() => behind(page), path).toBe('#5fd6c0');
 	}
 	await page.goto('/settings');
 	await picker.getByRole('switch', { name: 'Books and readers keep theirs' }).check();
 	await page.goto('/@ada');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	expect(await behind(page)).not.toBe('#5fd6dc');
+	expect(await behind(page)).not.toBe('#5fd6c0');
 	await page.goto('/books');
-	await expect.poll(() => behind(page)).toBe('#5fd6dc');
+	await expect.poll(() => behind(page)).toBe('#5fd6c0');
 
 	await page.goto('/settings');
 	await lights.getByRole('radio', { name: 'Automatic' }).click();
-	await expect.poll(() => behind(page)).not.toBe('#5fd6dc');
+	await expect.poll(() => behind(page)).not.toBe('#5fd6c0');
 	await expect(picker.getByRole('slider')).toHaveCount(0);
 });
 

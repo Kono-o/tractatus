@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { quiet } from '$lib/marble';
 	import Eye, { type Mood } from './Eye.svelte';
 	import Marble from './Marble.svelte';
 
@@ -13,7 +14,7 @@
 
 <div class="empty">
 	{#if eye}<div class="eye"><Eye open={eye === 'dozing' ? 0 : 1} mood={eye} greet={eye === 'still' ? 'alarmed' : undefined} lively size={88} stroke={1.5} /></div>
-	{:else}<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} /></span></div>{/if}
+	{:else}<div class="book" aria-hidden="true"><i></i><span><Marble seed={title} dye={quiet(title)} /></span></div>{/if}
 	<h2>{title}</h2>
 	{#if body}<p>{body}</p>{/if}
 	{#if children}<div class="actions">{@render children()}</div>{/if}

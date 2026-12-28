@@ -50,13 +50,16 @@ describe('the app’s icons', () => {
 	it('are kept for each theme, also from when there were twenty, or one for both', () => {
 		const old = Object.fromEntries(formerly().map(({ id, look }) => [id, look]));
 		const own: Look = { open: true, ink: 'rose', style: 'plain', colour: 'blue', ornament: 'stars' };
-		expect(iconsFrom({})).toEqual({ dark: DUSK, light: DUSK });
+		expect(iconsFrom({})).toEqual({ dark: DUSK, light: DAWN });
+		// Dusk by day was what everybody had, unless they went and put it on.
+		expect(iconsFrom({ icons: { dark: own, light: DUSK } })).toEqual({ dark: own, light: DAWN });
+		expect(iconsFrom({ icons: { dark: own, light: DUSK }, picked: true })).toEqual({ dark: own, light: DUSK });
 		expect(iconsFrom({ icon: 'jade' })).toEqual({ dark: old.jade, light: old.jade });
 		expect(iconsFrom({ icon: 'match' })).toEqual({ dark: DUSK, light: DAWN });
 		expect(iconsFrom({ icon: 'jade', icons: { dark: 'ember', light: own } })).toEqual({ dark: old.ember, light: own });
 		// Nothing that there never was.
-		expect(iconsFrom({ icons: { dark: '../x', light: { ...own, colour: 'constructor' } } })).toEqual({ dark: DUSK, light: DUSK });
-		expect(iconsFrom({ icon: 'constructor', icons: null })).toEqual({ dark: DUSK, light: DUSK });
+		expect(iconsFrom({ icons: { dark: '../x', light: { ...own, colour: 'constructor' } } })).toEqual({ dark: DUSK, light: DAWN });
+		expect(iconsFrom({ icon: 'constructor', icons: null })).toEqual({ dark: DUSK, light: DAWN });
 	});
 });
 

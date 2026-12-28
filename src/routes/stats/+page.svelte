@@ -31,6 +31,7 @@
 	import Spine from '$lib/components/Spine.svelte';
 	import Emblem from '$lib/components/year/Emblem.svelte';
 	import Play from '$lib/components/year/Play.svelte';
+	import TimeCounting from '$lib/components/year/TimeCounting.svelte';
 
 	const now = new Date().getFullYear();
 	const asked = $derived(page.url.searchParams.get('year'));
@@ -67,7 +68,7 @@
 {#snippet figure(value: number, one: string, many = `${one}s`)}<div><dt>{value === 1 ? one : many}</dt><dd><Digits of={n(value)} /></dd></div>{/snippet}
 
 <SignInGate title="Your stats" reason="Sign in to see what you read and wrote, in numbers.">
-	<div class="shell page">
+	<div class="shell library-page">
 		<header class="pagehead"><h1>Stats</h1></header>
 		<div class="tabs" role="group" aria-label="Year">
 			{#each years as one (one)}<button type="button" aria-current={year === one ? 'true' : undefined} onclick={() => show(one)}>{one}</button>{/each}
@@ -80,7 +81,7 @@
 			<Empty title={year ? `Nothing in ${year} yet` : 'Nothing yet'} body="Finish a book or publish an essay, and it is counted here."><a class="btn btn--primary" href="/books">Find a book</a></Empty>
 		{:else}
 			<div class="panels" {@attach turned(() => (year === null ? years.length : years.indexOf(year)))}>
-				{#if year && isOver(year)}<div class="wide"><Play {year} reader={y.reader} /></div>{/if}
+				{#if year}<div class="wide"><Play {year} reader={y.reader} note={isOver(year) ? undefined : 'So far, as slides you can share'} /></div>{/if}
 
 				<section class="wide" aria-label="In short">
 					<dl class="large">
@@ -98,7 +99,7 @@
 						<h2>Time</h2>
 						<p class="big"><Digits of={n(lasting(minutes(y)).n)} /> <span>{lasting(minutes(y)).unit}</span></p>
 						<div class="ribbons">{#key y}<Ribbons {y} inks={['--sky', '--lilac', '--indigo']} />{/key}</div>
-						<p class="note">{#if y.time.books}Books are estimated from their pages.{/if}{' '}{#if !social.countsTime}Essays and writing are not counted, as you chose in <a class="link" href="/settings#stats">settings</a>.{:else if y.time.since}Essays and writing are counted since {longDate(y.time.since)}.{/if}</p>
+						<p class="note">{#if y.time.books}Books are estimated from their pages.{/if}{' '}{#if !social.countsTime}Essays and writing are not counted, as you chose below.{:else if y.time.since}Essays and writing are counted since {longDate(y.time.since)}.{/if}</p>
 					</section>
 				{/if}
 
@@ -225,20 +226,22 @@
 				{/if}
 			</div>
 		{/if}
+		{#if y}<section class="counting" id="counting" aria-label="Counting time"><TimeCounting onerase={read.reload} /></section>{/if}
 	</div>
 </SignInGate>
 
 <style>
-	.page {
-		max-width: 68rem;
-		padding-bottom: 1rem;
-	}
 	.wait {
 		padding-top: 1rem;
 	}
 	.panels {
 		display: grid;
 		gap: 0.625rem;
+		margin-top: 0.625rem;
+	}
+	.counting {
+		display: grid;
+		gap: 1.125rem;
 		margin-top: 0.625rem;
 	}
 	section {

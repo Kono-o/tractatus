@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
-	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -56,13 +55,12 @@
 	import Note from '$lib/components/Note.svelte';
 	import Sections from '$lib/components/Sections.svelte';
 	import SignInGate from '$lib/components/SignInGate.svelte';
-	import StatsPanel from '$lib/components/year/StatsPanel.svelte';
 
-	// Where the API keys were until they had a page of their own.
-	const toKeys = () => {
-		if (location.hash === '#keys') void goto('/keys', { replaceState: true });
+	// What was here until it had a page of its own.
+	const moved = () => {
+		if (['#keys', '#stats'].includes(location.hash)) void goto(location.hash.replace('#', '/'), { replaceState: true });
 	};
-	onMount(toKeys);
+	onMount(moved);
 	onMount(readyToStir);
 
 	/** The page fills in after it loads, when the browser has given up looking for the #. */
@@ -75,7 +73,6 @@
 		{ id: 'profile', label: 'Profile', icon: CircleUserRound },
 		{ id: 'account', label: 'Signing in', icon: KeyRound, alert: social.ready && !social.hasRecoveryCode ? 'No recovery code yet' : undefined },
 		{ id: 'privacy', label: 'Privacy', icon: LockKeyhole },
-		{ id: 'stats', label: 'Stats', icon: ChartNoAxesColumn },
 		{ id: 'look', label: 'Appearance', icon: Palette },
 		{ id: 'device', label: 'This device', icon: SlidersHorizontal },
 		{ id: 'devices', label: 'Devices', icon: MonitorSmartphone },
@@ -246,7 +243,7 @@
 	}
 </script>
 
-<svelte:window onhashchange={toKeys} />
+<svelte:window onhashchange={moved} />
 <Meta title="Settings" description="Your account." noindex />
 
 {#snippet head(Icon: typeof KeyRound, hue: string, title: string, line: string)}
@@ -400,11 +397,6 @@
 						<a class="btn" href="/privacy"><Eye open={0.5} size={16} />Read more</a>
 					</div>
 				</div>
-			</section>
-
-			<section id="stats" {@attach toHash}>
-				{@render head(ChartNoAxesColumn, 'violet', 'Stats', 'What you read and wrote, in numbers.')}
-				<div class="panel"><StatsPanel /></div>
 			</section>
 
 			{@render device()}

@@ -1,22 +1,15 @@
 <script lang="ts">
-	import ChartNoAxesColumn from '@lucide/svelte/icons/chart-no-axes-column';
 	import Eraser from '@lucide/svelte/icons/eraser';
-	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { setTimeCounting } from '$lib/api/mutations';
-	import { myYear } from '$lib/api/queries';
-	import { resource } from '$lib/resource.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
-	import { figuresOf, isEmpty } from '$lib/year';
 	import Confirm from '../Confirm.svelte';
 	import Note from '../Note.svelte';
 
-	/** The year so far in the settings, and whether time is counted at all. */
-	const year = new Date().getFullYear();
-	const read = resource(() => auth.userId && `${auth.userId} ${year}`, () => myYear(year), 'year ');
-	const y = $derived(read.data);
+	/** Whether the time spent here is counted at all, and a way to be rid of what was. */
+	let { onerase }: { onerase: () => void } = $props();
 	let error = $state('');
 	let busy = $state(false);
 	let erasing = $state(false);
@@ -42,19 +35,11 @@
 		const result = await setTimeCounting(social.countsTime, true);
 		if (!result.ok) throw new Error(result.message);
 		erasing = false;
-		read.reload();
+		onerase();
 		toasts.show('Deleted');
 	}
 </script>
 
-<div class="line sums">
-	{#if y && !isEmpty(y)}
-		<dl>{#each figuresOf(y).slice(0, 3) as [value, label] (label)}<div><dd>{value}</dd><dt>{label}</dt></div>{/each}</dl>
-	{:else}
-		<p>{read.error || (y ? `Nothing in ${year} yet. Finish a book or publish an essay, and it is counted.` : 'Counting…')}</p>
-	{/if}
-	<a class="btn" href="/stats"><ChartNoAxesColumn size={15} />All stats</a>
-</div>
 <label class="line">
 	<span>
 		<b>Count time</b>
@@ -86,17 +71,6 @@
 		flex: 1;
 		min-width: 0;
 	}
-	.sums {
-		flex-wrap: wrap;
-	}
-	.sums > :first-child {
-		flex: 1 1 13rem;
-	}
-	@media (max-width: 479px) {
-		.sums .btn {
-			flex: 1 1 100%;
-		}
-	}
 	label {
 		cursor: pointer;
 	}
@@ -112,24 +86,5 @@
 		margin-top: 0.125rem;
 		font: 400 0.8125rem/1.4 var(--ui);
 		color: var(--hint);
-	}
-	dl {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem clamp(1.25rem, 6vw, 1.75rem);
-		margin: 0;
-	}
-	dl div {
-		display: grid;
-	}
-	dd {
-		margin: 0;
-		font: 430 1.5rem/1.1 var(--title);
-		font-variant-numeric: lining-nums tabular-nums;
-		letter-spacing: -0.02em;
-	}
-	dt {
-		font: 400 0.8125rem/1.35 var(--ui);
-		color: var(--muted);
 	}
 </style>

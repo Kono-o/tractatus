@@ -6,12 +6,12 @@ test('a year is played, sent as a picture and opened to anyone with the link', a
 	// Every picture there is gets drawn.
 	test.slow();
 	await signIn(page, 'ada');
-	await page.getByRole('button', { name: 'Your account' }).click();
-	await page.locator(':popover-open').getByRole('link', { name: 'Stats' }).click();
+	await page.goto('/@ada');
+	await page.getByRole('navigation', { name: 'Your library' }).getByRole('link', { name: 'Stats' }).click();
 	await expect(page.getByRole('heading', { name: 'Stats', level: 1 })).toBeVisible();
-	// Only a year that is over is offered there.
-	await expect(page.locator('main').getByRole('link', { name: `Your ${year}` })).toHaveCount(0);
-	await page.goto(`/year/${year}`);
+	// Also in the middle of it.
+	await page.locator('main').getByRole('link', { name: `Your ${year}` }).click();
+	await expect(page).toHaveURL(`/year/${year}`);
 	const slide = page.locator('.slide').last();
 	await expect(slide).toHaveClass(/open/);
 	await page.keyboard.press('Space');
@@ -80,7 +80,8 @@ test('the year comes to the feed on the first of January and leaves a week later
 
 test('time is counted while somebody reads, and not once they turn it off', async ({ page }) => {
 	await signIn(page, 'ada');
-	const count = page.locator('#stats').getByRole('switch');
+	const count = page.locator('#counting').getByRole('switch');
+	await page.goto('/stats');
 	await expect(count).toBeEnabled();
 	// A run that broke off may have left it off.
 	if (!(await count.isChecked())) await count.click();
@@ -94,7 +95,7 @@ test('time is counted while somebody reads, and not once they turn it off', asyn
 		for (let i = 0; i < 5; i++) await page.clock.fastForward(6000);
 	};
 	await read();
-	const [sent] = await Promise.all([page.waitForRequest(/rpc\/note_time/), page.goto('/settings')]);
+	const [sent] = await Promise.all([page.waitForRequest(/rpc\/note_time/), page.goto('/stats')]);
 	const [entry] = sent.postDataJSON().p_entries;
 	expect(entry).toMatchObject({ kind: 'reading', essay: expect.stringMatching(/^[0-9a-f-]{36}$/) });
 	expect(entry.seconds).toBeGreaterThanOrEqual(20);
@@ -105,7 +106,7 @@ test('time is counted while somebody reads, and not once they turn it off', asyn
 	let asked = 0;
 	page.on('request', (r) => void (/rpc\/note_time/.test(r.url()) && asked++));
 	await read();
-	await page.goto('/settings');
+	await page.goto('/stats');
 	await expect(count).not.toBeChecked();
 	expect(asked).toBe(0);
 	await count.click();

@@ -59,7 +59,7 @@ test('the library keeps its place from room to room', async ({ page }, info) => 
 	const main = page.getByRole('navigation', { name: 'Main' });
 	await page.goto('/@ada');
 	const start = await rooms.boundingBox();
-	for (const [name, url] of [['Diary', '/diary'], ['Your lists', '/lists'], ['Shelf', '/shelf'], ['Essays', '/write'], ['Profile', '/@ada']]) {
+	for (const [name, url] of [['Diary', '/diary'], ['Your lists', '/lists'], ['Shelf', '/shelf'], ['Essays', '/write'], ['Stats', '/stats'], ['Profile', '/@ada']]) {
 		await rooms.getByRole('link', { name }).click();
 		await expect(page).toHaveURL(url);
 		await expect(rooms.locator('[aria-current]')).toHaveCount(1);

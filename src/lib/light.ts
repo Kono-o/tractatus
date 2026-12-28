@@ -1,25 +1,25 @@
 import { cloth } from './cloth';
 import type { Dye } from './dye';
-import { inks } from './marble';
+import { quiet } from './marble';
 
 /**
  * The light behind a page: five colours from where it dies away into the page to where it is hottest.
  * Each part of the app has its own, a book's page takes it from the cover, and a reader's from the
- * sheet that was drawn for them.
+ * sheet that was drawn for them. The app's own go from blue by way of violet to purple, and end before pink.
  */
 export type Mood = readonly [string, string, string, string, string];
 
 export const MOODS = {
-	dawn: ['#1b24a0', '#3f5ff0', '#6f9cff', '#a9b4ff', '#8f8cff'],
-	day: ['#0b3aa0', '#1f7fe0', '#3fb0ec', '#8fc4ff', '#5f94ff'],
-	dusk: ['#101a9c', '#2450e0', '#4f66f5', '#8f8cff', '#7a66f5'],
-	night: ['#150f58', '#3a34c8', '#6470f0', '#a3a2ff', '#7a6af0'],
-	books: ['#08286a', '#1f66c4', '#4fa4f0', '#a4ccff', '#6a90f5'],
-	diary: ['#1a1a78', '#3f48d0', '#7f8af5', '#b8bcff', '#8a7cf5'],
-	shelf: ['#04304f', '#0f6a98', '#3fb8d8', '#98d8f4', '#5a98f0'],
-	lists: ['#2a1a80', '#5038d8', '#8f7cff', '#c0b6ff', '#9076f8'],
-	essays: ['#1a1466', '#4340c8', '#8488f8', '#b4b8ff', '#7480f5'],
-	people: ['#201a80', '#4a48d8', '#7f90ff', '#a8c4ff', '#8094ff']
+	dawn: ['#1b24a0', '#4a5ff0', '#8a7cff', '#b89aff', '#b07cff'],
+	day: ['#0b3aa0', '#1f7fe0', '#5f8cff', '#a99cff', '#9a7cff'],
+	dusk: ['#101a9c', '#2c48e0', '#6f4cf5', '#a86cff', '#b56cf5'],
+	night: ['#150f58', '#3f30c8', '#7a5cf0', '#ab86ff', '#a25cf0'],
+	books: ['#08286a', '#1f5fd4', '#5f7cf5', '#a89cff', '#9a78ff'],
+	diary: ['#1a1a78', '#4a40d0', '#8a70f8', '#bc98ff', '#b070f8'],
+	shelf: ['#04304f', '#0f6a98', '#3f9ce8', '#8f9cff', '#8f74ff'],
+	lists: ['#2a1a80', '#5c34d8', '#9a6cff', '#c49aff', '#b868f5'],
+	essays: ['#1a1466', '#4338c8', '#8068f8', '#b094ff', '#9c70f5'],
+	people: ['#201a80', '#4a48d8', '#7f7cff', '#b49cff', '#a878ff']
 } satisfies Record<string, Mood>;
 
 /** The front page keeps the hours of whoever is looking at it. */
@@ -138,7 +138,7 @@ function ofColours(all: readonly string[]): Mood | null {
 	const found = all.map((hex) => toHsl(parse(hex))).filter(([, s]) => s > 0.12).sort((a, b) => warmth(b) - warmth(a));
 	return found.length ? between(found[found.length - 1], found[0]) : null;
 }
-export const fromSeed = (seed: string): Mood => ofColours(inks(seed))!;
+export const fromSeed = (seed: string): Mood => ofColours(quiet(seed))!;
 /** A picture in black and white gives a light like it. */
 export const fromDye = (dye: Dye): Mood => ofColours(dye) ?? ['#1d1d1f', '#454548', '#88888b', '#bebec0', '#dcdcdd'];
 

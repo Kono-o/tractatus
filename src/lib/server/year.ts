@@ -6,10 +6,12 @@
 import { resizeCover } from '$lib/api/books';
 import type { Year, YearBook } from '$lib/api/schema';
 import type { Dye } from '$lib/dye';
+import type { Mood } from '$lib/light';
 import { count } from '$lib/format';
 import { PUBLIC_ORIGIN } from '$lib/site';
 import { shelve } from '$lib/shelf';
 import { dress } from '$lib/spine';
+import { quiet } from '$lib/marble';
 import { dyeOn, figures, inksOf, rankings, shelfOf, spanOf, spread, standing, weeksOf, type Paper, type Ranking } from '$lib/sum';
 import { EMBLEMS, POOLS, clockAt, figuresOf, height as pileOf, lasting, monthName, recordsOf, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, usualHour, type SceneId, type ThinkerId } from '$lib/year';
 import { C, DEGRADED, SHADOW, avatar, box, clip, drawing, eye, flat, front, heading, outline, passage, photograph, roomOf, row, seedOf, sent, small, spine, stars, titleSize, volume, type Child, type Node, type Style, type Volume } from './og';
@@ -382,10 +384,12 @@ export function sceneOf(y: Year, asked: string | null): SceneId | null {
 function lying(y: Year, dye: Dye | null, id: SceneId, { width, height }: Size): { under: Pixels; pool: Pool } {
 	const seed = seedOf(y.reader);
 	const [x, z, size, share] = POOLS[id];
-	const mood = dye ?? undefined;
 	// It is out of focus, so half the dots will do.
-	return { under: sheetOf(id === 'open' || id === 'sum' ? seed : `${seed} ${id}`, width / 2, height / 2, { mood }), pool: { x: 0.5 + (x / 100) * 1.44, y: 0.5 + (z / 100) * 0.92, across: 0.72 * size, down: 0.46 * size, share } };
+	const sheet = id === 'open' || id === 'sum' ? seed : `${seed} ${id}`;
+	return { under: sheetOf(sheet, width / 2, height / 2, { mood: inOrder(dye ?? quiet(sheet)) }), pool: { x: 0.5 + (x / 100) * 1.44, y: 0.5 + (z / 100) * 0.92, across: 0.72 * size, down: 0.46 * size, share } };
 }
+/** A light begins with its shade, and a dye with its field. */
+const inOrder = ([field, shade, ...rest]: Dye): Mood => [shade, field, ...rest];
 /** What they made their own is read off their picture, unless other colours were asked for. */
 const dyed = async (y: Year, paper: Paper): Promise<Dye | null> => dyeOn(paper) ?? (await dyeBehind(y.reader.avatarUrl));
 
@@ -396,7 +400,7 @@ async function opening(y: Year, size: Size, over: Pixels, dye: Dye | null): Prom
 	const digits = String(y.year);
 	const set = { fontFamily: 'Title', lineHeight: 0.88, letterSpacing: '-0.05em', color: '#fff', fontSize: tall ? 670 : 400 };
 	const mask = await flat(box({ ...size, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingTop: tall ? 104 : 76 }, ...(tall ? [digits.slice(0, 2), digits.slice(2)] : [digits]).map((row) => box(set, row))), size);
-	const marble = sheetOf(seedOf(y.reader), width, height, { mood: dye ?? undefined });
+	const marble = sheetOf(seedOf(y.reader), width, height, { mood: inOrder(dye ?? quiet(seedOf(y.reader))) });
 	for (let i = 0; i < width * height; i++) {
 		const share = mask.data[i * 4 + 3] / 255;
 		if (!share) continue;
@@ -488,7 +492,7 @@ export async function yearCard(y: Year, versioned: boolean): Promise<Response> {
 		box({ position: 'absolute', left: books ? 838 : 880, top: books ? 160 : 230, flexDirection: 'column', gap: books ? 18 : 30 }, ...figuresOf(y).slice(0, 3).map(([value, label]) => box({ alignItems: 'flex-end', gap: 14 }, digits(value, 74), box({ fontFamily: 'Sans', fontSize: 31, lineHeight: 1 }, label)))),
 		books && box({ position: 'absolute', left: side, top: height - high - 12 - 34 }, books)
 	);
-	const under = sheetOf(seedOf(y.reader), width / 2, height / 2, { mood: dye ?? undefined });
+	const under = sheetOf(seedOf(y.reader), width / 2, height / 2, { mood: inOrder(dye ?? quiet(seedOf(y.reader))) });
 	const pixels = lit(under, await flat(node, WIDE), { x: 0.5, y: 0.34, across: 1.15, down: 1.25, share: 0.86 });
 	return sent(encode(pixels, 89), !JSON.stringify(node).includes(DEGRADED), versioned);
 }

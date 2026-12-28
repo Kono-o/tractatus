@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cloth } from '../src/lib/cloth';
 import { MOODS, channels, fromPixels, fromSeed, fromTitle, hourly, hslOf, lightOf, luminance, type Mood } from '../src/lib/light';
-import { inks } from '../src/lib/marble';
-import { RAMPS, moodOf } from '../src/lib/ramps';
+import { inks, quiet } from '../src/lib/marble';
 import { PAPERS } from '../src/lib/sum';
 
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -26,11 +25,22 @@ describe('the light behind a page', () => {
 	});
 
 	it('is never orange, yellow or pink of its own accord', () => {
-		const own = [...everyone, ...Array.from({ length: 200 }, (_, i) => fromSeed(`reader ${i}`)), ...RAMPS.map(({ ramp }) => moodOf(ramp))].flat();
-		const all = [...own, ...Array.from({ length: 200 }, (_, i) => inks(`reader ${i}`)).flat(), ...Object.values(PAPERS).flatMap(({ dye }) => dye ?? []), ...Array.from({ length: 100 }, (_, i) => cloth(`Book ${i}`).paper)];
+		const own = [...everyone, ...Array.from({ length: 200 }, (_, i) => fromSeed(`reader ${i}`))].flat();
+		const all = [...own, ...Array.from({ length: 200 }, (_, i) => quiet(`reader ${i}`)).flat(), ...Object.values(PAPERS).flatMap(({ dye }) => dye ?? []), ...Array.from({ length: 100 }, (_, i) => cloth(`Book ${i}`).paper)];
 		for (const colour of all) {
 			const [h, s] = hslOf(colour);
-			if (s > 0.1) expect(h >= 135 && h <= 268, `${colour} at ${Math.round(h)}`).toBe(true);
+			if (s > 0.1) expect(h >= 135 && h <= 285, `${colour} at ${Math.round(h)}`).toBe(true);
+		}
+	});
+	it('leaves every colour there is to the faces', () => {
+		const hues = Array.from({ length: 200 }, (_, i) => hslOf(inks(`reader ${i}`)[0])[0]);
+		for (let from = 0; from < 360; from += 60) expect(hues.some((h) => h >= from && h < from + 60), `${from} and on`).toBe(true);
+	});
+	it('goes from blue to purple on the pages anybody opens first', () => {
+		for (const mood of [MOODS.dawn, MOODS.day, MOODS.dusk, MOODS.night]) {
+			const hues = mood.map((colour) => hslOf(colour)[0]);
+			expect(Math.min(...hues)).toBeLessThan(250);
+			expect(Math.max(...hues)).toBeGreaterThan(250);
 		}
 	});
 	it('takes its colours from a cover, cool end first', () => {

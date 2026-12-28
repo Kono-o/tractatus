@@ -53,7 +53,7 @@ export async function gallery(browser: Browser, app: Page, base: string, out: st
 		content: '#light .view{border-radius:0!important} #light .view>div:not(.light){visibility:hidden}'
 	});
 	const lights: Record<string, string> = {};
-	for (const name of ['Dusk', 'Aurora', 'Midnight', 'Tide', 'Lilac', 'Moss', 'Cobalt', 'Frost', 'Indigo', 'Graphite']) {
+	for (const name of ['Dusk', 'Sunset', 'Aurora', 'Nebula', 'Tide', 'Peony', 'Lagoon', 'Midnight', 'Prism', 'Ember']) {
 		await app.getByRole('radio', { name, exact: true }).click();
 		await app.waitForTimeout(1150);
 		lights[name] = data(await picker.screenshot());

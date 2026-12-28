@@ -94,7 +94,7 @@
 	let hint = $state.raw<Hint>({});
 	let stage = $state<HTMLElement>();
 	/** The rooms of the library keep their tabs while what is under them changes. */
-	const room = $derived(/^\/(diary|shelf|lists|write)$/.test(page.route.id ?? '') || (page.route.id === '/[username]' && auth.username !== null && page.params.username === `@${auth.username}`));
+	const room = $derived(/^\/(diary|shelf|lists|write|stats)$/.test(page.route.id ?? '') || (page.route.id === '/[username]' && auth.username !== null && page.params.username === `@${auth.username}`));
 
 	/** The server cannot know the hour where the reader is. */
 	let hour = $state(18);

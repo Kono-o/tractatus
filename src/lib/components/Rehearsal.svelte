@@ -12,6 +12,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import { onMount } from 'svelte';
+	import { quiet } from '$lib/marble';
 	import { MOODS } from '$lib/light';
 	import { swap } from '$lib/motion';
 	import AppIcon from './AppIcon.svelte';
@@ -71,7 +72,7 @@
 						<header>{@render mark(17)}<strong>Tractatus</strong><b class="me"><Marble seed="ada" /></b></header>
 						<div class="under"><div class="feed">
 							<article>
-								<div class="art"><Marble seed="on the limits of language" /></div>
+								<div class="art"><Marble seed="on the limits of language" dye={quiet('on the limits of language')} /></div>
 								<h4>On the limits of language</h4>
 								<i style:width="94%"></i><i style:width="70%"></i>
 							</article>

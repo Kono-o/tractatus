@@ -2,6 +2,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import type { AuthorRef } from '$lib/api/schema';
 	import { yearHref } from '$lib/links';
+	import { quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
 	import Marble from '../Marble.svelte';
@@ -11,7 +12,7 @@
 </script>
 
 <a class="play" href={yearHref(year)}>
-	<span class="paper"><Marble seed={reader.avatarSeed || reader.userId} dye={tint.dye ?? dyeOf(reader.avatarUrl)} /></span>
+	<span class="paper"><Marble seed={reader.avatarSeed || reader.userId} dye={tint.dye ?? dyeOf(reader.avatarUrl) ?? quiet(reader.avatarSeed || reader.userId)} /></span>
 	<span class="words"><b>Your {year}</b><small>{note}</small></span>
 	<i><Play size={20} fill="currentColor" /></i>
 </a>

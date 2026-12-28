@@ -8,7 +8,8 @@
 		{ label: 'Diary', href: '/diary' },
 		{ label: 'Lists', href: '/lists' },
 		{ label: 'Shelf', href: '/shelf' },
-		{ label: 'Essays', href: '/write' }
+		{ label: 'Essays', href: '/write' },
+		{ label: 'Stats', href: '/stats' }
 	]);
 </script>
 
@@ -29,8 +30,8 @@
 			gap: 0;
 		}
 		a {
-			padding-inline: clamp(0.5rem, 3vw, 0.875rem);
-			font-size: clamp(0.8125rem, 3.8vw, 0.9375rem);
+			padding-inline: clamp(0.375rem, 2.2vw, 0.75rem);
+			font-size: clamp(0.75rem, 3.7vw, 0.9375rem);
 		}
 	}
 	@media (min-width: 900px) {

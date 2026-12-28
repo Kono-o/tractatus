@@ -19,13 +19,20 @@ export const evenly = (mood: readonly string[]): Ramp => mood.map((hex, i) => ({
 /** What to choose from, some of them by the names of the app's icons in the same colours. */
 export const RAMPS = [
 	{ id: 'dusk', name: 'Dusk', ramp: evenly(MOODS.dusk) },
-	{ id: 'midnight', name: 'Midnight', ramp: evenly(['#150f58', '#3f2fd0', '#6f5cf5', '#9a8cff', '#bcb4ff']) },
-	{ id: 'lilac', name: 'Lilac', ramp: evenly(['#4a2fc0', '#7a5cf0', '#a896ff', '#c4b8ff', '#ddd8ff']) },
-	{ id: 'indigo', name: 'Indigo', ramp: evenly(['#0c1258', '#2436b8', '#4a62f0', '#7f98ff', '#b4c6ff']) },
+	// What Dusk was at first.
+	{ id: 'sunset', name: 'Sunset', ramp: evenly(['#101a9c', '#2450e0', '#9a5fd0', '#ee6f6a', '#f08a3c']) },
+	{ id: 'midnight', name: 'Midnight', ramp: evenly(['#150f58', '#3f2fd0', '#8b5cf0', '#c58cf5', '#f0a8d8']) },
+	{ id: 'lilac', name: 'Lilac', ramp: evenly(['#4a2fc0', '#7a5cf0', '#b79af5', '#e0a6ea', '#f5a8c4']) },
+	{ id: 'nebula', name: 'Nebula', ramp: evenly(['#062c50', '#1a62b0', '#9a3ccc', '#ff5a9a', '#ffb47a']) },
+	{ id: 'peony', name: 'Peony', ramp: evenly(['#5c0f5e', '#c01f74', '#f4588c', '#ff9aa8', '#ffc49a']) },
+	{ id: 'ember', name: 'Ember', ramp: evenly(['#4a0716', '#b0142c', '#ee4a24', '#f88a2c', '#ffc860']) },
+	{ id: 'sand', name: 'Sand', ramp: evenly(['#3a1c5e', '#8a4a9a', '#e08a90', '#f7bd78', '#eea03a']) },
+	{ id: 'prism', name: 'Prism', ramp: evenly(['#3a1cb0', '#1286e8', '#22c890', '#f4c83c', '#ff5f58']) },
+	{ id: 'moss', name: 'Moss', ramp: evenly(['#03301f', '#0b7a45', '#3fae52', '#a8cf4a', '#f0d860']) },
+	{ id: 'lagoon', name: 'Lagoon', ramp: evenly(['#2c1070', '#1558c4', '#10b4b4', '#7ce69c', '#f0f08a']) },
+	{ id: 'aurora', name: 'Aurora', ramp: evenly(['#101c66', '#0d7f96', '#22c98c', '#8f8cf4', '#ea6fc4']) },
+	{ id: 'tide', name: 'Tide', ramp: evenly(['#04264f', '#0a5fc0', '#16a0c4', '#5fd6c0', '#c8f0b0']) },
 	{ id: 'cobalt', name: 'Cobalt', ramp: evenly(['#04184f', '#0a3fd0', '#1f7cff', '#5fb0ff', '#a8dcff']) },
-	{ id: 'tide', name: 'Tide', ramp: evenly(['#04264f', '#0a5fc0', '#16a0c4', '#5fd6dc', '#b8f4f0']) },
-	{ id: 'aurora', name: 'Aurora', ramp: evenly(['#101c66', '#0d7f96', '#22c98c', '#5fb4f4', '#8f8cf4']) },
-	{ id: 'moss', name: 'Moss', ramp: evenly(['#03301f', '#0b7a45', '#2fae6a', '#6fd8a0', '#b8f4d0']) },
 	{ id: 'frost', name: 'Frost', ramp: evenly(['#1c2f5c', '#4a70b8', '#86aee8', '#b8d4f8', '#e4f0ff']) },
 	{ id: 'graphite', name: 'Graphite', ramp: evenly(['#1d1d1f', '#454548', '#88888b', '#bebec0', '#dcdcdd']) }
 ] as const satisfies { id: string; name: string; ramp: Ramp }[];
