@@ -204,7 +204,7 @@
 					{#if view === 'rows'}
 						<ul class="rows">{#each entries as log (log.id)}{@render row(log)}{/each}</ul>
 					{:else if view === 'spines'}
-						<div class="spines"><Shelf books={entries} faced={(log) => log === favourite(entries)} high={150} gap={22} lasts={700} delay={60} onpick={(log) => dialogs.editLog(log, log)} /></div>
+						<div class="spines"><Shelf books={entries} faced={(log) => log === favourite(entries)} high={168} gap={22} lasts={700} delay={60} onpick={(log) => dialogs.editLog(log, log)} /></div>
 					{:else}
 						<ul class="covers">
 							{#each entries as log (log.id)}

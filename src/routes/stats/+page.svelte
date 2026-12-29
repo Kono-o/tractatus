@@ -9,15 +9,18 @@
 	import { bookHref, essayHref, profileHref, tagHref } from '$lib/links';
 	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
+	import { girth } from '$lib/spine';
+	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { inksOf, spread } from '$lib/sum';
-	import { height, isEmpty, isOver, lasting, minutes, monthName, partOfDay, peak, thinkerOf, usualHour, WEEKDAYS } from '$lib/year';
+	import { height, isEmpty, isOver, lasting, minutes, monthName, partOfDay, peak, thinkerOf, usualHour, WEEKDAYS, withPages } from '$lib/year';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BookLine from '$lib/components/BookLine.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Digits from '$lib/components/Digits.svelte';
+	import Hung from '$lib/components/Hung.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -38,7 +41,7 @@
 	/** Null is all of them. */
 	const year = $derived(asked === 'all' ? null : Number(asked) || now);
 	const read = resource(() => auth.userId && `${auth.userId} ${year}`, () => myYear(year), 'year ');
-	const y = $derived(read.data);
+	const y = $derived(read.data && withPages(read.data, pagesOf));
 	const years = $derived([...new Set([now, ...(y?.years ?? [])])].sort((a, b) => b - a));
 	const show = (to: number | null) => goto(to === now ? '/stats' : `/stats?year=${to ?? 'all'}`, { replaceState: true, noScroll: true, keepFocus: true });
 
@@ -58,8 +61,10 @@
 		return [...Map.groupBy(all, ({ book }) => book.bookId).values()].map((same) => ({ book: same[0].book, what: same.map(({ what }, i) => (i ? what[0].toLowerCase() + what.slice(1) : what)).join(', and ') }));
 	}
 	/** What is known of the books of each month. */
+	$effect(() => void countPages(read.data?.books.all ?? []));
 	const piled = $derived(Array.from({ length: 12 }, (_, m) => y?.books.all.filter(({ endDate }) => Number(endDate.slice(5, 7)) === m + 1) ?? []));
 	let month = $state<number | null>(null);
+	let weekday = $state<number | null>(null);
 	const mostIn = (all: number[]) => Math.max(1, ...all);
 </script>
 
@@ -107,15 +112,13 @@
 					<section data-hue="lilac">
 						<h2>Time of day</h2>
 						<div class="hours"><DayShelf hours={y.days.hours} books={y.books.all} ask /></div>
-						<div class="week" role="img" aria-label="Most on {WEEKDAYS[y.days.weekdays.indexOf(mostIn(y.days.weekdays))]}">
-							{#each y.days.weekdays as things, d (d)}<span><i style:--part={things / mostIn(y.days.weekdays)}></i>{WEEKDAYS[d].slice(0, 2)}</span>{/each}
-						</div>
-						<p class="note">{hour === null ? 'The hours at which you log, write and comment.' : `Mostly ${partOfDay(hour)}, and most of all on a ${WEEKDAYS[y.days.weekdays.indexOf(mostIn(y.days.weekdays))]}.`}</p>
+						<div class="week"><Hung parts={y.days.weekdays.map((things, d) => ({ n: things, label: WEEKDAYS[d].slice(0, 2), said: `${WEEKDAYS[d]}, ${count(things, 'thing')}` }))} bind:at={weekday} name="Days of the week" /></div>
+						<p class="note" aria-live="polite">{weekday !== null ? `${count(y.days.weekdays[weekday], 'thing')} on ${WEEKDAYS[weekday]}s.` : hour === null ? 'The hours at which you log, write and comment.' : `Mostly ${partOfDay(hour)}, and most of all on a ${WEEKDAYS[y.days.weekdays.indexOf(mostIn(y.days.weekdays))]}.`}</p>
 					</section>
 				{/if}
 
 				{#if y.books.all.length > 1}
-					<section class="wide" aria-label="Books read"><Shelf books={y.books.all.toReversed()} faced={(book) => y.books.best.slice(0, 1 + Math.floor(y.books.all.length / 9)).some(({ bookId }) => bookId === book.bookId)} href={(book) => bookHref(book.bookId)} high={148} gap={24} /></section>
+					<section class="wide" aria-label="Books read"><Shelf books={y.books.all.toReversed()} faced={(book) => y.books.best.slice(0, 1 + Math.floor(y.books.all.length / 9)).some(({ bookId }) => bookId === book.bookId)} href={(book) => bookHref(book.bookId)} high={168} gap={24} /></section>
 				{/if}
 
 				{#if y.days.calendar && year && y.days.active}
@@ -132,7 +135,7 @@
 						<div class="piles" style:--tall={mostIn(y.books.months)} data-hue="sky" onpointerleave={() => (month = null)}>
 							{#each y.books.months as books, m (m)}
 								<div class={{ dim: month !== null && month !== m }} onpointerenter={() => (month = m)} onpointerdown={() => (month = m)}>
-									<span>{#each { length: Math.min(books, 40) }, i (i)}{const book = $derived(piled[m][i])}<i style:--i={i + m} style:width="{84 + ((i * 7 + m) % 5) * 4}%"><Spine title={book?.title ?? `${m} ${i}`} src={book?.coverUrl} lying plain /></i>{/each}</span>{monthName(m)[0]}
+									<span>{#each { length: Math.min(books, 40) }, i (i)}{const book = $derived(piled[m][i])}<i style:--i={i + m} style:width="{84 + ((i * 7 + m) % 5) * 4}%" style:flex-grow={girth(book ? pagesOf(book) : null) * 10}><Spine title={book?.title ?? `${m} ${i}`} src={book?.coverUrl} lying plain /></i>{/each}</span>{monthName(m)[0]}
 								</div>
 							{/each}
 						</div>
@@ -329,27 +332,9 @@
 	}
 
 	.week {
-		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
+		container-type: inline-size;
 		max-width: 24rem;
-		margin: 1.25rem auto 0;
-	}
-	.week span {
-		display: grid;
-		grid-template-rows: 4.5rem auto;
-		align-items: end;
-		justify-items: center;
-		gap: 0.5rem;
-		font: 500 0.75rem/1 var(--ui);
-		color: var(--hint);
-		background: linear-gradient(var(--raised) 0 0) 0 4.5rem / 100% 5px no-repeat;
-		row-gap: 0.75rem;
-	}
-	.week i {
-		width: 62%;
-		height: calc(8% + var(--part) * 92%);
-		border-radius: 2px 2px 0 0;
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.12) 24%, transparent 50%, rgb(0 0 0 / 0.14)), var(--hue);
+		margin: 1.5rem auto 0;
 	}
 	.calendar {
 		--gap: 0.875rem 2rem;
@@ -387,8 +372,9 @@
 		margin-bottom: 0.4375rem;
 	}
 	.piles i {
-		flex: none;
-		height: var(--thick);
+		/* As much of the pile as it has of the pages. */
+		flex: 1 1 0;
+		max-height: calc(var(--thick) * 1.6);
 		margin-inline: auto;
 		animation: settle 0.5s calc(var(--i) * 25ms) var(--ease) backwards;
 	}

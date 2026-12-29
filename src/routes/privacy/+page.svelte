@@ -2,6 +2,7 @@
 	import Cloud from '@lucide/svelte/icons/cloud';
 	import Database from '@lucide/svelte/icons/database';
 	import Globe from '@lucide/svelte/icons/globe';
+	import Landmark from '@lucide/svelte/icons/landmark';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import Clause from '$lib/components/Clause.svelte';
 	import Eye from '$lib/components/Eye.svelte';
@@ -19,12 +20,13 @@
 		{ icon: Database, hue: 'sage', name: 'Supabase', line: 'Hosts the database and signs you in.' },
 		{ icon: Globe, hue: 'sky', name: 'Vercel', line: 'Hosts the website.' },
 		{ icon: Cloud, hue: 'indigo', name: 'Cloudflare', line: 'Stores the pictures you upload.' },
-		{ icon: LibraryBig, hue: 'aqua', name: 'Open Library', line: 'Knows the books. Covers load straight from it, so it sees your IP address.' }
+		{ icon: LibraryBig, hue: 'aqua', name: 'Open Library', line: 'Knows the books. Covers load straight from it, so it sees your IP address.' },
+		{ icon: Landmark, hue: 'lilac', name: 'Wikimedia', line: 'Has the portraits of writers. Our server asks for them, so it learns nothing about you.' }
 	];
 </script>
 
 <Meta title="Privacy" image="/api/og?of=privacy" description="What Tractatus keeps about you, who can see it, and how to remove it." />
-<Paper title="Privacy" updated="28 December 2026" open={0}>
+<Paper title="Privacy" updated="29 December 2026" open={0}>
 	{#snippet lead()}We keep what you write and what you do here, and nothing that says who you are elsewhere. There are no ads, no analytics and no trackers, and we do not sell data.{/snippet}
 
 	<Clause n={1} title="Who can see what" wide>
@@ -70,8 +72,8 @@
 	</Clause>
 
 	<Clause n={5} title="On your device">
-		<Says n="5.1">We set no cookies. Your browser stores your sign-in, how you set up the app, drafts you are working on, your last few searches, and pages you opened lately so that they work offline.</Says>
-		<Says n="5.2">Signing out removes the sign-in and your searches.</Says>
+		<Says n="5.1">We set no cookies. Your browser stores your sign-in, how you set up the app, drafts you are working on and your last few searches. So that Tractatus works offline, it also keeps copies of what you opened lately, your diary, shelf, saved essays and messages, and what you did while offline until it is sent.</Says>
+		<Says n="5.2">Signing out removes the sign-in, your searches and those copies.</Says>
 	</Clause>
 
 	<Clause n={6} title="Who else is involved" wide>

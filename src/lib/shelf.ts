@@ -17,26 +17,28 @@ export interface Place<T> {
 	/** It leans on the one before it, in degrees. */
 	lean: number;
 }
-/** How thick an ordinary one is for a shelf of this height. */
-const THICK = 0.158;
+/** How much taller than asked for they may be when there are few of them. */
+const TALLER = 1.35;
 
 /**
  * Sets them out over as few shelves as they need, each as tall as `most` at the most. `faced` says which
  * would rather show their front: they do, as long as there is room for it. With `fixed` they are that tall,
- * and there are as many shelves as that takes.
+ * and there are as many shelves as that takes. A few that leave much of theirs empty are taller.
  */
 export function shelve<T extends Shelved>(books: readonly T[], w: number, h: number, { most = 176, gap = 20, faced = () => false, rows: fixed, centred = false, high: set }: { most?: number; gap?: number; faced?: (book: T, i: number) => boolean; rows?: number; centred?: boolean; high?: number } = {}): { high: number; rows: Place<T>[][] } {
-	const wide = (book: T, i: number, high: number) => (faced(book, i) ? high * 0.9 * 0.667 + high * 0.05 : girth(book.pageCount) * THICK * high);
+	const wide = (book: T, i: number, high: number) => (faced(book, i) ? high * 0.9 * 0.667 + high * 0.05 : girth(book.pageCount) * high);
 	for (let rows = fixed ?? 1; ; rows++) {
-		const high = set ?? Math.min(most, h / rows - gap);
-		const all = books.reduce((sum, book, i) => sum + wide(book, i, high), 0);
+		let high = set ?? Math.min(most, h / rows - gap);
+		const sum = (high: number) => books.reduce((sum, book, i) => sum + wide(book, i, high), 0);
+		if (set && rows === 1) high *= Math.min(TALLER, Math.max(1, (w - high * 0.4) / Math.max(1, sum(high))));
+		const all = sum(high);
 		// A little is always lost at the end of each.
 		if (!fixed && all > rows * (w - high * 0.22) && (set || high > 26)) continue;
 		const room = rows * (w - high * 0.12);
 		// Too many are pressed together a little, and where there is room to spare they are thicker.
 		const share = Math.min(1, room / all);
 		const fronts = books.reduce((sum, book, i) => sum + (faced(book, i) ? wide(book, i, high) : 0), 0);
-		const more = share < 1 || centred ? share : Math.min(1.35, Math.max(1, (room - high * 0.3 * rows - fronts) / Math.max(1, all - fronts)));
+		const more = share < 1 || centred ? share : Math.min(1.1, Math.max(1, (room - high * 0.3 * rows - fronts) / Math.max(1, all - fronts)));
 		const each = (fronts * share + (all - fronts) * more) / rows;
 		const out: Place<T>[][] = Array.from({ length: rows }, () => []);
 		let [row, x, before] = [0, 0, 0];

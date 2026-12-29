@@ -2,8 +2,12 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import Search from '@lucide/svelte/icons/search';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { page } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
+	import { count } from '$lib/format';
+	import { swap } from '$lib/motion';
+	import { net } from '$lib/offline/net.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import CreateMenu from './CreateMenu.svelte';
@@ -24,6 +28,9 @@
 	<Pane />
 	<div class="bar">
 		<Logo />
+		{#if !net.online}
+			<button type="button" class="offline" aria-haspopup="dialog" aria-label="Offline{net.waiting.length ? `, ${count(net.waiting.length, 'change')} waiting` : ''}" onclick={() => (dialogs.offline = true)} transition:swap><WifiOff size={15} strokeWidth={2} /><span>Offline</span>{#if net.waiting.length}<b>{net.waiting.length}</b>{/if}</button>
+		{/if}
 		<nav aria-label="Main">
 			{#each NAV as { href, label } (href)}
 				<a {href} aria-current={isCurrent(href, page.url.pathname) ? 'page' : undefined}>{label}</a>
@@ -63,6 +70,35 @@
 	}
 	nav {
 		display: none;
+	}
+	.offline {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		height: 2rem;
+		margin-left: -0.5rem;
+		padding-inline: 0.625rem;
+		border-radius: 99px;
+		background: var(--sky-tint);
+		color: var(--sky);
+		font: 520 0.8125rem var(--ui);
+	}
+	.offline b {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 479px) {
+		.offline {
+			margin-left: 0.25rem;
+		}
+		.offline span {
+			display: none;
+		}
+		.offline:not(:has(b)) {
+			width: 2rem;
+			justify-content: center;
+			padding: 0;
+		}
 	}
 	.end {
 		display: flex;

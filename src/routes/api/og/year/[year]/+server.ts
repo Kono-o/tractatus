@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { API_BASE } from '$lib/api/v1';
 import { handle } from '$lib/server/api';
 import { refuse, headers, identify } from '$lib/server/uploads';
-import { paperAsked, sceneOf, shapeOf, yearPicture } from '$lib/server/year';
+import { counted, paperAsked, sceneOf, shapeOf, yearPicture } from '$lib/server/year';
 import type { Year } from '$lib/api/schema';
 import type { RequestHandler } from './$types';
 
@@ -25,6 +25,7 @@ export const GET: RequestHandler = async ({ params, url, request, fetch }) => {
 		if (!reader) return refuse(401, 'Sign in to have your year drawn.');
 		y = await reader.rpc<Year | null>('my_year', { p_year: Number(params.year), p_zone: zone });
 	}
+	y &&= await counted(y);
 	const id = y && sceneOf(y, url.searchParams.get('scene'));
 	if (!y || !id) return refuse(404, 'There is nothing to draw for that.');
 	const { picture } = await yearPicture(y, id, shapeOf(url), paperAsked(url.searchParams.get('paper')));

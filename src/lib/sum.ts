@@ -1,8 +1,8 @@
 import type { Year, YearBook } from '$lib/api/schema';
 import { onTheWay, unpacked, vivid, type Dye } from './dye';
 import { quiet } from './marble';
-import { lettering } from './spine';
 import { clockAt, lasting, minutes, usualHour } from '$lib/year';
+import type { IconId } from './poster';
 
 /** What stands on the last slide of a year, for the screen and for the picture of it alike. */
 
@@ -42,41 +42,41 @@ export const spread = (three: readonly string[], steps: number): string[] =>
 /* ── What is on it ──────────────────────────────────────────────────────── */
 
 const n = (value: number) => value.toLocaleString('en-GB');
-/** Nine figures, or six, or three: what counts for most first, and never a row that is not full. */
-export function figures(y: Year): { value: string; /** Said small, after it. */ unit?: string; label: string }[] {
+export interface Figure { id: IconId; value: string; /** Said small, after it. */ unit?: string; label: string }
+/** Everything that is counted, what counts for most first. With `of` at nothing there is nothing to say. */
+function counted(y: Year): (Figure & { of: number })[] {
 	const { books, essays, reading, days, people } = y;
 	const time = lasting(minutes(y));
 	const hour = usualHour(y);
-	const all = [
-		{ of: books.finished, value: undefined, unit: undefined, label: books.finished === 1 ? 'book' : 'books' },
-		{ of: books.pages, label: 'pages' },
-		{ of: time.n, label: time.unit },
-		{ of: days.active, label: days.active === 1 ? 'day here' : 'days here' },
-		{ of: days.streak && days.streak.days > 1 ? days.streak.days : 0, label: 'days in a row' },
-		{ of: hour === null ? 0 : 1, value: hour === null ? '' : clockAt(hour).split(' ')[0], unit: hour === null ? '' : clockAt(hour).split(' ')[1], label: 'busiest hour' },
-		{ of: essays.published, label: essays.published === 1 ? 'essay written' : 'essays written' },
-		{ of: reading.essays, label: reading.essays === 1 ? 'essay read' : 'essays read' },
-		{ of: books.averageRating ?? 0, value: books.averageRating?.toFixed(1), label: 'stars on average' },
-		{ of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
-		{ of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
-		{ of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' }
-	].flatMap(({ of, value, unit, label }) => (of ? [{ value: value ?? n(of), unit, label }] : []));
-	return all.slice(0, Math.min(9, all.length < 3 ? all.length : all.length - (all.length % 3)));
-}
-
-export interface Ranking {
-	name: string;
-	/** `more` is said after it. */
-	rows: { what: string; more?: string }[];
-}
-/** Two short lists that stand side by side: whom they read most, and which books they liked best. */
-export function rankings(y: Year): Ranking[] {
-	const authors = y.books.topAuthors.slice(0, 5).map(({ author, books }) => ({ what: author, more: n(books) }));
-	const best = standing(y, 5).map(({ title }) => ({ what: lettering(title, 28) }));
 	return [
-		{ name: 'Authors', rows: authors },
-		{ name: y.books.best.length > 2 ? 'Best books' : 'Books', rows: best }
-	].filter(({ rows }) => rows.length > 1);
+		{ id: 'books', of: books.finished, value: undefined, unit: undefined, label: books.finished === 1 ? 'book' : 'books' },
+		{ id: 'pages', of: books.pages, label: 'pages' },
+		{ id: 'time', of: time.n, label: time.unit },
+		{ id: 'days', of: days.active, label: days.active === 1 ? 'day here' : 'days here' },
+		{ id: 'streak', of: days.streak && days.streak.days > 1 ? days.streak.days : 0, label: 'days in a row' },
+		{ id: 'hour', of: hour === null ? 0 : 1, value: hour === null ? '' : clockAt(hour).split(' ')[0], unit: hour === null ? '' : clockAt(hour).split(' ')[1], label: 'busiest hour' },
+		{ id: 'wrote', of: essays.published, label: essays.published === 1 ? 'essay written' : 'essays written' },
+		{ id: 'read', of: reading.essays, label: reading.essays === 1 ? 'essay read' : 'essays read' },
+		{ id: 'stars', of: books.averageRating ?? 0, value: books.averageRating?.toFixed(1), label: 'stars on average' },
+		{ id: 'heard', of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
+		{ id: 'authors', of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
+		{ id: 'followers', of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' },
+		{ id: 'reviews', of: books.reviews, label: books.reviews === 1 ? 'review written' : 'reviews written' },
+		{ id: 'comments', of: people.comments, label: people.comments === 1 ? 'comment written' : 'comments written' },
+		{ id: 'liked', of: books.liked, label: books.liked === 1 ? 'book liked' : 'books liked' },
+		{ id: 'again', of: books.rereads, label: books.rereads === 1 ? 'book read again' : 'books read again' }
+	].map(({ id, of, value, unit, label }) => ({ id: id as IconId, of, value: value ?? n(of), unit, label }));
+}
+/** Those there is something to say about, all of them. */
+export const counts = (y: Year): Figure[] => counted(y).filter(({ of }) => of);
+/** Nine figures, or six: never a row that is not full. */
+export function figures(y: Year): Figure[] {
+	const all = counted(y);
+	const some = all.filter(({ of }) => of);
+	// A year that has only begun has the first of the others too, at nothing.
+	const rest = all.filter(({ of, value }) => !of && value === '0');
+	const shown = some.length < 6 ? [...some, ...rest].slice(0, 6) : some.slice(0, Math.min(9, some.length - (some.length % 3)));
+	return shown.map(({ id, value, unit, label }) => ({ id, value, unit, label }));
 }
 
 /** Those that stand in front of the figures of the year: the best, and then the latest. */
@@ -88,13 +88,13 @@ export function standing({ books }: Year, most = 5): YearBook[] {
 /** The year as one long shelf: a book for every week, 0 to 1 tall, and where each month begins. Null when there is no calendar. */
 export function weeksOf(y: Year): { weeks: number[]; months: { week: number; name: string }[] } | null {
 	const { year, days: { calendar } } = y;
-	if (!year || !calendar || !Object.keys(calendar).length) return null;
+	if (!year || !calendar) return null;
 	const begin = Date.UTC(year, 0, 1);
 	const first = (new Date(begin).getUTCDay() + 6) % 7;
 	const weekOf = (time: number) => Math.floor((first + (time - begin) / 86_400_000) / 7);
 	const sums = Array<number>(weekOf(Date.UTC(year, 11, 31)) + 1).fill(0);
 	for (const [day, things] of Object.entries(calendar)) sums[weekOf(Date.parse(day))] += things;
-	const most = Math.max(...sums);
+	const most = Math.max(1, ...sums);
 	const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((name, m) => ({ name, week: weekOf(Date.UTC(year, m, 1)) }));
 	return { weeks: sums.map((n) => (n ? 0.3 + 0.7 * Math.sqrt(n / most) : 0)), months };
 }

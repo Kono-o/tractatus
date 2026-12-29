@@ -10,7 +10,7 @@ export type SceneId = 'open' | 'time' | 'books' | 'pages' | 'author' | 'best' | 
 /** Where the paper lies on each, across and down in hundredths of the screen, how large it is and how much of it is seen. */
 export const POOLS: Record<SceneId, [x: number, y: number, size: number, share: number]> = {
 	open: [0, 0, 1.35, 0.55], time: [16, -24, 1.2, 0.9], books: [-20, -26, 1.25, 0.9], pages: [22, 4, 1.2, 0.85], author: [-14, 18, 1.25, 0.9], best: [0, -8, 1.35, 0.95], records: [-24, -4, 1.3, 0.9],
-	read: [0, -14, 1.3, 0.95], wrote: [16, 0, 1.35, 0.95], people: [0, 10, 1.3, 0.85], hour: [20, -26, 1.2, 0.9], days: [-20, -26, 1.2, 0.9], thinker: [0, -4, 1.35, 0.95], sum: [0, -16, 1.4, 0.8]
+	read: [0, -14, 1.3, 0.95], wrote: [16, 0, 1.35, 0.95], people: [0, 10, 1.3, 0.85], hour: [20, -26, 1.2, 0.9], days: [-20, -26, 1.2, 0.9], thinker: [0, -4, 1.35, 0.95], sum: [0, -8, 1.75, 0.9]
 };
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
@@ -59,7 +59,9 @@ export const partOfDay = (hour: number) => (hour < 5 ? 'late at night' : hour < 
 
 /* ── Whom they are like ─────────────────────────────────────────────────── */
 
-export type ThinkerId = 'plato' | 'schopenhauer' | 'epicurus' | 'leibniz' | 'hegel' | 'wittgenstein' | 'nietzsche' | 'kierkegaard' | 'montaigne' | 'socrates' | 'kant' | 'beauvoir' | 'weil';
+export type ThinkerId = 'plato' | 'schopenhauer' | 'epicurus' | 'leibniz' | 'hegel' | 'wittgenstein' | 'nietzsche' | 'kierkegaard' | 'montaigne' | 'socrates' | 'kant' | 'beauvoir' | 'weil'
+	| 'dostoevsky' | 'hemingway' | 'descartes' | 'woolf' | 'borges' | 'tolstoy' | 'proust' | 'dickens' | 'christie' | 'dickinson' | 'wilde'
+	| 'hume' | 'aristotle' | 'spinoza' | 'orwell' | 'austen' | 'camus' | 'shelley' | 'confucius' | 'tagore' | 'murasaki' | 'voltaire';
 export interface Thinker {
 	id: ThinkerId;
 	name: string;
@@ -123,12 +125,110 @@ const THINKERS: Record<ThinkerId, { name: string; kind: string; fact: string; /*
 		name: 'Beauvoir', kind: 'The diarist', fact: 'Simone de Beauvoir kept a diary as a student and another through the war.',
 		fits: ({ year, days: { active } }) => (year && active >= 100 ? [0.62 + Math.min(0.25, (active - 100) / 600), `Here on ${active} days.`] : null)
 	},
+	dostoevsky: {
+		name: 'Dostoevsky', kind: 'The night reader', fact: 'Dostoevsky wrote at night, with strong tea beside him.',
+		fits: (y) => around(y, [22, 23, 0, 1, 2, 3], 0.64)
+	},
+	hemingway: {
+		name: 'Hemingway', kind: 'The early riser', fact: 'Hemingway wrote as soon after first light as he could.',
+		fits: (y) => around(y, [4, 5, 6, 7], 0.66)
+	},
+	descartes: {
+		name: 'Descartes', kind: 'The late starter', fact: 'Descartes liked to stay in bed until late in the morning, and to think there.',
+		fits: (y) => around(y, [10, 11, 12], 0.5)
+	},
+	woolf: {
+		name: 'Virginia Woolf', kind: 'The common reader', fact: 'Woolf called her two books of essays on reading The Common Reader.',
+		fits: ({ reading: { essays } }) => (essays >= 15 ? [0.58 + Math.min(0.25, essays / 300), `${count(essays, 'essay')} by others read.`] : null)
+	},
+	borges: {
+		name: 'Borges', kind: 'The librarian', fact: 'Borges was director of the national library of Argentina for eighteen years.',
+		fits: ({ books: { finished } }) => (finished >= 40 ? [0.7 + Math.min(0.25, (finished - 40) / 300), `${count(finished, 'book')} finished.`] : null)
+	},
+	tolstoy: {
+		name: 'Tolstoy', kind: 'The one for thick books', fact: 'War and Peace has more than five hundred characters.',
+		fits: ({ books: { longest } }) => (longest && (longest.pageCount ?? 0) >= 800 ? [0.62 + Math.min(0.2, (longest.pageCount! - 800) / 3000), `The longest had ${longest.pageCount!.toLocaleString('en-GB')} pages.`] : null)
+	},
+	proust: {
+		name: 'Proust', kind: 'The long writer', fact: 'One sentence in Proust runs to more than 800 words.',
+		fits: ({ essays: { published, words } }) => (published >= 2 && words / published >= 1800 ? [0.74, `${Math.round(words / published).toLocaleString('en-GB')} words to an essay, on average.`] : null)
+	},
+	dickens: {
+		name: 'Dickens', kind: 'The serial reader', fact: 'Dickens published his novels in parts, a few chapters at a time.',
+		fits: ({ days: { streak } }) => (streak && streak.days >= 14 ? [0.66 + Math.min(0.25, (streak.days - 14) / 200), `Here ${streak.days} days in a row.`] : null)
+	},
+	christie: {
+		name: 'Agatha Christie', kind: 'The page turner', fact: 'Agatha Christie wrote 66 detective novels.',
+		fits: ({ books: { quickest, finished } }) => (quickest && quickest.days <= 2 && finished >= 4 ? [0.57, `One book took ${quickest.days <= 1 ? 'a day' : 'two days'}.`] : null)
+	},
+	dickinson: {
+		name: 'Emily Dickinson', kind: 'The quiet one', fact: 'Of almost 1,800 poems, about ten were printed while Dickinson lived.',
+		fits: ({ books: { finished, reviews }, essays: { published }, people: { comments } }) => (finished >= 5 && !reviews && !published && !comments ? [0.56, `${count(finished, 'book')}, and not a word about them.`] : null)
+	},
+	wilde: {
+		name: 'Oscar Wilde', kind: 'The crowd pleaser', fact: 'In 1895 two of Wilde’s plays ran in London at the same time.',
+		fits: ({ essays: { likes } }) => (likes >= 25 ? [0.62 + Math.min(0.25, likes / 500), `${count(likes, 'like')} on essays.`] : null)
+	},
+	hume: {
+		name: 'Hume', kind: 'The even judge', fact: 'Hume said that his first book fell dead-born from the press.',
+		fits: ({ books: { averageRating: mean, ratings } }) => (sum(ratings) >= 6 && mean! >= 3 && mean! <= 3.7 ? [0.53, `${mean!.toFixed(1)} stars on average.`] : null)
+	},
+	aristotle: {
+		name: 'Aristotle', kind: 'The one for every subject', fact: 'Aristotle wrote about logic, theatre, politics and the anatomy of fish.',
+		fits: ({ essays: { published, tags } }) => (published >= 3 && tags.length >= 5 ? [0.66, 'Essays on five subjects and more.'] : null)
+	},
+	spinoza: {
+		name: 'Spinoza', kind: 'The slow reader', fact: 'Spinoza ground lenses for a living, and published two books in his life.',
+		fits: ({ books: { finished }, days: { active } }) => (finished && finished <= 5 && active >= 40 ? [0.6, `${count(finished, 'book')} over ${active} days here.`] : null)
+	},
+	orwell: {
+		name: 'Orwell', kind: 'The working reviewer', fact: 'Orwell wrote an essay about how miserable it is to review books for money.',
+		fits: ({ books: { reviews } }) => (reviews >= 15 ? [0.74 + Math.min(0.2, (reviews - 15) / 200), `${count(reviews, 'review')} written.`] : null)
+	},
+	austen: {
+		name: 'Jane Austen', kind: 'The novel reader', fact: 'Sense and Sensibility was published as the work of “A Lady”.',
+		fits: (y) => (paged(y).length >= 4 && usual(y) >= 260 && usual(y) <= 380 ? [0.44, `${usual(y)} pages to a book, on average.`] : null)
+	},
+	camus: {
+		name: 'Camus', kind: 'The summer reader', fact: 'Camus grew up in Algiers, close to the beach, and kept writing about it.',
+		fits: (y) => within(y, [5, 6, 7], 'June, July and August')
+	},
+	shelley: {
+		name: 'Mary Shelley', kind: 'The winter reader', fact: 'Mary Shelley began Frankenstein indoors, in a summer that was cold and wet.',
+		fits: (y) => within(y, [11, 0, 1], 'December, January and February')
+	},
+	confucius: {
+		name: 'Confucius', kind: 'The teacher', fact: 'What Confucius said was written down by his students.',
+		fits: ({ people: { followers } }) => (followers >= 10 ? [0.6 + Math.min(0.25, followers / 400), `${count(followers, 'new follower')}.`] : null)
+	},
+	tagore: {
+		name: 'Tagore', kind: 'The traveller', fact: 'Tagore visited more than thirty countries.',
+		fits: ({ reading: { writers } }) => (writers >= 8 ? [0.62 + Math.min(0.2, writers / 200), `Essays by ${writers} writers read.`] : null)
+	},
+	murasaki: {
+		name: 'Murasaki Shikibu', kind: 'The deep reader', fact: 'The Tale of Genji has 54 chapters and is about a thousand years old.',
+		fits: ({ books: { pages } }) => (pages >= 9000 ? [0.67 + Math.min(0.15, (pages - 9000) / 60000), `${pages.toLocaleString('en-GB')} pages read.`] : null)
+	},
+	voltaire: {
+		name: 'Voltaire', kind: 'The letter writer', fact: 'More than 15,000 letters by Voltaire are known.',
+		fits: ({ people: { comments } }) => (comments >= 6 ? [0.55, `${count(comments, 'comment')} written.`] : null)
+	},
 	weil: {
 		name: 'Simone Weil', kind: 'The close reader', fact: 'Simone Weil called attention the rarest form of generosity.',
 		fits: ({ books: { finished } }) => (finished ? [0.3, `${count(finished, 'book')}, and time taken over ${finished === 1 ? 'it' : 'them'}.`] : null)
 	}
 };
 const paged = ({ books: { all } }: Year) => all.flatMap(({ pageCount }) => (pageCount ? [pageCount] : []));
+/** For those who are here at such hours. */
+function around(y: Year, hours: number[], score: number): [number, string] | null {
+	const hour = usualHour(y);
+	return hour !== null && hours.includes(hour) ? [score, `Mostly here around ${clockAt(hour)}.`] : null;
+}
+/** For those who finish most of their books in three months. */
+function within({ year, books: { months, finished } }: Year, three: number[], names: string): [number, string] | null {
+	const n = sum(three.map((m) => months[m] ?? 0));
+	return year && finished >= 5 && share(n, finished) >= 0.55 ? [0.6 + share(n, finished) * 0.1, `${n} of ${count(finished, 'book')} in ${names}.`] : null;
+}
 const usual = (y: Year) => Math.round(sum(paged(y)) / (paged(y).length || 1));
 
 export function thinkerOf(y: Year): Thinker | null {
@@ -170,6 +270,50 @@ export const EMBLEMS: Record<ThinkerId, string> = {
 	kant: 'M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0zM24 24l7 6M24 24V13M24 6v2M24 40v2M6 24h2M40 24h2',
 	// A page with a date on it.
 	beauvoir: 'M12 6H36V42H12zM17 6V42M22 14h9M22 21h9M22 28h9M22 35h5',
+	// A candle.
+	dostoevsky: 'M24 7c4 5 6 7 6 11a6 6 0 0 1-12 0c0-4 2-6 6-11zM20 28h8v12h-8zM12 40H36M24 24v4',
+	// The old man’s fish.
+	hemingway: 'M6 24c8-11 20-11 28 0c-8 11-20 11-28 0zM34 24l9-8v16zM13 22v.1M20 17c3 4 3 10 0 14',
+	// A curve on the axes he gave us.
+	descartes: 'M10 6V38H42M14 33c6-2 8-19 14-19s4 11 13 10',
+	// The lighthouse.
+	woolf: 'M19 42l2-24h6l2 24M20 18v-6h8v6M24 12V8M8 42H40M33 14l8-3M33 17h8M15 14l-8-3M15 17H7',
+	// A labyrinth.
+	borges: 'M24 24h4v-5h-9v10h15V14H13v21h26V9H8v31',
+	// A book that is mostly thickness.
+	tolstoy: 'M8 12H40V38H8zM8 17H40M8 21H40M8 25H40M8 29H40M8 33H40M32 38v6l-3-2-3 2v-6',
+	// Tea.
+	proust: 'M10 22h24v8a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10zM34 25h3a4 4 0 0 1 0 9h-4M17 16c0-3 3-3 3-6M25 16c0-3 3-3 3-6',
+	// A quill.
+	dickens: 'M11 42c4-16 12-28 27-34c-1 12-9 20-21 22M25 22l-9 13M27 42h13',
+	// A magnifying glass.
+	christie: 'M31 20a11 11 0 1 1-22 0a11 11 0 0 1 22 0zM28 28l12 12M14 20a6 6 0 0 1 6-6',
+	// A letter that was not sent.
+	dickinson: 'M6 12H42V36H6zM6 12l18 14L42 12M6 36l13-13M42 36L29 23',
+	// A mask.
+	wilde: 'M12 8H36V22a12 12 0 0 1-24 0zM17 17c2-2 4-2 6 0M25 17c2-2 4-2 6 0M18 25c3 4 9 4 12 0M24 34v8',
+	// Scales.
+	hume: 'M24 8V40M16 40H32M10 14H38M10 14l-5 12h10zM38 14l-5 12h10zM5 26a5 5 0 0 0 10 0M33 26a5 5 0 0 0 10 0',
+	// Everything in its class.
+	aristotle: 'M24 6V16M10 24V16H38V24M24 16V24M6 24h8v8H6zM20 24h8v8h-8zM34 24h8v8h-8zM10 32v9M24 32v9M38 32v9',
+	// A lens, and the light through it.
+	spinoza: 'M24 6c8 10 8 26 0 36c-8-10-8-26 0-36zM4 18H18M4 30H18M31 18l13 6M31 30l13-6',
+	// A typewriter.
+	orwell: 'M12 22V8H36V22M6 22H42V38H6zM12 28v.1M18 28v.1M24 28v.1M30 28v.1M36 28v.1M14 33H34M18 14h12',
+	// A house in the country.
+	austen: 'M6 40V22L24 10 42 22V40M4 40H44M20 40V30h8V40M11 26h5v5h-5zM32 26h5v5h-5zM33 16V9h4v10',
+	// The sun over the sea.
+	camus: 'M32 17a8 8 0 1 1-16 0a8 8 0 0 1 16 0zM24 5V3M11 17H8M40 17h-3M14 7l-2-2M34 7l2-2M5 32q5-4 9.5 0t9.5 0 9.5 0 9.5 0M5 40q5-4 9.5 0t9.5 0 9.5 0 9.5 0',
+	// Lightning.
+	shelley: 'M27 4L12 27h11l-4 17L36 20H25z',
+	// A scroll.
+	confucius: 'M12 8h26a4 4 0 0 1 0 8H34V36a4 4 0 0 1-4 4H8a4 4 0 0 1 0-8h4zM12 32h14a4 4 0 0 1 4 8M19 15h8M19 21h8M19 27h8',
+	// A boat.
+	tagore: 'M6 30H42L36 40H12zM24 30V6L38 26H24M24 10L12 26H24',
+	// A fan.
+	murasaki: 'M24 40L6 21a26 26 0 0 1 36 0zM24 40L14 15M24 40V13M24 40L34 15',
+	// Letters.
+	voltaire: 'M8 18H34V36H8zM8 18l13 9 13-9M14 18V12H40V30H34',
 	// An eye wide open.
 	weil: 'M4 24C10 14 17 10 24 10s14 4 20 14c-6 10-13 14-20 14S10 34 4 24zM31 24a7 7 0 1 1-14 0 7 7 0 0 1 14 0z'
 };
@@ -180,17 +324,17 @@ export const isEmpty = (y: Year) => !y.books.finished && !y.essays.published && 
 
 const WORTH: Record<SceneId, (y: Year) => boolean> = {
 	open: () => true,
-	time: (y) => minutes(y) >= 60,
+	time: (y) => minutes(y) > 0,
 	books: (y) => y.books.finished > 0,
-	pages: (y) => y.books.pages >= 200 && paged(y).length > 1,
-	author: (y) => (y.books.topAuthors[0]?.books ?? 0) > 1,
-	best: (y) => y.books.best.length > 1,
-	records: (y) => recordsOf(y).length > 2,
+	pages: (y) => y.books.pages > 0,
+	author: (y) => y.books.topAuthors.length > 0,
+	best: (y) => y.books.best.length > 0,
+	records: (y) => recordsOf(y).length > 1,
 	read: (y) => y.reading.essays > 0,
 	wrote: (y) => y.essays.published > 0,
 	people: (y) => y.people.heard + y.people.followers > 0,
 	hour: (y) => usualHour(y) !== null,
-	days: (y) => y.days.active > 2 && y.days.calendar !== null,
+	days: (y) => y.days.active > 0 && y.days.calendar !== null,
 	thinker: (y) => thinkerOf(y) !== null,
 	sum: () => true
 };
@@ -223,7 +367,36 @@ export function guessOf({ books: { topAuthors }, reader }: Year): { right: strin
 	return { right: top.author, among: [...among.slice(turn), ...among.slice(0, turn)] };
 }
 
-export const scenesOf = (y: Year): SceneId[] => (Object.keys(WORTH) as SceneId[]).filter((id) => WORTH[id](y));
+export const has = (y: Year, id: SceneId): boolean => WORTH[id](y);
+/** Those there is something to say about. */
+export const scenesOf = (y: Year): SceneId[] => EVERY.filter((id) => has(y, id));
+/** All there are, for the reader's own year: what is still empty says how to fill it. */
+export const EVERY = Object.keys(WORTH) as SceneId[];
+
+/**
+ * Few readers say how many pages a book has, and then the pages, the hours and the longest of them would
+ * be missing from the year. `pagesOf` knows what the catalogue says.
+ */
+export function withPages(y: Year, pagesOf: (book: YearBook) => number | null): Year {
+	const fill = <T extends YearBook>(book: T): T => (book.pageCount ? book : { ...book, pageCount: pagesOf(book) });
+	const { books } = y;
+	const all = books.all.map(fill);
+	const found = all.flatMap(({ pageCount }, i) => (pageCount && !books.all[i].pageCount ? [pageCount] : []));
+	if (!found.length) return y;
+	const by = [...all, ...[books.longest, books.shortest].flatMap((book) => (book ? [book] : []))].filter(({ pageCount }) => pageCount).sort((a, b) => a.pageCount! - b.pageCount!);
+	return {
+		...y,
+		// Whoever changes this on the copy means the year itself.
+		get shared() { return y.shared; },
+		set shared(on) { y.shared = on; },
+		books: {
+			...books, all, pages: books.pages + sum(found), best: books.best.map(fill), topAuthors: books.topAuthors.map((author) => ({ ...author, covers: author.covers.map(fill) })),
+			first: books.first && fill(books.first), quickest: books.quickest && fill(books.quickest), shortest: by[0], longest: by.at(-1)!
+		},
+		// Until now they were taken for 250 pages each, at 1.4 minutes a page.
+		time: { ...y.time, books: Math.max(1, Math.round(y.time.books + (sum(found) - found.length * 250) * 1.4)) }
+	};
+}
 
 export interface Saying {
 	/** What it is about, for a button and for whoever cannot see it. */
@@ -237,8 +410,26 @@ export interface Saying {
 	line?: string;
 }
 
+/** Said to the reader where there is nothing yet, and what to do about it as long as that year lasts. */
+const NOTHING: Partial<Record<SceneId, Saying>> = {
+	time: { name: 'Time spent', lead: 'You spent', n: 0, of: 'minutes reading and writing', line: 'Finished books and time on essays count.' },
+	books: { name: 'Books', lead: 'You finished', n: 0, of: 'books', line: 'Finish one and it stands here.' },
+	pages: { name: 'Pages', lead: 'That makes', n: 0, of: 'pages', line: 'Every finished book goes on the pile.' },
+	author: { name: 'Author', lead: 'No author yet', line: 'Whoever you read most shows up here.' },
+	best: { name: 'Favourites', lead: 'No favourites yet', line: 'Rate your books and the best ones show up here.' },
+	records: { name: 'Records', lead: 'No records yet', line: 'After two books, the first, the longest and the quickest show up here.' },
+	read: { name: 'Essays read', lead: 'You read', n: 0, of: 'essays by others', line: 'There are some in your feed.' },
+	wrote: { name: 'Writing', lead: 'You published', n: 0, of: 'essays', line: 'The first one goes on this page.' },
+	people: { name: 'Readers', lead: 'You heard back', n: 0, of: 'times', line: 'Likes, comments and new followers count.' },
+	hour: { name: 'Busiest hour', lead: 'No usual hour yet', line: 'A few more books or essays and it shows.' },
+	days: { name: 'Days', lead: 'You were here on', n: 0, of: 'days' },
+	thinker: { name: 'Your philosopher', lead: 'Who do you read like?', line: 'Finish three books or essays and the card turns over.' }
+};
+
 /** `own` is whether it is said to the reader or about them. */
 export function sayingOf(y: Year, id: SceneId, own = true): Saying {
+	const nothing = !has(y, id) && NOTHING[id];
+	if (nothing) return y.year && isOver(y.year) ? { ...nothing, lead: nothing.lead.replace(/ yet$/, ''), line: undefined } : nothing;
 	const { books, essays, reading, days, people } = y;
 	const [Who, their] = own ? ['You', 'your'] : [`@${y.reader.username}`, 'their'];
 	const when = y.year ?? 'all this time';
@@ -264,10 +455,11 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 		}
 		case 'author': {
 			const [top] = books.topAuthors;
+			if (top.books === 1) return { name: 'Author', lead: `${Who} read`, of: top.author, line: books.authors > 1 ? `And ${count(books.authors - 1, 'other author')}, one book each.` : 'One book so far.' };
 			return { name: 'Author', lead: `${Who} kept coming back to`, of: top.author, line: `${count(top.books, 'book')} by the same hand.` };
 		}
 		case 'best':
-			return { name: 'Favourites', lead: own ? 'The ones you liked best' : `What ${Who} liked best` };
+			return { name: 'Favourites', lead: own ? (books.best.length > 1 ? 'The ones you liked best' : 'The one you liked best') : `What ${Who} liked best` };
 		case 'records':
 			return { name: 'Records', lead: 'The ones that stood out' };
 		case 'hour': {
@@ -286,7 +478,7 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 			return { name: 'Readers', lead: `${Who} heard back`, n: heard, of: heard === 1 ? 'time' : 'times', line: `In likes and comments${followers ? `, and from ${count(followers, 'new follower')}` : ''}.` };
 		}
 		case 'days': {
-			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: 'days', line: days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : undefined };
+			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: days.active === 1 ? 'day' : 'days', line: days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : undefined };
 		}
 		case 'thinker':
 			return { name: 'Your philosopher', lead: `${Who} ${own ? 'read' : 'reads'} like` };

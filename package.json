@@ -1,7 +1,7 @@
 {
 	"name": "tractatus",
 	"private": true,
-	"version": "2.8.2",
+	"version": "2.8.3",
 	"description": "Publish essays, log the books you read.",
 	"author": "Arya (https://github.com/Kono-o)",
 	"homepage": "https://tractatus-opal.vercel.app",
@@ -26,6 +26,12 @@
 	},
 	"devDependencies": {
 		"@electric-sql/pglite": "^0.6.4",
+		"@fontsource/abril-fatface": "^6.0.0",
+		"@fontsource/barlow-condensed": "^6.0.1",
+		"@fontsource/bodoni-moda": "^6.0.0",
+		"@fontsource/eb-garamond": "^6.0.1",
+		"@fontsource/jost": "^6.0.0",
+		"@fontsource/zilla-slab": "^6.0.0",
 		"@playwright/test": "^1.60.0",
 		"@sveltejs/adapter-static": "^3.0.10",
 		"@sveltejs/adapter-vercel": "^6.3.3",

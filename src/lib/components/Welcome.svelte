@@ -10,18 +10,18 @@
 	import { uploadAvatar } from '$lib/api/avatar';
 	import { errorMessage } from '$lib/api/errors';
 	import { saveAvatarSeed, saveProfile } from '$lib/api/mutations';
-	import { getFeed, getPopularBooks } from '$lib/api/queries';
-	import { resizeCover } from '$lib/api/books';
+	import { getFeed } from '$lib/api/queries';
+	import { coverUrl } from '$lib/api/books';
+	import famous from '$lib/famous.json';
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Favorite } from '$lib/api/schema';
-	import { flip } from 'svelte/animate';
 	import { cubicInOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { uuid } from '$lib/id';
 	import { buzz } from '$lib/touch';
 	import { MOODS, fromDye, fromSeed, type Mood } from '$lib/light';
 	import { pick, setDown } from '$lib/journey';
-	import { come, glide, swap } from '$lib/motion';
+	import { come, glide } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
 	import { timeForGoal } from '$lib/unfinished';
 	import { modal } from '$lib/modal';
@@ -113,13 +113,16 @@
 		if (code) scene?.stir(), buzz('done');
 	});
 
-	/** Four are quicker to point at than to look up. The ones already chosen are gone from the row. */
-	const popular = resource(() => auth.userId, () => getPopularBooks(publicRpc(fetch)), 'popular/');
-	const offered = $derived((popular.data ?? []).filter((book) => !favorites.some((f) => f.bookId === book.bookId)));
-	async function choose(event: MouseEvent, { bookId, title, bookAuthor, coverUrl }: Favorite) {
+	/** Books most have heard of, in another order each time, as a few are quicker to point at than to look up. */
+	const offered = (famous as [string, string, string, number][])
+		.map(([bookId, title, bookAuthor, cover]) => ({ luck: Math.random(), book: { bookId, title, bookAuthor, coverUrl: coverUrl(cover) } satisfies Favorite }))
+		.sort((a, b) => a.luck - b.luck)
+		.map(({ book }) => book);
+	async function choose(event: MouseEvent, book: Favorite) {
+		if (favorites.some(({ bookId }) => bookId === book.bookId)) return void (favorites = favorites.filter(({ bookId }) => bookId !== book.bookId));
 		if (favorites.length >= 4) return;
 		const carried = pick((event.currentTarget as Element).querySelector<HTMLElement>('span.cover'));
-		favorites = [...favorites, { bookId, title, bookAuthor, coverUrl }];
+		favorites = [...favorites, book];
 		buzz('tick');
 		await tick();
 		if (carried) setDown(carried, () => scene?.landing());
@@ -258,7 +261,7 @@
 			<div class="side">
 				<div class="steps" role="img" aria-label="Step {at + 1} of {STEPS.length}">{#each STEPS as name, i (name)}<i class={{ on: i <= at }}></i>{/each}</div>
 				<div class="stage">{#key step}
-					<div class="step" {@attach enter} out:glide={{ by: -48 * way, duration: 240 }}>
+					<div class={['step', { long: step === 'books' }]} {@attach enter} out:glide={{ by: -48 * way, duration: 240 }}>
 						{#if back && !at && step !== 'you'}<p class="back">Welcome back, @{auth.username}. Your account is not quite set up yet.</p>{/if}
 						{#if step === 'you'}
 							<h2 tabindex="-1" {@attach heading}><Words text="Welcome{back ? ' back' : ''}{auth.username ? `, @${auth.username}` : ''}" /></h2>
@@ -276,16 +279,12 @@
 							<h2 tabindex="-1" {@attach heading}><Words text="Four books you love" /></h2>
 							<p>They go at the top of your profile. You can change them whenever you like.</p>
 							<div class="row"><button type="button" class="btn" disabled={favorites.length >= 4} onclick={() => (finding = true)}><Search size={16} />Find a book</button></div>
-							{#if offered.length && favorites.length < 4}
-								<div class="offered" transition:swap>
-									<h3>Read here lately</h3>
-									<ul>
-										{#each offered as book, i (book.bookId)}
-											<li class="arrive" style:--i={i} animate:flip={{ duration: 320 }}><button type="button" aria-label="Choose {book.title}" title={book.title} onclick={(e) => choose(e, book)}><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} /></button></li>
-										{/each}
-									</ul>
-								</div>
-							{/if}
+							<ul class={['offered', { full: favorites.length >= 4 }]}>
+								{#each offered as book (book.bookId)}
+									{const chosen = $derived(favorites.some(({ bookId }) => bookId === book.bookId))}
+									<li><button type="button" class={{ chosen }} disabled={!chosen && favorites.length >= 4} aria-label={chosen ? `${book.title}, chosen` : `Choose ${book.title}`} title="{book.title}, {book.bookAuthor}" onclick={(e) => choose(e, book)}><Cover src={book.coverUrl} title={book.title} author={book.bookAuthor} /></button></li>
+								{/each}
+							</ul>
 						{:else if step === 'goal'}
 							<h2 tabindex="-1" {@attach heading}><Words text="A goal for {year}" /></h2>
 							<p>How many books do you want to finish this year?</p>
@@ -439,42 +438,37 @@
 		display: grid;
 		transition: rotate 0.8s var(--spring);
 	}
-	h3 {
-		font: 500 0.875rem/1.3 var(--ui);
-		letter-spacing: 0;
-		color: var(--hint);
+	/* It goes on for as long as someone cares to look, under the four that are kept in sight. */
+	.long {
+		mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
 	}
 	.offered {
-		margin-inline: calc(-1 * var(--pad));
-	}
-	.offered h3 {
-		padding-inline: var(--pad);
-	}
-	.offered ul {
-		display: flex;
-		gap: 0.75rem;
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
-		scroll-padding-inline: var(--pad);
-		scroll-snap-type: x proximity;
-		padding: 0.625rem var(--pad) 0.75rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+		align-items: end;
+		gap: 1rem 0.75rem;
+		padding-block: 0.25rem 1.5rem;
 	}
 	.offered li {
-		flex: none;
-		width: 4.75rem;
-		scroll-snap-align: start;
+		content-visibility: auto;
+		contain-intrinsic-size: auto 7rem;
 	}
 	.offered button {
 		display: block;
 		width: 100%;
-		transition: translate 0.35s var(--ease), scale 0.3s var(--spring);
+		transition: opacity 0.3s, translate 0.35s var(--ease), scale 0.3s var(--spring);
 	}
-	.offered button:hover {
+	.offered button:hover:enabled {
 		translate: 0 -4px;
 	}
-	.offered button:active {
+	.offered button:active:enabled {
 		scale: 0.94;
+	}
+	.offered .chosen {
+		opacity: 0.22;
+	}
+	.full button:not(.chosen) {
+		opacity: 0.45;
 	}
 	.goal {
 		margin-top: 0.5rem;
@@ -602,7 +596,7 @@
 			grid-area: 2 / 1;
 		}
 		.step {
-			align-content: center;
+			align-content: safe center;
 			gap: 1.25rem;
 			height: min(34rem, calc(100dvh - 9rem));
 			padding-block: 1.5rem;

@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { resizeCover } from '$lib/api/books';
 	import { shelve } from '$lib/shelf';
+	import { counted, countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import Cover from './Cover.svelte';
 	import Spine from './Spine.svelte';
 
@@ -29,7 +30,25 @@
 		watch.observe(frame);
 		return () => watch.disconnect();
 	};
-	const set = $derived(size.w && (high || size.h) && books.length ? shelve(books, size.w, size.h, { most, gap, faced, rows, centred, high }) : null);
+	/** They are put up once it is known how thick each is, or when that takes too long. Then they get their thickness later, where they stand. */
+	const PATIENCE = 1600;
+	let waited = $state.raw<readonly T[] | null>(null);
+	let late = $state(false);
+	const ready = $derived(waited === books || counted(books));
+	$effect(() => {
+		const some = books;
+		if (counted(some)) return;
+		late = false;
+		const timer = setTimeout(() => (waited = some), PATIENCE);
+		void countPages(some).then(() => {
+			if (books !== some) return;
+			late = waited === some;
+			waited = some;
+		});
+		return () => clearTimeout(timer);
+	});
+	const thick = $derived(ready ? books.map((book) => ({ book, title: book.title, pageCount: pagesOf(book) })) : []);
+	const set = $derived(size.w && (high || size.h) && thick.length ? shelve(thick, size.w, size.h, { most, gap, faced: faced && (({ book }, i) => faced(book, i)), rows, centred, high }) : null);
 	const before = $derived.by(() => {
 		let sum = 0;
 		return set?.rows.map((row) => (sum += row.length) - row.length) ?? [];
@@ -56,15 +75,15 @@
 	});
 </script>
 
-<div class={['shelves', { grows: high }]} {@attach measured} {@attach watched} style:--gap="{gap}px" style:min-height={high ? `${high + 6}px` : undefined} style:--step="{Math.min(90, lasts / Math.max(1, books.length)).toFixed(1)}ms" style:--delay="{delay}ms">
+<div class={['shelves', { grows: high }]} {@attach measured} {@attach watched} style:--gap="{gap}px" style:min-height={high ? `${high + 6}px` : undefined} style:--step="{late ? 0 : Math.min(90, lasts / Math.max(1, books.length)).toFixed(1)}ms" style:--delay="{late ? 0 : delay}ms">
 	{#if set}
 		{#each set.rows as places, r (r)}
 			<div class={['row', { board }]} style:height="{set.high}px">
-				{#each places as { book, x, w, h, faced, lean }, i (`${book.bookId ?? book.title} ${i}`)}
+				{#each places as { book: { book }, x, w, h, faced, lean }, i (`${book.bookId ?? book.title} ${i}`)}
 					{const n = $derived(before[r] + i)}
 					{const said = $derived(href || onpick ? book.title : undefined)}
 					<svelte:element this={href ? 'a' : onpick ? 'button' : 'span'} href={href?.(book)} type={onpick && 'button'} role={onpick && 'button'} onclick={onpick && (() => onpick(book))} aria-label={said} title={said} class={['book', { faced, out: n === out }]} data-book={book.bookId} style:left="{x.toFixed(1)}px" style:width="{w.toFixed(1)}px" style:height="{h.toFixed(1)}px" style:--i={n} style:--lean="{lean.toFixed(1)}deg">
-						{#if faced}<Cover src={resizeCover(book.coverUrl ?? null, 'M')} title={book.title} author={book.bookAuthor} eager />{:else}<Spine title={book.title} src={book.coverUrl} />{/if}
+						{#if faced}<Cover src={resizeCover(book.coverUrl ?? null, 'M')} title={book.title} author={book.bookAuthor} eager />{:else}<Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} />{/if}
 					</svelte:element>
 				{/each}
 			</div>

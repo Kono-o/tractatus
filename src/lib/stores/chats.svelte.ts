@@ -1,7 +1,8 @@
 import { auth } from '$lib/api/auth.svelte';
 import { answerRequest, leaveChat, muteChat, readChat, sendMessage, setMessageLike, startChat, unsendMessage } from '$lib/api/mutations';
 import { getChat, myChats } from '$lib/api/queries';
-import { errorMessage } from '$lib/api/errors';
+import { ApiError, errorMessage } from '$lib/api/errors';
+import { keepUnsent, unsentChats, unsentIn } from '$lib/offline/unsent';
 import type { AuthorRef, Chat, ChatPage, Message, Ref } from '$lib/api/schema';
 import { uuid } from '$lib/id';
 import { asInput } from '$lib/refs';
@@ -16,7 +17,7 @@ const QUIET_AFTER = 60_000;
 const LIST = 9000;
 
 /** A message of the reader's own that the server has not got yet. */
-export type Sending = Message & { failed?: string; /** What a link in it leads to, still being looked up. */ late?: Promise<Ref[]> };
+export type Sending = Message & { failed?: string; /** Written without a connection. It goes by itself when there is one. */ held?: boolean; /** What a link in it leads to, still being looked up. */ late?: Promise<Ref[]> };
 
 /** Asks again and again while somebody is looking: `every` says how long to wait after each answer. */
 function keepAsking(ask: () => Promise<unknown>, every: () => number): () => void {
@@ -120,6 +121,11 @@ class Chats {
 		return talk;
 	}
 
+	/** There is a connection again, for what was written without one. */
+	resume(): void {
+		if (this.#owner) for (const id of unsentChats(this.#owner)) this.talk(id).resume();
+	}
+
 	/** Throws, so whoever asked can say why. */
 	async start(people: string[], title = '', group = false): Promise<Chat> {
 		const result = await startChat(people, title, group);
@@ -174,7 +180,17 @@ export class Talk {
 	#asking: Promise<void> | null = null;
 	#read = '';
 
-	constructor(readonly id: string) {}
+	constructor(readonly id: string) {
+		if (auth.userId) this.sending = unsentIn<Sending>(auth.userId, id);
+	}
+	resume(): void {
+		this.sending = this.sending.map((m) => (m.held ? { ...m, held: undefined } : m));
+		void this.#deliver();
+	}
+	/** Closing the app does not lose them. */
+	#keep(): void {
+		if (auth.userId) keepUnsent(auth.userId, this.id, this.sending.filter((m) => m.held));
+	}
 
 	/** Loads it and keeps it current while it is on the screen. Call from an effect. */
 	watch(): () => void {
@@ -267,6 +283,7 @@ export class Talk {
 	}
 	discard(id: string): void {
 		this.sending = this.sending.filter((m) => m.id !== id);
+		this.#keep();
 	}
 
 	#busy = false;
@@ -274,7 +291,7 @@ export class Talk {
 	async #deliver(): Promise<void> {
 		if (this.#busy) return;
 		this.#busy = true;
-		for (let next; (next = this.sending.find((m) => !m.failed)); ) {
+		for (let next; (next = this.sending.find((m) => !m.failed && !m.held)); ) {
 			const { id, body, reply } = next;
 			const refs = next.late ? [...next.refs, ...(await next.late)] : next.refs;
 			if (next.late) this.sending = this.sending.map((m) => (m.id === id ? { ...m, refs, late: undefined } : m));
@@ -288,9 +305,12 @@ export class Talk {
 					chats.put(this.chat);
 				}
 			} catch (e) {
-				const failed = errorMessage(e);
-				this.sending = this.sending.map((m) => (m.id === id ? { ...m, failed } : m));
+				const held = e instanceof ApiError && e.kind === 'offline';
+				const failed = held ? undefined : errorMessage(e);
+				// Those behind it would only fail the same way, and must not overtake it.
+				this.sending = this.sending.map((m) => (m.id === id || (held && !m.failed) ? { ...m, failed, held } : m));
 			}
+			this.#keep();
 		}
 		this.#busy = false;
 	}

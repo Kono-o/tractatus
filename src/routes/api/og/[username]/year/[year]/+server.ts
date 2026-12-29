@@ -3,13 +3,13 @@ import { normalizeUsername } from '$lib/api/credentials';
 import { getSharedYear } from '$lib/api/queries';
 import { publicRpc } from '$lib/api/rpc';
 import { found } from '$lib/server/og';
-import { paperAsked, sceneOf, shapeOf, yearCard, yearPicture } from '$lib/server/year';
+import { counted, paperAsked, sceneOf, shapeOf, yearCard, yearPicture } from '$lib/server/year';
 import type { RequestHandler } from './$types';
 
 /** A year that its reader has made a link to: the picture that goes with the link, or with `scene` one of its slides. */
 export const GET: RequestHandler = async ({ params, url, fetch }) => {
 	if (!/^\d{4}$/.test(params.year)) error(404, 'Nothing here.');
-	const y = await found(getSharedYear(publicRpc(fetch), normalizeUsername(params.username), Number(params.year)));
+	const y = await counted(await found(getSharedYear(publicRpc(fetch), normalizeUsername(params.username), Number(params.year))));
 	const scene = url.searchParams.get('scene');
 	if (!scene) {
 		const card = await yearCard(y, false);

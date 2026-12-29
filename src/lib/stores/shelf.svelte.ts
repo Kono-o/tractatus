@@ -29,14 +29,15 @@ class Shelf {
 			this.status = 'idle';
 		}
 		if (!owner || this.status === 'loading' || (this.status === 'ready' && !force)) return;
-		this.status = 'loading';
+		if (this.status !== 'ready') this.status = 'loading';
 		try {
 			const items = await myShelf();
-			if (this.#owner !== owner) return;
+			// A write in flight knows better than an answer that left before it.
+			if (this.#owner !== owner || (this.status === 'ready' && this.#busy.size)) return;
 			this.items = items;
 			this.status = 'ready';
 		} catch {
-			if (this.#owner === owner) this.status = 'failed';
+			if (this.#owner === owner && this.status !== 'ready') this.status = 'failed';
 		}
 	}
 

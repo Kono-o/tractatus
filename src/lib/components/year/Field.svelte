@@ -71,7 +71,19 @@
 					pen.save();
 					pen.translate(x, y);
 					pen.scale(size / 22, size / 22);
-					pen.fill(shapes[i] === 'heart' ? HEART : WORD);
+					const shape = shapes[i] === 'heart' ? HEART : WORD;
+					// Large enough, they are stickers with a white edge.
+					if (size > 17) {
+						pen.lineJoin = 'round';
+						pen.lineWidth = 3.6;
+						pen.strokeStyle = '#fbfaff';
+						pen.shadowColor = 'rgba(0,0,0,0.32)';
+						pen.shadowBlur = 6 * ratio;
+						pen.shadowOffsetY = 2 * ratio;
+						pen.stroke(shape);
+						pen.shadowColor = 'transparent';
+					}
+					pen.fill(shape);
 					pen.restore();
 					return;
 				}

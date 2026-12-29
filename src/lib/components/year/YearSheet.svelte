@@ -22,10 +22,10 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
 	import { PAPERS, dyeOn, type Paper } from '$lib/sum';
-	import { quiet } from '$lib/marble';
+	import { faceDye, quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { fromDye, fromSeed } from '$lib/light';
-	import { sayingOf, scenesOf, type SceneId } from '$lib/year';
+	import { has, sayingOf, scenesOf, type SceneId } from '$lib/year';
 	import Eye from '../Eye.svelte';
 	import Sheet from '../Sheet.svelte';
 
@@ -34,7 +34,8 @@
 
 	const native = isNativeApp();
 	const scenes = $derived([...scenesOf(y).filter((id) => id === 'sum'), ...scenesOf(y).filter((id) => id !== 'sum')]);
-	let chosen = $state(untrack(() => scene));
+	// Of a slide with nothing on it there is no picture.
+	let chosen = $state(untrack(() => (has(y, scene) ? scene : 'sum')));
 	let shape = $state<'story' | 'square'>('story');
 	const { username, userId } = $derived(y.reader);
 	const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -131,8 +132,10 @@
 	const apps = $derived(APPS.filter(({ id }) => able.includes(id)));
 	const sendTo = (app: App) => run(async () => (await sharing()).it.send({ app: app.id, title, picture: base64(await bytesOf(drawn!.blob)) }));
 
-	const colours = $derived([...(theirs ? [{ id: theirs, name: 'Your light', dye: dyeOn(theirs) }] : []), ...Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id, name: id === 'own' && theirs ? 'Your picture' : name, dye }))].map(({ dye, ...rest }) => ({ ...rest, dye: dye ?? dyeOf(y.reader.avatarUrl) ?? quiet(y.reader.avatarSeed || userId) })));
-	const chosenDye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl));
+	/** What is their own: the colours of their picture, and without one those of the face they were given, or on most slides something calmer. */
+	const face = $derived(dyeOf(y.reader.avatarUrl) ?? (chosen === 'sum' ? faceDye : quiet)(y.reader.avatarSeed || userId));
+	const colours = $derived([...(theirs ? [{ id: theirs, name: 'Your light', dye: dyeOn(theirs) }] : []), ...Object.entries(PAPERS).map(([id, { name, dye }]) => ({ id, name: id === 'own' && theirs ? 'Your picture' : name, dye }))].map(({ dye, ...rest }) => ({ ...rest, dye: dye ?? face })));
+	const chosenDye = $derived(dyeOn(paper) ?? (chosen === 'sum' ? face : dyeOf(y.reader.avatarUrl)));
 
 	/** The slide they came from may be further along than fits. */
 	const toChosen = (row: HTMLElement) => {

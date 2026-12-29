@@ -1,14 +1,28 @@
+<script lang="ts" module>
+	/** One of them watches over all, since there may be hundreds. */
+	const told = new WeakMap<Element, (w: number, h: number) => void>();
+	let watcher: ResizeObserver | undefined;
+	function watch(frame: Element, tell: (w: number, h: number) => void) {
+		watcher ??= new ResizeObserver((all) => {
+			for (const { target, contentRect: { width, height } } of all) told.get(target)?.(width, height);
+		});
+		told.set(frame, tell);
+		watcher.observe(frame);
+		return () => (watcher!.unobserve(frame), void told.delete(frame));
+	}
+</script>
+
 <script lang="ts">
 	import { resizeCover } from '$lib/api/books';
 	import { coverColours, isMissing, near, readCover } from '$lib/covers';
-	import { EDGE, dress, lettering, skinOf, type Skin } from '$lib/spine';
+	import { EDGE, FACES, drawBack, footing, skinOf, type Skin } from '$lib/spine';
 
 	/**
 	 * A book seen from its back, standing or `lying`. It fills whatever it is put in. The picture on its
 	 * front goes on round the edge, so every one of them is its own.
 	 */
-	let { title, src = null, lying = false, plain = false }: {
-		title: string; src?: string | null; lying?: boolean;
+	let { title, author = null, src = null, lying = false, plain = false }: {
+		title: string; author?: string | null; src?: string | null; lying?: boolean;
 		/** Too small for anything to be read on it. */
 		plain?: boolean;
 	} = $props();
@@ -17,8 +31,6 @@
 	let read = $state.raw<{ of: string; skin: Skin } | null>(null);
 	const found = $derived(cover ? ((read?.of === cover ? read.skin : null) ?? coverColours(cover)?.skin ?? null) : null);
 	const skin = $derived(found ?? skinOf(title));
-	const { look, luck } = $derived(dress(title));
-	const words = $derived(lettering(title));
 	$effect(() => {
 		const of = cover;
 		if (!of || isMissing(near(of))) return;
@@ -26,141 +38,70 @@
 		void readCover(of).then(({ skin }) => wanted && skin && (read = { of, skin }));
 		return () => (wanted = false);
 	});
+
+	let size = $state.raw({ w: 0, h: 0 });
+	const measured = (frame: HTMLElement) => watch(frame, (w, h) => Math.abs(w - size.w) + Math.abs(h - size.h) > 0.4 && (size = { w, h }));
+	/** Letters are set so many times larger and drawn smaller, because some browsers have a smallest size for them, and these are smaller. */
+	const T = 10;
+	const [w, h] = $derived(lying ? [size.h, size.w] : [size.w, size.h]);
+	const back = $derived(w && h ? drawBack({ title, author, skin, pictured: Boolean(found), w, h, flat: lying, plain }) : null);
+	const art = $derived(found && cover && back?.art ? back.art : null);
+	const picture = $derived(cover ? near(cover) : '');
 </script>
 
-<span class={['spine', look, { lying, pictured: found }]} data-title={title} style:--paper={skin.paper} style:--ink={skin.ink} style:--band={skin.band} style:--print={skin.print} style:--luck={luck} style:--len={Math.max(7, words.length)} style:--edge={EDGE}
-	style:--art={found && cover ? `url("${near(cover)}")` : undefined}>
-	{#if found && look !== 'bands'}<i class="front"></i>{/if}
-	{#if look === 'bands' || look === 'label'}<i class="band"></i>{/if}
-	{#if !plain}<b><span>{words}</span></b>{/if}
-	<i class="light"></i>
+<span class={['spine', { lying }]} data-title={title} style:background={back?.paper ?? skin.paper} {@attach measured}>
+	{#if back}
+		<svg viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
+			<g transform={lying ? `translate(0 ${w}) rotate(-90)` : undefined}>
+				{#if art?.whole}
+					<image href={picture} width={w / EDGE} height={h} preserveAspectRatio="none" />
+					<rect width={w} height={h} fill={back.paper} opacity={art.veil} />
+				{:else if art}
+					<svg y={art.y} width={w} height={art.h}><image href={picture} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></svg>
+				{/if}
+				{#each back.shapes as { x, y, w, h, fill, round, line, opacity, turned }, i (i)}
+					<rect {x} {y} width={w} height={h} rx={round} {opacity} fill={line ? 'none' : fill} stroke={line ? fill : undefined} stroke-width={line} transform={turned ? `rotate(45 ${x + w / 2} ${y + h / 2})` : undefined} />
+				{/each}
+				{#each back.lines as { text, x, y, size, long, face, track, fill, across, capitals }, i (i)}
+					<text transform="translate({x} {y}){across ? '' : ' rotate(90)'} scale({1 / T})" y={footing(face, capitals) * size * T} text-anchor="middle" font-size={size * T} textLength={long * T} lengthAdjust="spacingAndGlyphs" letter-spacing={track ? track * size * T : undefined} {fill} font-family="'{FACES[face].family}', var(--title)" font-weight={FACES[face].weight}>{text}</text>
+				{/each}
+			</g>
+		</svg>
+	{/if}
+	<i></i>
 </span>
 
 <style>
-	/* Everything is measured by how thick it is and how long. */
 	.spine {
-		--by: 100cqw;
-		--long: 100cqh;
-		container-type: size;
 		position: relative;
 		display: block;
 		width: 100%;
 		height: 100%;
 		border-radius: 2px;
 		overflow: hidden;
-		background: var(--paper);
-		color: var(--ink);
 		contain: strict;
 	}
 	.lying {
 		border-radius: 3px;
 	}
+	.spine > svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	text {
+		white-space: pre;
+	}
+	/* It is a little round, and next to another one. */
 	i {
 		position: absolute;
 		inset: 0;
-	}
-	/* The edge of the cover, drawn out. Lying down it is the same strip, turned with the book. */
-	.front {
-		background: var(--art) 0 50% / calc(100% / var(--edge)) 100%;
-	}
-	.lying .front {
-		inset: 50% auto auto 50%;
-		width: 100cqh;
-		height: 100cqw;
-		translate: -50% -50%;
-		rotate: -90deg;
-	}
-	.wrap .front::after,
-	.label .front::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--paper);
-		opacity: 0.4;
-	}
-	/* A piece of the picture itself, let in at the head or the foot. */
-	.art .front {
-		inset: 0 0 auto;
-		height: 27%;
-		background: var(--art) calc(30% + var(--luck) * 40%) 34% / auto 210%;
-	}
-	.lying.art .front {
-		inset: 0 auto 0 0;
-		width: 24%;
-		height: 100%;
-		translate: none;
-		rotate: none;
-		background-size: 130% auto;
-	}
-	.band {
-		background: linear-gradient(var(--band) 0 0) 0 calc(7% + var(--luck) * 5%) / 100% 3.5% no-repeat, linear-gradient(var(--band) 0 0) 0 91% / 100% 5% no-repeat;
-	}
-	.lying .band {
-		background: linear-gradient(var(--band) 0 0) calc(4% + var(--luck) * 3%) 0 / 2% 100% no-repeat, linear-gradient(var(--band) 0 0) 95% 0 / 2.6% 100% no-repeat;
-	}
-	.label .band {
-		inset: 14% 9% 22%;
-		border-radius: 1.5px;
-		background: var(--band);
-	}
-	.lying.label .band {
-		inset: 12% 16% 12% 10%;
-	}
-	.label b {
-		color: var(--print);
-	}
-	b {
-		position: absolute;
-		inset: 11% 0 13%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		writing-mode: vertical-rl;
-		font: 480 min(58cqw, 72cqh / (var(--len) * 0.53), 1.5rem) / 1 var(--title);
-		letter-spacing: -0.01em;
-		white-space: nowrap;
-	}
-	.bands b {
-		inset: 16% 0 15%;
-		font-size: min(58cqw, 65cqh / (var(--len) * 0.53), 1.5rem);
-	}
-	.art b {
-		inset-block: 31% 7%;
-		font-size: min(58cqw, 59cqh / (var(--len) * 0.53), 1.5rem);
-	}
-	.label b {
-		inset: 15% 0 23%;
-		font-size: min(52cqw, 57cqh / (var(--len) * 0.53), 1.375rem);
-	}
-	.lying b {
-		inset: 0 5% 0 6%;
-		justify-content: flex-start;
-		writing-mode: horizontal-tb;
-		font-size: min(62cqh, 80cqw / (var(--len) * 0.53), 1.25rem);
-	}
-	.lying.bands b {
-		inset-inline: 11% 6%;
-	}
-	.lying.art b {
-		inset-inline: 28% 4%;
-		font-size: min(62cqh, 64cqw / (var(--len) * 0.53), 1.25rem);
-	}
-	.lying.label b {
-		inset-inline: 10% 16%;
-		justify-content: center;
-		font-size: min(54cqh, 66cqw / (var(--len) * 0.53), 1.25rem);
-	}
-	/* It is a little round, and next to another one. */
-	.light {
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.13) 22%, transparent 46%, rgb(0 0 0 / 0.2));
+		/* Where there is a `--weave` it is bound in cloth. */
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.13) 22%, transparent 46%, rgb(0 0 0 / 0.2)), var(--weave, none) 0 0 / 4.5rem;
 		box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 0.28);
 	}
-	.lying .light {
-		background: linear-gradient(rgb(255 255 255 / 0.17), transparent 34%, rgb(0 0 0 / 0.22));
-	}
-	@container (max-width: 11px) or (max-height: 9px) {
-		b {
-			visibility: hidden;
-		}
+	.lying i {
+		background: linear-gradient(rgb(255 255 255 / 0.17), transparent 34%, rgb(0 0 0 / 0.22)), var(--weave, none) 0 0 / 4.5rem;
 	}
 </style>

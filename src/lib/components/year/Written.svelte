@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Year } from '$lib/api/schema';
 	import { count } from '$lib/format';
+	import { seal, tape } from '$lib/slides';
 	import EssayCover from '../EssayCover.svelte';
+	import Drawn from './Drawn.svelte';
 
-	/** The essay of theirs that was liked best, on top of the others. */
-	let { y }: { y: Year } = $props();
+	/** The essay of theirs that was liked best, on top of the others. Before there is one, an empty page. */
+	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
 	const top = $derived(y.essays.loved ?? y.essays.longest);
 	const loved = $derived(y.essays.loved);
 	const under = $derived(Math.min(4, y.essays.published - 1));
@@ -21,7 +23,10 @@
 			<p>{#if loved?.likeCount}{count(loved.likeCount, 'like')}{loved.commentCount ? `, ${count(loved.commentCount, 'comment')}` : ''}{:else}{count(top.wordCount, 'word')}{/if}</p>
 			<div class="lines">{#each LINES as long, i (i)}<i style:width="{long}%" style:--i={i}></i>{/each}</div>
 		</div>
+		<div class="sheet on"><div class="tape"><Drawn thing={tape(inks[2])} /></div>{#if loved?.likeCount}<div class="seal"><Drawn thing={seal(loved.likeCount.toLocaleString('en-GB'), inks[0], 'liked')} /></div>{/if}</div>
 	</div>
+{:else}
+	<div class="desk"><div class="sheet" style:--turn="5deg" style:--i={1}></div><div class="sheet top"><em></em></div></div>
 {/if}
 
 <style>
@@ -36,21 +41,59 @@
 		width: min(78cqw, 68cqh);
 		height: min(104cqw, 90cqh);
 		border-radius: 0.375rem;
-		background: #cdc9c1;
+		background: var(--creases) 0 0 / 30rem, #cdc9c1;
 		rotate: var(--turn, 0deg);
 		animation: lay 0.8s calc(0.2s + (4 - var(--i, 0)) * 80ms) var(--ease) backwards, stir 6s calc(var(--i, 0) * -1.4s) ease-in-out infinite alternate;
 	}
 	.sheet:nth-child(even) {
-		background: #dedad2;
+		background: var(--creases) 5rem 9rem / 30rem, #dedad2;
 	}
 	.sheet.top {
 		display: flex;
 		flex-direction: column;
 		rotate: -1.5deg;
 		padding: 7cqmin 7cqmin 0;
-		background: #f7f5f0;
+		background: var(--creases) 11rem 4rem / 30rem, #f7f5f0;
 		color: #17150f;
 		overflow: hidden;
+	}
+	/* What lies on it. */
+	.sheet.on {
+		position: relative;
+		rotate: -1.5deg;
+		background: none;
+		pointer-events: none;
+	}
+	.tape {
+		position: absolute;
+		top: -3%;
+		left: 33%;
+		width: 34%;
+	}
+	.seal {
+		position: absolute;
+		right: -6%;
+		bottom: 6%;
+		width: 31%;
+		animation: stuck 0.45s 1.5s var(--ease) backwards;
+	}
+	@keyframes stuck {
+		from {
+			opacity: 0;
+			scale: 1.5;
+		}
+	}
+	/* Where the first word goes. */
+	em {
+		width: 2px;
+		height: clamp(1.75rem, 9cqmin, 2.75rem);
+		background: #17150f;
+		animation: wait 1.1s steps(2, jump-none) infinite alternate;
+	}
+	@keyframes wait {
+		to {
+			opacity: 0;
+		}
 	}
 	.cover {
 		position: relative;

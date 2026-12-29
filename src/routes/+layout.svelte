@@ -6,6 +6,11 @@
 	import { navigating, page, updated } from '$app/state';
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
+	import { sendWaiting } from '$lib/api/supabase';
+	import { outdate } from '$lib/era';
+	import { count } from '$lib/format';
+	import { net } from '$lib/offline/net.svelte';
+	import { stock } from '$lib/offline/stock';
 	import { faceOf, setFace } from '$lib/covers';
 	import { arrive, bloom, direction, hintFrom, pick, setDown } from '$lib/journey';
 	import { lightOf } from '$lib/light';
@@ -67,6 +72,7 @@
 	const moreSheet = () => import('$lib/components/MoreSheet.svelte');
 	const sendSheet = () => import('$lib/components/SendSheet.svelte');
 	const newChat = () => import('$lib/components/NewChat.svelte');
+	const offlineSheet = () => import('$lib/components/OfflineSheet.svelte');
 	const signOutSheet = () => import('$lib/components/SignOutSheet.svelte');
 	const intro = () => import('$lib/components/Intro.svelte');
 	let native = $state(false);
@@ -131,7 +137,8 @@
 		});
 		document.documentElement.classList.remove('tinted');
 		warmUp();
-		return social.watch();
+		const stops = [social.watch(), net.start()];
+		return () => stops.forEach((stop) => stop());
 	});
 
 	/** An address can name a place in its page. When the page comes after the jump, so does the place. */
@@ -177,9 +184,59 @@
 			if (matchMedia('(pointer: coarse)').matches && page.url.pathname !== '/books') void preloadData('/books').catch(() => {});
 			diary.need(auth.userId);
 			// Panels that should be there the moment they are asked for.
-			void Promise.all([shareSheet(), moreSheet(), signOutSheet()]).catch(() => {});
+			void Promise.all([shareSheet(), moreSheet(), signOutSheet(), offlineSheet()]).catch(() => {});
 			if (isNativeApp()) void import('$lib/native/sharing').then(({ onPhone }) => onPhone.ask());
+			// The website keeps itself, so that it can be opened without a connection, but not from somebody who only looks in. The app is all there.
+			else setTimeout(() => void navigator.serviceWorker?.ready.then(({ active }) => active?.postMessage({ type: 'keep' })).catch(() => {}), 12_000);
 		}, { timeout: 4000 });
+	}
+
+	/** What a reader is likely to want when there is no connection. */
+	$effect(() => {
+		if (!auth.userId || !auth.username || !net.online) return;
+		const timer = setTimeout(() => void stock(), 9000);
+		return () => clearTimeout(timer);
+	});
+
+	/** The connection went, or it is back: then what was done without one is sent, and everything is read again. */
+	let away = false;
+	$effect(() => {
+		const { online } = net;
+		untrack(() => {
+			if (!online && !away) toasts.show(auth.signedIn ? 'You are offline. What you do is kept on this device' : 'You are offline. Pages you have opened are still here', { mark: 'offline' });
+			if (online && away) void comeBack();
+			away = !online;
+		});
+	});
+	/** Also when the app was closed before anything could be sent. */
+	$effect(() => {
+		if (auth.userId && net.online && net.waiting.length) untrack(() => void comeBack());
+	});
+	let coming = false;
+	async function comeBack(): Promise<void> {
+		if (coming) return;
+		coming = true;
+		toasts.drop('offline');
+		dialogs.offline = false;
+		chats.resume();
+		const { done, refused } = await sendWaiting();
+		for (const { fn, args, says, why } of refused) {
+			// Nothing that was written is thrown away without their knowing.
+			const lost = fn === 'save_reading_log' && args.p_review ? { label: 'Open it', run: () => reopen(args) } : undefined;
+			toasts.show(`${says} could not be saved. ${why}`, { mark: 'error', action: lost });
+		}
+		if (done) toasts.show(`Back online. ${count(done, 'change')} saved`, { mark: 'done' });
+		outdate();
+		if (diary.status === 'failed') diary.need(auth.userId, true);
+		await refresh();
+		if (done) dialogs.logsRevision++;
+		coming = false;
+	}
+	function reopen(a: Record<string, any>): void {
+		dialogs.editLog({ bookId: a.p_book_id, title: a.p_title, bookAuthor: a.p_author, coverUrl: a.p_cover_url }, {
+			id: a.p_id, bookId: a.p_book_id, title: a.p_title, bookAuthor: a.p_author, coverUrl: a.p_cover_url, rating: a.p_rating, liked: a.p_liked, reread: a.p_reread, review: a.p_review,
+			spoilers: a.p_spoilers, page: a.p_page, pageCount: a.p_page_count, startDate: a.p_start_date, endDate: a.p_end_date, createdAt: new Date().toISOString()
+		});
 	}
 
 	async function refresh() {
@@ -188,10 +245,10 @@
 			view?.refresh() ?? true,
 			refreshResources(),
 			reader && diary.status === 'ready' && diary.need(reader, true),
-			reader && shelf.load(reader),
+			reader && shelf.load(reader, true),
 			reader && social.load(reader)
 		]).catch((e) => [toasts.error(errorMessage(e))]);
-		if (results[0] === false) toasts.error('Could not refresh. Check your connection and try again.');
+		if (results[0] === false && net.online) toasts.error('Could not refresh. Check your connection and try again.');
 	}
 
 	// Whoever is signed in knows what this is, also after they have signed out.
@@ -274,11 +331,7 @@
 	}
 </script>
 
-<svelte:window
-	{onkeydown}
-	onoffline={() => toasts.show('You are offline. What you write is kept on this device', { mark: 'offline' })}
-	ononline={() => toasts.drop('offline')}
-/>
+<svelte:window {onkeydown} />
 <svelte:head>
 	<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin="anonymous" />
@@ -297,10 +350,11 @@
 			<div bind:this={stage}>
 				{#if view?.problem}
 					{const missing = $derived(view.problem.status === 404)}
+					{const cut = $derived(!missing && !net.online)}
 					<div class="shell">
-						<Empty title={missing ? 'Whereof one cannot speak' : 'Could not open this'} body={view.problem.message} eye={missing ? 'searching' : 'still'}>
+						<Empty title={missing ? 'Whereof one cannot speak' : cut ? 'You are offline' : 'Could not open this'} body={cut ? 'This page has not been opened on this device yet. It loads by itself when you are back online.' : view.problem.message} eye={missing ? 'searching' : cut ? 'dozing' : 'still'}>
 							{#if missing}<a class="btn" href="/">Back to the feed</a><a class="btn btn--quiet" href="/search">Search</a>
-							{:else}<button type="button" class="btn" onclick={() => view?.refresh()}>Try again</button>{/if}
+							{:else}<button type="button" class="btn" onclick={() => view?.refresh()}>Try again</button>{#if cut}<button type="button" class="btn btn--quiet" onclick={() => (dialogs.offline = true)}>What still works</button>{/if}{/if}
 						</Empty>
 					</div>
 				{:else if waiting}
@@ -350,6 +404,9 @@
 {/if}
 {#if dialogs.block && auth.signedIn}<BlockReader person={dialogs.block} />{/if}
 {#if dialogs.report}<ReportSheet {...dialogs.report} />{/if}
+{#if dialogs.offline && !net.online}
+	{#await offlineSheet() then { default: OfflineSheet }}<OfflineSheet />{/await}
+{/if}
 {#if dialogs.signOut && auth.signedIn}
 	{#await signOutSheet() then { default: SignOutSheet }}<SignOutSheet />{/await}
 {/if}
