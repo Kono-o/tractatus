@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { count } from '$lib/format';
 	import type { OwnLog } from '$lib/api/schema';
+	import { girth } from '$lib/spine';
+	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import Spine from './Spine.svelte';
 
 	/** The year as twelve piles of books lying flat. A long book has a thick spine. Tap a month to see only that. */
@@ -11,7 +13,8 @@
 		for (const log of logs) if (log.endDate) values[Number(log.endDate.slice(5, 7)) - 1].push(log);
 		return values;
 	});
-	const thickness = (log: OwnLog) => Math.max(6, Math.min(12, 5 + (log.pageCount ?? 280) / 100));
+	$effect(() => void countPages(logs.filter(({ endDate }) => endDate)));
+	const thickness = (log: OwnLog) => Math.max(4, Math.min(18, 9.5 * girth(pagesOf(log))));
 	const tallest = $derived(Math.max(1, ...piles.map((pile) => pile.reduce((sum, log) => sum + thickness(log) + 1, 0))));
 	/** Busy months are pressed to fit, and a quiet year gets thicker spines instead of empty air. */
 	const squeeze = $derived(Math.min(1.15, 120 / tallest));

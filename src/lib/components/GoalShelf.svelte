@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { dress } from '$lib/spine';
+	import { dress, girth } from '$lib/spine';
+	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import Spine from './Spine.svelte';
 
 	/** A year's goal as a shelf: what has been finished stands on it, and there is a gap for each that is still to come. */
-	let { books, goal }: { books: { title: string; coverUrl: string | null }[]; goal: number } = $props();
+	let { books, goal }: { books: { title: string; bookId?: string; bookAuthor?: string | null; pageCount?: number | null; coverUrl: string | null }[]; goal: number } = $props();
 	/** More than this many are too thin to be told apart. */
 	const MOST = 60;
 	const stand = $derived(books.slice(-MOST));
+	$effect(() => void countPages(stand));
 	const gaps = $derived(Math.max(0, goal - books.length));
 	const narrow = $derived(stand.length + gaps > MOST);
 </script>
 
 <div class={['shelf', { met: books.length >= goal }]} role="progressbar" aria-label="Reading goal" aria-valuemin="0" aria-valuemax={goal} aria-valuenow={Math.min(books.length, goal)} aria-valuetext="{books.length} of {goal} books">
 	{#each stand as book, i (i)}
-		<span class="book" title={book.title} style:height="{dress(book.title).tall * 100}%" style:--i={i / stand.length}><Spine title={book.title} src={book.coverUrl} plain={stand.length + gaps > 26} /></span>
+		<span class="book" title={book.title} style:height="{dress(book.title).tall * 100}%" style:--thick={girth(pagesOf(book))} style:--i={i / stand.length}><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} plain={stand.length + gaps > 26} /></span>
 	{/each}
 	{#if narrow && gaps}<i style:flex-grow={gaps}></i>{:else}{#each { length: gaps }, i (i)}<i></i>{/each}{/if}
 </div>
@@ -47,7 +49,10 @@
 		border-radius: 2px;
 		background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 9%, transparent));
 	}
+	/* As thick as it is long, beside the others. */
 	.book {
+		flex-grow: var(--thick);
+		max-width: calc(var(--thick) * 2.5rem);
 		transform-origin: 50% 100%;
 		transition: translate 0.45s var(--spring);
 		animation: stand 0.6s calc(var(--i) * 700ms) var(--ease) backwards;

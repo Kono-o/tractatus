@@ -13,7 +13,7 @@
 <ul style:--many={marks.length}>
 	{#each marks as { kind, more, book }, i (kind)}
 		<li style:--i={i}>
-			<div class="book" data-book={book.bookId}><div class="back"><Spine title={book.title} src={book.coverUrl} /></div><div class="front"><Cover src={resizeCover(book.coverUrl, 'L')} title={book.title} author={book.bookAuthor} eager /></div></div>
+			<div class="book" data-book={book.bookId}><div class="back"><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} /></div><div class="front"><Cover src={resizeCover(book.coverUrl, 'L')} title={book.title} author={book.bookAuthor} eager /></div></div>
 			<div class="words"><small>{kind}, {more}</small><b>{book.title}</b>{#if book.bookAuthor}<span>{book.bookAuthor}</span>{/if}</div>
 		</li>
 	{/each}

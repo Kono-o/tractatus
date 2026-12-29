@@ -18,6 +18,7 @@
 	import { packed } from '$lib/dye';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { dyeOn, inksOf, spread, type Paper } from '$lib/sum';
+	import { countPages } from '$lib/stores/pages.svelte';
 	import { POOLS, usualHour, guessOf, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
 	import Avatar from '../Avatar.svelte';
 	import Marble from '../Marble.svelte';
@@ -47,6 +48,8 @@
 	 * through with a tap, a swipe or the arrow keys. Always on black, whatever the app looks like.
 	 */
 	let { y, own, onclose, onnumbers }: { y: Year; own: boolean; onclose: () => void; /** To the page with all of it. */ onnumbers?: () => void } = $props();
+	// So that the shelves in it know how thick each book is by the time they come.
+	$effect(() => void countPages(y.books.all));
 
 	const scenes = $derived(scenesOf(y));
 	let at = $state(0);

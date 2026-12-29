@@ -4,7 +4,7 @@
 
 	/** The hours of a day as books, each as tall as that hour was busy: the morning, and after it the evening. They are the reader's own books, as long as there are any. */
 	let { hours, usual = null, books = [], ask = false }: {
-		hours: number[]; usual?: number | null; books?: readonly { title: string; coverUrl?: string | null }[];
+		hours: number[]; usual?: number | null; books?: readonly { title: string; bookAuthor?: string | null; coverUrl?: string | null }[];
 		/** Each can be asked about. */
 		ask?: boolean;
 	} = $props();
@@ -13,7 +13,7 @@
 	const top = $derived(usual ?? peak(hours));
 	let over = $state<number | null>(null);
 	const at = $derived(over ?? top);
-	const of = (hour: number) => (books.length ? books[(hour * 7) % books.length] : { title: `The hour of ${clockAt(hour)}`, coverUrl: null });
+	const of = (hour: number) => (books.length ? books[(hour * 7) % books.length] : { title: `The hour of ${clockAt(hour)}`, bookAuthor: null, coverUrl: null });
 	const point = (event: PointerEvent) => {
 		const hour = (event.target as HTMLElement).closest<HTMLElement>('[data-hour]')?.dataset.hour;
 		over = hour ? Number(hour) : null;
@@ -29,7 +29,7 @@
 					{const hour = from + i}
 					<div data-hour={hour} class={{ at: hour === at, none: !n }} style:--h={hour}>
 						{#if hour === at}<em>{clockAt(hour)}</em>{/if}
-						<span style:height="{n ? 14 + 86 * Math.sqrt(n / most) : 0}%">{#if n}<Spine title={of(hour).title} src={of(hour).coverUrl} />{/if}</span>
+						<span style:height="{n ? 14 + 86 * Math.sqrt(n / most) : 0}%">{#if n}<Spine title={of(hour).title} author={of(hour).bookAuthor} src={of(hour).coverUrl} />{/if}</span>
 					</div>
 				{/each}
 			</div>

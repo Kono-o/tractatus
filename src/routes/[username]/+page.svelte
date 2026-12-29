@@ -174,7 +174,7 @@
 								</li>
 							{/each}
 						</ul>
-						{#if logs.items.length > 7}<div class="older"><Shelf books={logs.items.slice(4)} href={(log) => reviewHref(profile.username, log.bookId)} high={116} gap={18} lasts={900} /></div>{/if}
+						{#if logs.items.length > 7}<div class="older"><Shelf books={logs.items.slice(4)} href={(log) => reviewHref(profile.username, log.bookId)} high={148} gap={20} lasts={900} /></div>{/if}
 					{:else if !profile.favorites.length && !essays.items.length}
 						<Empty title="No activity yet" body={mine ? 'Log a book or publish an essay to get started.' : undefined}>
 							{#if mine}<a class="btn" href="/search"><Search size={15} />Find a book</a>{/if}

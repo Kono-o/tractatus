@@ -397,6 +397,19 @@ export async function openLibraryBook(fetcher: typeof fetch, olid: string): Prom
 	};
 }
 
+/** So many books can be asked about in one go. */
+export const MOST_AT_ONCE = 50;
+/** How many pages each has, by id: the middle one of its editions. Left out where nobody has counted. */
+export async function openLibraryPages(fetcher: typeof fetch, olids: readonly string[], timeout = 12_000): Promise<Record<string, number>> {
+	const works = olids.filter((id) => /^OL\d+W$/.test(id)).slice(0, MOST_AT_ONCE);
+	if (!works.length) return {};
+	const { docs = [] } = await solr(fetcher, works.map((id) => `key:/works/${id}`).join(' OR '), { limit: works.length, fields: 'key,number_of_pages_median', timeout });
+	return Object.fromEntries(docs.flatMap((doc) => {
+		const id = normalizeOlid(doc.key);
+		return id && doc.number_of_pages_median ? [[id, doc.number_of_pages_median]] : [];
+	}));
+}
+
 /** Descriptions are wiki text: source notes, bare links and markdown leak into them. */
 function cleanDescription(raw: string | undefined): string | null {
 	if (!raw) return null;
@@ -426,6 +439,11 @@ export function searchBooks(fetcher: typeof fetch, query: string, page = 1, sort
 export function getBook(fetcher: typeof fetch, olid: string): Promise<BookDetails> {
 	if (isNativeApp()) return openLibraryBook(fetcher, olid);
 	return getJson(fetcher, `/api/books/${olid}`);
+}
+
+export function getPages(fetcher: typeof fetch, olids: readonly string[]): Promise<Record<string, number>> {
+	if (isNativeApp()) return openLibraryPages(fetcher, olids);
+	return getJson(fetcher, `/api/books/pages?ids=${olids.join(',')}`);
 }
 
 export function getAuthor(fetcher: typeof fetch, id: string, page = 1, sort: BookSort = 'popular'): Promise<BookAuthor> {

@@ -3,7 +3,7 @@
  * are the slides as they are when everything on them has come to rest, with the name on them of whoever
  * it is about, since the picture goes where nobody knows whose it is.
  */
-import { resizeCover } from '$lib/api/books';
+import { MOST_AT_ONCE, normalizeOlid, openLibraryPages, resizeCover } from '$lib/api/books';
 import type { Year, YearBook } from '$lib/api/schema';
 import type { Dye } from '$lib/dye';
 import type { Mood } from '$lib/light';
@@ -27,6 +27,15 @@ const at = (n: number) => n.toFixed(1);
 
 const volumes = (books: Pick<YearBook, 'title' | 'bookAuthor' | 'coverUrl'>[], size: 'M' | 'L' = 'M'): Promise<Volume[]> =>
 	Promise.all(books.map(({ title, bookAuthor, coverUrl }) => volume(title, bookAuthor, resizeCover(coverUrl, size))));
+
+/** How many pages each has, for how thick it is: as the reader counted them, or else the catalogue. Not knowing is no reason to wait long. */
+async function pagesOf(books: Pick<YearBook, 'bookId' | 'pageCount'>[]): Promise<(number | null)[]> {
+	const ids = books.map(({ bookId, pageCount }) => (pageCount ? null : normalizeOlid(bookId)));
+	const asked = [...new Set(ids.filter((id) => id !== null))].sort();
+	const found: Record<string, number> = {};
+	for (const some of await Promise.all(Array.from({ length: Math.ceil(asked.length / MOST_AT_ONCE) }, (_, i) => openLibraryPages(fetch, asked.slice(i * MOST_AT_ONCE, (i + 1) * MOST_AT_ONCE), 2500).catch(() => ({}))))) Object.assign(found, some);
+	return books.map(({ pageCount }, i) => pageCount ?? found[ids[i] ?? ''] ?? null);
+}
 
 /* ── What is on each ────────────────────────────────────────────────────── */
 
@@ -67,7 +76,8 @@ async function shelves(y: Year, { w, h }: Place): Promise<Child> {
 	const some = y.books.all.slice(0, 60).toReversed();
 	if (some.length < 5) return fan(some, { w, h });
 	const liked = new Set(y.books.best.slice(0, Math.max(1, Math.floor(some.length / 7))).map(({ bookId }) => bookId));
-	const books = (await volumes(some)).map((volume, i) => ({ volume, title: some[i].title, pageCount: some[i].pageCount, faced: liked.has(some[i].bookId) }));
+	const [drawn, pages] = await Promise.all([volumes(some), pagesOf(some)]);
+	const books = drawn.map((volume, i) => ({ volume, title: some[i].title, pageCount: pages[i], faced: liked.has(some[i].bookId) }));
 	const gap = h > w ? 72 : 44;
 	const { high, rows } = shelve(books, w - 24, h, { most: 560, gap, faced: ({ faced }) => faced });
 	return box({ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: gap - 14, width: w, height: h }, ...rows.map((places) => row(places, w - 24, high, BOARD, 14)));
@@ -89,9 +99,9 @@ async function fan(books: Parameters<typeof volumes>[0], { w, h }: Place): Promi
 
 async function tower(y: Year, { w, h }: Place): Promise<Child> {
 	const pile = y.books.all.slice(0, 36).toReversed();
-	const drawn = await volumes(pile);
-	const pagesOf = (book: YearBook) => book.pageCount ?? 250;
-	const all = pile.reduce((sum, book) => sum + pagesOf(book), 0);
+	const [drawn, counted] = await Promise.all([volumes(pile), pagesOf(pile)]);
+	const pages = counted.map((n) => n ?? 250);
+	const all = pages.reduce((sum, n) => sum + n, 0);
 	const tall = Math.min(h - 56, pile.length * 150);
 	const long = w - 130;
 	const cm = thickness(y.books.pages);
@@ -103,7 +113,7 @@ async function tower(y: Year, { w, h }: Place): Promise<Child> {
 			{ flexDirection: 'column-reverse', alignItems: 'center', width: long, height: tall },
 			...pile.map((book, i) => {
 				const { tall: reach, luck } = dress(book.title);
-				return box({ marginTop: 3, marginLeft: (luck - 0.5) * 90 }, spine(drawn[i], Math.round((long * (62 + (reach - 0.8) * 150)) / 100), Math.max(4, Math.round((tall * pagesOf(book)) / all - 3)), true));
+				return box({ marginTop: 3, marginLeft: (luck - 0.5) * 90 }, spine(drawn[i], Math.round((long * (62 + (reach - 0.8) * 150)) / 100), Math.max(4, Math.round((tall * pages[i]) / all - 3)), true));
 			})
 		),
 		box({ position: 'absolute', left: long + 32, bottom: 0, width: 3, height: tall, background: C.muted }),
@@ -309,7 +319,9 @@ const digits = (text: string, size: number, style: Style = {}) =>
 async function stood(y: Year, width: number, high: number, fronts: number, sides: number, board: string): Promise<Node | null> {
 	const shown = shelfOf(y, fronts, sides);
 	if (!shown.length) return null;
-	const books = (await volumes(shown.map(({ book }) => book), 'M')).map((volume, i) => ({ volume, title: shown[i].book.title, pageCount: shown[i].book.pageCount, faced: shown[i].faced }));
+	const some = shown.map(({ book }) => book);
+	const [drawn, pages] = await Promise.all([volumes(some), pagesOf(some)]);
+	const books = drawn.map((volume, i) => ({ volume, title: some[i].title, pageCount: pages[i], faced: shown[i].faced }));
 	const { rows } = shelve(books, width, high, { rows: 1, gap: 0, most: high, centred: true, faced: ({ faced }) => faced });
 	return row(rows[0], width, high, board, 12);
 }

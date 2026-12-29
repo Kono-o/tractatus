@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shelve } from '../src/lib/shelf';
-import { ACROSS, DOWN, dress, lettering, skinFrom, skinOf } from '../src/lib/spine';
+import { openLibraryPages } from '../src/lib/api/books';
+import { ACROSS, DOWN, FACES, byline, drawBack, dress, girth, lettering, skinFrom, skinOf } from '../src/lib/spine';
 import { luminance } from '../src/lib/light';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
@@ -29,7 +30,8 @@ describe('the back of a book', () => {
 		expect(dress('Ethics')).toEqual(dress('Ethics'));
 		expect(skinOf('Ethics')).toEqual(skinOf('Ethics'));
 		const titles = Array.from({ length: 60 }, (_, i) => `Book number ${i}`);
-		expect(new Set(titles.map((t) => dress(t).look)).size).toBe(4);
+		expect(new Set(titles.map((t) => dress(t).look)).size).toBeGreaterThan(8);
+		expect(new Set(titles.flatMap((title) => drawBack({ title, author: 'Ada Lovelace', skin: skinOf(title), w: 34, h: 240 }).lines.map(({ face }) => face)))).toEqual(new Set(Object.keys(FACES)));
 		for (const title of titles) expect(dress(title).tall).toBeGreaterThanOrEqual(0.8);
 	});
 	it('says as much of the title as fits', () => {
@@ -37,6 +39,62 @@ describe('the back of a book', () => {
 		expect(lettering('...trotzdem Ja zum Leben sagen')).toBe('trotzdem Ja zum Leben sagen');
 		expect(lettering('The World as Will and Representation', 20)).toBe('The World as Will');
 		expect(lettering(': a colon')).not.toBe('');
+	});
+	it('names whoever wrote it, in full or by the last name', () => {
+		expect(byline('Bertrand Russell')).toEqual(['Bertrand Russell', 'Russell']);
+		expect(byline('Plato')).toEqual(['Plato']);
+		expect(byline(null)).toEqual([]);
+	});
+	const names = ['Plato', 'Ludwig Wittgenstein', 'Maurice Merleau-Ponty', null];
+	const titles = ['It', 'Ethics', 'Ways of Seeing', 'Bemerkungen über die Farben', 'The Structure of Scientific Revolutions', 'Fragments of an Anarchist Anthropology', 'Donaudampfschifffahrtsgesellschaft', 'Воля к власти', '論語', ...Array.from({ length: 60 }, (_, i) => `The ${i % 3 ? 'Life' : 'Philosophy'} of ${i}`)];
+	it('has nothing on it that is cut off, too small or over something else', () => {
+		for (const title of titles) for (const author of names) for (const [w, h] of [[5, 60], [12, 130], [19, 140], [34, 140], [48, 330], [90, 300]]) for (const pictured of [true, false]) for (const flat of [true, false]) {
+			const { lines } = drawBack({ title, author, skin: skinOf(title), pictured, w, h, flat });
+			const at = JSON.stringify({ title, author, w, h, pictured, flat, look: dress(title).look });
+			const boxes = lines.map(({ x, y, size, long, across }) => {
+				const [wide, tall] = across ? [long, size] : [size, long];
+				return [x - wide / 2, y - tall / 2, x + wide / 2, y + tall / 2];
+			});
+			for (const { size } of lines) expect(size, at).toBeGreaterThan(2.4);
+			boxes.forEach(([l, t, r, b], i) => {
+				expect(Math.min(l, t), at).toBeGreaterThan(-0.5);
+				expect(r, at).toBeLessThan(w + 0.5);
+				expect(b, at).toBeLessThan(h + 0.5);
+				for (const [l2, t2, r2, b2] of boxes.slice(i + 1)) expect(Math.min(r, r2) - Math.max(l, l2) > 0.5 && Math.min(b, b2) - Math.max(t, t2) > 0.5, at).toBe(false);
+			});
+		}
+	});
+	it('says the title in full on a phone, and can be read', () => {
+		const long = ['A Treatise Concerning the Principles of Human Knowledge', 'The Origin of Consciousness in the Breakdown of the Bicameral Mind', 'An Enquiry Concerning Human Understanding and the Principles of Morals'];
+		for (const title of [...titles, ...long]) for (const author of names) for (const [w, h] of [[10, 66], [12, 118], [19, 140], [40, 240]]) for (const pictured of [true, false]) {
+			const { lines } = drawBack({ title, author, skin: skinOf(title), pictured, w, h });
+			expect(lines.filter(({ of }) => of === 'title').map(({ text }) => text).join(' ').toLowerCase(), `${w} by ${h}`).toBe(title.toLowerCase());
+		}
+		for (const title of titles.slice(0, 6)) for (const author of names) {
+			const { lines } = drawBack({ title, author, skin: skinOf(title), w: 17, h: 140 });
+			expect(lines.filter(({ of }) => of === 'title').map(({ text }) => text).join(' ').toLowerCase()).toBe(title.toLowerCase());
+		}
+		for (const title of titles) {
+			const { paper, lines } = drawBack({ title: `${title}`, skin: { ...skinOf(title), band: skinOf(title).paper }, w: 30, h: 240 });
+			if (['ribs', 'foil', 'series', 'plain', 'frame'].includes(dress(title).bare)) for (const { fill } of lines) expect(contrast(paper, fill), title).toBeGreaterThan(3);
+		}
+	});
+	it('is as thick as the book has pages', () => {
+		expect(girth(800)).toBeGreaterThan(girth(400) * 1.6);
+		expect(girth(400)).toBeGreaterThan(girth(120) * 1.6);
+		expect(girth(null)).toBe(girth(250));
+		expect(girth(90_000)).toBe(girth(1300));
+	});
+	it('has its pages counted by the catalogue, all of a shelf in one go', async () => {
+		const asked: string[] = [];
+		const catalogue = (async (url: string) => {
+			asked.push(new URL(url).searchParams.get('q')!);
+			return Response.json({ docs: [{ key: '/works/OL1W', number_of_pages_median: 412 }, { key: '/works/OL2W' }] });
+		}) as unknown as typeof fetch;
+		expect(await openLibraryPages(catalogue, ['OL1W', 'OL2W', 'custom:x', 'OL3M'])).toEqual({ OL1W: 412 });
+		expect(asked).toEqual(['key:/works/OL1W OR key:/works/OL2W']);
+		expect(await openLibraryPages(catalogue, [])).toEqual({});
+		expect(asked).toHaveLength(1);
 	});
 });
 

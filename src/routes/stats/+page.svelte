@@ -9,6 +9,8 @@
 	import { bookHref, essayHref, profileHref, tagHref } from '$lib/links';
 	import { turned } from '$lib/motion';
 	import { resource } from '$lib/resource.svelte';
+	import { girth } from '$lib/spine';
+	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import { social } from '$lib/stores/social.svelte';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { tint } from '$lib/stores/tint.svelte';
@@ -58,6 +60,7 @@
 		return [...Map.groupBy(all, ({ book }) => book.bookId).values()].map((same) => ({ book: same[0].book, what: same.map(({ what }, i) => (i ? what[0].toLowerCase() + what.slice(1) : what)).join(', and ') }));
 	}
 	/** What is known of the books of each month. */
+	$effect(() => void countPages(y?.books.all ?? []));
 	const piled = $derived(Array.from({ length: 12 }, (_, m) => y?.books.all.filter(({ endDate }) => Number(endDate.slice(5, 7)) === m + 1) ?? []));
 	let month = $state<number | null>(null);
 	const mostIn = (all: number[]) => Math.max(1, ...all);
@@ -132,7 +135,7 @@
 						<div class="piles" style:--tall={mostIn(y.books.months)} data-hue="sky" onpointerleave={() => (month = null)}>
 							{#each y.books.months as books, m (m)}
 								<div class={{ dim: month !== null && month !== m }} onpointerenter={() => (month = m)} onpointerdown={() => (month = m)}>
-									<span>{#each { length: Math.min(books, 40) }, i (i)}{const book = $derived(piled[m][i])}<i style:--i={i + m} style:width="{84 + ((i * 7 + m) % 5) * 4}%"><Spine title={book?.title ?? `${m} ${i}`} src={book?.coverUrl} lying plain /></i>{/each}</span>{monthName(m)[0]}
+									<span>{#each { length: Math.min(books, 40) }, i (i)}{const book = $derived(piled[m][i])}<i style:--i={i + m} style:width="{84 + ((i * 7 + m) % 5) * 4}%" style:flex-grow={girth(book ? pagesOf(book) : null)}><Spine title={book?.title ?? `${m} ${i}`} src={book?.coverUrl} lying plain /></i>{/each}</span>{monthName(m)[0]}
 								</div>
 							{/each}
 						</div>
@@ -387,8 +390,9 @@
 		margin-bottom: 0.4375rem;
 	}
 	.piles i {
-		flex: none;
-		height: var(--thick);
+		/* As much of the pile as it has of the pages. */
+		flex: 1 1 0;
+		max-height: calc(var(--thick) * 1.6);
 		margin-inline: auto;
 		animation: settle 0.5s calc(var(--i) * 25ms) var(--ease) backwards;
 	}

@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { YearBook } from '$lib/api/schema';
 	import { dress } from '$lib/spine';
+	import { countPages, pagesOf as counted } from '$lib/stores/pages.svelte';
 	import { height, thickness } from '$lib/year';
 	import Spine from '../Spine.svelte';
 
 	/** The year's books lying on one another, as thick as they are, beside a ruler. The pile gives a little, as piles do. */
 	let { books, pages }: { books: YearBook[]; pages: number } = $props();
 	const pile = $derived(books.slice(0, 36).toReversed());
-	const pagesOf = (book: YearBook) => book.pageCount ?? 250;
+	$effect(() => void countPages(books));
+	const pagesOf = (book: YearBook) => counted(book) ?? 250;
 	const all = $derived(pile.reduce((sum, book) => sum + pagesOf(book), 0));
 	const tall = $derived(thickness(pages));
 	/** A mark on the ruler every so many centimetres. */
@@ -19,7 +21,7 @@
 	<div class="pile">
 		{#each pile as book, i (`${book.bookId} ${i}`)}
 			{const { tall: long, luck } = $derived(dress(book.title))}
-			<div class="book" data-book={book.bookId} data-lying style:--share={pagesOf(book) / all} style:--i={i} style:--up={i / pile.length} style:width="{(62 + (long - 0.8) * 150).toFixed(1)}%" style:left="{((luck - 0.5) * 7).toFixed(1)}%"><Spine title={book.title} src={book.coverUrl} lying /></div>
+			<div class="book" data-book={book.bookId} data-lying style:--share={pagesOf(book) / all} style:--i={i} style:--up={i / pile.length} style:width="{(62 + (long - 0.8) * 150).toFixed(1)}%" style:left="{((luck - 0.5) * 7).toFixed(1)}%"><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} lying /></div>
 		{/each}
 	</div>
 	<div class="ruler">

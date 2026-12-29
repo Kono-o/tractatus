@@ -13,6 +13,12 @@ import text from './fonts/text-latin.woff?url';
 import textExt from './fonts/text-latin-ext.woff?url';
 import sans from './fonts/sans-latin.woff?url';
 import sansExt from './fonts/sans-latin-ext.woff?url';
+import narrow from './fonts/back-narrow.woff?url';
+import didone from './fonts/back-didone.woff?url';
+import round from './fonts/back-round.woff?url';
+import slab from './fonts/back-slab.woff?url';
+import old from './fonts/back-old.woff?url';
+import fat from './fonts/back-fat.woff?url';
 import type { AuthorRef, BookStats, EssayCover } from '$lib/api/schema';
 import { ApiError } from '$lib/api/errors';
 import { cloth, fit } from '$lib/cloth';
@@ -22,7 +28,8 @@ import { fromDye, fromPixels, fromSeed, fromTitle, type Mood } from '$lib/light'
 import { createMarked, picturesOf, plainText } from '$lib/markdown/grammar';
 import { bind } from '$lib/binding';
 import type { Place } from '$lib/shelf';
-import { EDGE as DRAWN, dress, lettering, skinFrom, skinOf, type Skin } from '$lib/spine';
+import letters from '$lib/letters.json';
+import { EDGE as DRAWN, drawBack, footing, skinFrom, skinOf, type Face, type Skin } from '$lib/spine';
 import { COVER, nearCover } from './covers';
 import { PRESSED, STAMPS } from './drawings';
 import { dyeBehind, measure } from './faces';
@@ -52,7 +59,13 @@ const loadFonts = () =>
 			{ name: 'Text', url: text },
 			{ name: 'Text', url: textExt },
 			{ name: 'Sans', url: sans },
-			{ name: 'Sans', url: sansExt }
+			{ name: 'Sans', url: sansExt },
+			{ name: 'Narrow', url: narrow },
+			{ name: 'Didone', url: didone },
+			{ name: 'Round', url: round },
+			{ name: 'Slab', url: slab },
+			{ name: 'Old', url: old },
+			{ name: 'Fat', url: fat }
 		].map(async ({ name, url }) => ({ name, data: await read(url).arrayBuffer(), weight: 400 as const, style: 'normal' as const }))
 	));
 
@@ -330,34 +343,35 @@ export function front(book: Volume, height: number, width = Math.round(height * 
 
 /** The back of a book, standing or lying, as Spine.svelte draws it. */
 export function spine(book: Volume, width: number, height: number, lying = false): Node {
-	const { skin: { paper, ink, band, print }, src, title } = book;
-	const { look, luck } = dress(title);
-	const [thick, long] = lying ? [height, width] : [width, height];
-	const words = lettering(title);
-	const over = (style: Style): Style => ({ position: 'absolute', left: 0, top: 0, width: thick, height: long, ...style });
-	const drawn = src && look !== 'bands';
-	const strip = Math.round(thick / DRAWN);
-	const [from, to] = look === 'art' && src ? [0.31, 0.93] : look === 'label' ? [0.15, 0.77] : look === 'bands' ? [0.16, 0.85] : [0.1, 0.88];
-	const room = (to - from) * long;
-	const size = Math.min(thick * (look === 'label' ? 0.52 : 0.58), (room * 0.96) / (Math.max(7, words.length) * 0.5));
+	const { src, title, author, skin } = book;
+	const [w, h] = lying ? [height, width] : [width, height];
+	const { paper, art, shapes, lines } = drawBack({ title, author, skin, pictured: Boolean(src), w, h, least: 8, flat: lying });
+	const over = (style: Style): Style => ({ position: 'absolute', left: 0, top: 0, width: w, height: h, ...style });
+	const drawn = shapes.map(({ x, y, w, h, fill, round = 0, line, opacity = 1, turned }) =>
+		`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0, w).toFixed(2)}" height="${Math.max(0, h).toFixed(2)}" rx="${round.toFixed(2)}" opacity="${opacity}" ${line ? `fill="none" stroke="${fill}" stroke-width="${line.toFixed(2)}"` : `fill="${fill}"`}${turned ? ` transform="rotate(45 ${x + w / 2} ${y + h / 2})"` : ''}/>`).join('');
 	// It is drawn standing, and turned with everything on it when it lies.
 	const standing = box(
-		{ position: 'relative', width: thick, height: long, borderRadius: Math.min(5, thick * 0.12), overflow: 'hidden', background: paper },
-		drawn && look !== 'art' && image(src, strip, long, { position: 'absolute', left: 0, top: 0 }),
-		drawn && look !== 'art' && box(over({ background: paper, opacity: 0.4 })),
-		drawn && look === 'art' && box(over({ height: Math.round(long * 0.27), overflow: 'hidden' }), image(src, Math.round(thick * 1.6), Math.round(long * 0.27), { objectFit: 'cover', marginLeft: -thick * 0.6 * luck })),
-		look === 'bands' && box(over({ top: long * (0.07 + luck * 0.05), height: Math.max(2, long * 0.035), background: band })),
-		look === 'bands' && box(over({ top: long * 0.87, height: Math.max(2, long * 0.05), background: band })),
-		look === 'label' && box(over({ left: thick * 0.09, top: long * 0.14, width: thick * 0.82, height: long * 0.64, borderRadius: 3, background: band })),
-		size > 7 &&
-			box(
-				{ position: 'absolute', left: thick / 2 - room / 2, top: long * from + room / 2 - thick / 2, width: room, height: thick, alignItems: 'center', justifyContent: 'center', transform: 'rotate(90deg)', color: look === 'label' ? print : ink, fontFamily: 'Title', fontSize: size, lineHeight: 1, letterSpacing: '-0.01em', whiteSpace: 'nowrap' },
-				words
-			),
+		{ position: 'relative', width: w, height: h, borderRadius: Math.min(5, w * 0.12), overflow: 'hidden', background: paper },
+		src && art?.whole && image(src, Math.round(w / DRAWN), h, { position: 'absolute', left: 0, top: 0 }),
+		src && art?.whole && box(over({ background: paper, opacity: art.veil })),
+		src && art && !art.whole && box(over({ top: art.y, height: art.h, overflow: 'hidden' }), image(src, w, art.h, { objectFit: 'cover' })),
+		drawn && drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${drawn}</svg>`, w, h, over({})),
+		...lines.map(({ text, x, y, size, long, face, track, fill, across, capitals }) => {
+			// A line stands in the middle of its box by its own measure, and here by the height of its letters.
+			const { up, down } = letters[face];
+			const off = (footing(face, capitals) - (up - (up + down) / 2) / 1000) * size;
+			const wide = long + size;
+			return box(
+				{ position: 'absolute', left: x - wide / 2, top: y - size / 2, width: wide, height: size, alignItems: 'center', justifyContent: 'center', ...(across ? {} : { transform: 'rotate(90deg)' }), color: fill, fontFamily: SET[face], fontSize: size, lineHeight: 1, letterSpacing: `${track}em`, whiteSpace: 'pre' },
+				box({ position: 'relative', top: off }, text)
+			);
+		}),
 		box(over({ background: 'linear-gradient(90deg, rgba(0,0,0,0.26), rgba(255,255,255,0.13) 22%, rgba(255,255,255,0) 46%, rgba(0,0,0,0.2))' }))
 	);
-	return lying ? box({ position: 'relative', width, height }, box({ position: 'absolute', left: (width - thick) / 2, top: (height - long) / 2, transform: 'rotate(-90deg)' }, standing)) : standing;
+	return lying ? box({ position: 'relative', width, height }, box({ position: 'absolute', left: (width - w) / 2, top: (height - h) / 2, transform: 'rotate(-90deg)' }, standing)) : standing;
 }
+/** What the faces of the backs are called here. */
+const SET: Record<Face, string> = { serif: 'Title', sans: 'Sans', narrow: 'Narrow', didone: 'Didone', round: 'Round', slab: 'Slab', old: 'Old', fat: 'Fat' };
 
 /** Books set out by shelf.ts, on the board they stand on. */
 export const row = (places: Place<{ volume: Volume }>[], width: number, height: number, board = 'rgba(255,255,255,0.3)', thick = 12): Node =>
