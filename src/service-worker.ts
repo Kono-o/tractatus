@@ -8,12 +8,14 @@ import type { News } from '$lib/push';
 /**
  * Lets the website open without a connection. Pages come from the network whenever it answers and
  * from the last visit when it does not. They are rendered without knowing who asked, so nothing
- * personal is ever stored here. API calls are left alone.
+ * personal is ever stored here. What is read from the database is kept in `$lib/offline`.
  */
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const ASSETS = `assets-${version}`;
 const PAGES = `pages-${version}`;
 const MAX_PAGES = 60;
+/** Where somebody may begin. From any of these the app finds its own way to the rest. */
+const DOORS = ['/', '/books', '/diary', '/shelf', '/write', '/write/new', '/lists', '/stats', '/saved', '/messages', '/notifications', '/settings', '/search'];
 const known = new Set([...build, ...files]);
 
 worker.addEventListener('install', (event) => {
@@ -32,6 +34,30 @@ worker.addEventListener('activate', (event) => {
 			.then((keys) => Promise.all(keys.filter((key) => key !== ASSETS && key !== PAGES).map((key) => caches.delete(key))))
 			.then(() => worker.clients.claim())
 	);
+});
+
+/** Everything the app is made of, once the page that asked has nothing else to do. Two at a time. */
+async function keep(): Promise<void> {
+	const [assets, pages] = await Promise.all([caches.open(ASSETS), caches.open(PAGES)]);
+	const [had, seen] = await Promise.all([assets.keys(), pages.keys()]);
+	const paths = new Set([...had, ...seen].map(({ url }) => new URL(url).pathname));
+	// Fonts of other alphabets are fetched by whoever needs them.
+	const left = [...build.filter((path) => /\.(js|css)$/.test(path) || /latin-(?!ext)[^/]*\.woff2$|KaTeX_(Main|Math|Size)/.test(path)), ...DOORS].filter((path) => !paths.has(path));
+	const fetchAll = async () => {
+		for (let path = left.shift(); path; path = left.shift()) {
+			try {
+				const response = await fetch(path, { credentials: 'same-origin' });
+				if (response.ok && !response.redirected) await (DOORS.includes(path) ? pages : assets).put(path, response);
+			} catch {
+				// The next visit tries again.
+				return;
+			}
+		}
+	};
+	await Promise.all([fetchAll(), fetchAll()]);
+}
+worker.addEventListener('message', (event) => {
+	if (event.data?.type === 'keep') event.waitUntil(keep());
 });
 
 async function asset(request: Request): Promise<Response> {
@@ -57,7 +83,8 @@ async function document(request: Request): Promise<Response> {
 		}
 		return response;
 	} catch {
-		return (await cache.match(request)) ?? (await caches.match('/offline')) ?? Response.error();
+		// An address may say more than which page it is: where in it, or what is chosen there.
+		return (await cache.match(request)) ?? (await cache.match(request, { ignoreSearch: true })) ?? (await caches.match('/offline')) ?? Response.error();
 	}
 }
 

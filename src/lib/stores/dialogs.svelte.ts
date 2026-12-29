@@ -40,6 +40,8 @@ class Dialogs {
 	welcome = $state.raw<'new' | Unfinished | null>(null);
 	/** Offered when signing up ends without one, and again from settings. */
 	recovery = $state(false);
+	/** What works without a connection, and what waits for one. */
+	offline = $state(false);
 	/** Asked before a session ends, and from where. */
 	signOut = $state(false);
 	/** Bumped whenever the reader's own logs change, for pages that show them. */

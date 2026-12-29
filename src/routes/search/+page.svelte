@@ -142,7 +142,7 @@
 	<div class={{ stale: busy && !fetching }} aria-live="polite" {@attach turned(() => TABS.findIndex(({ id }) => id === data.scope))}>
 		{#if waiting}<Finding {began} rows={8} wide />
 		{:else if data.problem}
-			<LoadError message={data.problem} retry={() => void loaded.view.refresh()} />
+			<LoadError message={data.problem} away="Searching needs a connection. Your diary, your shelf and your saved essays are still here." retry={() => void loaded.view.refresh()} />
 		{:else if !results}
 			{#if recent.items.length}
 				<h2 class="section-title recents">Recent <button type="button" onclick={recent.clear}>Clear</button></h2>

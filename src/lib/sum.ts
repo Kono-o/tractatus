@@ -1,8 +1,8 @@
 import type { Year, YearBook } from '$lib/api/schema';
 import { onTheWay, unpacked, vivid, type Dye } from './dye';
 import { quiet } from './marble';
-import { lettering } from './spine';
 import { clockAt, lasting, minutes, usualHour } from '$lib/year';
+import type { IconId } from './poster';
 
 /** What stands on the last slide of a year, for the screen and for the picture of it alike. */
 
@@ -43,44 +43,29 @@ export const spread = (three: readonly string[], steps: number): string[] =>
 
 const n = (value: number) => value.toLocaleString('en-GB');
 /** Nine figures, or six: what counts for most first, and never a row that is not full. */
-export function figures(y: Year): { value: string; /** Said small, after it. */ unit?: string; label: string }[] {
+export function figures(y: Year): { id: IconId; value: string; /** Said small, after it. */ unit?: string; label: string }[] {
 	const { books, essays, reading, days, people } = y;
 	const time = lasting(minutes(y));
 	const hour = usualHour(y);
 	const all = [
-		{ of: books.finished, value: undefined, unit: undefined, label: books.finished === 1 ? 'book' : 'books' },
-		{ of: books.pages, label: 'pages' },
-		{ of: time.n, label: time.unit },
-		{ of: days.active, label: days.active === 1 ? 'day here' : 'days here' },
-		{ of: days.streak && days.streak.days > 1 ? days.streak.days : 0, label: 'days in a row' },
-		{ of: hour === null ? 0 : 1, value: hour === null ? '' : clockAt(hour).split(' ')[0], unit: hour === null ? '' : clockAt(hour).split(' ')[1], label: 'busiest hour' },
-		{ of: essays.published, label: essays.published === 1 ? 'essay written' : 'essays written' },
-		{ of: reading.essays, label: reading.essays === 1 ? 'essay read' : 'essays read' },
-		{ of: books.averageRating ?? 0, value: books.averageRating?.toFixed(1), label: 'stars on average' },
-		{ of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
-		{ of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
-		{ of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' }
-	].map(({ of, value, unit, label }) => ({ of, value: value ?? n(of), unit, label }));
+		{ id: 'books', of: books.finished, value: undefined, unit: undefined, label: books.finished === 1 ? 'book' : 'books' },
+		{ id: 'pages', of: books.pages, label: 'pages' },
+		{ id: 'time', of: time.n, label: time.unit },
+		{ id: 'days', of: days.active, label: days.active === 1 ? 'day here' : 'days here' },
+		{ id: 'streak', of: days.streak && days.streak.days > 1 ? days.streak.days : 0, label: 'days in a row' },
+		{ id: 'hour', of: hour === null ? 0 : 1, value: hour === null ? '' : clockAt(hour).split(' ')[0], unit: hour === null ? '' : clockAt(hour).split(' ')[1], label: 'busiest hour' },
+		{ id: 'wrote', of: essays.published, label: essays.published === 1 ? 'essay written' : 'essays written' },
+		{ id: 'read', of: reading.essays, label: reading.essays === 1 ? 'essay read' : 'essays read' },
+		{ id: 'stars', of: books.averageRating ?? 0, value: books.averageRating?.toFixed(1), label: 'stars on average' },
+		{ id: 'heard', of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
+		{ id: 'authors', of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
+		{ id: 'followers', of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' }
+	].map(({ id, of, value, unit, label }) => ({ id: id as IconId, of, value: value ?? n(of), unit, label }));
 	const some = all.filter(({ of }) => of);
 	// A year that has only begun has the first of the others too, at nothing.
 	const rest = all.filter(({ of, value }) => !of && value === '0');
 	const shown = some.length < 6 ? [...some, ...rest].slice(0, 6) : some.slice(0, Math.min(9, some.length - (some.length % 3)));
-	return shown.map(({ value, unit, label }) => ({ value, unit, label }));
-}
-
-export interface Ranking {
-	name: string;
-	/** `more` is said after it. */
-	rows: { what: string; more?: string }[];
-}
-/** Two short lists that stand side by side: whom they read most, and which books they liked best. */
-export function rankings(y: Year): Ranking[] {
-	const authors = y.books.topAuthors.slice(0, 5).map(({ author, books }) => ({ what: author, more: n(books) }));
-	const best = standing(y, 5).map(({ title }) => ({ what: lettering(title, 28) }));
-	return [
-		{ name: 'Authors', rows: authors },
-		{ name: y.books.best.length > 2 ? 'Best books' : 'Books', rows: best }
-	].filter(({ rows }) => rows.length > 1);
+	return shown.map(({ id, value, unit, label }) => ({ id, value, unit, label }));
 }
 
 /** Those that stand in front of the figures of the year: the best, and then the latest. */

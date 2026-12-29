@@ -41,6 +41,13 @@ export function vivid(hex: string): string {
 	const share = c < 0.025 ? 1 : Math.max(c, 0.17) / c;
 	return toHex({ l: clamp(l, 0.66, 0.8), a: a * share, b: b * share });
 }
+/** The same colour as deep as cloth is dyed, for white to be read on. */
+export function rich(hex: string, l = 0.5): string {
+	const { a, b } = toLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
+	const c = Math.hypot(a, b);
+	const share = c < 0.025 ? 1 : Math.max(c, 0.21) / c;
+	return toHex({ l, a: a * share, b: b * share });
+}
 const colour = ({ a, b }: Lab) => Math.hypot(a, b);
 /** Two shades of one colour are nearer to each other than two colours. */
 const apart = (p: Lab, q: Lab) => Math.hypot((p.l - q.l) * 0.7, p.a - q.a, p.b - q.b);

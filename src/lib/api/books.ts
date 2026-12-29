@@ -2,6 +2,7 @@
  * Book metadata from Open Library. The website goes through /api/books/*, which caches at the edge;
  * the Android app has no server and calls Open Library itself. Both run the same functions below.
  */
+import { net } from '$lib/offline/net.svelte';
 import { isNativeApp } from '$lib/native';
 
 const OPEN_LIBRARY = 'https://openlibrary.org';
@@ -437,8 +438,8 @@ export function searchBooks(fetcher: typeof fetch, query: string, page = 1, sort
 }
 
 export function getBook(fetcher: typeof fetch, olid: string): Promise<BookDetails> {
-	if (isNativeApp()) return openLibraryBook(fetcher, olid);
-	return getJson(fetcher, `/api/books/${olid}`);
+	const read = (): Promise<BookDetails> => (isNativeApp() ? openLibraryBook(fetcher, olid) : getJson(fetcher, `/api/books/${olid}`));
+	return typeof window === 'undefined' ? read() : net.remember('book', olid, read);
 }
 
 export function getPages(fetcher: typeof fetch, olids: readonly string[]): Promise<Record<string, number>> {

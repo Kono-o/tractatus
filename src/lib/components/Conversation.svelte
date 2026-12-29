@@ -295,6 +295,8 @@
 							</li>
 							{#if m.failed}
 								<li class="failed" role="alert">{m.failed} <button type="button" class="link" onclick={() => talk.retry(m.id)}><RotateCcw size={12} />Try again</button> <button type="button" class="link" onclick={() => ((words ||= m.body), (refs = refs.length ? refs : m.refs), talk.discard(m.id))}>Edit</button></li>
+							{:else if (m as Sending).held}
+								{#if m.id === lastMine}<li class="state">Sent when you are back online</li>{/if}
 							{:else if m.id === lastMine && !group && !other?.asked}
 								<li class="state">{talk.sending.includes(m) ? 'Sending…' : seen.length ? 'Seen' : 'Sent'}</li>
 							{:else if group && seen.length}

@@ -1,5 +1,7 @@
-import type { User } from '@supabase/supabase-js';
-import { getSupabase, rpc } from './supabase';
+import type { Session, User } from '@supabase/supabase-js';
+import { net } from '$lib/offline/net.svelte';
+import { forgetUnsent } from '$lib/offline/unsent';
+import { getSupabase, rpc, storedSession } from './supabase';
 import { isConfigured } from './rpc';
 import { myProfile } from './queries';
 import { resetPassword } from './mutations';
@@ -47,13 +49,19 @@ class Auth {
 		const { auth } = getSupabase();
 		// Fires INITIAL_SESSION straight away, then on every change in any tab. It must stay
 		// synchronous: awaiting a Supabase call inside it deadlocks on the auth lock.
-		auth.onAuthStateChange((event, session) => {
+		let heard = false;
+		const take = (event: string, session: Session | null) => {
+			// At the start this means that there is none, or that it could not be renewed for want of a connection.
+			if (event === 'INITIAL_SESSION') session ??= storedSession();
+			heard = true;
 			this.pending = halfway(session) ? session!.user : null;
 			const next = this.pending ? null : (session?.user ?? null);
 			const changed = next?.id !== this.user?.id;
 			// At the start nobody is known yet, but whoever was here last has left their card.
 			const lost = event === 'SIGNED_OUT' && !this.#leaving && (this.user !== null || this.#cached() !== null);
+			if (!next && this.user) void net.forget(this.user.id, this.#leaving);
 			this.user = next;
+			void net.follow(next?.id ?? null);
 			if (!next) this.#setProfile(null);
 			else if (changed) {
 				this.#restoreProfile(next.id);
@@ -61,7 +69,10 @@ class Auth {
 			}
 			this.ready = true;
 			if (lost) onlost?.();
-		});
+		};
+		auth.onAuthStateChange(take);
+		// Renewing one is tried for half a minute. Whoever was here last need not wait for that.
+		setTimeout(() => !heard && storedSession() && take('INITIAL_SESSION', null), navigator.onLine ? 2500 : 0);
 
 		// A session that was ended elsewhere would go on here until its token runs out, for up to an hour.
 		let asked = 0;
@@ -199,6 +210,8 @@ class Auth {
 			const { error } = await auth.signOut({ scope: ({ here: 'local', others: 'others', everywhere: 'global' } as const)[where] });
 			if (error && where !== 'here') throw new Error(authErrorMessage(error));
 			if (where === 'others') return;
+			if (this.user) void net.forget(this.user.id, true), forgetUnsent(this.user.id);
+			void net.follow(null);
 			this.user = this.pending = null;
 			this.#setProfile(null);
 		} finally {

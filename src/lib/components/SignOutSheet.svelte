@@ -17,6 +17,8 @@
 	import { keptCopies } from '$lib/editor/copies';
 	import { swap, unfold } from '$lib/motion';
 	import { isNativeApp } from '$lib/native';
+	import { net } from '$lib/offline/net.svelte';
+	import { unsentChats } from '$lib/offline/unsent';
 	import { hasReviewDrafts } from '$lib/review-draft';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { sessions } from '$lib/stores/sessions.svelte';
@@ -57,6 +59,8 @@
 	/** Nothing but a password they remember would bring them back. */
 	const stranded = $derived(leaving && social.ready && !social.hasRecoveryCode);
 	const unsaved = $derived(leaving && auth.userId !== null && (keptCopies(auth.userId).length > 0 || hasReviewDrafts(auth.userId)));
+	/** Done without a connection, and gone with the session. */
+	const unsent = $derived(leaving && auth.userId !== null && (net.waiting.length > 0 || unsentChats(auth.userId).length > 0));
 
 	const close = () => (dialogs.signOut = false);
 
@@ -111,6 +115,7 @@
 		<Note tone="warn" of={stranded && (hasPassword(auth.user) ? 'You have no recovery code. If you forget your password, there is no way back in.' : 'You have no password and no recovery code, so there would be no way back in.')}>
 			<button type="button" class="link" onclick={() => (dialogs.recovery = true)}>Get a code first</button>
 		</Note>
+		<Note tone="warn" of={unsent && 'Something you did offline has not been sent yet. Signing out here loses it.'} />
 		<Note tone="info" of={unsaved && 'Something you wrote is not in your account yet. It stays on this device until you sign in again.'} />
 		<Note of={error} />
 	</form>

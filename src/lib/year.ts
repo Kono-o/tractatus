@@ -10,7 +10,7 @@ export type SceneId = 'open' | 'time' | 'books' | 'pages' | 'author' | 'best' | 
 /** Where the paper lies on each, across and down in hundredths of the screen, how large it is and how much of it is seen. */
 export const POOLS: Record<SceneId, [x: number, y: number, size: number, share: number]> = {
 	open: [0, 0, 1.35, 0.55], time: [16, -24, 1.2, 0.9], books: [-20, -26, 1.25, 0.9], pages: [22, 4, 1.2, 0.85], author: [-14, 18, 1.25, 0.9], best: [0, -8, 1.35, 0.95], records: [-24, -4, 1.3, 0.9],
-	read: [0, -14, 1.3, 0.95], wrote: [16, 0, 1.35, 0.95], people: [0, 10, 1.3, 0.85], hour: [20, -26, 1.2, 0.9], days: [-20, -26, 1.2, 0.9], thinker: [0, -4, 1.35, 0.95], sum: [0, -16, 1.4, 0.8]
+	read: [0, -14, 1.3, 0.95], wrote: [16, 0, 1.35, 0.95], people: [0, 10, 1.3, 0.85], hour: [20, -26, 1.2, 0.9], days: [-20, -26, 1.2, 0.9], thinker: [0, -4, 1.35, 0.95], sum: [0, -8, 1.75, 0.85]
 };
 
 const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);

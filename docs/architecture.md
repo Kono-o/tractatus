@@ -50,6 +50,14 @@ A reader can add an authenticator app under Settings. From then on a password gi
 
 After signing in, `resume` looks for what was left out when the account was set up: a photo, favourite books, a goal for the year, a recovery code. If any is missing, the welcome opens again with only those steps.
 
+## Without a connection
+
+`src/lib/offline` is what is between the app and the database. Every call that reads something on its `READS` list goes through `net.between`: it asks the database, keeps the answer in IndexedDB, and gives the kept one when there is no connection. Answers are kept by reader and thrown away when they sign out. What is not kept fails with an error that says `offline`, and `LoadError.svelte` says so and loads the page as soon as there is a connection.
+
+`actions.ts` lists what can be done offline: the shelf, the diary, reading progress and goals, likes, saved essays and follows. Each is kept in a queue, changes the kept answers so that the app shows it at once, and is sent in the order it was done when the connection is back. Doing the opposite takes the first one out of the queue. What the database refuses then is dropped, and the reader is told. Essays being written were kept on the device before this and still are, and a message waits in `unsent.ts` under its conversation. Anything else says that it needs a connection.
+
+`net.check` decides whether there is one, by asking the server and not only the browser, which calls a network without internet a connection. The header shows a pill for as long as there is none, with the number of things that wait; it opens `OfflineSheet.svelte`, which lists them. `stock.ts` puts by the feed, conversations and some saved essays now and then, and the service worker keeps the app itself and the pages somebody may begin on. Somebody whose session ran out in the meantime stays signed in and can read; it is renewed with the first connection.
+
 ## Android is the same app
 
 `CAPACITOR=1` builds it without a server. It calls Supabase and Open Library itself, and offers updates from this repository’s releases.
@@ -69,6 +77,8 @@ The app runs in whatever WebView a phone has, which can be years old. `src/lib/o
 `my_year` and `shared_year` put the numbers together in the database, from what is there anyway: diary, essays, likes, comments and messages. Only two things are counted for it. `stores/clock.ts` adds up seconds while somebody reads or writes, stops when they look away, and sends them now and then as so many on a day. It also says when an essay by somebody else was read to its end. Both stop with the switch in the settings (`time_off`).
 
 What there is to say about a year, in which order and in what words, is in `src/lib/year.ts`. The slides (`components/year/Story.svelte`), the pictures (`server/year.ts`) and `/stats` all ask it, so a new slide is a line in each of its tables, a component and a drawing. A slide without enough behind it is left out. The last slide holds more than the others; what stands on it, and the colours all of them come in, is in `src/lib/sum.ts`, for `Poster.svelte` and the picture alike.
+
+The shapes on it are in `src/lib/poster.ts`, on the scale of the picture for sharing, and both draw them from there: bookmarks under the shelf, a portrait with a ray for every week around it, and stamps. The thirteen philosophers in `src/lib/thinkers` are from Wikimedia Commons and in the public domain, except Plato (Marie-Lan Nguyen, CC BY 2.5). The writers on the stamps are looked up by name when they are needed (`server/portraits.ts`, `/api/portraits`): Wikipedia says which picture is theirs and Commons what may be done with it. Only public domain and Creative Commons pictures are taken, and whoever has to be named is named at the foot. Somebody without one has the cover of their book on the stamp.
 
 The backs of books are made from their covers. `src/lib/spine.ts` reads the colours off a cover and decides how the back is bound, `src/lib/shelf.ts` says where each book stands, and `Spine.svelte`, `Shelf.svelte` and `server/og.ts` draw them. `drawBack` lays a back out as shapes and lines of type for a given thickness and length, and all of them draw that. The title picks one of thirteen looks and a typeface, so a book always has the same back. When the title does not fit in full it is set in narrow letters over the whole length instead. The widths of the letters are in `letters.json`; run `scripts/measure-letters.ts` after changing a typeface, and convert it for `server/fonts` too.
 

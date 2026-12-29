@@ -12,11 +12,13 @@ import { PUBLIC_ORIGIN } from '$lib/site';
 import { shelve } from '$lib/shelf';
 import { dress } from '$lib/spine';
 import { quiet } from '$lib/marble';
-import { dyeOn, figures, inksOf, rankings, shelfOf, spanOf, spread, standing, weeksOf, type Paper, type Ranking } from '$lib/sum';
+import { FACE, HALO, REACH, SEAL, SPARK, STAMP, TILT, cloths, duotone, haloOf, icon, legible, marksOf, middleOf, perforated, ribbon, stampsOf, thanksFor, type Stamp } from '$lib/poster';
+import { dyeOn, inksOf, shelfOf, spanOf, spread, type Paper } from '$lib/sum';
 import { EMBLEMS, POOLS, clockAt, figuresOf, height as pileOf, lasting, monthName, recordsOf, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, usualHour, withPages, type SceneId, type ThinkerId } from '$lib/year';
-import { C, DEGRADED, SHADOW, avatar, box, clip, drawing, eye, flat, front, heading, outline, passage, photograph, roomOf, row, seedOf, sent, small, spine, stars, titleSize, volume, type Child, type Node, type Style, type Volume } from './og';
+import { C, DEGRADED, SHADOW, avatar, box, clip, drawing, eye, flat, front, heading, image, outline, passage, photograph, roomOf, row, seedOf, sent, small, spine, stars, titleSize, volume, type Child, type Node, type Style, type Volume } from './og';
 import { dyeBehind } from './faces';
-import { SQUARE, STORY, WIDE, encode, lit, type Pixels, type Pool, type Size } from './scene';
+import { portraits } from './portraits';
+import { SQUARE, STORY, WIDE, encode, lit, raster, type Pixels, type Pool, type Size } from './scene';
 import { sheetOf } from './sheet';
 
 const BOARD = 'rgba(255,255,255,0.3)';
@@ -333,57 +335,144 @@ async function stood(y: Year, width: number, high: number, fronts: number, sides
 	return row(rows[0], width, high, board, 12);
 }
 
+/** A photograph in two inks, cut to size, with the head at the top of it. */
+function printed(src: string, w: number, h: number, [dark, light]: readonly [string, string]): string {
+	const { data } = raster(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}"><image width="${w}" height="${h}" preserveAspectRatio="xMidYMin slice" xlink:href="${src}"/></svg>`);
+	// As much between dark and light as there is room for, whatever light it was taken in.
+	const greys = Array.from({ length: w * h }, (_, i) => data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114);
+	const sorted = Float32Array.from(greys).sort();
+	const [low, top] = [sorted[Math.floor(w * h * 0.02)], sorted[Math.floor(w * h * 0.98)]];
+	const [from, to] = [dark, light].map((hex) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16)));
+	for (let i = 0; i < data.length; i += 4) {
+		const grey = Math.min(1, Math.max(0, (greys[i / 4] - low) / Math.max(24, top - low)));
+		for (let n = 0; n < 3; n++) data[i + n] = from[n] + (to[n] - from[n]) * grey;
+		data[i + 3] = 255;
+	}
+	return `data:image/jpeg;base64,${Buffer.from(encode({ width: w, height: h, data }, 90)).toString('base64')}`;
+}
+const FACES = import.meta.glob<string>('../thinkers/*.jpg', { query: '?inline', import: 'default' });
+
+/** Bookmarks from under the shelf, as wide together as it is. */
+function hung(y: Year, w: number, long: number, inks: readonly string[]): Node {
+	const marks = marksOf(y);
+	const gap = w * 0.021;
+	const wide = (w - gap * (marks.length - 1)) / marks.length;
+	const tints = cloths(inks, marks.length);
+	return box({ position: 'relative', width: w, height: long }, ...marks.flatMap(({ id, value, unit, label }, i) => {
+		const h = long * REACH[i];
+		const left = i * (wide + gap);
+		const { shape, threads } = ribbon(wide, h);
+		const ink = legible(tints[i]);
+		const k = Math.min(wide, h * 0.84);
+		const set = Math.min(k * 0.42, (wide * 0.76) / ((value.length + (unit ? 1 : 0)) * 0.44));
+		return [
+			svg({ w: wide, h: h + 20 }, `<defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><linearGradient id="s" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".34"/><stop offset=".1" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs><path d="${shape}" transform="translate(0 9)" opacity=".34" filter="url(#b)"/><path d="${shape}" fill="${tints[i]}"/><path d="${shape}" fill="url(#s)"/><path d="${threads}" stroke="${ink}" stroke-opacity=".34" stroke-width="2" stroke-dasharray="7 5" fill="none"/>`, { position: 'absolute', left, top: 0 }),
+			box({ position: 'absolute', left, top: 0, width: wide, height: h - wide * 0.31, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' },
+				drawing(icon(id, ink), k * 0.24, k * 0.24, { marginBottom: k * 0.09 }),
+				box({ alignItems: 'flex-end', gap: 4, color: ink }, digits(value, set), unit && digits(unit, set * 0.5, { letterSpacing: 0 })),
+				small(label, Math.min(k * 0.15, (wide * 1.6) / label.length), { color: ink, marginTop: k * 0.075, lineHeight: 1.1 }))
+		];
+	}));
+}
+
+/** The portrait with the weeks of the year around it, so many dots across. */
+async function medal(y: Year, across: number, inks: readonly string[]): Promise<Node> {
+	const { thinker } = middleOf(y);
+	const halo = haloOf(y);
+	const k = across / (HALO * 2);
+	const face = Math.round(FACE * 2 * k);
+	const tints = spread(inks, halo?.rays.length ?? 1);
+	const src = thinker && (await FACES[`../thinkers/${thinker.id}.jpg`]());
+	const middle = { position: 'absolute', left: (across - face) / 2, top: (across - face) / 2 };
+	return box({ position: 'relative', width: across, height: across },
+		halo && drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-HALO} ${-HALO} ${HALO * 2} ${HALO * 2}" stroke-linecap="round" fill="none">${halo.rays.map(({ d, week, still }) => `<path d="${d}" stroke="${still ? '#fff' : tints[week]}" stroke-width="${still ? 5 : 9}"${still ? ' stroke-opacity=".34"' : ''}/>`).join('')}</svg>`, across, across, { position: 'absolute', left: 0, top: 0 }),
+		...(halo?.months ?? []).map(({ name, x, y: z }) => small(name, 21 * k, { position: 'absolute', left: (x + HALO) * k - 20, top: (z + HALO) * k - 13 * k, width: 40, justifyContent: 'center', lineHeight: 1.2, color: 'rgba(255,255,255,0.8)' })),
+		src ? image(printed(src, face, face, duotone(inks[0])), face, face, { ...middle, borderRadius: face / 2 }) : await avatar(y.reader, face, middle));
+}
+
+/** Writers and books on stamps, a little askew, and the postmark over the last of them. */
+async function posted(y: Year, stamps: Stamp[], h: number, apart: number, inks: readonly string[]): Promise<{ row: Node | null; credits: string[] }> {
+	const k = h / STAMP.h;
+	const w = STAMP.w * k;
+	const { found, complete } = await portraits(stamps.flatMap(({ author }) => author ?? []));
+	const tints = cloths(inks, Math.max(2, stamps.length));
+	const [inner, high] = [Math.round(w * 0.82), Math.round(h * 0.65)];
+	const drawn = await Promise.all(stamps.map(async ({ author, book, name, note }, i) => {
+		const face = author && found.find((one) => one.name === author);
+		const [volume] = face ? [] : await volumes([book], 'L');
+		const [dark, light] = duotone(tints[i]);
+		const art = face ? image(printed(face.src, inner, high, [dark, light]), inner, high)
+			: box({ width: inner, height: high, alignItems: 'center', justifyContent: 'center', background: tints[i] }, front(volume, Math.round(high * 0.86), Math.round(high * 0.86 * Math.min(0.72, volume.ratio))));
+		const set = Math.min(27 * k, (inner * 0.98) / (name.length * 0.47));
+		return box({ position: 'relative', width: w, height: h, transform: `rotate(${TILT[i % 4]}deg)` },
+			svg({ w: w + 30, h: h + 30 }, `<defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs><g transform="translate(15 10)"><path d="${perforated(w, h, 5.4 * k)}" transform="translate(0 8)" opacity=".36" filter="url(#b)"/><path d="${perforated(w, h, 5.4 * k)}" fill="#fbfaff"/></g>`, { position: 'absolute', left: -15, top: -10 }),
+			box({ position: 'absolute', left: (w - inner) / 2, top: (w - inner) / 2, width: inner, flexDirection: 'column', color: dark },
+				art,
+				box({ fontFamily: 'Title', fontSize: set, lineHeight: 1, height: 27 * k, alignItems: 'flex-end', marginTop: 9 * k, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }, name),
+				small(note, 18.5 * k, { color: dark, lineHeight: 1.1, marginTop: 5 * k, opacity: 0.8 })));
+	}));
+	const n = stamps.length;
+	const row = n > 0 && box({ position: 'relative', width: w * n + apart * (n - 1), height: h, gap: apart }, ...drawn,
+		box({ position: 'absolute', right: -32 * k, top: -46 * k, width: 122 * k, height: 122 * k, transform: 'rotate(12deg)' },
+			drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130"><path d="${SEAL}" fill="${cloths(inks, 1)[0]}"/><circle cx="65" cy="65" r="49" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 4.55"/></svg>`, 122 * k, 122 * k, over),
+			box({ position: 'absolute', left: 0, top: 27 * k, width: 122 * k, flexDirection: 'column', alignItems: 'center' }, eye(38 * k, 1.9), box({ fontFamily: 'Title', fontSize: 29 * k, lineHeight: 1, marginTop: -4 * k }, String(y.year)))));
+	// With a portrait still to come it is not kept for long.
+	if (row && !complete) row.props[DEGRADED] = '1';
+	return { row: row || null, credits: found.flatMap(({ credit }) => credit ?? []) };
+}
+
 /** The picture that is meant to be sent. */
 async function poster(y: Year, size: Size, inks: readonly string[]): Promise<Node> {
 	const tall = size === STORY;
-	const [side, top, bottom] = tall ? [56, 160, 104] : [52, 46, 46];
+	const [side, top, bottom] = tall ? [56, 140, 66] : [52, 36, 42];
 	const w = size.width - side * 2;
 	const { username } = y.reader;
-	const of = thinkerOf(y);
-	const weeks = weeksOf(y);
-	const soft = 'rgba(255,255,255,0.78)';
+	const soft = 'rgba(255,255,255,0.8)';
+	const between = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: w };
 
-	const brand = tall ? 44 : 40;
-	const head = box({ alignItems: 'center', justifyContent: 'space-between', width: w },
-		box({ alignItems: 'center', gap: 22 }, await avatar(y.reader, tall ? 104 : 88), heading(`@${username}`, Math.min(tall ? 92 : 76, (w * 1.28) / Math.max(8, username.length)), { lineHeight: 1.1 })),
+	const brand = tall ? 44 : 38;
+	const head = box(between,
+		box({ alignItems: 'center', gap: 20 }, await avatar(y.reader, tall ? 96 : 76), heading(`@${username}`, Math.min(tall ? 84 : 64, (w * 1.28) / Math.max(8, username.length)), { lineHeight: 1.1 })),
 		box({ alignItems: 'center', gap: 12, fontFamily: 'Title', fontSize: brand, lineHeight: 1, letterSpacing: '-0.035em' }, eye(brand + 4), username.length < 13 && 'Tractatus'));
 
-	// The books stand in front of the year, a little way up its figures.
-	const year = tall ? 480 : 400;
-	const high = tall ? 262 : 206;
-	const books = await stood(y, w, high, tall ? 3 : 4, tall ? 4 : 6, 'rgba(255,255,255,0.38)');
+	// The books stand in front of the year, a little way up its figures, and the bookmarks hang below them.
+	const year = tall ? 436 : 330;
+	const high = tall ? 250 : 186;
+	const books = await stood(y, w, high, tall ? 3 : 4, tall ? 4 : 6, 'rgba(255,255,255,0.5)');
 	const figure = Math.round(year * 0.72);
 	const cover = books ? Math.round(high * 0.34) : 0;
-	const before = box({ position: 'relative', width: w, height: figure + (books ? high + 12 - cover : 0) },
+	const board = figure + (books ? high + 12 - cover : 34);
+	const long = tall ? 292 : 244;
+	const before = box({ position: 'relative', width: w, height: board + long },
 		box({ position: 'absolute', left: 0, top: 0, width: w, justifyContent: 'center' }, digits(String(y.year), year)),
-		books && box({ position: 'absolute', left: 0, top: figure - cover }, books));
+		box({ position: 'absolute', left: 12, top: board - 2 }, hung(y, w - 24, long, inks)),
+		books ? box({ position: 'absolute', left: 0, top: figure - cover }, books) : box({ position: 'absolute', left: 0, top: board - 12, width: w, height: 12, borderRadius: 4, background: 'rgba(255,255,255,0.5)' }));
 
-	const column = (w - 48) / 2;
-	const lists = tall && rankings(y);
-	const alone = lists && lists.length < 2;
-	const line = ({ what, more }: Ranking['rows'][number], i: number) => box({ alignItems: 'center', height: 46, gap: 14, width: alone ? w : column },
-		small(String(i + 1), 26, { width: 20, color: soft }), box({ flexGrow: 1, fontFamily: 'Title', fontSize: Math.min(35, ((alone ? w : column) - 80) / (what.length * 0.45)), letterSpacing: '-0.02em', whiteSpace: 'nowrap' }, what), more && small(more, 26, { color: soft }));
-	const ranks = lists && lists.length > 0 && box({ justifyContent: 'space-between', width: w }, ...lists.map(({ name, rows }) => box({ flexDirection: 'column' }, small(name, 28, { color: soft, marginBottom: 10 }), ...rows.map(line))));
+	const { thinker, lead, name, note } = middleOf(y);
+	const stamps = stampsOf(y, tall ? 4 : 2);
+	const across = tall ? 430 : 272;
+	const { row, credits } = await posted(y, stamps, tall ? 268 : 210, tall ? (w - STAMP.w * 4 - 16) / 3 : 20, inks);
+	const room = tall ? w - across - 40 : w - across - 28 - (row ? stamps.length * STAMP.w * (210 / STAMP.h) + 50 : 0);
+	const said = box({ flexDirection: 'column', width: room },
+		thinker && tall && emblem(thinker.id, 92, C.ink),
+		small(lead, tall ? 32 : 25, { color: soft, marginTop: 14 }),
+		heading(name, Math.min(tall ? 112 : 62, (room * 0.98) / (Math.max(5, name.length) * 0.46)), { lineHeight: 1.08, whiteSpace: 'nowrap', letterSpacing: '-0.04em' }),
+		small(note, tall ? 34 : 25, { color: C.ink, lineHeight: 1.2, marginTop: 4 }),
+		tall && thinker && small(thinker.because, 27, { color: soft, lineHeight: 1.35, marginTop: 14 }));
+	const middle = box({ alignItems: 'center', gap: tall ? 40 : 28, width: w }, await medal(y, across, inks), said, !tall && row);
 
-	const facts = figures(y).slice(0, tall ? 9 : 6);
-	const each = tall ? 88 : 90;
-	const grid = box({ flexWrap: 'wrap', gap: tall ? '32px 0' : '28px 0', width: w }, ...facts.map(({ value, unit, label }) => box({ flexDirection: 'column', gap: 16, width: w / 3 }, box({ alignItems: 'flex-end', gap: 8 }, digits(value, each), unit && digits(unit, each * 0.5, { letterSpacing: 0 })), small(label, 28, { color: soft, lineHeight: 1.15 }))));
-
-	let strip: Child = null;
-	if (weeks) {
-		const n = weeks.weeks.length;
-		const step = (w + 4) / n;
-		const long = tall ? 118 : 96;
-		const tints = spread(inks, n);
-		const stands = weeks.weeks.map((level, week) => (level ? `<rect x="${at(week * step)}" y="${at(long * (1 - level))}" width="${at(step - 4)}" height="${at(long * level)}" rx="3" fill="${tints[week]}"/>` : '')).join('');
-		strip = box({ flexDirection: 'column', gap: 12, width: w }, svg({ w, h: long + 7 }, `${stands}<rect y="${long}" width="${w}" height="7" rx="3" fill="#fff" opacity=".38"/>`), box({ position: 'relative', width: w, height: 26 }, ...weeks.months.map(({ name, week }) => small(name, 22, { position: 'absolute', left: week * step, top: 0, lineHeight: 1.1, color: soft }))));
-	}
 	const host = new URL(PUBLIC_ORIGIN).host;
-	const foot = tall && box({ alignItems: 'center', justifyContent: 'space-between', width: w },
-		of ? box({ alignItems: 'center', gap: 20 }, emblem(of.id, 70, C.ink), box({ flexDirection: 'column', gap: 4 }, heading(of.name, 40), small(of.kind, 26, { color: soft }))) : small(spanOf(y.year!), 27, { color: soft }),
-		box({ flexDirection: 'column', alignItems: 'flex-end', gap: 6 }, of && small(spanOf(y.year!), 26, { color: soft }), small(host, 26, { color: soft })));
+	const by = thanksFor(thinker, credits);
+	const foot = tall && box({ flexDirection: 'column', gap: 8, width: w }, box(between, small(host, 27, { color: C.ink }), small(spanOf(y.year!), 27, { color: soft })), (thinker || row) && small(by, Math.min(17, (w * 1.95) / by.length), { color: 'rgba(255,255,255,0.6)' }));
 
-	return box({ ...size, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, head, before, ranks, facts.length > 0 && grid, strip, foot);
+	// The square has no line of its own for it.
+	const thanks = !tall && box({ position: 'absolute', left: 0, bottom: 14, width: size.width, justifyContent: 'center' }, small(by, Math.min(15, (w * 1.95) / by.length), { color: 'rgba(255,255,255,0.6)', lineHeight: 1.1 }));
+
+	// A few glints where nothing is to be read.
+	const glints: [x: number, y: number, r: number][] = tall ? [[60, 338, 2.6], [36, 404, 1.2], [1024, 322, 3], [1046, 392, 1.3], [1002, 1112, 2.5], [936, 1084, 1.2], [520, 1092, 1.3]] : [[80, 196, 2.3], [48, 252, 1.2], [1002, 180, 2.6], [1036, 246, 1.3]];
+	const shine = svg({ w: size.width, h: size.height }, glints.map(([x, z, r], i) => `<path d="${SPARK}" transform="translate(${x} ${z}) scale(${r})" fill="${i % 3 ? inks[i % 3] : '#fff'}"/>`).join(''), over);
+
+	return box({ ...size, position: 'relative', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, shine, head, before, middle, tall && row, foot, (thinker || row) && thanks);
 }
 
 const ARTS: Record<Exclude<SceneId, 'open' | 'sum'>, Art> = {

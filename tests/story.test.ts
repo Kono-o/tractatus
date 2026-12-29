@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
-import { figures, inksOf, paperAsked, rankings, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
+import { haloOf, legible, marksOf, middleOf, perforated, stampsOf } from '../src/lib/poster';
+import { creditOf } from '../src/lib/server/portraits';
+import { figures, inksOf, paperAsked, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
 import { EVERY, figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour, withPages } from '../src/lib/year';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
@@ -120,7 +122,6 @@ describe('the last slide', () => {
 		expect(standing(year((y) => { y.books.best = [book(1)]; y.books.all = [book(2), book(1)]; }))).toHaveLength(2);
 		const only = year((y) => { y.books.all = [book(1)]; y.books.first = y.books.longest = book(1); });
 		expect(recordsOf(only)).toHaveLength(1);
-		expect(rankings(only)).toEqual([]);
 	});
 	it('has a place for every week from the first of January to the last of December', () => {
 		const { weeks, months } = weeksOf(full)!;
@@ -131,6 +132,26 @@ describe('the last slide', () => {
 		expect(months[2]).toEqual({ week: 8, name: 'Mar' });
 		expect(weeksOf(year())!.weeks).toEqual(Array(53).fill(0));
 		expect(weeksOf(year((y) => (y.days.calendar = null)))).toBeNull();
+	});
+	it('hangs five bookmarks, and has somebody in the middle whatever was done', () => {
+		expect(marksOf(year()).map(({ id }) => id)).toHaveLength(5);
+		expect(new Set(marksOf(full).map(({ id }) => id)).size).toBe(5);
+		expect(middleOf(full)).toMatchObject({ lead: 'You read like', name: 'Plato' });
+		expect(middleOf(year())).toMatchObject({ thinker: null, note: 'Nothing finished yet' });
+		expect(haloOf(full)!.rays.filter(({ still }) => !still)).toHaveLength(1);
+		expect(haloOf(year((y) => (y.days.calendar = null)))).toBeNull();
+		expect([legible('#ffffff'), legible('#2010a0')].map((ink) => ink === '#ffffff')).toEqual([false, true]);
+	});
+	it('puts writers on its stamps, and then the best books', () => {
+		expect(stampsOf(year())).toEqual([]);
+		const some = stampsOf(year((y) => { y.books.topAuthors = [{ author: 'Ludwig Wittgenstein', books: 3, covers: [book(1)] }]; y.books.best = [book(1), { ...book(2), rating: 5 }]; }));
+		expect(some.map(({ author, name, note }) => [author, name, note])).toEqual([['Ludwig Wittgenstein', 'Wittgenstein', '3 books'], [null, expect.any(String), '5 stars']]);
+		expect(perforated(214, 268).startsWith('M0 0l')).toBe(true);
+	});
+	it('takes only portraits that are free, and names whoever has to be named', () => {
+		expect([creditOf('Public domain', 'Somebody'), creditOf('CC0', undefined)]).toEqual([null, null]);
+		expect(creditOf('CC BY-SA 4.0', '<a href="x">Martin  Kraft</a>')).toBe('Martin Kraft, CC BY-SA 4.0');
+		expect([creditOf('CC BY-SA 4.0', ''), creditOf('Fair use', 'Somebody'), creditOf(undefined, 'Somebody')]).toEqual([false, false, false]);
 	});
 	it('takes only colours there are', () => {
 		expect([paperAsked('moss'), paperAsked('toString'), paperAsked(null)]).toEqual(['moss', 'own', 'own']);

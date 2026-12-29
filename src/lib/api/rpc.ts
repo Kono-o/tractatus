@@ -1,8 +1,10 @@
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public';
+import { net } from '$lib/offline/net.svelte';
 import { ApiError, classify } from './errors';
 
 export const supabaseUrl = PUBLIC_SUPABASE_URL.trim().replace(/\/+$/, '');
 export const supabaseKey = PUBLIC_SUPABASE_ANON_KEY.trim();
+net.server = supabaseUrl;
 export const isConfigured = supabaseUrl !== '' && supabaseKey !== '';
 
 /** One call to one Postgres function. */
@@ -49,6 +51,7 @@ export function createRpc(fetcher: typeof fetch, token?: () => Promise<string | 
 /**
  * For `load` functions. Always anonymous: a server render has no session (it lives in the
  * browser), and a page that is the same for everyone can be cached for everyone. Passing
- * SvelteKit's `fetch` inlines the response, so hydration does not ask twice.
+ * SvelteKit's `fetch` inlines the response, so hydration does not ask twice. In the browser the
+ * answers are kept, for when there is no connection.
  */
-export const publicRpc = (fetcher: typeof fetch): Rpc => createRpc(fetcher);
+export const publicRpc = (fetcher: typeof fetch): Rpc => (typeof window === 'undefined' ? createRpc(fetcher) : net.between(createRpc(fetcher), false));

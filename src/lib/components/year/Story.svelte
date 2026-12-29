@@ -37,6 +37,8 @@
 	import DayShelf from './DayShelf.svelte';
 	import Opening from './Opening.svelte';
 	import Others from './Others.svelte';
+	import { portraitsOf } from '$lib/api/portraits';
+	import { stampsOf } from '$lib/poster';
 	import Poster from './Poster.svelte';
 	import Records from './Records.svelte';
 	import Ribbons from './Ribbons.svelte';
@@ -162,6 +164,8 @@
 		event.preventDefault();
 	}
 	onMount(() => dialogs.register(() => onclose()));
+	// The faces for the last slide are there by the time anybody gets to it.
+	onMount(() => void portraitsOf(stampsOf(y).flatMap(({ author }) => author ?? [])));
 	// A page behind it that was scrolled would let the phone's bars come and go.
 	onMount(() => {
 		document.documentElement.classList.add('held');
