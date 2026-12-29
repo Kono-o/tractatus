@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Flag from '@lucide/svelte/icons/flag';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -10,8 +11,8 @@
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Menu from './Menu.svelte';
 
-	/** Report this, or block whoever wrote it. Nothing to show on your own work. */
-	let { person, kind, id, what, size, onshare }: { person: AuthorRef; kind: ReportKind; id: string; what: string; size?: number; onshare?: () => void } = $props();
+	/** Report this, or block whoever wrote it. On your own work there is only what `more` adds, if anything. */
+	let { person, kind, id, what, size, onshare, more }: { person: AuthorRef; kind: ReportKind; id: string; what: string; size?: number; onshare?: () => void; more?: Snippet } = $props();
 	const blocked = $derived(social.blocks(person.userId));
 
 	function report() {
@@ -24,10 +25,13 @@
 	}
 </script>
 
-{#if auth.userId !== person.userId}
+{#if auth.userId !== person.userId || more}
 	<Menu label="More about {what}" {size}>
 		{#if onshare}<button type="button" onclick={onshare}><Share2 size={15} />Share</button>{/if}
-		<button type="button" onclick={report}><Flag size={15} />Report</button>
-		<button type="button" class={{ danger: !blocked }} onclick={block}><Ban size={15} />{blocked ? 'Unblock' : 'Block'} @{person.username}</button>
+		{@render more?.()}
+		{#if auth.userId !== person.userId}
+			<button type="button" onclick={report}><Flag size={15} />Report</button>
+			<button type="button" class={{ danger: !blocked }} onclick={block}><Ban size={15} />{blocked ? 'Unblock' : 'Block'} @{person.username}</button>
+		{/if}
 	</Menu>
 {/if}

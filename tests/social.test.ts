@@ -22,10 +22,10 @@ beforeEach(() => db.pg.exec('delete from likes; delete from comments; delete fro
 const comment = (as: string | null, body: string, parent: string | null = null, id = essay) =>
 	db.rpc(as, 'add_comment', { p_kind: 'essay', p_id: id, p_body: body, p_parent_id: parent });
 const discussion = (as: string | null, kind = 'essay', id = essay) => db.rpc(as, 'discussion', { p_kind: kind, p_id: id });
-const news = async (as: string) => (await db.rpc(as, 'list_notifications')).items.map((n: any) => `${n.actor.username} ${n.kind}`);
+const news = async (as: string) => (await db.rpc(as, 'list_notifications', { p_named: true })).items.map((n: any) => `${n.actor.username} ${n.kind}`);
 
 describe('privacy of the new tables', () => {
-	it.each(['follows', 'blocks', 'likes', 'comments', 'notifications', 'reports', 'recovery_codes', 'open_reports'])('%s is closed to the table API', async (table) => {
+	it.each(['follows', 'blocks', 'likes', 'comments', 'comment_likes', 'notifications', 'reports', 'recovery_codes', 'open_reports'])('%s is closed to the table API', async (table) => {
 		for (const role of ['anon', 'authenticated']) {
 			await expect(db.pg.transaction(async (tx) => {
 				await tx.exec(`set local role ${role}`);
@@ -82,6 +82,47 @@ describe('comments', () => {
 		expect(d.comments[0]).toMatchObject({ id: first.id, body: null, author: null });
 		await db.rpc(cy, 'delete_comment', { p_id: reply.id });
 		expect((await discussion(null)).comments).toEqual([]);
+	});
+	it('can be liked, and shows when the author of the page did', async () => {
+		const { id } = (await comment(bob, 'one')).comment;
+		const like = (who: string | null, on = true, what = id) => db.rpc(who, 'set_comment_like', { p_id: what, p_on: on });
+		expect(await like(cy)).toMatchObject({ ok: true, liked: true, likeCount: 1, hearted: false });
+		expect(await like(ada)).toMatchObject({ likeCount: 2, hearted: true });
+		expect(await like(ada)).toMatchObject({ likeCount: 2 });
+		expect((await discussion(cy)).comments[0]).toMatchObject({ likeCount: 2, liked: true, hearted: true, pinned: false });
+		expect((await discussion(null)).comments[0]).toMatchObject({ likeCount: 2, liked: false, hearted: true });
+		expect(await news(bob)).toEqual(['ada comment_like', 'cyd comment_like']);
+		expect(await like(ada, false)).toMatchObject({ liked: false, likeCount: 1, hearted: false });
+		expect(await news(bob)).toEqual(['cyd comment_like']);
+		expect((await db.rpc(cy, 'export_own_data')).likedComments).toMatchObject([{ body: 'one' }]);
+		// One's own is no news, and says nothing about the page's author.
+		const own = (await comment(ada, 'mine')).comment;
+		expect(await like(ada, true, own.id)).toMatchObject({ likeCount: 1, hearted: false });
+		expect(await news(ada)).toEqual(['bob comment']);
+		await expect(like(null)).rejects.toThrow(/permission denied/);
+		await db.rpc(bob, 'set_block', { p_username: 'cyd', p_on: true });
+		await like(cy, false);
+		expect(await like(cy)).toMatchObject({ ok: false });
+	});
+	it('can be pinned to the top by the author of the page, up to three', async () => {
+		const ids: string[] = [];
+		for (const n of ['a', 'b', 'c', 'd']) ids.push((await comment(bob, n)).comment.id);
+		const answer = (await comment(cy, 'under a', ids[0])).comment.id;
+		const pin = (who: string, id: string, on = true) => db.rpc(who, 'set_comment_pin', { p_id: id, p_on: on });
+		const order = async () => (await discussion(null)).comments.filter((c: any) => !c.parentId).map((c: any) => c.body);
+		expect(await pin(bob, ids[0])).toMatchObject({ ok: false, error: 'not_found' });
+		expect(await pin(ada, answer)).toMatchObject({ ok: false, error: 'validation' });
+		for (const id of [ids[3], ids[2], ids[2], ids[1]]) expect(await pin(ada, id)).toEqual({ ok: true, pinned: true });
+		expect(await pin(ada, ids[0])).toMatchObject({ ok: false, error: 'limit' });
+		expect(await order()).toEqual(['d', 'c', 'b', 'a']);
+		expect((await news(bob)).filter((n: string) => n === 'ada pin')).toHaveLength(3);
+		expect(await pin(ada, ids[3], false)).toEqual({ ok: true, pinned: false });
+		expect(await order()).toEqual(['c', 'b', 'a', 'd']);
+		// A place that is kept for the answers is not a pinned one.
+		await comment(cy, 'under c', ids[2]);
+		await db.rpc(cy, 'set_comment_like', { p_id: ids[2], p_on: true });
+		await db.rpc(bob, 'delete_comment', { p_id: ids[2] });
+		expect((await discussion(null)).comments.find((c: any) => c.id === ids[2])).toMatchObject({ body: null, pinned: false, likeCount: 0 });
 	});
 	it('refuses empty, oversized and flooding', async () => {
 		expect(await comment(bob, ' \n ')).toMatchObject({ error: 'validation' });

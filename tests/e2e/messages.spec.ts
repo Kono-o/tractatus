@@ -68,7 +68,7 @@ test('a card stays inside the conversation, and so do the words with it', async 
 		expect(box.x, part).toBeGreaterThan(row.x);
 	}
 
-	// What was taken back has no "Sent" hanging over it.
+	// What was unsent leaves nothing behind, on either side.
 	await theirs.goto('/messages');
 	await theirs.getByRole('link', { name: new RegExp(`@${me}`) }).click();
 	await theirs.getByRole('button', { name: 'Accept' }).click();
@@ -81,11 +81,42 @@ test('a card stays inside the conversation, and so do the words with it', async 
 		await second.hover();
 		await second.getByRole('button', { name: 'More' }).click();
 	}
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-	await expect(page.locator('.bubble.gone')).toBeVisible();
-	await expect(page.locator('.state')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Unsend', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Unsend' }).click();
+	await expect(second).toHaveCount(0);
+	await expect(theirs.locator('.message', { hasText: 'Never mind' })).toHaveCount(0, { timeout: 15_000 });
+	await expect(theirs.locator('.message', { hasText: 'Nice essay' })).toBeVisible();
+
+	// Tapped twice on a phone, and a heart beside it elsewhere.
+	const liked = theirs.locator('.message', { hasText: 'Nice essay' });
+	if (test.info().project.use.isMobile) {
+		await liked.locator('.bubble').tap();
+		await liked.locator('.bubble').tap();
+	} else {
+		await liked.hover();
+		await liked.getByRole('button', { name: 'Like', exact: true }).click();
+	}
+	await expect(liked.getByRole('button', { name: 'Liked by you' })).toBeVisible();
+	await expect(message.getByRole('button', { name: `Liked by @${them}` })).toBeVisible({ timeout: 15_000 });
 	await theirs.context().close();
+});
+
+test('what is sent lies on its own paper, and several things stand side by side', async ({ page }) => {
+	await signIn(page, 'ada');
+	await page.goto('/messages');
+	await page.getByRole('link', { name: /Reading group/ }).click();
+	const books = page.locator('.message', { hasText: 'Pick one of these.' }).locator('.thing');
+	await expect(books).toHaveCount(4);
+	await books.first().scrollIntoViewIfNeeded();
+	const [first, second, third] = await Promise.all([0, 1, 2].map(async (i) => (await books.nth(i).boundingBox())!));
+	expect(second.y).toBe(first.y);
+	expect(second.x).toBeGreaterThan(first.x + first.width - 1);
+	expect(third.y).toBeGreaterThan(first.y + first.height - 1);
+	const list = page.locator('.sent.list').first();
+	await expect(list.locator('.cover')).toHaveCount(4);
+	await expect(list).toContainText('4 books');
+	await list.getByRole('link').click();
+	await expect(page).toHaveURL('/@ada/list/ladders-to-throw-away');
 });
 
 test('a group, a reply in it, and leaving', async ({ page, browser }) => {

@@ -17,7 +17,7 @@ export const essayRef = (e: EssayCard, author: AuthorRef, quote: string | null =
 	({ kind: 'essay', id: e.id, title: e.title, slug: e.slug, excerpt: e.excerpt, wordCount: e.wordCount, cover: e.cover ?? null, author, quote });
 export const logRef = (l: LogCard, author: AuthorRef, quote: string | null = null): Quotable =>
 	({ kind: 'log', id: l.id, bookId: l.bookId, title: l.title, bookAuthor: l.bookAuthor, coverUrl: l.coverUrl, rating: l.rating, review: l.spoilers ? '' : (l.review ?? '').slice(0, 160), author, quote });
-export const listRef = (l: BookList): Ref => ({ kind: 'list', id: l.id, title: l.title, slug: l.slug, author: l.author, bookCount: l.bookCount, coverUrl: l.preview.find((b) => b.coverUrl)?.coverUrl ?? null });
+export const listRef = (l: BookList): Ref => ({ kind: 'list', id: l.id, title: l.title, slug: l.slug, author: l.author, bookCount: l.bookCount, coverUrl: l.preview.find((b) => b.coverUrl)?.coverUrl ?? null, covers: l.preview.slice(0, 4).map(({ title, coverUrl }) => ({ title, coverUrl })) });
 export const readerRef = (author: AuthorRef, bio = ''): Ref => ({ kind: 'reader', id: author.userId, author, bio });
 export const bookRef = ({ bookId, title, bookAuthor, coverUrl }: Favorite): Ref => ({ kind: 'book', bookId, title, bookAuthor, coverUrl });
 export const commentRef = (c: Comment, on: Quotable): Ref =>

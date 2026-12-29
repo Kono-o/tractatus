@@ -118,12 +118,17 @@
         <!-- Puts the next one on when a holiday begins or ends. -->
         <receiver android:name=".IconReceiver" android:exported="false" />
 
-        <!-- What the website sends while the app is closed. -->
-        <service android:name=".PushService" android:exported="false">
+        <!-- What the website sends. With this one here, the library's own receiver keeps out of it. Only the
+             app itself passes it on, from Google Play services, so nobody else has to reach it. -->
+        <receiver android:name=".PushReceiver" android:exported="false">
             <intent-filter>
-                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+                <action android:name="org.unifiedpush.android.connector.TEMP_UNAVAILABLE" />
             </intent-filter>
-        </service>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

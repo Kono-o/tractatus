@@ -5,6 +5,7 @@
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Pin from '@lucide/svelte/icons/pin';
 	import Quote from '@lucide/svelte/icons/quote';
 	import Reply from '@lucide/svelte/icons/reply';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
@@ -60,6 +61,8 @@
 		publish: () => 'published',
 		mention: (n) => (n.commentId ? `mentioned you in a comment on ${what(n)}` : 'mentioned you in'),
 		cite: (n) => (n.commentId ? `quoted you in a comment on ${what(n)}` : 'linked to you in'),
+		comment_like: (n) => `liked your comment on ${what(n)}`,
+		pin: (n) => `pinned your comment on ${what(n)}`,
 		year: () => ''
 	};
 	const SIGNS = {
@@ -70,6 +73,8 @@
 		publish: { icon: PenLine, hue: 'lilac' },
 		mention: { icon: AtSign, hue: 'aqua' },
 		cite: { icon: Quote, hue: 'aqua' },
+		comment_like: { icon: Heart, hue: 'heart' },
+		pin: { icon: Pin, hue: 'lilac' },
 		year: { icon: LibraryBig, hue: 'violet' }
 	} as const;
 </script>
@@ -84,7 +89,7 @@
 				{#each news as n, i (n.id)}
 					{const { icon: Icon, hue } = $derived(SIGNS[n.kind])}
 					<li class={['arrive', { fresh: !n.read }]} style:--i={i} data-hue={hue}>
-						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' ? 'currentColor' : 'none'} /></i></a>
+						<a class="face" href={profileHref(n.actor.username)} tabindex="-1" aria-hidden="true">{#if n.others.length}<span class="behind"><Avatar of={n.others[0]} size={40} /></span>{/if}<Avatar of={n.actor} size={40} /><i><Icon size={12} strokeWidth={2.25} fill={n.kind === 'like' || n.kind === 'comment_like' ? 'currentColor' : 'none'} /></i></a>
 						<div>
 							<p>
 								{#if n.kind === 'year'}<a class="to" href={noticeHref(n)}><b>Your {n.title} is here</b><br />See what you read and wrote</a>

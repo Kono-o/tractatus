@@ -1,5 +1,5 @@
 import { auth } from '$lib/api/auth.svelte';
-import { answerRequest, deleteMessage, leaveChat, muteChat, readChat, sendMessage, startChat } from '$lib/api/mutations';
+import { answerRequest, leaveChat, muteChat, readChat, sendMessage, setMessageLike, startChat, unsendMessage } from '$lib/api/mutations';
 import { getChat, myChats } from '$lib/api/queries';
 import { errorMessage } from '$lib/api/errors';
 import type { AuthorRef, Chat, ChatPage, Message, Ref } from '$lib/api/schema';
@@ -100,8 +100,8 @@ class Chats {
 	of = (id: string): Chat | undefined => this.items.find((c) => c.id === id);
 	/** What is newer in one conversation. The dot at the top follows. */
 	put(chat: Chat): void {
-		if (!chat.last) return;
-		this.items = [chat, ...this.items.filter((c) => c.id !== chat.id)].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+		// Nothing in it yet, or not any more.
+		this.items = !chat.last ? this.items.filter((c) => c.id !== chat.id) : [chat, ...this.items.filter((c) => c.id !== chat.id)].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 		this.count();
 	}
 	drop(id: string): void {
@@ -179,6 +179,7 @@ export class Talk {
 	/** Loads it and keeps it current while it is on the screen. Call from an effect. */
 	watch(): () => void {
 		this.#stirred = Date.now();
+		void push.clear(`liked:${this.id}`);
 		void this.refresh();
 		return keepAsking(() => this.refresh(), () => (Date.now() - this.#stirred > QUIET_AFTER ? SLOW : BRISK));
 	}
@@ -210,11 +211,16 @@ export class Talk {
 			this.error = errorMessage(e);
 		}
 	}
-	/** Puts messages in their places. One that is here already is replaced, because it may have been taken back. */
-	#take(some: Message[]): void {
+	/** Puts messages in their places. One that is here already is replaced, because it may have been liked, and one that was unsent goes. */
+	#take(some: Message[], older = false): void {
 		if (!some.length) return;
 		const all = new Map(this.messages.map((m) => [m.id, m]));
-		for (const m of some) all.set(m.id, m);
+		// Something may have happened to one that lies further back than what is here.
+		const oldest = this.hasMore ? this.messages[0]?.createdAt : undefined;
+		for (const m of some) {
+			if (m.deleted) all.delete(m.id);
+			else if (older || !oldest || m.createdAt >= oldest || all.has(m.id)) all.set(m.id, m);
+		}
 		this.messages = [...all.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 		const here = new Set(some.map((m) => m.id));
 		if (this.sending.some((m) => here.has(m.id))) this.sending = this.sending.filter((m) => !here.has(m.id));
@@ -224,7 +230,7 @@ export class Talk {
 		if (!this.#cursor || !this.hasMore) return;
 		const page = await getChat(this.id, { cursor: this.#cursor });
 		if (!page) return;
-		this.#take(page.items);
+		this.#take(page.items, true);
 		this.#cursor = page.nextCursor;
 		this.hasMore = page.hasMore;
 	}
@@ -289,10 +295,28 @@ export class Talk {
 		this.#busy = false;
 	}
 
-	async remove(id: string): Promise<void> {
-		const result = await deleteMessage(id);
+	/** There at once, and taken back if it did not work. */
+	async like(id: string): Promise<void> {
+		const [before, me] = [this.messages.find((m) => m.id === id), auth.userId];
+		if (!before || !me) return;
+		const likes = before.likes ?? [];
+		const on = !likes.includes(me);
+		this.#take([{ ...before, likes: on ? [...likes, me] : likes.filter((one) => one !== me) }]);
+		try {
+			const result = await setMessageLike(id, on);
+			if (!result.ok) throw new Error(result.message);
+			this.#take([result.message]);
+		} catch (e) {
+			this.#take([before]);
+			throw e;
+		}
+	}
+
+	/** As if it had never been said. */
+	async unsend(id: string): Promise<void> {
+		const result = await unsendMessage(id);
 		if (!result.ok) throw new Error(result.message);
-		this.messages = this.messages.map((m) => (m.id === id ? { ...m, deleted: true, body: '', refs: [], reply: null } : m));
+		this.messages = this.messages.filter((m) => m.id !== id).map((m) => (m.reply?.id === id ? { ...m, reply: { ...m.reply, body: '', deleted: true } } : m));
 		if (this.answering?.id === id) this.answering = null;
 		void this.refresh();
 	}

@@ -176,6 +176,10 @@ export const addComment = (kind: TargetKind, id: string, body: string, parentId:
 /** `kept` when replies hold its place. */
 export const deleteComment = (id: string) => rpc<Result<{ id: string; kept: boolean }>>('delete_comment', { p_id: id });
 
+export const setCommentLike = (id: string, on: boolean) => call<Result<{ liked: boolean; likeCount: number; hearted: boolean }>>('set_comment_like', { p_id: id, p_on: on });
+/** For whoever wrote the page. */
+export const setCommentPin = (id: string, on: boolean) => call<Result<{ pinned: boolean }>>('set_comment_pin', { p_id: id, p_on: on });
+
 /* No page shows what is said in a conversation, so none is outdated by it. */
 
 /** Finds the conversation with somebody or makes it. With more people, or `group`, it is always a new one. */
@@ -183,7 +187,9 @@ export const startChat = (people: string[], title = '', group = false) => call<R
 /** The client names the message, so that sending it twice writes it once. */
 export const sendMessage = (chat: string, id: string, body: string, refs: RefInput[] = [], replyTo: string | null = null) =>
 	call<Result<{ message: Message }>>('send_message', { p_chat: chat, p_id: id, p_body: body, p_refs: refs, p_reply_to: replyTo });
-export const deleteMessage = (id: string) => call<Result<object>>('delete_message', { p_id: id });
+/** It is gone for everybody. */
+export const unsendMessage = (id: string) => call<Result<object>>('delete_message', { p_id: id });
+export const setMessageLike = (id: string, on: boolean) => call<Result<{ message: Message }>>('set_message_like', { p_id: id, p_on: on });
 export const readChat = (chat: string, message: string) => call<Result<object>>('read_chat', { p_chat: chat, p_message: message });
 export const answerRequest = (chat: string, accept: boolean) => call<Result<object>>('answer_request', { p_chat: chat, p_accept: accept });
 export const muteChat = (chat: string, on: boolean) => call<Result<object>>('mute_chat', { p_chat: chat, p_on: on });

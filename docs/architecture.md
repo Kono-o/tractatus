@@ -26,7 +26,11 @@ An address belongs to one thing for good. An essay gets one when it is first pub
 
 A conversation is between two or a group of up to 32. Somebody who is not followed asks first, and until they are accepted nothing they send loads a picture or a link. Who may ask is up to the reader. All of it is in `0019_messages.sql`, and API keys have no way to it.
 
-There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. The phone is not told of messages while the app is closed. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
+What is sent with a message looks like the picture that goes with a link to it: `Still.svelte` lays the thing on paper in its own colours, `Sent.svelte` puts the words below, and `stores/hues.svelte.ts` knows the colours. `RefCard.svelte` is the same in one row, for comments and for what is not sent yet.
+
+A message that is unsent is gone for everybody. The row stays, without its words, only so that a conversation that is open somewhere hears of it. A like on a message touches its `changed_at`, which is how it reaches the others, and it is not in the list of notifications.
+
+There is no socket. `stores/chats.svelte.ts` asks for what is new, every few seconds in an open conversation and less often elsewhere, and not at all while the page is hidden. Messages are kept as they were written, like everything else in the database. They are not encrypted between the two ends, and the privacy page says so.
 
 ## What refers to what
 
@@ -77,11 +81,11 @@ A shared year is worked out again each time it is opened, in the time zone it wa
 They are Web Push throughout, also in the Android app, so there is no Firebase project and no key of Google's.
 
 1. A device leaves its address with `save_push` (`stores/push.svelte.ts`). It is tied to the session, and nothing is sent once that has ended.
-2. A trigger on `notifications` and one on `chat_messages` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
+2. Triggers on `notifications`, `chat_messages` and `message_likes` say what happened and to which devices, and `pg_net` posts that to `/api/push` after the transaction.
 3. `server/push.ts` puts it into words (`tell`), encrypts it for each device, signs it and hands it over. Addresses that are gone are dropped.
-4. `service-worker.ts` shows it in a browser, and `PushService.java` on Android. If somebody is looking at the app just then, only the page is told.
+4. `service-worker.ts` shows it in a browser, and `PushReceiver.java` on Android. If somebody has the app in front of them just then, only the page is told. Minimised, it counts as closed.
 
-On Android, [UnifiedPush](https://unifiedpush.org) asks Google Play services for an address as a browser does. A phone without them has no notifications. The channels in `PushService.makeChannels` have to match `News['channel']` in `push.ts`.
+On Android, [UnifiedPush](https://unifiedpush.org) asks Google Play services for an address as a browser does. A phone without them has no notifications. The channels in `PushReceiver.makeChannels` have to match `News['channel']` in `push.ts`.
 
 To send something new, insert into `notifications` and add its words to `tell`. To try it, run the mock database with `PUSH_TO=http://localhost:4173/api/push` and a `PUSH_SECRET`, and `vite preview` with the same secret and a `VAPID_PRIVATE_KEY`.
 

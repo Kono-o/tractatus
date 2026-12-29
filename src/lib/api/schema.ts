@@ -164,7 +164,7 @@ export interface LinkRef {
 export type Ref =
 	| { kind: 'essay'; gone?: undefined; id: string; title: string; slug: string; excerpt: string; wordCount: number; cover: EssayCover | null; author: AuthorRef; quote: string | null }
 	| { kind: 'log'; gone?: undefined; id: string; bookId: string; title: string; bookAuthor: string | null; coverUrl: string | null; rating: number | null; review: string; author: AuthorRef; quote: string | null }
-	| { kind: 'list'; gone?: undefined; id: string; title: string; slug: string; author: AuthorRef; bookCount: number; coverUrl: string | null }
+	| { kind: 'list'; gone?: undefined; id: string; title: string; slug: string; author: AuthorRef; bookCount: number; coverUrl: string | null; /** Its first few books. */ covers?: { title: string; coverUrl: string | null }[] }
 	| { kind: 'reader'; gone?: undefined; id: string; author: AuthorRef; bio: string }
 	| ({ kind: 'book'; gone?: undefined } & Favorite)
 	/** `title` is the essay or the book it was said about, and `owner` whose that is. */
@@ -180,6 +180,13 @@ export interface Comment {
 	body: string | null;
 	author: AuthorRef | null;
 	refs?: Ref[];
+	likeCount?: number;
+	/** By the reader. */
+	liked?: boolean;
+	/** By whoever wrote the page it is on, which everybody may see. */
+	hearted?: boolean;
+	/** By that same person, to the top. */
+	pinned?: boolean;
 }
 
 /** Somebody else in a conversation. `asked` until they have accepted it. */
@@ -208,9 +215,12 @@ export interface Message {
 	kind: 'text' | 'event';
 	author: AuthorRef;
 	createdAt: string;
+	/** Unsent. Only told to a conversation that is open, which then takes it away. */
 	deleted: boolean;
 	body: string;
 	refs: Ref[];
+	/** Whoever likes it, by user id. */
+	likes?: string[];
 	reply: { id: string; username: string | null; body: string; what: Ref['kind'] | null; deleted: boolean } | null;
 }
 
@@ -238,7 +248,7 @@ export interface Discussion {
 export interface Notice {
 	id: string;
 	/** `mention` names them with an @. `cite` links to, or quotes, something they wrote. `year` is their own that is over. */
-	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish' | 'mention' | 'cite' | 'year';
+	kind: 'follow' | 'like' | 'comment' | 'reply' | 'publish' | 'mention' | 'cite' | 'year' | 'comment_like' | 'pin';
 	actor: AuthorRef;
 	/** The essay or book it is about, and whose it is. Of a year, which. */
 	title: string | null;
@@ -318,6 +328,8 @@ export interface DataExport {
 	/** What they wrote themselves, and to whom. */
 	messages?: { body: string; refs: RefInput[]; to: string; createdAt: string }[];
 	likes: { on: string; createdAt: string }[];
+	likedComments?: { body: string; createdAt: string }[];
+	likedMessages?: { createdAt: string }[];
 	following: string[];
 	followers: string[];
 	lists?: BookListDetail[];
