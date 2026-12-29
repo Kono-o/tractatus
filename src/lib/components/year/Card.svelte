@@ -4,10 +4,13 @@
 	import type { Thinker } from '$lib/year';
 	import Eye from '../Eye.svelte';
 	import Marble from '../Marble.svelte';
-	import Emblem from './Emblem.svelte';
+	import { likeness } from '$lib/slides';
+	import Drawn from './Drawn.svelte';
+	import Duo from './Duo.svelte';
+	import { faceOf } from './faces';
 
 	/** Whom their reading is like. It lies on its face at first, and stays so while nobody can tell. */
-	let { thinker, reader, dye }: { thinker: Thinker | null; reader: AuthorRef; dye: Dye | null | undefined } = $props();
+	let { thinker, inks, reader, dye }: { thinker: Thinker | null; inks: readonly string[]; reader: AuthorRef; dye: Dye | null | undefined } = $props();
 
 	/** It follows a pointer a little. */
 	let lean = $state.raw({ x: 0, y: 0 });
@@ -19,13 +22,7 @@
 <div class="table"><div class="held" style:transform="rotateY({(lean.x * 16).toFixed(1)}deg) rotateX({(lean.y * -12).toFixed(1)}deg)">
 	<div class={['card', { shut: !thinker }]}>
 		<div class="back" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /><span><Eye open={0} size={84} stroke={1.2} /></span></div>
-		<div class="face"><div class="edge" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /></div>
-			{#if thinker}
-				<div class="drawing"><Emblem of={thinker.id} delay={1500} /></div>
-				<h2>{thinker.name}</h2>
-				<p>{thinker.kind}</p>
-			{/if}
-		</div>
+		<div class="face">{#if thinker}<Drawn thing={likeness(thinker, inks)}>{#snippet face()}<Duo src={faceOf(thinker.id)} ink={inks[0]} />{/snippet}</Drawn>{/if}</div>
 	</div>
 </div></div>
 
@@ -55,7 +52,7 @@
 	}
 	.card > * {
 		grid-area: 1 / 1;
-		border-radius: calc(var(--w) * 0.06);
+		border-radius: calc(var(--w) * 0.052);
 		overflow: hidden;
 		backface-visibility: hidden;
 	}
@@ -71,40 +68,7 @@
 		color: #fff;
 	}
 	.face {
-		display: grid;
-		grid-template-rows: minmax(0, 1fr) auto auto;
-		justify-items: center;
-		padding: calc(var(--w) * 0.09);
-		background: var(--creases) 0 0 / 30rem, #f7f5f0;
-		color: #17150f;
-		text-align: center;
-	}
-	/* The reader's own paper goes round it. */
-	.face {
-		position: relative;
-	}
-	.edge {
-		position: absolute;
-		inset: 0;
-		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-		padding: calc(var(--w) * 0.035);
-	}
-	.edge :global(.sheet) {
-		position: absolute;
-		inset: 0;
-	}
-	.drawing {
-		align-self: center;
-		width: 80%;
-	}
-	h2 {
-		font: 440 calc(var(--w) * 0.118) / 1 var(--title);
-		letter-spacing: -0.03em;
-	}
-	p {
-		margin-top: 0.5rem;
-		font: 520 calc(var(--w) * 0.047) / 1.2 var(--ui);
-		color: #676258;
+		background: #f7f5f0;
 	}
 	@keyframes hang {
 		from {

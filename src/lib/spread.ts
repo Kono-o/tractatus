@@ -21,8 +21,8 @@ export interface Word {
 	from?: 'start' | 'middle' | 'end';
 }
 /** Somebody's portrait, or the cover of a book. */
-export interface Plate { x: number; y: number; w: number; h: number; round?: number; book?: YearBook }
-export interface Drawn { id: string; w: number; h: number; art: string; words: Word[]; plates: Plate[]; tilt?: number }
+export interface Plate { x: number; y: number; w: number; h: number; round?: number; /** Only its top is round. */ arch?: boolean; book?: YearBook }
+export interface Drawn { id: string; w: number; h: number; art: string; /** What lies on its pictures. */ over?: string; words: Word[]; plates: Plate[]; tilt?: number }
 
 const at = (n: number) => +n.toFixed(1);
 
@@ -38,7 +38,7 @@ export const lengthOf = (text: string, size: number, face: Word['face']): number
 	return ([...text].reduce((sum, letter) => sum + (table.find(([some]) => some.includes(letter))?.[1] ?? 56), 0) / 100) * size * (0.96);
 };
 /** As large as was asked for, or as there is room for. */
-const within = (text: string, size: number, room: number, face: Word['face'] = 'title') => Math.min(size, (size * room) / lengthOf(text, size, face));
+export const within = (text: string, size: number, room: number, face: Word['face'] = 'title') => Math.min(size, (size * room) / lengthOf(text, size, face));
 
 /** The same luck for the same year. */
 function lots(seed: number) {
@@ -173,7 +173,7 @@ export function openBook(y: Year, inks: readonly string[], said = true): Drawn |
 
 const TALL = 134;
 /** A soft shadow under something of paper. */
-const under = (id: string, shape: string) => `<defs><filter id="u-${id}" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur stdDeviation="6"/></filter></defs><g transform="translate(0 7)" opacity=".34" filter="url(#u-${id})">${shape}</g>`;
+export const under = (id: string, shape: string) => `<defs><filter id="u-${id}" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur stdDeviation="6"/></filter></defs><g transform="translate(0 7)" opacity=".34" filter="url(#u-${id})">${shape}</g>`;
 
 /** Whom they read like, on a card with their portrait, held by a strip of tape. */
 function card({ name, kind }: Thinker, inks: readonly string[]): Drawn {

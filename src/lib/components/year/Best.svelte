@@ -1,17 +1,19 @@
 <script lang="ts">
 	import { resizeCover } from '$lib/api/books';
 	import type { YearBook } from '$lib/api/schema';
+	import { seal } from '$lib/slides';
 	import Cover from '../Cover.svelte';
 	import Stars from '../Stars.svelte';
+	import Drawn from './Drawn.svelte';
 
 	/** The one they liked best, and up to four that came close. */
-	let { books }: { books: YearBook[] } = $props();
+	let { books, ink }: { books: YearBook[]; ink: string } = $props();
 	const [first, ...rest] = $derived(books.slice(0, 5));
 </script>
 
 <div class="best">
 	<figure class="first">
-		<div class="book" data-book={first.bookId}><Cover src={resizeCover(first.coverUrl, 'L')} title={first.title} author={first.bookAuthor} eager /></div>
+		<div class="book" data-book={first.bookId}><Cover src={resizeCover(first.coverUrl, 'L')} title={first.title} author={first.bookAuthor} eager />{#if first.rating}<span class="seal"><Drawn thing={seal(String(first.rating), ink, 'stars')} /></span>{/if}</div>
 		<figcaption><b>{first.title}</b>{#if first.bookAuthor}<span>{first.bookAuthor}</span>{/if}{#if first.rating}<Stars value={first.rating} size={18} />{/if}</figcaption>
 	</figure>
 	{#if rest.length}
@@ -40,6 +42,22 @@
 	.book {
 		width: min(52cqw, 39cqh);
 		animation: up 0.9s 0.25s var(--ease) backwards, hover 4.6s ease-in-out infinite alternate;
+	}
+	.book {
+		position: relative;
+	}
+	.seal {
+		position: absolute;
+		right: -13%;
+		bottom: -5%;
+		width: 36%;
+		animation: stuck 0.45s 1.3s var(--ease) backwards;
+	}
+	@keyframes stuck {
+		from {
+			opacity: 0;
+			scale: 1.5;
+		}
 	}
 	figcaption {
 		display: grid;

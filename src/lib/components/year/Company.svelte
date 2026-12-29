@@ -1,5 +1,10 @@
 <script lang="ts">
 	import type { Year } from '$lib/api/schema';
+	import { sealing } from '$lib/poster';
+	import { cloth as dyed } from '$lib/slides';
+	import { woven } from '$lib/texture';
+	import cloth from '$lib/textures/cloth.png';
+	import paper from '$lib/textures/paper.png';
 	import Avatar from '../Avatar.svelte';
 	import Field from './Field.svelte';
 
@@ -18,7 +23,8 @@
 
 <div class="company">
 	<div class="round"><Field {parts} as="seeds" hole={few ? 0.6 : 0.34} lasts={2200} /></div>
-	<div class={['middle', { few }]}><Avatar of={closest ?? y.reader} size={320} eager /></div>
+	<div class={['middle', { few }]}><!-- eslint-disable-next-line svelte/no-at-html-tags -- one of our own drawings -->
+		<svg viewBox="0 0 130 130" aria-hidden="true">{@html woven(sealing(dyed(inks[0])), { cloth, paper })}</svg><Avatar of={closest ?? y.reader} size={320} eager /></div>
 	{#if closest}<p>You and <b>@{closest.username}</b> talked the most</p>{/if}
 </div>
 
@@ -42,13 +48,23 @@
 		animation: about 8s ease-in-out infinite alternate, breathe 5s ease-in-out infinite alternate;
 	}
 	.middle {
-		width: calc(var(--all) * 0.27);
+		width: calc(var(--all) * 0.23);
+		position: relative;
 		animation: pop 0.8s 0.2s var(--spring) backwards;
 	}
 	.middle.few {
-		width: calc(var(--all) * 0.48);
+		width: calc(var(--all) * 0.38);
+	}
+	.middle svg {
+		position: absolute;
+		inset: -17%;
+		width: 134%;
+		max-width: none;
+		height: 134%;
+		filter: drop-shadow(0 0.375rem 0.5rem rgb(0 0 0 / 0.3));
 	}
 	.middle :global(.avatar) {
+		position: relative;
 		width: 100%;
 		height: auto;
 		aspect-ratio: 1;

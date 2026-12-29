@@ -17,7 +17,7 @@
 	import { buzz } from '$lib/touch';
 	import { packed } from '$lib/dye';
 	import { tint } from '$lib/stores/tint.svelte';
-	import { dyeOn, inksOf, spread, type Paper } from '$lib/sum';
+	import { dyeOn, inksOf, type Paper } from '$lib/sum';
 	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
 	import { EVERY, POOLS, usualHour, guessOf, has, sayingOf, scenesOf, thinkerOf, withPages, type SceneId } from '$lib/year';
 	import Avatar from '../Avatar.svelte';
@@ -26,7 +26,7 @@
 	import Best from './Best.svelte';
 	import Blank from './Blank.svelte';
 	import Card from './Card.svelte';
-	import Bookcase from './Bookcase.svelte';
+	import Wall from './Wall.svelte';
 	import Books from './Books.svelte';
 	import { Carrier } from './carry';
 	import Company from './Company.svelte';
@@ -37,8 +37,8 @@
 	import DayShelf from './DayShelf.svelte';
 	import Opening from './Opening.svelte';
 	import Others from './Others.svelte';
-	import { portraitsOf } from '$lib/api/portraits';
-	import { stampsOf } from '$lib/poster';
+	import { portraitsOf, type Portrait } from '$lib/api/portraits';
+	import { thanksFor } from '$lib/poster';
 	import Poster from './Poster.svelte';
 	import Records from './Records.svelte';
 	import Ribbons from './Ribbons.svelte';
@@ -77,7 +77,6 @@
 	const seed = $derived(y.reader.avatarSeed || y.reader.userId);
 	const dye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl) ?? (id === 'sum' ? faceDye(seed) : null));
 	const inks = $derived(inksOf(paper, seed, dye));
-	const months = $derived(spread(inks, 12));
 	const thinker = $derived(thinkerOf(y));
 	const LONG: Partial<Record<SceneId, number>> = { open: 6000, books: 7600, pages: 7600, time: 7400, author: 8200, records: 8000, days: 7600, best: 8000, thinker: 8600, people: 7600 };
 	const long = $derived(asking ? 12000 : (LONG[id] ?? 6800));
@@ -166,8 +165,10 @@
 		event.preventDefault();
 	}
 	onMount(() => dialogs.register(() => onclose()));
-	// The faces for the last slide are there by the time anybody gets to it.
-	onMount(() => void portraitsOf(stampsOf(y).flatMap(({ author }) => author ?? [])));
+	// The faces of the writers are there by the time anybody gets to it.
+	let faces = $state.raw<Portrait[]>([]);
+	onMount(() => void portraitsOf(y.books.topAuthors.slice(0, 5).map(({ author }) => author)).then((found) => (faces = found)));
+	const credits = $derived(id === 'thinker' ? thinker && thanksFor(thinker, []) : id === 'author' && !asking && faces.length ? thanksFor(null, faces.flatMap(({ credit }) => credit ?? [])) : null);
 	// A page behind it that was scrolled would let the phone's bars come and go.
 	onMount(() => {
 		document.documentElement.classList.add('held');
@@ -223,19 +224,20 @@
 					{:else if blank}<Blank of={id} />
 					{:else if id === 'time'}<Ribbons {y} {inks} />
 					{:else if id === 'books'}{#if y.books.all.length > 4}<Books books={y.books.all} best={y.books.best} />{:else}<Fan books={y.books.all} />{/if}
-					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} />
-					{:else if id === 'author'}{#if asking && question}<Guess {y} {...question} ontold={tell} />{:else}{#if guess && guess === question?.right}<div class="party"><Confetti {inks} from={0.7} /></div>{/if}<Authors {y} />{/if}
-					{:else if id === 'records'}<Records {y} />
-					{:else if id === 'hour'}<DayShelf hours={y.days.hours} usual={usualHour(y)} books={y.books.all} />
-					{:else if id === 'best'}<Best books={y.books.best} />
-					{:else if id === 'read'}<Others {y} />
-					{:else if id === 'wrote'}<Written {y} />
+					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} ink={inks[2]} />
+					{:else if id === 'author'}{#if asking && question}<Guess {y} {...question} ontold={tell} />{:else}{#if guess && guess === question?.right}<div class="party"><Confetti {inks} from={0.7} /></div>{/if}<Authors {y} {faces} {inks} />{/if}
+					{:else if id === 'records'}<Records {y} {inks} />
+					{:else if id === 'hour'}<DayShelf hours={y.days.hours} usual={usualHour(y)} books={y.books.all} ink={inks[1]} />
+					{:else if id === 'best'}<Best books={y.books.best} ink={inks[0]} />
+					{:else if id === 'read'}<Others {y} {inks} />
+					{:else if id === 'wrote'}<Written {y} {inks} />
 					{:else if id === 'people'}<Company {y} {own} {inks} />
-					{:else if id === 'days'}<div class="calendar"><Bookcase year={y.year!} calendar={y.days.calendar!} inks={months} /></div>
-					{:else if id === 'thinker'}<Card {thinker} reader={y.reader} dye={dye ?? quiet(seed)} />
-					{:else}<Poster {y} {inks} /><div class="party"><Confetti {inks} delay={1300} many={120} from={0.8} /></div>{/if}
+					{:else if id === 'days'}<Wall {y} {inks} />
+					{:else if id === 'thinker'}<Card {thinker} {inks} reader={y.reader} dye={dye ?? quiet(seed)} />
+					{:else}<Poster {y} {inks} {faces} /><div class="party"><Confetti {inks} delay={1300} many={120} from={0.8} /></div>{/if}
 				</div>
 				{#if id === 'thinker' && thinker}<div class="because"><p>{thinker.because}</p><p>{thinker.fact}</p></div>{/if}
+				{#if credits}<p class="credits">{credits}</p>{/if}
 			</section>
 		{/key}
 	</div>
@@ -445,10 +447,6 @@
 	.sum {
 		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	}
-	.calendar {
-		position: absolute;
-		inset: 0;
-	}
 	/* Where nothing is counted, the words are what is large. */
 	.bare .lead {
 		font-size: 2.125rem;
@@ -467,6 +465,18 @@
 		color: var(--muted);
 		text-wrap: pretty;
 		animation: fade-in 0.7s 1.9s backwards;
+	}
+	.slide:has(> .credits) {
+		padding-bottom: 2.25rem;
+	}
+	/* In the margin, where it is in nobody's way. */
+	.credits {
+		position: absolute;
+		inset: auto var(--pad) 0.375rem;
+		font: 450 0.5625rem/1.2 var(--ui);
+		color: rgb(255 255 255 / 0.55);
+		text-align: center;
+		text-wrap: balance;
 	}
 	.because p:first-child {
 		color: var(--ink);
@@ -571,10 +581,6 @@
 		}
 		.sum {
 			grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-		}
-		.calendar {
-			--across: 2;
-			--gap: 1.25rem 2.25rem;
 		}
 		.arrow {
 			display: inline-grid;

@@ -12,7 +12,8 @@ import { PUBLIC_ORIGIN } from '$lib/site';
 import { shelve } from '$lib/shelf';
 import { dress } from '$lib/spine';
 import { faceDye, quiet } from '$lib/marble';
-import { REACH, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, ribbon, sealing, stampsOf, thanksFor, type Stamp } from '$lib/poster';
+import { REACH, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, ribbon, sealing, stampsOf, thanksFor, ICONS, type IconId, type Stamp } from '$lib/poster';
+import { calendar, cloth, label, likeness, seal, stamp, tape } from '$lib/slides';
 import { APART, keepsakes, openBook, type Drawn } from '$lib/spread';
 import { dyeOn, inksOf, shelfOf, spanOf, spread, type Paper } from '$lib/sum';
 import { made } from '$lib/texture';
@@ -50,6 +51,8 @@ export async function counted(y: Year): Promise<Year> {
 	return withPages(y, ({ bookId }) => of.get(bookId) ?? null);
 }
 
+const FACES = import.meta.glob<string>('../thinkers/*.jpg', { query: '?inline', import: 'default' });
+
 /* ── What is on each ────────────────────────────────────────────────────── */
 
 type Art = (y: Year, place: Place, /** Three colours of the paper, to draw with. */ inks: readonly string[]) => Child | Promise<Child>;
@@ -61,8 +64,9 @@ function ribbons(y: Year, { w, h }: Place, inks: readonly string[]): Child {
 	const tall = h - 214;
 	const lane = w / kinds.length;
 	const wide = Math.min(lane * 0.62, 236);
-	const drawn = kinds.map(({ min }, i) => {
-		const long = tall * (0.24 + 0.76 * Math.sqrt(min / most));
+	const signs: Record<string, IconId> = { Books: 'books', Essays: 'read', Writing: 'wrote' };
+	const drawn = kinds.map(({ name, min }, i) => {
+		const long = tall * (0.36 + 0.64 * Math.sqrt(min / most));
 		const sway = (d: number) => lane * (i + 0.5) + Math.sin(2.1 - d * 3.4 + i * 1.7) * 26 * d * d;
 		const steps = Array.from({ length: 31 }, (_, n) => ({ y: (n / 30) * long, x: sway((n / 30) * (long / tall)) }));
 		const side = (by: number) => steps.map(({ x, y }) => `${at(x + by)} ${at(y)}`);
@@ -72,11 +76,11 @@ function ribbons(y: Year, { w, h }: Place, inks: readonly string[]): Child {
 			return `<stop offset="${at(n / 12)}" stop-color="${bend > 0 ? '#fff' : '#000'}" stop-opacity="${(Math.abs(bend) * (bend > 0 ? 0.3 : 0.17)).toFixed(3)}"/>`;
 		}).join('');
 		const shape = `M${side(-wide / 2).join('L')}L${at(end.x)} ${at(end.y - wide * 0.36)}L${side(wide / 2).reverse().join('L')}Z`;
-		return `<linearGradient id="s${i}" x2="0" y2="1">${satin}</linearGradient><path d="${shape}" fill="${inks[i % 3]}"/><path d="${shape}" fill="url(#c)"/><path d="${shape}" fill="url(#s${i})"/>${[-1, 1].map((by) => `<path d="M${side(by * (wide / 2 - 14)).slice(0, 30).join('L')}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="3"/>`).join('')}`;
+		return `<linearGradient id="s${i}" x2="0" y2="1">${satin}</linearGradient><path d="${shape}" fill="${inks[i % 3]}"/><path d="${shape}" fill="url(#c)"/><path d="${shape}" fill="url(#s${i})"/>${[-1, 1].map((by) => `<path d="M${side(by * (wide / 2 - 14)).slice(0, 30).join('L')}" fill="none" stroke="${legible(inks[i % 3])}" stroke-opacity=".42" stroke-width="3" stroke-dasharray="13 10"/>`).join('')}<path d="${shape}" fill="url(#under)"/><g transform="translate(${at(lane * (i + 0.5) - 29)} 36) scale(2.4)" fill="none" stroke="${legible(inks[i % 3])}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[signs[name]]}</g>`;
 	});
 	return box(
 		{ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h },
-		svg({ w, h: tall }, `<defs>${made('c', 'cloth')}</defs>${drawn.join('')}`),
+		svg({ w, h: tall }, `<defs>${made('c', 'cloth')}<linearGradient id="under" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="64"><stop stop-opacity=".4"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>${drawn.join('')}<rect width="${w}" height="12" rx="4" fill="#c9c6d2"/>`),
 		box({ width: w }, ...kinds.map(({ name, min }) => {
 			const { n, unit } = lasting(min);
 			return box({ flexDirection: 'column', alignItems: 'center', gap: 6, width: lane }, heading(n.toLocaleString('en-GB'), 86, { lineHeight: 1 }), small(unit, 28, { color: C.muted }), small(name, 33, { color: C.ink }));
@@ -110,7 +114,9 @@ async function fan(books: Parameters<typeof volumes>[0], { w, h }: Place): Promi
 	);
 }
 
-async function tower(y: Year, { w, h }: Place): Promise<Child> {
+async function tower(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
+	const strip = cloth(inks[2]);
+	const on = legible(strip);
 	const pile = y.books.all.slice(0, 36).toReversed();
 	const [drawn, known] = await Promise.all([volumes(pile), pagesOf(pile)]);
 	const pages = known.map((n) => n ?? 250);
@@ -129,13 +135,15 @@ async function tower(y: Year, { w, h }: Place): Promise<Child> {
 				return box({ marginTop: 3, marginLeft: (luck - 0.5) * 90 }, spine(drawn[i], Math.round((long * (62 + (reach - 0.8) * 150)) / 100), Math.max(4, Math.round((tall * pages[i]) / all - 3)), true));
 			})
 		),
-		box({ position: 'absolute', left: long + 32, bottom: 0, width: 3, height: tall, background: C.muted }),
-		...marks.map((mark) => box({ position: 'absolute', left: long + 32, bottom: (mark / cm) * tall - (mark ? 14 : 0), alignItems: mark ? 'center' : 'flex-end', gap: 12 }, box({ width: 18, height: 3, background: C.muted }), small(String(mark), 25, { lineHeight: 1.1, color: C.muted }))),
+		svg({ w: 92, h: tall }, `<defs>${made('c', 'cloth')}<linearGradient id="r"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".14"/></linearGradient></defs>${[strip, 'url(#c)', 'url(#r)'].map((fill) => `<rect width="92" height="${at(tall)}" rx="5" fill="${fill}"/>`).join('')}<path d="${Array.from({ length: Math.floor(cm / (step / 5)) + 1 }, (_, i) => `M0 ${at(tall - (i * step * tall) / 5 / cm)}h${i % 5 ? 12 : 0}`).join('')}" stroke="${on}" stroke-width="2.5" opacity=".5"/>`, { position: 'absolute', left: long + 32, bottom: 0 }),
+		...marks.map((mark) => box({ position: 'absolute', left: long + 32, bottom: (mark / cm) * tall - (mark ? 14 : 0), alignItems: mark ? 'center' : 'flex-end', gap: 9 }, box({ width: 24, height: 3, background: on }), small(String(mark), 25, { lineHeight: 1.1, color: on }))),
 		box({ position: 'absolute', right: 0, bottom: tall + 14, fontFamily: 'Sans', fontSize: 34, color: C.ink }, pileOf(y.books.pages).cm)
 	);
 }
 
-async function best(y: Year, { w, h }: Place): Promise<Child> {
+async function best(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
+	/** What it was given is pressed on its corner. */
+	const sealed = async (book: Node, high: number, out = 0.09) => box({ position: 'relative' }, book, y.books.best[0].rating && (await laid(seal(String(y.books.best[0].rating), inks[0], 'stars'), (high * 0.24) / 130, undefined, { position: 'absolute', right: -high * out, bottom: -high * 0.04 })));
 	const books = y.books.best.slice(0, 5);
 	const [[first], rest] = await Promise.all([volumes(books.slice(0, 1), 'L'), volumes(books.slice(1), 'M')]);
 	const tall = h > w * 1.05;
@@ -151,32 +159,34 @@ async function best(y: Year, { w, h }: Place): Promise<Child> {
 		const large = h - 24;
 		const wide = Math.round((large * 2) / 3);
 		const each = Math.min(150, (w - wide - 44 - 3 * 18) / 4);
-		return box({ width: w, height: h, gap: 44, alignItems: 'center' }, front(first, large, wide), box({ flexDirection: 'column', justifyContent: 'space-between', height: large, flexShrink: 1 }, about(false), box({ gap: 18 }, ...rest.map((book) => front(book, Math.round(each * 1.5), Math.round(each))))));
+		return box({ width: w, height: h, gap: 44, alignItems: 'center' }, await sealed(front(first, large, wide), large, -0.03), box({ flexDirection: 'column', justifyContent: 'space-between', height: large, flexShrink: 1 }, about(false), box({ gap: 18 }, ...rest.map((book) => front(book, Math.round(each * 1.5), Math.round(each))))));
 	}
 	const each = Math.round((w - 3 * 32) / 4);
 	const left = h - each * 1.5 - 60 - 56 - 240;
 	const high = Math.round(Math.min(left, w * 0.9));
 	return box(
 		{ flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: w, height: h },
-		box({ flexDirection: 'column', alignItems: 'center', gap: 34 }, front(first, high, Math.round((high * 2) / 3)), about(true)),
+		box({ flexDirection: 'column', alignItems: 'center', gap: 34 }, await sealed(front(first, high, Math.round((high * 2) / 3)), high), about(true)),
 		box({ gap: 32, width: w, justifyContent: 'center' }, ...rest.map((book, i) => box({ flexDirection: 'column', gap: 16 }, front(book, Math.round(each * 1.5), each), books[i + 1].rating && stars(books[i + 1].rating!, 24))))
 	);
 }
 
-async function others(y: Year, { w, h }: Place): Promise<Child> {
+async function others(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
 	const { writer, tags } = y.reading;
 	const tall = h > w * 0.75;
-	const size = Math.round(Math.min(w * 0.68, h * (tall ? 0.6 : 0.66)));
-	const topics = tags.length > 0 && box({ flexWrap: 'wrap', justifyContent: 'center', gap: 14, width: tall ? w : w - size - 60 }, ...tags.slice(0, tall ? 5 : 4).map((tag) => box({ padding: '13px 28px 15px', borderRadius: 60, background: 'rgba(255,255,255,0.14)', fontFamily: 'Sans', fontSize: 31, lineHeight: 1.2 }, clip(tag, 24))));
-	const name = writer && box({ flexDirection: 'column', alignItems: 'center', gap: 12 }, heading(`@${writer.username}`, Math.min(62, (w * 1.5) / writer.username.length)), passage(count(writer.essays, 'essay'), 34, { marginTop: 0 }));
-	const face = writer && (await avatar(writer, size));
+	const size = Math.round(Math.min(w * 0.94, h * (tall ? 0.74 : 0.9)));
+	const tint = (i: number) => inks[i % 3];
+	const labels = await Promise.all(tags.slice(0, tall ? 5 : 4).map((tag, i) => laid(label(clip(tag, 24), tint(i)), 1.6)));
+	const topics = labels.length > 0 && box({ flexWrap: 'wrap', justifyContent: 'center', gap: 20, width: tall ? w : w - size - 60 }, ...labels);
+	const k = size / STAMP.h;
+	const face = writer && (await laid(stamp(`@${writer.username}`, count(writer.essays, 'essay'), inks[0], true), k, await avatar(writer, Math.round(148 * k))));
 	return tall
-		? box({ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 44, width: w, height: h }, face, name, topics)
-		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, face, box({ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 36, width: w - (writer ? size + 60 : 0) }, name, topics));
+		? box({ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 60, width: w, height: h }, face, topics)
+		: box({ alignItems: 'center', justifyContent: 'space-evenly', width: w, height: h }, face, topics);
 }
 
 const LINES = [96, 100, 94, 98, 61, 0, 99, 95, 100, 92, 97, 44, 0, 98, 93, 100, 96, 90, 72, 0, 97, 99, 94, 58];
-async function written(y: Year, { w, h }: Place): Promise<Child> {
+async function written(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
 	const { loved } = y.essays;
 	const top = loved ?? y.essays.longest;
 	if (!top) return null;
@@ -199,7 +209,11 @@ async function written(y: Year, { w, h }: Place): Promise<Child> {
 				small(loved?.likeCount ? count(loved.likeCount, 'like') + (loved.commentCount ? `, ${count(loved.commentCount, 'comment')}` : '') : count(top.wordCount, 'word'), 29, { color: C.faded, margin: '18px 0 40px' }),
 				...LINES.map((long) => box({ width: ((wide - inset * 2) * long) / 100, height: 9, marginBottom: 18, borderRadius: 2, background: long ? '#d2cec5' : 'transparent' }))
 			)
-		)
+		),
+		// The tape and the seal lie on it, turned as it is.
+		box({ position: 'absolute', left: (w - wide) / 2, top: (h - high) / 2, width: wide, height: high, transform: 'rotate(-1.5deg)' },
+			await laid(tape(inks[2]), (wide * 0.32) / 150, undefined, { position: 'absolute', left: wide * 0.34, top: -high * 0.028 }),
+			loved?.likeCount && (await laid(seal(loved.likeCount.toLocaleString('en-GB'), inks[0], 'liked'), (wide * 0.29) / 130, undefined, { position: 'absolute', left: wide * 0.77, top: high * 0.7 })))
 	);
 }
 
@@ -218,50 +232,27 @@ async function company(y: Year, { w, h }: Place, inks: readonly string[]): Promi
 		const angle = i * 2.399963;
 		const size = Math.min(n < 40 ? 108 : 68, step * 1.22) * (0.72 + (0.28 * r) / outer);
 		const heart = i < n * (likes + comments ? likes / (likes + comments) : 1);
-		return `<path transform="translate(${at(w / 2 + Math.cos(angle) * r)} ${at(h / 2 + Math.sin(angle) * r)}) scale(${(size / 22).toFixed(3)})" d="${heart ? HEART : WORD}" fill="${inks[heart ? 1 : 2]}"/>`;
+		return `<path transform="translate(${at(w / 2 + Math.cos(angle) * r)} ${at(h / 2 + Math.sin(angle) * r)}) scale(${(size / 22).toFixed(3)})" d="${heart ? HEART : WORD}" fill="${inks[heart ? 1 : 2]}"${size > 46 ? ' stroke="#fbfaff" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"' : ''}/>`;
 	}).join('');
-	const face = Math.round(inner * 1.62);
-	return box({ position: 'relative', width: w, height: h, alignItems: 'center', justifyContent: 'center' }, svg({ w, h }, dots, over), await avatar(y.reader, face));
+	const face = Math.round(inner * 1.3);
+	return box({ position: 'relative', width: w, height: h, alignItems: 'center', justifyContent: 'center' }, svg({ w, h }, dots, over), box({ position: 'absolute', left: w / 2 - face * 0.67, top: h / 2 - face * 0.67 }, drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">${sealing(cloth(inks[0]))}</svg>`, face * 1.34, face * 1.34)), await avatar(y.reader, face, { position: 'absolute', left: (w - face) / 2, top: (h - face) / 2 }));
 }
 
-/** A shelf for every month, and on it a book for every day something was done. */
-function days(y: Year, { w, h }: Place, inks: readonly string[]): Child {
-	const calendar = y.days.calendar ?? {};
-	const most = Math.max(1, ...Object.values(calendar));
-	const months = spread(inks, 12);
-	const across = h > w * 0.72 ? 1 : 2;
-	const [gap, label, board] = [44, 78, 6];
-	const wide = (w - gap * (across - 1)) / across;
-	const each = h / (12 / across);
-	const high = each - (across === 1 ? 20 : 18) - board;
-	const step = (wide - label) / 31;
-	const names: Child[] = [];
-	const books = months.map((ink, m) => {
-		const [x, top] = [(m % across) * (wide + gap), Math.floor(m / across) * each + each - high - board];
-		names.push(small(monthName(m).slice(0, 3), 27, { position: 'absolute', left: x, top: top + high - 28, lineHeight: 1, color: C.muted }));
-		const stands = Array.from({ length: new Date(Date.UTC(y.year!, m + 1, 0)).getUTCDate() }, (_, d) => {
-			const things = calendar[`${y.year}-${String(m + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`] ?? 0;
-			const tall = (high * (38 + 56 * Math.sqrt(things / most) + ((d * 7 + m * 3) % 5) * 1.5)) / 100;
-			return things ? `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" fill="${ink}"/><rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" fill="url(#c)"/>${d % 3 ? '' : `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" opacity=".16"/>`}` : '';
-		}).join('');
-		return `${stands}<rect x="${at(x + label)}" y="${at(top + high)}" width="${at(wide - label)}" height="${board}" rx="2" fill="#fff" opacity=".3"/>`;
-	});
-	return box({ position: 'relative', width: w, height: h }, svg({ w, h }, `<defs>${made('c', 'cloth')}</defs>${books.join('')}`, over), ...names);
+/** The year on the wall, with the months side by side as they fill the place best. */
+async function days(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
+	const fits = (one: Drawn) => Math.min((w - 24) / one.w, (h - 30) / one.h);
+	const [best] = [2, 3, 4, 6].map((across) => calendar(y, inks, across)).sort((a, b) => fits(b) - fits(a));
+	return box({ width: w, height: h, alignItems: 'center', justifyContent: 'center' }, await laid(best, fits(best)));
 }
 
-const emblem = (id: ThinkerId, size: number, ink: string) => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="${EMBLEMS[id]}"/></svg>`, size, size);
-function thinker(y: Year, { w, h }: Place): Child {
+async function thinker(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
 	const of = thinkerOf(y);
 	if (!of) return null;
 	const tall = h > w;
 	const high = Math.min(tall ? h - 220 : h, 1000);
 	const wide = Math.round((high * 5) / 7);
-	const face = box(
-		{ position: 'relative', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: wide, height: high, padding: wide * 0.09, borderRadius: wide * 0.06, background: C.paper, color: C.print, boxShadow: SHADOW },
-		creased(wide, high, 0, wide * 0.06),
-		box({ height: high * 0.62, alignItems: 'center' }, emblem(of.id, Math.round(wide * 0.6), C.print)),
-		box({ flexDirection: 'column', alignItems: 'center', gap: 14 }, heading(of.name, wide * 0.118), small(of.kind, wide * 0.05, { color: C.faded }))
-	);
+	const k = wide / 500;
+	const face = box({ borderRadius: 26 * k, boxShadow: SHADOW }, await laid(likeness(of, inks), k, printed(await FACES[`../thinkers/${of.id}.jpg`](), Math.round(332 * k), Math.round(404 * k), duotone(inks[0]))));
 	const why = (width: number, textAlign: string) => box({ flexDirection: 'column', width, alignItems: tall ? 'center' : 'flex-start' }, passage(of.because, 37, { color: C.ink, marginTop: 0, textAlign, textWrap: 'balance' }), passage(of.fact, 37, { marginTop: 12, textAlign, textWrap: 'balance', ...(tall ? { justifyContent: 'center' } : {}) }));
 	return tall
 		? box({ flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, face, why(w * 0.92, 'center'))
@@ -269,7 +260,9 @@ function thinker(y: Year, { w, h }: Place): Child {
 }
 
 /** The hours as books, each as tall as it was busy: the morning, and under it or beside it the evening. */
-async function dayShelf(y: Year, { w, h }: Place): Promise<Child> {
+async function dayShelf(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
+	const said = usualHour(y);
+	const flag = said === null ? null : label(clockAt(said), inks[1], said > 6 && said < 18 ? 'time' : 'hour');
 	const { hours } = y.days;
 	const most = Math.max(1, ...hours);
 	const usual = usualHour(y);
@@ -279,6 +272,7 @@ async function dayShelf(y: Year, { w, h }: Place): Promise<Child> {
 	const wide = tall ? w : w / 2;
 	const high = (tall ? h / 2 - 24 : h) - 118;
 	const step = wide / 12;
+	const flags = flag && usual !== null ? [await laid(flag, 1.3, undefined, { position: 'absolute', left: Math.min(wide - flag.w * 1.3, Math.max(0, ((usual % 12) + 0.5) * step - flag.w * 0.65)), top: 0 })] : [];
 	const half = (from: number) =>
 		box(
 			{ position: 'relative', width: wide, height: high + 118 },
@@ -287,41 +281,60 @@ async function dayShelf(y: Year, { w, h }: Place): Promise<Child> {
 				const it = from + i === usual;
 				return n > 0 && box({ position: 'absolute', left: i * step, top: 56 + high - long - (it ? 14 : 0), opacity: it ? 1 : 0.78 }, spine(drawn[from + i], Math.floor(step - 2), long));
 			}),
-			usual !== null && usual >= from && usual < from + 12 && small(clockAt(usual), 34, { position: 'absolute', left: Math.min(wide - 110, Math.max(0, (usual - from + 0.5) * step - 44)), top: 0, color: C.ink, lineHeight: 1 }),
+			flag && usual !== null && usual >= from && usual < from + 12 && flags[0],
 			box({ position: 'absolute', left: 0, top: 56 + high, width: wide, height: 12, borderRadius: 4, background: BOARD }),
 			...[0, 3, 6, 9].map((hour) => small(clockAt(from + hour), 27, { position: 'absolute', left: hour * step, top: 82 + high, lineHeight: 1, color: C.muted }))
 		);
 	return box({ flexDirection: tall ? 'column' : 'row', justifyContent: 'space-between', width: w, height: h }, half(0), half(12));
 }
 
-async function records(y: Year, { w, h }: Place): Promise<Child> {
+async function records(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
 	const marks = recordsOf(y);
 	const books = await volumes(marks.map(({ book }) => book), 'L');
+	const tints = spread(inks, Math.max(2, marks.length));
+	const labels = await Promise.all(marks.map(({ kind, more }, i) => laid(label(h > w ? `${kind}, ${more}` : kind, tints[i]), h > w ? 1.35 : 1.15)));
 	if (h > w) {
 		// One under the other, each with its title beside it.
 		const gap = 36;
 		const high = Math.floor(Math.min(330, (h - gap * (marks.length - 1)) / marks.length));
 		const wide = Math.round((high * 2) / 3);
-		return box({ flexDirection: 'column', justifyContent: 'center', gap, width: w, height: h }, ...marks.map(({ kind, more, book }, i) =>
-			box({ alignItems: 'center', gap: 44, width: w }, front(books[i], high, wide), box({ flexDirection: 'column', gap: 8, width: w - wide - 44 }, small(`${kind}, ${more}`, 31), heading(clip(book.title, 64), titleSize(book.title, 60, w - wide - 44)), book.bookAuthor && passage(clip(book.bookAuthor, 40), 33, { marginTop: 2 })))));
+		return box({ flexDirection: 'column', justifyContent: 'center', gap, width: w, height: h }, ...marks.map(({ book }, i) =>
+			box({ alignItems: 'center', gap: 44, width: w }, front(books[i], high, wide), box({ flexDirection: 'column', gap: 16, width: w - wide - 44 }, labels[i], heading(clip(book.title, 64), titleSize(book.title, 60, w - wide - 44)), book.bookAuthor && passage(clip(book.bookAuthor, 40), 33, { marginTop: 2 })))));
 	}
 	const gap = 40;
 	const wide = Math.round(Math.min((w - gap * (marks.length - 1)) / marks.length, ((h - 112) * 2) / 3));
-	return box({ justifyContent: 'center', alignItems: 'center', gap, width: w, height: h }, ...marks.map(({ kind, more }, i) => box({ flexDirection: 'column', gap: 4, width: wide }, front(books[i], Math.round(wide * 1.5), wide), heading(kind, 40, { marginTop: 18 }), small(more, 28))));
+	return box({ justifyContent: 'center', alignItems: 'center', gap, width: w, height: h }, ...marks.map(({ more }, i) => box({ flexDirection: 'column', gap: 10, width: wide }, front(books[i], Math.round(wide * 1.5), wide), box({ marginTop: 14 }, labels[i]), small(more, 28))));
 }
 
+const writersOf = (y: Year) => y.books.topAuthors.slice(0, 5).map(({ author }) => author);
 /** The one they read most, and who came after. */
-async function ranked(y: Year, { w, h }: Place): Promise<Child> {
+async function ranked(y: Year, { w, h }: Place, inks: readonly string[]): Promise<Child> {
 	const [top, ...rest] = y.books.topAuthors;
 	const tall = h > w * 0.8;
 	const after = rest.slice(0, tall ? 4 : 3);
-	if (after.length < 2) return fan(top.covers, { w, h });
+	const { found, complete } = await portraits(writersOf(y));
+	const late = complete ? {} : { [DEGRADED]: '1' };
+	/** Their books, and whoever wrote them on a stamp in front. */
+	const held = async (place: Place): Promise<Child> => {
+		const own = found.find(({ name }) => name === top.author);
+		if (!own) return fan(top.covers, place);
+		const k = Math.min(place.w * 0.46 / STAMP.w, place.h * 0.86 / STAMP.h);
+		const node = box({ position: 'relative', width: place.w, height: place.h }, box({ position: 'absolute', left: place.w * 0.32, top: 0 }, await fan(top.covers, { w: place.w * 0.68, h: place.h * 0.94 })), await laid(stamp(top.author, count(top.books, 'book'), inks[0]), k, printed(own.src, Math.round(176 * k), Math.round(174 * k), duotone(inks[0])), { position: 'absolute', left: place.w * 0.02, top: place.h - STAMP.h * k - 26 }));
+		Object.assign(node.props, late);
+		return node;
+	};
+	const mini = (name: string, ink: string, high: number): Child => {
+		const one = found.find((some) => some.name === name);
+		const wide = Math.round(high * 0.86);
+		return box({ padding: 4, borderRadius: 4, background: '#fbfaff' }, one ? image(printed(one.src, wide * 2, high * 2, duotone(ink)), wide, high) : box({ width: wide, height: high, alignItems: 'center', justifyContent: 'center', background: cloth(ink), color: legible(cloth(ink)), fontFamily: 'Title', fontSize: high * 0.7, lineHeight: 1 }, name[0]));
+	};
+	if (after.length < 2) return held({ w, h });
 	const [each, set, wide] = tall ? [72, 42, w] : [60, 34, w * 0.5];
 	const own = await Promise.all(after.map(({ covers }) => volumes(covers.slice(0, tall ? 5 : 3))));
-	const list = box({ flexDirection: 'column', width: wide }, ...after.map(({ author, books }, i) => box({ alignItems: 'center', height: each, gap: 22 }, box({ width: 34, fontFamily: 'Title', fontSize: set, color: C.hint }, String(i + 2)), box({ fontFamily: 'Title', fontSize: Math.min(set, (wide - 180) / (author.length * 0.44)), letterSpacing: '-0.02em', flexGrow: 1, whiteSpace: 'nowrap' }, author), box({ alignItems: 'flex-end', gap: 3, height: each - 12, marginRight: 6 }, ...own[i].map((book) => spine(book, 22, Math.round((each - 12) * dress(book.title).tall)))), small(String(books), set * 0.8))));
+	const list = box({ flexDirection: 'column', width: wide }, ...after.map(({ author, books }, i) => box({ alignItems: 'center', height: each, gap: 22 }, box({ width: 34, fontFamily: 'Title', fontSize: set, color: C.hint }, String(i + 2)), mini(author, inks[(i + 1) % 3], each - 22), box({ fontFamily: 'Title', fontSize: Math.min(set, (wide - 250) / (author.length * 0.44)), letterSpacing: '-0.02em', flexGrow: 1, whiteSpace: 'nowrap' }, author), box({ alignItems: 'flex-end', gap: 3, height: each - 12, marginRight: 6 }, ...own[i].map((book) => spine(book, 22, Math.round((each - 12) * dress(book.title).tall)))), small(String(books), set * 0.8))));
 	return tall
-		? box({ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h }, await fan(top.covers, { w, h: h - each * after.length - 24 }), list)
-		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, await fan(top.covers, { w: w * 0.44, h }), list);
+		? box({ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h }, await held({ w, h: h - each * after.length - 24 }), list)
+		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: h }, await held({ w: w * 0.46, h }), list);
 }
 
 /* ── All of it ──────────────────────────────────────────────────────────── */
@@ -356,7 +369,6 @@ function printed(src: string, w: number, h: number, [dark, light]: readonly [str
 	}
 	return `data:image/jpeg;base64,${Buffer.from(encode({ width: w, height: h, data }, 90)).toString('base64')}`;
 }
-const FACES = import.meta.glob<string>('../thinkers/*.jpg', { query: '?inline', import: 'default' });
 
 /** Bookmarks from under the shelf, as wide together as it is. */
 function hung(y: Year, w: number, long: number, inks: readonly string[]): Node {
@@ -382,17 +394,21 @@ function hung(y: Year, w: number, long: number, inks: readonly string[]): Node {
 }
 
 /** One of the drawings, so many times as large, with its words and its pictures set on it. */
-async function laid({ w, h, art, words, plates, tilt }: Drawn, k: number, face?: string): Promise<Node> {
+async function laid({ w, h, art, over: above, words, plates, tilt }: Drawn, k: number, face?: string | Node, style: Style = {}): Promise<Node> {
 	const covers = await volumes(plates.flatMap(({ book }) => book ?? []));
 	// What a shadow or a ribbon needs around it.
 	const out = 16;
-	return box({ position: 'relative', width: w * k, height: h * k, ...(tilt ? { transform: `rotate(${tilt}deg)` } : {}) },
-		drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-out} ${-out} ${w + out * 2} ${h + out * 2}">${art}</svg>`, (w + out * 2) * k, (h + out * 2) * k, { position: 'absolute', left: -out * k, top: -out * k }),
-		...plates.map(({ x, y, w, h, round = 0, book }) => {
-			const src = book ? covers.shift()! : face;
+	const layer = (body: string) => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-out} ${-out} ${w + out * 2} ${h + out * 2}">${body}</svg>`, (w + out * 2) * k, (h + out * 2) * k, { position: 'absolute', left: -out * k, top: -out * k });
+	return box({ position: 'relative', width: w * k, height: h * k, ...style, ...(tilt ? { transform: `rotate(${tilt}deg)` } : {}) },
+		layer(art),
+		...plates.map(({ x, y, w, h, round = 0, arch, book }) => {
+			const src = book ? covers.shift()! : (face as string);
 			const place = { position: 'absolute', left: x * k, top: y * k };
-			return typeof src === 'object' && !src.src ? box(place, front(src, h * k, w * k)) : image(typeof src === 'object' ? src.src! : src!, w * k, h * k, { ...place, borderRadius: round * k, objectFit: 'cover' });
+			if (!book && typeof face === 'object') return box(place, face);
+			if (!book && !face) return null;
+			return typeof src === 'object' && !src.src ? box(place, front(src, h * k, w * k)) : image(typeof src === 'object' ? src.src! : src!, w * k, h * k, { ...place, ...(arch ? { borderTopLeftRadius: round * k, borderTopRightRadius: round * k } : { borderRadius: round * k }), objectFit: 'cover' });
 		}),
+		above && layer(above),
 		...words.map(({ x, y, size, text, ink, face, from = 'start' }) =>
 			box({ position: 'absolute', left: (from === 'start' ? x : x - w) * k, top: (y - size * (face === 'title' ? 0.735 : 0.86)) * k, width: w * k * (from === 'middle' ? 2 : 1), ...(from === 'middle' ? { left: (x - w) * k } : {}), justifyContent: from === 'start' ? 'flex-start' : from === 'end' ? 'flex-end' : 'center', fontFamily: face === 'title' ? 'Title' : 'Sans', fontSize: size * k, lineHeight: 1, letterSpacing: face === 'title' ? '-0.025em' : 0, whiteSpace: 'nowrap', color: ink }, text)));
 }
@@ -566,6 +582,10 @@ export async function yearPicture(y: Year, id: SceneId, size: Size, paper: Paper
 	const foot = id === 'open' ? box({ flexDirection: 'column', alignItems: 'center', width: w }, heading(name, Math.min(tall ? 190 : 118, (w * 1.7) / Math.max(7, name.length)), { lineHeight: 1.12, letterSpacing: '-0.045em' }), small(new URL(PUBLIC_ORIGIN).host, 29, { marginTop: 22 }))
 		: box({ alignItems: 'center', justifyContent: 'space-between', width: w, height: 44 }, brand(40), small(new URL(PUBLIC_ORIGIN).host, 29));
 
+	const of = id === 'thinker' ? thinkerOf(y) : null;
+	const credits = id === 'author' ? (await portraits(writersOf(y))).found : [];
+	const by = (of || credits.length > 0) && small(thanksFor(of, credits.flatMap(({ credit }) => credit ?? [])), 17, { position: 'absolute', left: side, bottom: bottom - 34, width: w, color: 'rgba(255,255,255,0.6)', lineHeight: 1.1 });
+
 	const number = say.n?.toLocaleString('en-GB') ?? '';
 	const alone = say.n === undefined && !say.of;
 	const words = box(
@@ -582,7 +602,7 @@ export async function yearPicture(y: Year, id: SceneId, size: Size, paper: Paper
 	const gaps = tall ? 54 : 32;
 	const place = { w, h: Math.floor(size.height - top - bottom - 84 - last - high - gaps * 3) };
 	const art = id === 'open' ? box({ width: w, height: place.h }) : await ARTS[id](y, place, inks);
-	const node = box({ ...size, position: 'relative', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, head, words, box({ width: place.w, height: place.h, justifyContent: 'center' }, art), foot, id === 'open' && confetti(size, inks, 150, (x, z) => z > (tall ? 0.2 : 0.24) && z < (tall ? 0.79 : 0.76)));
+	const node = box({ ...size, position: 'relative', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: `${top}px 0 ${bottom}px`, color: C.ink }, head, words, box({ width: place.w, height: place.h, justifyContent: 'center' }, art), foot, by, id === 'open' && confetti(size, inks, 150, (x, z) => z > (tall ? 0.2 : 0.24) && z < (tall ? 0.79 : 0.76)));
 
 	const pixels = await flat(node, size);
 	return finished(node, id === 'open' ? await opening(y, size, pixels, dye) : pixels);

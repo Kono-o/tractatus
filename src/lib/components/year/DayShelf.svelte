@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { label } from '$lib/slides';
 	import { clockAt, peak } from '$lib/year';
 	import Spine from '../Spine.svelte';
+	import Drawn from './Drawn.svelte';
 
 	/** The hours of a day as books, each as tall as that hour was busy: the morning, and after it the evening. They are the reader's own books, as long as there are any. */
-	let { hours, usual = null, books = [], ask = false }: {
+	let { hours, usual = null, books = [], ink = null, ask = false }: {
 		hours: number[]; usual?: number | null; books?: readonly { title: string; bookAuthor?: string | null; coverUrl?: string | null }[];
+		/** The busiest has a label of this colour. */
+		ink?: string | null;
 		/** Each can be asked about. */
 		ask?: boolean;
 	} = $props();
@@ -21,14 +25,14 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="day" role="img" aria-label={top < 0 ? 'Nothing yet' : `Mostly around ${clockAt(top)}`} onpointermove={ask ? point : undefined} onpointerdown={ask ? point : undefined} onpointerleave={() => (over = null)}>
+<div class={['day', { labelled: ink }]} role="img" aria-label={top < 0 ? 'Nothing yet' : `Mostly around ${clockAt(top)}`} onpointermove={ask ? point : undefined} onpointerdown={ask ? point : undefined} onpointerleave={() => (over = null)}>
 	{#each [0, 12] as from (from)}
 		<div class="half">
 			<div class="row">
 				{#each hours.slice(from, from + 12) as n, i (i)}
 					{const hour = from + i}
 					<div data-hour={hour} class={{ at: hour === at, none: !n }} style:--h={hour}>
-						{#if hour === at}<em>{clockAt(hour)}</em>{/if}
+						{#if hour === at}<em>{#if ink}<Drawn thing={label(clockAt(hour), ink, hour > 6 && hour < 18 ? 'time' : 'hour')} high="1.75rem" />{:else}{clockAt(hour)}{/if}</em>{/if}
 						<span style:height="{n ? 14 + 86 * Math.sqrt(n / most) : 0}%">{#if n}<Spine title={of(hour).title} author={of(hour).bookAuthor} src={of(hour).coverUrl} />{/if}</span>
 					</div>
 				{/each}
@@ -64,7 +68,10 @@
 		align-items: flex-end;
 		padding: 1.75rem 0.5px 0;
 	}
-	.row span {
+	.labelled .row > div {
+		padding-top: 2.75rem;
+	}
+	.row > div > span {
 		display: block;
 		width: 100%;
 		opacity: 0.74;
@@ -72,7 +79,7 @@
 		transition: opacity 0.25s, translate 0.45s var(--spring);
 		animation: grow 0.8s calc(0.25s + var(--h) * 38ms) var(--ease) backwards;
 	}
-	.at span {
+	.at > span {
 		opacity: 1;
 		translate: 0 -0.375rem;
 	}

@@ -2,11 +2,13 @@
 	import type { YearBook } from '$lib/api/schema';
 	import { dress } from '$lib/spine';
 	import { countPages, pagesOf as counted } from '$lib/stores/pages.svelte';
+	import { cloth } from '$lib/slides';
+	import { legible } from '$lib/poster';
 	import { height, thickness } from '$lib/year';
 	import Spine from '../Spine.svelte';
 
-	/** The year's books lying on one another, as thick as they are, beside a ruler. The pile gives a little, as piles do. */
-	let { books, pages }: { books: YearBook[]; pages: number } = $props();
+	/** The year's books lying on one another, as thick as they are, beside a tape. The pile gives a little, as piles do. */
+	let { books, pages, ink }: { books: YearBook[]; pages: number; ink: string } = $props();
 	const pile = $derived(books.slice(0, 36).toReversed());
 	$effect(() => void countPages(books));
 	const pagesOf = (book: YearBook) => counted(book) ?? 250;
@@ -24,7 +26,7 @@
 			<div class="book" data-book={book.bookId} data-lying style:--share={pagesOf(book) / all} style:--i={i} style:--up={i / pile.length} style:width="{(62 + (long - 0.8) * 150).toFixed(1)}%" style:left="{((luck - 0.5) * 7).toFixed(1)}%"><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} lying /></div>
 		{/each}
 	</div>
-	<div class="ruler">
+	<div class="ruler" style:--cloth={cloth(ink)} style:color={legible(cloth(ink))}>
 		{#each marks as mark (mark)}<span style:bottom="{(mark / tall) * 100}%">{mark}</span>{/each}
 		<em>{height(pages).cm}</em>
 	</div>
@@ -59,9 +61,10 @@
 	.ruler {
 		position: relative;
 		height: var(--tall);
-		border-left: 1.5px solid var(--muted);
-		font: 500 0.8125rem/1 var(--ui);
-		color: var(--muted);
+		width: 2.625rem;
+		border-radius: 2px 2px 0 0;
+		background: repeating-linear-gradient(transparent 0 calc(1.2cqh - 1px), rgb(0 0 0 / 0.28) 0 1.2cqh) 0 0 / 0.375rem 100% no-repeat, linear-gradient(90deg, rgb(255 255 255 / 0.16), transparent 30%, rgb(0 0 0 / 0.14)), var(--weave) 0 0 / 4.5rem, var(--cloth);
+		font: 580 0.75rem/1 var(--ui);
 		font-variant-numeric: tabular-nums;
 		animation: measure 1.9s 0.3s cubic-bezier(0.3, 0, 0.5, 1) backwards;
 	}
@@ -77,10 +80,11 @@
 	.ruler span:first-child {
 		translate: none;
 		align-items: flex-end;
+		padding-bottom: 2px;
 	}
 	.ruler span::before {
 		content: '';
-		width: 0.5rem;
+		width: 0.75rem;
 		height: 1.5px;
 		background: currentColor;
 	}

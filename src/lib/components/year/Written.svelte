@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Year } from '$lib/api/schema';
 	import { count } from '$lib/format';
+	import { seal, tape } from '$lib/slides';
 	import EssayCover from '../EssayCover.svelte';
+	import Drawn from './Drawn.svelte';
 
 	/** The essay of theirs that was liked best, on top of the others. Before there is one, an empty page. */
-	let { y }: { y: Year } = $props();
+	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
 	const top = $derived(y.essays.loved ?? y.essays.longest);
 	const loved = $derived(y.essays.loved);
 	const under = $derived(Math.min(4, y.essays.published - 1));
@@ -21,6 +23,7 @@
 			<p>{#if loved?.likeCount}{count(loved.likeCount, 'like')}{loved.commentCount ? `, ${count(loved.commentCount, 'comment')}` : ''}{:else}{count(top.wordCount, 'word')}{/if}</p>
 			<div class="lines">{#each LINES as long, i (i)}<i style:width="{long}%" style:--i={i}></i>{/each}</div>
 		</div>
+		<div class="sheet on"><div class="tape"><Drawn thing={tape(inks[2])} /></div>{#if loved?.likeCount}<div class="seal"><Drawn thing={seal(loved.likeCount.toLocaleString('en-GB'), inks[0], 'liked')} /></div>{/if}</div>
 	</div>
 {:else}
 	<div class="desk"><div class="sheet" style:--turn="5deg" style:--i={1}></div><div class="sheet top"><em></em></div></div>
@@ -53,6 +56,32 @@
 		background: var(--creases) 11rem 4rem / 30rem, #f7f5f0;
 		color: #17150f;
 		overflow: hidden;
+	}
+	/* What lies on it. */
+	.sheet.on {
+		position: relative;
+		rotate: -1.5deg;
+		background: none;
+		pointer-events: none;
+	}
+	.tape {
+		position: absolute;
+		top: -3%;
+		left: 33%;
+		width: 34%;
+	}
+	.seal {
+		position: absolute;
+		right: -6%;
+		bottom: 6%;
+		width: 31%;
+		animation: stuck 0.45s 1.5s var(--ease) backwards;
+	}
+	@keyframes stuck {
+		from {
+			opacity: 0;
+			scale: 1.5;
+		}
 	}
 	/* Where the first word goes. */
 	em {

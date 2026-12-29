@@ -3,16 +3,18 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Year } from '$lib/api/schema';
+	import { ICONS, icon, legible } from '$lib/poster';
 	import cloth from '$lib/textures/cloth.png';
 	import { lasting, timeKinds } from '$lib/year';
 
 	/** The time that went into books, essays and writing: a bookmark for each, as long as it took. They hang in a draught. */
 	let { y, inks }: { y: Year; /** Colours, or the names of some in the style of the page. */ inks: readonly string[] } = $props();
+	const SIGNS: Record<string, keyof typeof ICONS> = { Books: 'books', Essays: 'read', Writing: 'wrote' };
 	/** Before there are any, all three are only their ends. */
 	const kinds = $derived(timeKinds(y).length ? timeKinds(y) : ['Books', 'Essays', 'Writing'].map((name) => ({ name, min: 0 })));
 	const most = $derived(Math.max(1, ...kinds.map(({ min }) => min)));
 	/** The square root, or a short one would be only its end. */
-	const parts = $derived(kinds.map(({ name, min }, i) => ({ name, ...lasting(min), share: 0.24 + 0.76 * Math.sqrt(min / most), ink: inks[i % inks.length] })));
+	const parts = $derived(kinds.map(({ name, min }, i) => ({ name, sign: SIGNS[name], ...lasting(min), share: 0.36 + 0.64 * Math.sqrt(min / most), ink: inks[i % inks.length] })));
 
 	const drawn: Attachment<HTMLCanvasElement> = (canvas) => {
 		const pen = canvas.getContext('2d')!;
@@ -73,8 +75,14 @@
 				}
 				pen.fillStyle = satin;
 				pen.fillRect(0, 0, w, h);
-				// The selvage, a thread along either side.
+				// It comes from under the board, and is sewn along either side.
+				const shade = pen.createLinearGradient(0, 0, 0, 22);
+				shade.addColorStop(0, 'rgba(0,0,0,0.36)');
+				shade.addColorStop(1, 'rgba(0,0,0,0)');
+				pen.fillStyle = shade;
+				pen.fillRect(0, 0, w, 22);
 				pen.lineWidth = 1.25;
+				pen.setLineDash([4.5, 3.5]);
 				pen.strokeStyle = 'rgba(255,255,255,0.42)';
 				for (const side of [-1, 1]) {
 					pen.beginPath();
@@ -104,7 +112,11 @@
 </script>
 
 <div class="ribbons">
-	<canvas aria-hidden="true" {@attach drawn}></canvas>
+	<div class="hung">
+		<canvas aria-hidden="true" {@attach drawn}></canvas>
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- one of our own drawings -->
+		<div class="signs" style:--many={parts.length} aria-hidden="true">{#each parts as { name, sign, ink }, i (name)}<span style:--i={i} style:color={ink.startsWith('--') ? '#fff' : legible(ink)}>{@html icon(sign, 'currentColor')}</span>{/each}</div>
+	</div>
 	<ul style:--many={parts.length}>{#each parts as { name, n, unit }, i (name)}<li style:--i={i}><b>{n.toLocaleString('en-GB')}</b>{unit}<small>{name}</small></li>{/each}</ul>
 </div>
 
@@ -117,6 +129,23 @@
 		gap: 1rem;
 		max-width: 34rem;
 		margin-inline: auto;
+	}
+	.hung {
+		position: relative;
+		min-height: 0;
+		border-top: 6px solid var(--board, var(--raised));
+		border-radius: 3px;
+	}
+	.signs {
+		position: absolute;
+		inset: 0.875rem 0 auto;
+		display: grid;
+		grid-template-columns: repeat(var(--many), minmax(0, 1fr));
+		justify-items: center;
+	}
+	.signs span {
+		width: 1.5rem;
+		animation: fade-in 0.5s calc(0.9s + var(--i) * 0.16s) backwards;
 	}
 	canvas {
 		display: block;

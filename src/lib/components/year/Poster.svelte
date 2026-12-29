@@ -1,12 +1,6 @@
-<script lang="ts" module>
-	import type { ThinkerId } from '$lib/year';
-	const FACES = import.meta.glob<string>('../../thinkers/*.jpg', { query: '?url', import: 'default', eager: true });
-	const faceOf = (id: ThinkerId) => FACES[`../../thinkers/${id}.jpg`];
-</script>
-
 <script lang="ts">
 	import { resizeCover } from '$lib/api/books';
-	import { portraitsOf, type Portrait } from '$lib/api/portraits';
+	import type { Portrait } from '$lib/api/portraits';
 	import type { Year } from '$lib/api/schema';
 	import { REACH, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, sealing, stampsOf, thanksFor } from '$lib/poster';
 	import { APART, keepsakes, openBook } from '$lib/spread';
@@ -20,9 +14,11 @@
 	import Shelf from '../Shelf.svelte';
 	import Counter from './Counter.svelte';
 	import Drawn from './Drawn.svelte';
+	import Duo from './Duo.svelte';
+	import { faceOf } from './faces';
 
 	/** The whole year on one page. The sheet it stands on is behind the slide. The picture of it is drawn by the server, from the same parts. */
-	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
+	let { y, inks, faces }: { y: Year; inks: readonly string[]; faces: readonly Portrait[] } = $props();
 	const shelf = $derived(shelfOf(y).map(({ book, faced }) => ({ ...book, faced })));
 	const marks = $derived(marksOf(y));
 	const ribbons = $derived(cloths(inks, marks.length));
@@ -33,14 +29,8 @@
 	const papers = $derived(cloths(inks, Math.max(2, stamps.length)));
 	const edge = perforated(STAMP.w, STAMP.h);
 
-	let faces = $state.raw<Portrait[]>([]);
-	$effect(() => void portraitsOf(stamps.flatMap(({ author }) => author ?? [])).then((found) => (faces = found)));
-	const stuck = $derived(stamps.map((stamp) => ({ ...stamp, face: faces.find(({ name }) => name === stamp.author)?.src })));
-	const credits = $derived(thanksFor(thinker, faces.flatMap(({ credit }) => credit ?? [])));
-	const two = (ink: string) => {
-		const [dark, light] = duotone(ink);
-		return `--dark:${dark};--light:${light}`;
-	};
+	const stuck = $derived(stamps.map((stamp) => ({ ...stamp, portrait: faces.find(({ name }) => name === stamp.author) })));
+	const credits = $derived(thanksFor(thinker, stuck.flatMap(({ portrait }) => portrait?.credit ?? [])));
 	/** Where nothing is to be read. */
 	const GLINTS = [[0, 4.5, 2.6], [100, 7, 3], [102, 13, 1.3], [-1.5, 9, 1.2]];
 </script>
@@ -67,10 +57,10 @@
 	{#if stamps.length}
 		<div class="post">
 			<ul>
-				{#each stuck as { author, book, name, note, face }, i (`${author ?? ''} ${book.title}`)}
-					<li style="--i:{i};--tilt:{TILT[i % 4]}deg;--cloth:{papers[i]};--fit:{Math.min(1, 11.6 / name.length)};{two(papers[i])}">
+				{#each stuck as { author, book, name, note, portrait }, i (`${author ?? ''} ${book.title}`)}
+					<li style="--i:{i};--tilt:{TILT[i % 4]}deg;--cloth:{papers[i]};--fit:{Math.min(1, 11.6 / name.length)};--dark:{duotone(papers[i])[0]}">
 						<svg viewBox="-1 -1 {STAMP.w + 2} {STAMP.h + 2}" aria-hidden="true"><pattern id="stamp-{i}" patternUnits="userSpaceOnUse" x={i * 97} y={i * 61} width="384" height="384"><image href={paper} width="384" height="384" /></pattern><path d={edge} fill="#fbfaff" /><path d={edge} fill="url(#stamp-{i})" /></svg>
-						<div class="art">{#if face}<span class="duo"><img src={face} alt="" /></span>{:else}<span class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></span>{/if}</div>
+						<div class="art">{#if portrait}<Duo src={portrait.src} ink={papers[i]} />{:else}<span class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></span>{/if}</div>
 						<b>{name}</b><small>{note}</small>
 					</li>
 				{/each}
@@ -81,8 +71,8 @@
 	{/if}
 	{#if pages}<div class="pages"><Drawn thing={pages} /></div>{/if}
 	{#if things.length}
-		<div class="things" style={two(inks[0])} style:--gap={APART}>
-			{#each things as thing, i (thing.id)}<div style:--wide={thing.w} style:--i={i}><Drawn {thing} face={thinker ? faceOf(thinker.id) : undefined} /></div>{/each}
+		<div class="things" style:--gap={APART}>
+			{#each things as thing, i (thing.id)}<div style:--wide={thing.w} style:--i={i}><Drawn {thing}>{#snippet face()}{#if thinker}<Duo src={faceOf(thinker.id)} ink={inks[0]} />{/if}{/snippet}</Drawn></div>{/each}
 		</div>
 	{/if}
 
@@ -233,31 +223,6 @@
 	.things > div {
 		width: calc(var(--p) * 0.968 * var(--wide));
 		animation: stuck 0.5s calc(2.2s + var(--i) * 0.13s) var(--ease) backwards;
-	}
-	/* A photograph in two inks. */
-	.duo {
-		position: relative;
-		display: block;
-		width: 100%;
-		height: 100%;
-		background: var(--light);
-		isolation: isolate;
-	}
-	.duo img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: 50% 0;
-		filter: grayscale(1) contrast(1.18);
-		mix-blend-mode: multiply;
-	}
-	.duo::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--dark);
-		mix-blend-mode: screen;
 	}
 	.post {
 		--s: calc(var(--p) * var(--stamp));

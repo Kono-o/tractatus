@@ -4,6 +4,7 @@ import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
 import { factsOf, legible, marksOf, perforated, restOf, stampsOf, thanksFor } from '../src/lib/poster';
 import { creditOf } from '../src/lib/server/portraits';
+import { calendar, label, likeness, stamp } from '../src/lib/slides';
 import { keepsakes, lengthOf, openBook } from '../src/lib/spread';
 import { figures, inksOf, paperAsked, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
 import { EMBLEMS, EVERY, figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour, withPages } from '../src/lib/year';
@@ -180,6 +181,22 @@ describe('the last slide', () => {
 		const things = keepsakes(year((y) => { y.books.longest = { ...book(1), title: 'The Hitchhiker’s Guide to the Galaxy', pageCount: 1200 }; y.books.months[8] = 11; }), thinkerOf(full), inks);
 		expect(things.map(({ id }) => id)).toEqual(['card', 'longest', 'month'].slice(thinkerOf(full) ? 0 : 1));
 		for (const { w, words } of things) for (const { text, size, face } of words) expect(lengthOf(text, size, face)).toBeLessThan(w - 24);
+	});
+	it('has room on its labels, stamps and cards for the longest of names', () => {
+		const inks = inksOf('own', 'ada', null);
+		const long = 'Georg Wilhelm Friedrich Hegel the Elder';
+		for (const { w, words } of [label(long, inks[0], 'hour'), stamp(long, '12 books', inks[0]), likeness({ ...thinkerOf(full)!, name: long }, inks)])
+			for (const { x, text, size, face, from } of words) expect((from === 'middle' ? x - lengthOf(text, size, face) / 2 : 0) + lengthOf(text, size, face)).toBeLessThan(w - 15);
+	});
+	it('inks in every day of its calendar that there was something on', () => {
+		const inks = inksOf('own', 'ada', null);
+		for (const across of [2, 3, 4, 6]) {
+			const { art, words, w } = calendar(year((y) => { y.days.calendar = { '2026-01-01': 1, '2026-02-28': 4, '2026-12-31': 2 }; y.days.busiest = { day: '2026-02-28', things: 4 }; }), inks, across);
+			expect(art.match(/class="day"/g)).toHaveLength(3);
+			expect(words.map(({ text }) => text)).toEqual(expect.arrayContaining(['2026', 'Jan', 'Dec', 'Busiest on 28 Feb']));
+			expect(words.every(({ x }) => x < w)).toBe(true);
+		}
+		expect(calendar(year((y) => (y.days.calendar = null)), inks, 3).art).not.toContain('class="day"');
 	});
 	it('puts writers on its stamps, and then the best books', () => {
 		expect(stampsOf(year())).toEqual([]);

@@ -7,7 +7,7 @@ const [WIKIPEDIA, COMMONS] = ['https://en.wikipedia.org/w/api.php', 'https://com
 const HEADERS = { 'user-agent': 'TractatusBot/1.0 (portraits of authors)' };
 /** People of that name who wrote nothing are somebody else. */
 const WRITES = /\b(\w*philosoph\w*|\w*writers?|authors?|novelist|poet(ess)?|essayist|playwright|dramatist|\w*historian|\w*physicist|\w*scientist|mathematician|logician|psycho\w+|psychiatrist|neurolog\w+|physician|journalist|theologian|economist|critic|sociologist|biologist|naturalist|chemist|astronomer|linguist|scholar|academic|professor|anthropologist|emperor|statesman|politician|revolutionary|activist|monk|saint|mystic|artist|composer|humanist|orator|polymath|thinker|theorist|translator|classicist|cartoonist|filmmaker|director)\b/i;
-export const MOST = 4;
+export const MOST = 5;
 
 export interface Portrait {
 	/** As it was asked for. */
