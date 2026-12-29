@@ -1,13 +1,14 @@
 import type { Year } from '$lib/api/schema';
 import { onTheWay, rich } from './dye';
 import { lettering } from './spine';
-import { figures, spread, standing, weeksOf } from './sum';
-import { monthName, peak, thinkerOf, type Thinker } from './year';
+import { count, shortDate } from './format';
+import { counts, figures, spread, standing, type Figure } from './sum';
+import { monthName, peak, type Thinker, type ThinkerId } from './year';
 
 /**
  * What the last picture of a year is made of, for the slide and for the picture that is sent alike:
- * bookmarks that hang from its shelf, a portrait with the weeks of the year around it, and stamps with
- * the writers who were read most. Everything here is only shapes; whoever draws them says how large.
+ * bookmarks that hang from its shelf, and stamps with the writers who were read most. The book below them
+ * is in spread.ts. Everything here is only shapes; whoever draws them says how large.
  */
 
 /* ── Bookmarks ──────────────────────────────────────────────────────────── */
@@ -25,7 +26,11 @@ export const ICONS = {
 	stars: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
 	heard: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
 	authors: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
-	followers: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>'
+	followers: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+	reviews: '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
+	comments: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
+	liked: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+	again: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'
 };
 export type IconId = keyof typeof ICONS;
 export const icon = (id: IconId, ink: string, stroke = 1.9) =>
@@ -33,12 +38,17 @@ export const icon = (id: IconId, ink: string, stroke = 1.9) =>
 
 /** How many hang there, and how far down each comes: the longest in the middle, as a curtain is drawn. */
 export const MARKS = 5;
-export const REACH = [0.82, 0.93, 1, 0.9, 0.79];
+export const REACH = [0.86, 0.94, 1, 0.92, 0.84];
 /** What is said on them, what counts most first. */
-export const marksOf = (y: Year) => figures(y).slice(0, MARKS);
+export const marksOf = (y: Year): Figure[] => figures(y).slice(0, MARKS);
+/** What is counted besides, for the right page of the book. */
+export function restOf(y: Year, most = 6): Figure[] {
+	const said = new Set(marksOf(y).map(({ id }) => id));
+	return counts(y).filter(({ id }) => !said.has(id)).slice(0, most);
+}
 
 /** Deep ones and light ones by turns, so that each is seen beside the next. */
-export const cloths = (inks: readonly string[], many: number): string[] => spread(inks, many).map((ink, i) => (i % 2 ? ink : rich(ink, 0.47 + i * 0.02)));
+export const cloths = (inks: readonly string[], many: number): string[] => spread(inks, many).map((ink, i) => (i % 2 ? ink : rich(ink, 0.47 + i * 0.02, true)));
 
 const luminance = (hex: string) => [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => sum + share * (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2, 0);
 /** What can be read on such a colour: the darkest shade of it, or white. */
@@ -52,42 +62,29 @@ export function ribbon(w: number, h: number): { shape: string; threads: string }
 	return { shape: `M0 0H${at(w)}V${at(h)}L${at(w / 2)} ${at(h - notch)}L0 ${at(h)}Z`, threads: `M${at(near)} 0V${at(h - w * 0.12)}M${at(far)} 0V${at(h - w * 0.12)}` };
 }
 
-/* ── The portrait ───────────────────────────────────────────────────────── */
+/* ── A few words ────────────────────────────────────────────────────────── */
 
-/** Half the width of all of it, and of the portrait in the middle. */
-export const [HALO, FACE] = [222, 138];
-export interface Ray { d: string; week: number; /** A week with nothing in it is only a dot. */ still: boolean }
-/** The weeks go round it as the hours go round a clock, longer where more was done. */
-export function haloOf(y: Year): { rays: Ray[]; months: { name: string; x: number; y: number }[] } | null {
-	const year = weeksOf(y);
-	if (!year) return null;
-	const n = year.weeks.length;
-	const point = (week: number, far: number) => {
-		const turn = (week / n) * Math.PI * 2 - Math.PI / 2;
-		return [at(Math.cos(turn) * far), at(Math.sin(turn) * far)];
-	};
-	const from = FACE + 14;
-	return {
-		rays: year.weeks.map((level, week) => ({ week, still: !level, d: `M${point(week, from).join(' ')}L${point(week, from + (level ? 6 + 36 * level : 0.1)).join(' ')}` })),
-		months: year.months.map(({ name }, i) => {
-			const [x, z] = point(((i + 0.5) / 12) * n, HALO - 10);
-			return { name: name[0], x, y: z };
-		})
-	};
+export interface Fact { id: 'longest' | 'month' | 'essay' | 'day'; label: string; /** How much of it. */ note?: string; value: string }
+/** Two of them, for what lies below the book beside whom they read like. */
+export function factsOf(y: Year, most = 2): Fact[] {
+	const { books, essays, days } = y;
+	const month = Math.max(...books.months);
+	const facts: (Fact | null)[] = [
+		books.longest && { id: 'longest', label: 'Longest book', note: books.longest.pageCount ? count(books.longest.pageCount, 'page') : undefined, value: lettering(books.longest.title, 26) },
+		month > 1 ? { id: 'month', label: 'Busiest month', note: count(month, 'book'), value: monthName(peak(books.months)) } : null,
+		days.busiest && { id: 'day', label: 'Busiest day', value: shortDate(days.busiest.day) },
+		essays.loved && { id: 'essay', label: 'Best loved essay', note: count(essays.loved.likeCount, 'like'), value: lettering(essays.loved.title, 26) }
+	];
+	const some = facts.filter((fact) => fact !== null);
+	// One leaf off the calendar is enough, unless there is nothing else.
+	const [day] = some.filter(({ id }) => id === 'day');
+	const rest = some.filter(({ id }) => id !== 'day');
+	return (day && !rest.some(({ id }) => id === 'month') ? [...rest.slice(0, most - 1), day] : rest).slice(0, most);
 }
-
-/** Who is in the middle: whom they read like, or before anybody can tell, themselves. */
-export function middleOf(y: Year): { thinker: Thinker | null; lead: string; name: string; note: string } {
-	const thinker = thinkerOf(y);
-	if (thinker) return { thinker, lead: 'You read like', name: thinker.name, note: thinker.kind };
-	const months = y.books.months;
-	if (months.some(Boolean)) return { thinker, lead: 'Busiest month', name: monthName(peak(months)), note: `${y.books.finished} ${y.books.finished === 1 ? 'book' : 'books'} finished` };
-	return { thinker, lead: 'Reader', name: `@${y.reader.username}`, note: y.days.active ? `Here on ${y.days.active} ${y.days.active === 1 ? 'day' : 'days'}` : 'Nothing finished yet' };
-}
-
-/** What is said at the foot about the portraits, naming whoever has to be named. Plato's is the only one of ours that asks for it. */
+/** What is said at the foot about the portraits, naming whoever has to be named. */
+const OWED: Partial<Record<ThinkerId, string[]>> = { plato: ['Marie-Lan Nguyen, CC BY 2.5'], tagore: ['Georges Chevalier, CC BY 4.0'] };
 export const thanksFor = (thinker: Thinker | null, credits: readonly string[]) =>
-	['Portraits from Wikimedia Commons', ...new Set([...(thinker?.id === 'plato' ? ['Marie-Lan Nguyen, CC BY 2.5'] : []), ...credits])].join('. ');
+	['Portraits from Wikimedia Commons', ...new Set([...(thinker ? (OWED[thinker.id] ?? []) : []), ...credits])].join('. ');
 
 /* ── Stamps ─────────────────────────────────────────────────────────────── */
 

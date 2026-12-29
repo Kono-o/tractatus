@@ -42,12 +42,13 @@ export const spread = (three: readonly string[], steps: number): string[] =>
 /* ── What is on it ──────────────────────────────────────────────────────── */
 
 const n = (value: number) => value.toLocaleString('en-GB');
-/** Nine figures, or six: what counts for most first, and never a row that is not full. */
-export function figures(y: Year): { id: IconId; value: string; /** Said small, after it. */ unit?: string; label: string }[] {
+export interface Figure { id: IconId; value: string; /** Said small, after it. */ unit?: string; label: string }
+/** Everything that is counted, what counts for most first. With `of` at nothing there is nothing to say. */
+function counted(y: Year): (Figure & { of: number })[] {
 	const { books, essays, reading, days, people } = y;
 	const time = lasting(minutes(y));
 	const hour = usualHour(y);
-	const all = [
+	return [
 		{ id: 'books', of: books.finished, value: undefined, unit: undefined, label: books.finished === 1 ? 'book' : 'books' },
 		{ id: 'pages', of: books.pages, label: 'pages' },
 		{ id: 'time', of: time.n, label: time.unit },
@@ -59,8 +60,18 @@ export function figures(y: Year): { id: IconId; value: string; /** Said small, a
 		{ id: 'stars', of: books.averageRating ?? 0, value: books.averageRating?.toFixed(1), label: 'stars on average' },
 		{ id: 'heard', of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
 		{ id: 'authors', of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
-		{ id: 'followers', of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' }
+		{ id: 'followers', of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' },
+		{ id: 'reviews', of: books.reviews, label: books.reviews === 1 ? 'review written' : 'reviews written' },
+		{ id: 'comments', of: people.comments, label: people.comments === 1 ? 'comment written' : 'comments written' },
+		{ id: 'liked', of: books.liked, label: books.liked === 1 ? 'book liked' : 'books liked' },
+		{ id: 'again', of: books.rereads, label: books.rereads === 1 ? 'book read again' : 'books read again' }
 	].map(({ id, of, value, unit, label }) => ({ id: id as IconId, of, value: value ?? n(of), unit, label }));
+}
+/** Those there is something to say about, all of them. */
+export const counts = (y: Year): Figure[] => counted(y).filter(({ of }) => of);
+/** Nine figures, or six: never a row that is not full. */
+export function figures(y: Year): Figure[] {
+	const all = counted(y);
 	const some = all.filter(({ of }) => of);
 	// A year that has only begun has the first of the others too, at nothing.
 	const rest = all.filter(({ of, value }) => !of && value === '0');

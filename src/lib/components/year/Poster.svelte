@@ -8,29 +8,31 @@
 	import { resizeCover } from '$lib/api/books';
 	import { portraitsOf, type Portrait } from '$lib/api/portraits';
 	import type { Year } from '$lib/api/schema';
-	import { FACE, HALO, REACH, SEAL, SPARK, STAMP, TILT, cloths, duotone, haloOf, icon, legible, marksOf, middleOf, perforated, stampsOf, thanksFor } from '$lib/poster';
-	import { shelfOf, spread } from '$lib/sum';
-	import Avatar from '../Avatar.svelte';
+	import { REACH, SEAL, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, stampsOf, thanksFor } from '$lib/poster';
+	import { APART, keepsakes, openBook } from '$lib/spread';
+	import { shelfOf } from '$lib/sum';
+	import { thinkerOf } from '$lib/year';
 	import Cover from '../Cover.svelte';
 	import Eye from '../Eye.svelte';
 	import Shelf from '../Shelf.svelte';
 	import Counter from './Counter.svelte';
-	import Emblem from './Emblem.svelte';
+	import Drawn from './Drawn.svelte';
 
 	/** The whole year on one page. The sheet it stands on is behind the slide. The picture of it is drawn by the server, from the same parts. */
 	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
 	const shelf = $derived(shelfOf(y).map(({ book, faced }) => ({ ...book, faced })));
 	const marks = $derived(marksOf(y));
 	const ribbons = $derived(cloths(inks, marks.length));
-	const { thinker, lead, name, note } = $derived(middleOf(y));
-	const halo = $derived(haloOf(y));
-	const tints = $derived(spread(inks, halo?.rays.length ?? 1));
+	const thinker = $derived(thinkerOf(y));
+	const pages = $derived(openBook(y, inks));
+	const things = $derived(keepsakes(y, thinker, inks));
 	const stamps = $derived(stampsOf(y));
 	const papers = $derived(cloths(inks, Math.max(2, stamps.length)));
 	const edge = perforated(STAMP.w, STAMP.h);
 
 	let faces = $state.raw<Portrait[]>([]);
 	$effect(() => void portraitsOf(stamps.flatMap(({ author }) => author ?? [])).then((found) => (faces = found)));
+	const stuck = $derived(stamps.map((stamp) => ({ ...stamp, face: faces.find(({ name }) => name === stamp.author)?.src })));
 	const credits = $derived(thanksFor(thinker, faces.flatMap(({ credit }) => credit ?? [])));
 	const two = (ink: string) => {
 		const [dark, light] = duotone(ink);
@@ -59,50 +61,37 @@
 		</dl>
 	</div>
 
-	<div class="middle">
-		<div class="medal">
-			{#if halo}
-				<svg viewBox="{-HALO} {-HALO} {HALO * 2} {HALO * 2}" aria-hidden="true">
-					{#each halo.rays as { d, week, still } (week)}<path class={{ still }} {d} pathLength="1" stroke={still ? '#fff' : tints[week]} style:--w={week} />{/each}
-					{#each halo.months as { name, x, y: z }, i (i)}<text {x} y={z}>{name}</text>{/each}
-				</svg>
-			{/if}
-			<span class="face" style="--face:{FACE / HALO};{two(inks[0])}">{#if thinker}<span class="duo"><img src={faceOf(thinker.id)} alt="" /></span>{:else}<Avatar of={y.reader} size={96} eager />{/if}</span>
-		</div>
-		<div class="said" style:--name={Math.min(112, 488 / (Math.max(5, name.length) * 0.46))}>
-			{#if thinker}<span class="drawing"><Emblem of={thinker.id} delay={1700} /></span>{/if}
-			<p>{lead}</p>
-			<h3>{name}</h3>
-			<p class="kind">{note}</p>
-			{#if thinker}<p>{thinker.because}</p>{/if}
-		</div>
-	</div>
-
 	{#if stamps.length}
 		<div class="post">
 			<ul>
-				{#each stamps as { author, book, name, note }, i (`${author ?? ''} ${book.title}`)}
-					{@const face = author && faces.find((one) => one.name === author)}
+				{#each stuck as { author, book, name, note, face }, i (`${author ?? ''} ${book.title}`)}
 					<li style="--i:{i};--tilt:{TILT[i % 4]}deg;--cloth:{papers[i]};--fit:{Math.min(1, 11.6 / name.length)};{two(papers[i])}">
 						<svg viewBox="-1 -1 {STAMP.w + 2} {STAMP.h + 2}" aria-hidden="true"><path d={edge} fill="#fbfaff" /></svg>
-						<div class="art">{#if face}<span class="duo"><img src={face.src} alt="" /></span>{:else}<span class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></span>{/if}</div>
+						<div class="art">{#if face}<span class="duo"><img src={face} alt="" /></span>{:else}<span class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></span>{/if}</div>
 						<b>{name}</b><small>{note}</small>
 					</li>
 				{/each}
 			</ul>
-			<span class="seal" aria-hidden="true"><svg viewBox="0 0 130 130"><path d={SEAL} fill={papers[0]} /><circle cx="65" cy="65" r="49" /></svg><span><Eye open={0} size={40} stroke={1.9} />{y.year}</span></span>
+			<span class="seal" aria-hidden="true" style:color={legible(papers[0])}><svg viewBox="0 0 130 130"><path d={SEAL} fill={papers[0]} /><circle cx="65" cy="65" r="49" /></svg><span><Eye open={0} size={40} stroke={1.9} />{y.year}</span></span>
 		</div>
 	{/if}
+	{#if pages}<div class="pages"><Drawn thing={pages} /></div>{/if}
+	{#if things.length}
+		<div class="things" style={two(inks[0])} style:--gap={APART}>
+			{#each things as thing, i (thing.id)}<div style:--wide={thing.w} style:--i={i}><Drawn {thing} face={thinker ? faceOf(thinker.id) : undefined} /></div>{/each}
+		</div>
+	{/if}
+
 	{#if thinker || stamps.length}<p class="credits">{credits}</p>{/if}
 </div>
 
 <style>
 	/* Everything is as large as on the picture that is sent, where the page is 968 wide, times `--p`. */
 	.poster {
-		--p: min(calc(100cqw / 968), calc(100cqh / 1720));
+		--p: min(calc(100cqw / 968), calc(100cqh / 1745));
 		--many: 4;
-		--stamp: 1.3;
-		--high: 316;
+		--stamp: 1.24;
+		--high: 304;
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
@@ -122,7 +111,7 @@
 	.figures {
 		display: flex;
 		justify-content: center;
-		font: 400 calc(var(--p) * 436) / 0.72 var(--title);
+		font: 400 calc(var(--p) * 412) / 0.72 var(--title);
 		font-variant-numeric: lining-nums;
 		letter-spacing: -0.045em;
 	}
@@ -151,8 +140,8 @@
 		--board: rgb(255 255 255 / 0.5);
 		position: relative;
 		z-index: 1;
-		height: calc(var(--p) * 262);
-		margin-top: calc(var(--p) * -86);
+		height: calc(var(--p) * 308);
+		margin-top: calc(var(--p) * -107);
 	}
 	/* The board is there before there is a book. */
 	.bare {
@@ -228,50 +217,18 @@
 		white-space: nowrap;
 	}
 
-	.middle {
+	.pages {
+		animation: rise-in 0.8s 1.5s var(--ease) backwards;
+	}
+	/* As they fell. */
+	.things {
 		display: flex;
-		align-items: center;
-		gap: calc(var(--p) * 40);
+		justify-content: center;
+		gap: calc(var(--p) * var(--gap));
 	}
-	.medal {
-		position: relative;
-		flex: none;
-		width: calc(var(--p) * 430);
-		aspect-ratio: 1;
-	}
-	.medal svg {
-		position: absolute;
-		inset: 0;
-		overflow: visible;
-	}
-	.medal path {
-		stroke-width: 9;
-		stroke-linecap: round;
-		stroke-dasharray: 1 2;
-		animation: shine 0.5s calc(1.35s + var(--w) * 18ms) var(--ease) backwards;
-	}
-	.medal .still {
-		stroke-width: 5;
-		stroke-dasharray: none;
-		opacity: 0.34;
-		animation: none;
-	}
-	text {
-		fill: rgb(255 255 255 / 0.8);
-		font: 520 23px var(--ui);
-		text-anchor: middle;
-		dominant-baseline: central;
-	}
-	.face {
-		position: absolute;
-		inset: calc(50% - 50% * var(--face));
-		border-radius: 50%;
-		overflow: hidden;
-		animation: grow-in 0.8s 1.1s var(--ease) backwards;
-	}
-	.face :global(.avatar) {
-		width: 100%;
-		height: 100%;
+	.things > div {
+		width: calc(var(--p) * 0.968 * var(--wide));
+		animation: stuck 0.5s calc(2.2s + var(--i) * 0.13s) var(--ease) backwards;
 	}
 	/* A photograph in two inks. */
 	.duo {
@@ -298,43 +255,17 @@
 		background: var(--dark);
 		mix-blend-mode: screen;
 	}
-	.said {
-		flex: 1;
-		min-width: 0;
-		animation: fade-in 0.7s 1.45s backwards;
-	}
-	.said p {
-		font: 480 max(0.75rem, calc(var(--p) * 30)) / 1.3 var(--ui);
-		color: rgb(255 255 255 / 0.8);
-	}
-	.said h3 {
-		font: 420 calc(var(--p) * var(--name)) / 1.08 var(--title);
-		letter-spacing: -0.04em;
-		white-space: nowrap;
-	}
-	.said .kind {
-		margin-block: calc(var(--p) * 4) calc(var(--p) * 12);
-		font-size: max(0.8125rem, calc(var(--p) * 34));
-		font-weight: 560;
-		color: var(--ink);
-	}
-	.drawing {
-		display: block;
-		width: calc(var(--p) * 92);
-		margin-bottom: calc(var(--p) * 10);
-	}
-
 	.post {
 		--s: calc(var(--p) * var(--stamp));
 		position: relative;
 		width: fit-content;
 		margin-inline: auto;
 	}
-	ul {
+	.post ul {
 		display: flex;
 		gap: calc(var(--p) * 37);
 	}
-	li {
+	.post li {
 		position: relative;
 		width: calc(var(--s) * 214);
 		height: calc(var(--s) * 268);
@@ -344,15 +275,15 @@
 		filter: drop-shadow(0 calc(var(--p) * 9) calc(var(--p) * 9) rgb(0 0 0 / 0.36));
 		animation: stuck 0.5s calc(1.7s + var(--i) * 0.13s) var(--ease) backwards;
 	}
-	li:nth-child(4) {
+	.post li:nth-child(4) {
 		display: none;
 	}
-	li > svg {
+	.post li > svg {
 		position: absolute;
 		inset: 0;
 		z-index: -1;
 	}
-	li .art {
+	.post .art {
 		display: grid;
 		grid-template: 100% / 100%;
 		place-items: center;
@@ -362,14 +293,14 @@
 	.cover {
 		width: 56%;
 	}
-	li b {
+	.post b {
 		display: block;
 		margin-top: calc(var(--s) * 9);
 		font: 440 calc(var(--s) * 27 * var(--fit)) / calc(var(--s) * 27) var(--title);
 		letter-spacing: -0.02em;
 		white-space: nowrap;
 	}
-	li small {
+	.post small {
 		display: block;
 		margin-top: calc(var(--s) * 3);
 		font: 500 max(0.5625rem, calc(var(--s) * 18.5)) / 1.1 var(--ui);
@@ -388,7 +319,8 @@
 	}
 	.seal circle {
 		fill: none;
-		stroke: rgb(255 255 255 / 0.5);
+		stroke: currentColor;
+		stroke-opacity: 0.5;
 		stroke-width: 2;
 		stroke-dasharray: 4 4.55;
 	}
@@ -416,23 +348,23 @@
 	/* Side by side, where there is the width for it. */
 	@container (min-aspect-ratio: 1.15) {
 		.poster {
-			--p: min(calc(100cqw / 2060), calc(100cqh / 850));
+			--p: min(calc(100cqw / 2060), calc(100cqh / 890));
 			--many: 5;
-			--high: 296;
+			--high: 280;
 			--stamp: 1;
 			display: grid;
-			grid-template: auto auto auto / calc(var(--p) * 968) calc(var(--p) * 968);
+			grid-template: auto auto auto auto / calc(var(--p) * 968) calc(var(--p) * 968);
 			align-content: center;
 			gap: calc(var(--p) * 30) calc(var(--p) * 110);
 			width: fit-content;
 			max-height: none;
 		}
 		.front {
-			grid-area: 1 / 1 / 4 / 1;
+			grid-area: 1 / 1 / 5 / 1;
 			align-self: center;
 		}
 		.mark:nth-child(5),
-		li:nth-child(4) {
+		.post li:nth-child(4) {
 			display: block;
 		}
 		.credits {
@@ -475,16 +407,9 @@
 			rotate: 0.4deg;
 		}
 	}
-	@keyframes shine {
+	@keyframes write {
 		from {
-			stroke-dashoffset: 1;
-			stroke-opacity: 0;
-		}
-	}
-	@keyframes grow-in {
-		from {
-			opacity: 0;
-			scale: 0.7;
+			transform: scaleX(0);
 		}
 	}
 	@keyframes stuck {

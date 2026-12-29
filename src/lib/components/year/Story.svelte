@@ -10,7 +10,7 @@
 	import Share from '@lucide/svelte/icons/share';
 	import X from '@lucide/svelte/icons/x';
 	import type { Year } from '$lib/api/schema';
-	import { quiet } from '$lib/marble';
+	import { faceDye, quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { yearHref } from '$lib/links';
@@ -71,10 +71,12 @@
 	});
 	/** What all of it is printed on: the light the reader chose for the app, or the colours of their face. */
 	const theirs = untrack(() => (own && tint.dye ? packed(tint.dye) : null));
-	let paper = $state<Paper>(theirs ?? 'own');
+	/** The last slide is in the colours of their face, painted or photographed, until they ask for others. */
+	let picked = $state<Paper | null>(null);
+	const paper = $derived<Paper>(picked ?? (id === 'sum' ? 'own' : (theirs ?? 'own')));
 	const seed = $derived(y.reader.avatarSeed || y.reader.userId);
-	const dye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl));
-	const inks = $derived(inksOf(paper, seed, dyeOf(y.reader.avatarUrl)));
+	const dye = $derived(dyeOn(paper) ?? dyeOf(y.reader.avatarUrl) ?? (id === 'sum' ? faceDye(seed) : null));
+	const inks = $derived(inksOf(paper, seed, dye));
 	const months = $derived(spread(inks, 12));
 	const thinker = $derived(thinkerOf(y));
 	const LONG: Partial<Record<SceneId, number>> = { open: 6000, books: 7600, pages: 7600, time: 7400, author: 8200, records: 8000, days: 7600, best: 8000, thinker: 8600, people: 7600 };
@@ -251,7 +253,7 @@
 		<button type="button" class="btn arrow" aria-label="Next" disabled={last} onclick={() => go(1)}><ArrowRight size={20} /></button>
 	</footer>
 </div>
-{#if sharing}<Sheet {y} {own} scene={id} {theirs} bind:paper onclose={() => (sharing = false)} />{/if}
+{#if sharing}<Sheet {y} {own} scene={id} {theirs} bind:paper={() => paper, (asked) => (picked = asked)} onclose={() => (sharing = false)} />{/if}
 
 <style>
 	:global(html:has(.story)) {

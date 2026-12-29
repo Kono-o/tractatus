@@ -41,11 +41,13 @@ export function vivid(hex: string): string {
 	const share = c < 0.025 ? 1 : Math.max(c, 0.17) / c;
 	return toHex({ l: clamp(l, 0.66, 0.8), a: a * share, b: b * share });
 }
-/** The same colour as deep as cloth is dyed, for white to be read on. */
-export function rich(hex: string, l = 0.5): string {
+/** The same colour as deep as cloth is dyed. With `sunny`, yellow and orange stay as light as they have to be not to turn into brown. */
+export function rich(hex: string, deep = 0.5, sunny = false): string {
 	const { a, b } = toLab(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
 	const c = Math.hypot(a, b);
 	const share = c < 0.025 ? 1 : Math.max(c, 0.21) / c;
+	// Yellow lies at 90 degrees or so.
+	const l = deep + (sunny && c >= 0.025 ? 0.3 * Math.max(0, Math.cos(Math.atan2(b, a) - 1.48)) ** 2 : 0);
 	return toHex({ l, a: a * share, b: b * share });
 }
 const colour = ({ a, b }: Lab) => Math.hypot(a, b);

@@ -1,14 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
-import { haloOf, legible, marksOf, middleOf, perforated, stampsOf } from '../src/lib/poster';
+import { factsOf, legible, marksOf, perforated, restOf, stampsOf, thanksFor } from '../src/lib/poster';
 import { creditOf } from '../src/lib/server/portraits';
+import { keepsakes, lengthOf, openBook } from '../src/lib/spread';
 import { figures, inksOf, paperAsked, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
-import { EVERY, figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour, withPages } from '../src/lib/year';
+import { EMBLEMS, EVERY, figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour, withPages } from '../src/lib/year';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$app/server', () => ({ read: (url: string) => new Response(new Uint8Array(readFileSync(new URL(`..${url}`, import.meta.url)))) }));
+
+// Nobody is asked for a portrait or a cover from here.
+vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
 
 const zeros = (n: number) => Array<number>(n).fill(0);
 const book = (i: number, more: Partial<YearBook> = {}): YearBook => ({ bookId: `OL${i}W`, title: `Book ${i}`, bookAuthor: `Author ${i}`, coverUrl: null, rating: 4, liked: false, pageCount: 300, endDate: '2026-03-08', ...more });
@@ -103,6 +107,19 @@ describe('what it comes to', () => {
 		expect(thinkerOf(year((y) => { y.books.finished = 5; y.books.averageRating = 1.5; y.books.ratings[2] = 5; }))?.id).toBe('schopenhauer');
 		expect(thinkerOf(year((y) => (y.essays.published = 9)))?.id).toBe('montaigne');
 	});
+	it('knows a good many of them, each with a drawing and a face', () => {
+		const ids = Object.keys(EMBLEMS);
+		expect(ids.length).toBeGreaterThan(30);
+		expect(readdirSync(new URL('../src/lib/thinkers', import.meta.url)).map((file) => file.replace('.jpg', '')).sort()).toEqual([...ids].sort());
+		const like = (change: (y: Year) => void) => thinkerOf(year((y) => { y.books.finished = 3; change(y); }))?.id;
+		expect(like((y) => (y.books.finished = 60))).toBe('borges');
+		expect(like((y) => (y.days.hours[1] = 20))).toBe('dostoevsky');
+		expect(like((y) => (y.reading.essays = 40))).toBe('woolf');
+		expect(like((y) => (y.books.longest = { ...book(1), pageCount: 1225 }))).toBe('tolstoy');
+		expect(like((y) => { y.books.finished = 8; y.books.months[6] = 7; y.books.reviews = 1; })).toBe('camus');
+		expect(like(() => {})).toBe('weil');
+		expect(thanksFor({ id: 'tagore' } as never, [])).toContain('Georges Chevalier');
+	});
 	it('is brought up for the first week after it', () => {
 		expect([[2026, 11, 31, 23], [2027, 0, 1, 0], [2027, 0, 7, 23], [2027, 0, 8, 0], [2027, 6, 1, 0]].map(([y, m, d, h]) => season(new Date(y, m, d, h)))).toEqual([null, 2026, 2026, null, null]);
 		expect([isOver(2026, new Date(2026, 11, 31)), isOver(2026, new Date(2027, 0, 1))]).toEqual([false, true]);
@@ -133,14 +150,36 @@ describe('the last slide', () => {
 		expect(weeksOf(year())!.weeks).toEqual(Array(53).fill(0));
 		expect(weeksOf(year((y) => (y.days.calendar = null)))).toBeNull();
 	});
-	it('hangs five bookmarks, and has somebody in the middle whatever was done', () => {
+	it('hangs five bookmarks, and says the rest beside them', () => {
 		expect(marksOf(year()).map(({ id }) => id)).toHaveLength(5);
 		expect(new Set(marksOf(full).map(({ id }) => id)).size).toBe(5);
-		expect(middleOf(full)).toMatchObject({ lead: 'You read like', name: 'Plato' });
-		expect(middleOf(year())).toMatchObject({ thinker: null, note: 'Nothing finished yet' });
-		expect(haloOf(full)!.rays.filter(({ still }) => !still)).toHaveLength(1);
-		expect(haloOf(year((y) => (y.days.calendar = null)))).toBeNull();
+		const said = new Set(marksOf(full).map(({ id }) => id));
+		expect(restOf(full).length).toBeGreaterThan(2);
+		expect(restOf(full).some(({ id }) => said.has(id))).toBe(false);
+		expect(restOf(year())).toEqual([]);
+		expect(factsOf(year())).toEqual([]);
+		expect(factsOf(year((y) => { y.books.longest = { ...book(1), pageCount: 1200 }; y.books.finished = 4; y.books.months[2] = 3; })).map(({ label, note, value }) => [label, note, value])).toEqual([['Longest book', '1,200 pages', 'Book 1'], ['Busiest month', '3 books', 'March']]);
 		expect([legible('#ffffff'), legible('#2010a0')].map((ink) => ink === '#ffffff')).toEqual([false, true]);
+	});
+	it('has a line in its book for every week, and marks those with something in them', () => {
+		const inks = inksOf('own', 'ada', null);
+		const both = openBook(full, inks)!;
+		expect(both.art.match(/class="week"/g)).toHaveLength(53);
+		expect(both.art.match(/class="line"/g)).toHaveLength(1);
+		const words = both.words.map(({ text }) => text);
+		expect(words).toEqual(expect.arrayContaining(['Jan', 'Dec', ...restOf(full).map(({ label }) => label)]));
+		// Every month has room for one of its books, and the pages are never left.
+		expect(both.plates.every(({ x, y, w, h }) => x > 30 && x + w < 470 && y + h < 345)).toBe(true);
+		// With nothing else to say the weeks have both pages, and without a calendar the figures do.
+		expect(openBook(full, inks, false)!.words.filter(({ x }) => x > 484)).toHaveLength(6);
+		expect(openBook(year((y) => (y.days.calendar = null)), inks)).toBeNull();
+	});
+	it('lays down what there is to say about the year, so that it fits', () => {
+		const inks = inksOf('own', 'ada', null);
+		expect(keepsakes(year(), null, inks)).toEqual([]);
+		const things = keepsakes(year((y) => { y.books.longest = { ...book(1), title: 'The Hitchhiker’s Guide to the Galaxy', pageCount: 1200 }; y.books.months[8] = 11; }), thinkerOf(full), inks);
+		expect(things.map(({ id }) => id)).toEqual(['card', 'longest', 'month'].slice(thinkerOf(full) ? 0 : 1));
+		for (const { w, words } of things) for (const { text, size, face } of words) expect(lengthOf(text, size, face)).toBeLessThan(w - 24);
 	});
 	it('puts writers on its stamps, and then the best books', () => {
 		expect(stampsOf(year())).toEqual([]);

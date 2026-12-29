@@ -60,6 +60,8 @@ export function generator(seed: string) {
 
 /** The colours a seed's sheet is made of: its field, then the rest. */
 export const inks = (seed: string) => INKS[Math.floor(generator(seed)() * INKS.length)];
+/** Those as a dye: what a face without a picture is painted in. */
+export const faceDye = (seed: string) => inks(seed) as unknown as Dye;
 /** The colours for a sheet that is not a face, from its seed as well. */
 export const quiet = (seed: string) => QUIET[Math.floor(generator(seed)() * QUIET.length)] as unknown as Dye;
 

@@ -148,8 +148,8 @@ export const passage = (text: string, size = 30, style: Style = {}) =>
 export const small = (text: string, size = 24, style: Style = {}) => box({ fontFamily: 'Sans', fontSize: size, lineHeight: 1.25, color: C.hint, ...style }, text);
 
 /** The eye from the logo, shut as it is by night. */
-export const eye = (size: number, stroke = STROKE, style: Style = {}) =>
-	el('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: C.ink, 'stroke-width': stroke, 'stroke-linecap': 'round', style: { flexShrink: 0, ...style } }, [el('path', { d: SHUT + LASHES.join('') }, [])]);
+export const eye = (size: number, stroke = STROKE, style: Style = {}, ink = C.ink) =>
+	el('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: ink, 'stroke-width': stroke, 'stroke-linecap': 'round', style: { flexShrink: 0, ...style } }, [el('path', { d: SHUT + LASHES.join('') }, [])]);
 
 export function stars(value: number, size: number, style: Style = {}): Node {
 	const d = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z';
