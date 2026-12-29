@@ -180,17 +180,17 @@ export const isEmpty = (y: Year) => !y.books.finished && !y.essays.published && 
 
 const WORTH: Record<SceneId, (y: Year) => boolean> = {
 	open: () => true,
-	time: (y) => minutes(y) >= 60,
+	time: (y) => minutes(y) > 0,
 	books: (y) => y.books.finished > 0,
-	pages: (y) => y.books.pages >= 200 && paged(y).length > 1,
-	author: (y) => (y.books.topAuthors[0]?.books ?? 0) > 1,
-	best: (y) => y.books.best.length > 1,
-	records: (y) => recordsOf(y).length > 2,
+	pages: (y) => y.books.pages > 0,
+	author: (y) => y.books.topAuthors.length > 0,
+	best: (y) => y.books.best.length > 0,
+	records: (y) => recordsOf(y).length > 1,
 	read: (y) => y.reading.essays > 0,
 	wrote: (y) => y.essays.published > 0,
 	people: (y) => y.people.heard + y.people.followers > 0,
 	hour: (y) => usualHour(y) !== null,
-	days: (y) => y.days.active > 2 && y.days.calendar !== null,
+	days: (y) => y.days.active > 0 && y.days.calendar !== null,
 	thinker: (y) => thinkerOf(y) !== null,
 	sum: () => true
 };
@@ -223,7 +223,36 @@ export function guessOf({ books: { topAuthors }, reader }: Year): { right: strin
 	return { right: top.author, among: [...among.slice(turn), ...among.slice(0, turn)] };
 }
 
-export const scenesOf = (y: Year): SceneId[] => (Object.keys(WORTH) as SceneId[]).filter((id) => WORTH[id](y));
+export const has = (y: Year, id: SceneId): boolean => WORTH[id](y);
+/** Those there is something to say about. */
+export const scenesOf = (y: Year): SceneId[] => EVERY.filter((id) => has(y, id));
+/** All there are, for the reader's own year: what is still empty says how to fill it. */
+export const EVERY = Object.keys(WORTH) as SceneId[];
+
+/**
+ * Few readers say how many pages a book has, and then the pages, the hours and the longest of them would
+ * be missing from the year. `pagesOf` knows what the catalogue says.
+ */
+export function withPages(y: Year, pagesOf: (book: YearBook) => number | null): Year {
+	const fill = <T extends YearBook>(book: T): T => (book.pageCount ? book : { ...book, pageCount: pagesOf(book) });
+	const { books } = y;
+	const all = books.all.map(fill);
+	const found = all.flatMap(({ pageCount }, i) => (pageCount && !books.all[i].pageCount ? [pageCount] : []));
+	if (!found.length) return y;
+	const by = [...all, ...[books.longest, books.shortest].flatMap((book) => (book ? [book] : []))].filter(({ pageCount }) => pageCount).sort((a, b) => a.pageCount! - b.pageCount!);
+	return {
+		...y,
+		// Whoever changes this on the copy means the year itself.
+		get shared() { return y.shared; },
+		set shared(on) { y.shared = on; },
+		books: {
+			...books, all, pages: books.pages + sum(found), best: books.best.map(fill), topAuthors: books.topAuthors.map((author) => ({ ...author, covers: author.covers.map(fill) })),
+			first: books.first && fill(books.first), quickest: books.quickest && fill(books.quickest), shortest: by[0], longest: by.at(-1)!
+		},
+		// Until now they were taken for 250 pages each, at 1.4 minutes a page.
+		time: { ...y.time, books: Math.max(1, Math.round(y.time.books + (sum(found) - found.length * 250) * 1.4)) }
+	};
+}
 
 export interface Saying {
 	/** What it is about, for a button and for whoever cannot see it. */
@@ -237,8 +266,26 @@ export interface Saying {
 	line?: string;
 }
 
+/** Said to the reader where there is nothing yet, and what to do about it as long as that year lasts. */
+const NOTHING: Partial<Record<SceneId, Saying>> = {
+	time: { name: 'Time spent', lead: 'You spent', n: 0, of: 'minutes reading and writing', line: 'Finished books and time on essays count.' },
+	books: { name: 'Books', lead: 'You finished', n: 0, of: 'books', line: 'Finish one and it stands here.' },
+	pages: { name: 'Pages', lead: 'That makes', n: 0, of: 'pages', line: 'Every finished book goes on the pile.' },
+	author: { name: 'Author', lead: 'No author yet', line: 'Whoever you read most shows up here.' },
+	best: { name: 'Favourites', lead: 'No favourites yet', line: 'Rate your books and the best ones show up here.' },
+	records: { name: 'Records', lead: 'No records yet', line: 'After two books, the first, the longest and the quickest show up here.' },
+	read: { name: 'Essays read', lead: 'You read', n: 0, of: 'essays by others', line: 'There are some in your feed.' },
+	wrote: { name: 'Writing', lead: 'You published', n: 0, of: 'essays', line: 'The first one goes on this page.' },
+	people: { name: 'Readers', lead: 'You heard back', n: 0, of: 'times', line: 'Likes, comments and new followers count.' },
+	hour: { name: 'Busiest hour', lead: 'No usual hour yet', line: 'A few more books or essays and it shows.' },
+	days: { name: 'Days', lead: 'You were here on', n: 0, of: 'days' },
+	thinker: { name: 'Your philosopher', lead: 'Who do you read like?', line: 'Finish three books or essays and the card turns over.' }
+};
+
 /** `own` is whether it is said to the reader or about them. */
 export function sayingOf(y: Year, id: SceneId, own = true): Saying {
+	const nothing = !has(y, id) && NOTHING[id];
+	if (nothing) return y.year && isOver(y.year) ? { ...nothing, lead: nothing.lead.replace(/ yet$/, ''), line: undefined } : nothing;
 	const { books, essays, reading, days, people } = y;
 	const [Who, their] = own ? ['You', 'your'] : [`@${y.reader.username}`, 'their'];
 	const when = y.year ?? 'all this time';
@@ -264,10 +311,11 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 		}
 		case 'author': {
 			const [top] = books.topAuthors;
+			if (top.books === 1) return { name: 'Author', lead: `${Who} read`, of: top.author, line: books.authors > 1 ? `And ${count(books.authors - 1, 'other author')}, one book each.` : 'One book so far.' };
 			return { name: 'Author', lead: `${Who} kept coming back to`, of: top.author, line: `${count(top.books, 'book')} by the same hand.` };
 		}
 		case 'best':
-			return { name: 'Favourites', lead: own ? 'The ones you liked best' : `What ${Who} liked best` };
+			return { name: 'Favourites', lead: own ? (books.best.length > 1 ? 'The ones you liked best' : 'The one you liked best') : `What ${Who} liked best` };
 		case 'records':
 			return { name: 'Records', lead: 'The ones that stood out' };
 		case 'hour': {
@@ -286,7 +334,7 @@ export function sayingOf(y: Year, id: SceneId, own = true): Saying {
 			return { name: 'Readers', lead: `${Who} heard back`, n: heard, of: heard === 1 ? 'time' : 'times', line: `In likes and comments${followers ? `, and from ${count(followers, 'new follower')}` : ''}.` };
 		}
 		case 'days': {
-			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: 'days', line: days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : undefined };
+			return { name: 'Days', lead: `${Who} ${own ? 'were' : 'was'} here on`, n: days.active, of: days.active === 1 ? 'day' : 'days', line: days.streak && days.streak.days > 2 ? `${days.streak.days} of them in a row.` : undefined };
 		}
 		case 'thinker':
 			return { name: 'Your philosopher', lead: `${Who} ${own ? 'read' : 'reads'} like` };

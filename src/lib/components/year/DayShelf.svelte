@@ -10,7 +10,7 @@
 	} = $props();
 	const most = $derived(Math.max(1, ...hours));
 	const all = $derived(Math.max(1, hours.reduce((a, b) => a + b, 0)));
-	const top = $derived(usual ?? peak(hours));
+	const top = $derived(usual ?? (hours.some(Boolean) ? peak(hours) : -1));
 	let over = $state<number | null>(null);
 	const at = $derived(over ?? top);
 	const of = (hour: number) => (books.length ? books[(hour * 7) % books.length] : { title: `The hour of ${clockAt(hour)}`, bookAuthor: null, coverUrl: null });
@@ -21,7 +21,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="day" role="img" aria-label="Mostly around {clockAt(top)}" onpointermove={ask ? point : undefined} onpointerdown={ask ? point : undefined} onpointerleave={() => (over = null)}>
+<div class="day" role="img" aria-label={top < 0 ? 'Nothing yet' : `Mostly around ${clockAt(top)}`} onpointermove={ask ? point : undefined} onpointerdown={ask ? point : undefined} onpointerleave={() => (over = null)}>
 	{#each [0, 12] as from (from)}
 		<div class="half">
 			<div class="row">

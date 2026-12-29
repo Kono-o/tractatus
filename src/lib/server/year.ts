@@ -13,7 +13,7 @@ import { shelve } from '$lib/shelf';
 import { dress } from '$lib/spine';
 import { quiet } from '$lib/marble';
 import { dyeOn, figures, inksOf, rankings, shelfOf, spanOf, spread, standing, weeksOf, type Paper, type Ranking } from '$lib/sum';
-import { EMBLEMS, POOLS, clockAt, figuresOf, height as pileOf, lasting, monthName, recordsOf, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, usualHour, type SceneId, type ThinkerId } from '$lib/year';
+import { EMBLEMS, POOLS, clockAt, figuresOf, height as pileOf, lasting, monthName, recordsOf, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, usualHour, withPages, type SceneId, type ThinkerId } from '$lib/year';
 import { C, DEGRADED, SHADOW, avatar, box, clip, drawing, eye, flat, front, heading, outline, passage, photograph, roomOf, row, seedOf, sent, small, spine, stars, titleSize, volume, type Child, type Node, type Style, type Volume } from './og';
 import { dyeBehind } from './faces';
 import { SQUARE, STORY, WIDE, encode, lit, type Pixels, type Pool, type Size } from './scene';
@@ -35,6 +35,13 @@ async function pagesOf(books: Pick<YearBook, 'bookId' | 'pageCount'>[]): Promise
 	const found: Record<string, number> = {};
 	for (const some of await Promise.all(Array.from({ length: Math.ceil(asked.length / MOST_AT_ONCE) }, (_, i) => openLibraryPages(fetch, asked.slice(i * MOST_AT_ONCE, (i + 1) * MOST_AT_ONCE), 2500).catch(() => ({}))))) Object.assign(found, some);
 	return books.map(({ pageCount }, i) => pageCount ?? found[ids[i] ?? ''] ?? null);
+}
+
+/** The year with those pages in it, for all that is said about them. */
+export async function counted(y: Year): Promise<Year> {
+	const pages = await pagesOf(y.books.all);
+	const of = new Map(y.books.all.map(({ bookId }, i) => [bookId, pages[i]]));
+	return withPages(y, ({ bookId }) => of.get(bookId) ?? null);
 }
 
 /* ── What is on each ────────────────────────────────────────────────────── */
@@ -99,8 +106,8 @@ async function fan(books: Parameters<typeof volumes>[0], { w, h }: Place): Promi
 
 async function tower(y: Year, { w, h }: Place): Promise<Child> {
 	const pile = y.books.all.slice(0, 36).toReversed();
-	const [drawn, counted] = await Promise.all([volumes(pile), pagesOf(pile)]);
-	const pages = counted.map((n) => n ?? 250);
+	const [drawn, known] = await Promise.all([volumes(pile), pagesOf(pile)]);
+	const pages = known.map((n) => n ?? 250);
 	const all = pages.reduce((sum, n) => sum + n, 0);
 	const tall = Math.min(h - 56, pile.length * 150);
 	const long = w - 130;

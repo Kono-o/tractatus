@@ -3,7 +3,7 @@
 	import { count } from '$lib/format';
 	import EssayCover from '../EssayCover.svelte';
 
-	/** The essay of theirs that was liked best, on top of the others. */
+	/** The essay of theirs that was liked best, on top of the others. Before there is one, an empty page. */
 	let { y }: { y: Year } = $props();
 	const top = $derived(y.essays.loved ?? y.essays.longest);
 	const loved = $derived(y.essays.loved);
@@ -22,6 +22,8 @@
 			<div class="lines">{#each LINES as long, i (i)}<i style:width="{long}%" style:--i={i}></i>{/each}</div>
 		</div>
 	</div>
+{:else}
+	<div class="desk"><div class="sheet" style:--turn="5deg" style:--i={1}></div><div class="sheet top"><em></em></div></div>
 {/if}
 
 <style>
@@ -51,6 +53,18 @@
 		background: #f7f5f0;
 		color: #17150f;
 		overflow: hidden;
+	}
+	/* Where the first word goes. */
+	em {
+		width: 2px;
+		height: clamp(1.75rem, 9cqmin, 2.75rem);
+		background: #17150f;
+		animation: wait 1.1s steps(2, jump-none) infinite alternate;
+	}
+	@keyframes wait {
+		to {
+			opacity: 0;
+		}
 	}
 	.cover {
 		position: relative;

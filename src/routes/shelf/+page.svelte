@@ -112,7 +112,7 @@
 		{:else if !books.length}
 			<Empty title="Nothing matches “{filter.trim()}”" />
 		{:else if standing}
-			<div class="standing" in:swap><Shelf books={backs} href={(book) => bookHref(book.bookId)} high={168} gap={26} lasts={900} delay={60} /></div>
+			<div class="standing" in:swap><Shelf books={backs} href={(book) => bookHref(book.bookId)} high={176} gap={26} lasts={900} delay={60} /></div>
 		{:else}
 			<ul>
 				{#each books as book (book.id)}

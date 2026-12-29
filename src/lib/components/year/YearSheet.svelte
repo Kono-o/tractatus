@@ -25,7 +25,7 @@
 	import { quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
 	import { fromDye, fromSeed } from '$lib/light';
-	import { sayingOf, scenesOf, type SceneId } from '$lib/year';
+	import { has, sayingOf, scenesOf, type SceneId } from '$lib/year';
 	import Eye from '../Eye.svelte';
 	import Sheet from '../Sheet.svelte';
 
@@ -34,7 +34,8 @@
 
 	const native = isNativeApp();
 	const scenes = $derived([...scenesOf(y).filter((id) => id === 'sum'), ...scenesOf(y).filter((id) => id !== 'sum')]);
-	let chosen = $state(untrack(() => scene));
+	// Of a slide with nothing on it there is no picture.
+	let chosen = $state(untrack(() => (has(y, scene) ? scene : 'sum')));
 	let shape = $state<'story' | 'square'>('story');
 	const { username, userId } = $derived(y.reader);
 	const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

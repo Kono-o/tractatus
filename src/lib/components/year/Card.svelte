@@ -6,8 +6,8 @@
 	import Marble from '../Marble.svelte';
 	import Emblem from './Emblem.svelte';
 
-	/** Whom their reading is like. It lies on its face at first. */
-	let { thinker, reader, dye }: { thinker: Thinker; reader: AuthorRef; dye: Dye | null | undefined } = $props();
+	/** Whom their reading is like. It lies on its face at first, and stays so while nobody can tell. */
+	let { thinker, reader, dye }: { thinker: Thinker | null; reader: AuthorRef; dye: Dye | null | undefined } = $props();
 
 	/** It follows a pointer a little. */
 	let lean = $state.raw({ x: 0, y: 0 });
@@ -17,12 +17,14 @@
 <svelte:window onpointermove={tilt} />
 
 <div class="table"><div class="held" style:transform="rotateY({(lean.x * 16).toFixed(1)}deg) rotateX({(lean.y * -12).toFixed(1)}deg)">
-	<div class="card">
+	<div class={['card', { shut: !thinker }]}>
 		<div class="back" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /><span><Eye open={0} size={84} stroke={1.2} /></span></div>
 		<div class="face"><div class="edge" aria-hidden="true"><Marble seed={reader.avatarSeed || reader.userId} {dye} /></div>
-			<div class="drawing"><Emblem of={thinker.id} delay={1500} /></div>
-			<h2>{thinker.name}</h2>
-			<p>{thinker.kind}</p>
+			{#if thinker}
+				<div class="drawing"><Emblem of={thinker.id} delay={1500} /></div>
+				<h2>{thinker.name}</h2>
+				<p>{thinker.kind}</p>
+			{/if}
 		</div>
 	</div>
 </div></div>
@@ -46,6 +48,10 @@
 		aspect-ratio: 5 / 7;
 		transform-style: preserve-3d;
 		animation: turn-over 1.3s 0.5s cubic-bezier(0.5, 0, 0.15, 1) backwards, hang 6s 1.8s ease-in-out infinite alternate;
+	}
+	.shut {
+		transform: rotateY(180deg);
+		animation: rise-in 0.8s 0.2s var(--ease) backwards, hang 6s 1s ease-in-out infinite alternate;
 	}
 	.card > * {
 		grid-area: 1 / 1;

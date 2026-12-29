@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { cubicInOut, cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Year } from '$lib/api/schema';
 	import type { Dye } from '$lib/dye';
 	import Eye from '../Eye.svelte';
@@ -7,6 +9,7 @@
 
 	/** The year, as large as the screen will have it, cut out of the reader's own marbled sheet. The last digit was still the old one a moment ago. Under it is whose it was. */
 	let { y, dye, inks }: { y: Year; dye: Dye | null | undefined; inks: string[] } = $props();
+	const id = $props.id();
 	const digits = $derived([...String(y.year)]);
 	const before = $derived([...String(y.year! - 1)]);
 	let open = $state(0);
@@ -14,18 +17,48 @@
 		const timer = setTimeout(() => (open = 1), 450);
 		return () => clearTimeout(timer);
 	});
+
+	let [w, h] = $state([0, 0]);
+	const across = $derived(w >= h ? 4 : 2);
+	const size = $derived(across === 4 ? Math.min(w * 0.45, h * 0.7) : Math.min(w * 0.74, h * 0.38));
+	/** What one takes up, and where it stands in that. */
+	const cell = $derived({ w: size * 0.54, h: size * 0.94, foot: size * 0.82 });
+	/** The round ones reach a little out of theirs. */
+	const spare = $derived(size * 0.08);
+
+	/** Seconds since it began. The sheet is cut along the figures themselves, so that nothing has to be laid over it: a slide that is turned over is flattened by the browser, and black would show. */
+	const LASTS = 2.4;
+	let now = $state(prefersReducedMotion.current ? LASTS : 0);
+	$effect(() => {
+		if (prefersReducedMotion.current) return;
+		let began = 0;
+		let frame = requestAnimationFrame(function step(time) {
+			began ||= time;
+			now = Math.min(LASTS, (time - began) / 1000);
+			if (now < LASTS) frame = requestAnimationFrame(step);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+	const gone = (from: number, lasts: number) => Math.min(1, Math.max(0, (now - from) / lasts));
+	/** Each comes up from below its cell, and the old one leaves over the top. */
+	const cut = $derived(digits.flatMap((digit, i) => {
+		const place = { x: spare + ((i % across) + 0.5) * cell.w, y: Math.floor(i / across) * cell.h, i };
+		const come = (1 - cubicOut(gone(0.25 + i * 0.09, 1.1))) * cell.h;
+		if (digit === before[i]) return [{ ...place, key: `${i}`, digit, off: come }];
+		const turn = cubicInOut(gone(1.35, 0.95));
+		return [...(turn < 1 ? [{ ...place, key: `${i} old`, digit: before[i], off: come - turn * cell.h }] : []), { ...place, key: `${i}`, digit, off: (1 - turn) * cell.h }];
+	}));
 </script>
 
-<div class="opening" aria-hidden="true">
+<div class="opening" aria-hidden="true" bind:clientWidth={w} bind:clientHeight={h}>
 	<span class="eye"><Eye {open} from={0} lively size={72} stroke={1.3} /></span>
-	<div class="cut">
-		<div class="paper"><Marble seed={y.reader.avatarSeed || y.reader.userId} {dye} /></div>
-		<div class="digits">
-			{#each digits as digit, i (i)}
-				<span style:--i={i} class={{ turns: digit !== before[i] }}>{#if digit !== before[i]}<s>{before[i]}</s>{/if}<b>{digit}</b></span>
-			{/each}
-		</div>
-	</div>
+	<div class="cut" style:width="{across * cell.w + spare * 2}px" style:height="{(4 / across) * cell.h}px" style:clip-path="url(#{id}-year)"><Marble seed={y.reader.avatarSeed || y.reader.userId} {dye} /></div>
+	<svg width="0" height="0">
+		{#each digits as _, i (i)}<clipPath id="{id}-{i}"><rect x={(i % across) * cell.w} y={Math.floor(i / across) * cell.h} width={cell.w + spare * 2} height={cell.h} /></clipPath>{/each}
+		<clipPath id="{id}-year">
+			{#each cut as { key, digit, x, y, off, i } (key)}<text {x} y={y + cell.foot + off} text-anchor="middle" font-size={size} clip-path="url(#{id}-{i})">{digit}</text>{/each}
+		</clipPath>
+	</svg>
 	<b class="who" style:--len={Math.max(7, y.reader.username.length + 1)}>@{y.reader.username}</b>
 	<div class="party"><Confetti {inks} delay={1750} from={0.62} /></div>
 </div>
@@ -52,70 +85,15 @@
 	.eye :global(svg) {
 		display: block;
 	}
-	/* What is black in it lets the light behind through, and the figures are windows onto the sheet. */
-	.cut {
-		position: relative;
-		isolation: isolate;
-		width: 100cqw;
-		mix-blend-mode: screen;
-	}
-	.paper {
-		position: absolute;
-		inset: 1px 0;
+	.cut :global(.sheet) {
 		filter: brightness(1.25) saturate(1.1);
 	}
-	.digits {
-		position: relative;
-		display: grid;
-		grid-template-columns: repeat(2, auto);
-		justify-content: center;
-		background: #000;
-		mix-blend-mode: multiply;
-		font: 560 min(74cqw, 38cqh) / 0.86 var(--title);
+	svg {
+		position: absolute;
+	}
+	text {
+		font-family: var(--title);
+		font-weight: 560;
 		font-variant-numeric: lining-nums tabular-nums;
-		letter-spacing: -0.05em;
-		color: #fff;
-	}
-	.digits > span {
-		display: grid;
-		overflow: clip;
-		padding: 0.13em 0.05em 0 0;
-		margin-right: -0.05em;
-	}
-	.digits b,
-	s {
-		grid-area: 1 / 1;
-		font-weight: inherit;
-		text-decoration: none;
-	}
-	.digits b {
-		animation: come 1.1s calc(0.25s + var(--i) * 0.09s) var(--ease) backwards;
-	}
-	.digits .turns b {
-		animation: come 0.95s 1.35s cubic-bezier(0.6, 0, 0.2, 1) backwards;
-	}
-	s {
-		animation: come 1.1s calc(0.25s + var(--i) * 0.09s) var(--ease) backwards, go 0.95s 1.35s cubic-bezier(0.6, 0, 0.2, 1) forwards;
-	}
-	@keyframes come {
-		from {
-			transform: translateY(105%);
-		}
-	}
-	@keyframes go {
-		to {
-			transform: translateY(-105%);
-		}
-	}
-	@container (min-aspect-ratio: 1) {
-		.digits {
-			grid-template-columns: repeat(4, auto);
-			font-size: min(47cqw, 70cqh);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		s {
-			display: none;
-		}
 	}
 </style>

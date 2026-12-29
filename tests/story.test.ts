@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
 import { figures, inksOf, paperAsked, rankings, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
-import { figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour } from '../src/lib/year';
+import { EVERY, figuresOf, guessOf, height, isEmpty, isOver, lasting, recordsOf, sayingOf, scenesOf, season, thinkerOf, usualHour, withPages } from '../src/lib/year';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$app/server', () => ({ read: (url: string) => new Response(new Uint8Array(readFileSync(new URL(`..${url}`, import.meta.url)))) }));
@@ -44,6 +44,32 @@ describe('the slides', () => {
 		// Over all the years there is no calendar to show.
 		expect(scenesOf({ ...full, year: null, days: { ...full.days, calendar: null } })).not.toContain('days');
 	});
+	it('are all there for the reader, and say what is missing', () => {
+		expect(EVERY).toHaveLength(14);
+		expect(EVERY.at(-1)).toBe('sum');
+		for (const id of EVERY) {
+			const said = sayingOf(year(), id);
+			expect(said.lead, id).toBeTruthy();
+			expect(Object.values(said).join(' '), id).not.toMatch(/undefined|NaN|null/);
+			expect(sayingOf(year((y) => (y.year = 2020)), id).lead, id).not.toMatch(/ yet$/);
+		}
+		expect(sayingOf(year((y) => (y.books.finished = 0)), 'books')).toMatchObject({ n: 0, of: 'books' });
+	});
+	it('count the pages the catalogue knows of where the reader did not say', () => {
+		const y = year((y) => {
+			const all = [book(1, { pageCount: null }), book(2, { pageCount: null }), book(3, { pageCount: 100 }), book(4, { pageCount: null })];
+			Object.assign(y.books, { finished: 4, pages: 100, all, longest: all[2], shortest: all[2], best: all.slice(0, 1) });
+			y.time.books = 1190;
+		});
+		const known: Record<string, number> = { OL1W: 700, OL2W: 50 };
+		const told = withPages(y, ({ bookId }) => known[bookId] ?? null);
+		expect(told.books).toMatchObject({ pages: 850, longest: { bookId: 'OL1W' }, shortest: { bookId: 'OL2W' }, best: [{ pageCount: 700 }] });
+		// 700, 50 and 100 pages, and 250 for the one nobody knows.
+		expect(told.time.books).toBe(1540);
+		told.shared = true;
+		expect(y.shared).toBe(true);
+		expect(withPages(y, () => null)).toBe(y);
+	});
 	it('speak to the reader, and about them to anybody else', () => {
 		for (const id of scenesOf(full)) {
 			const said = Object.values(sayingOf(full, id, false)).join(' ').replace('Your philosopher', '');
@@ -83,10 +109,11 @@ describe('what it comes to', () => {
 
 describe('the last slide', () => {
 	it('has its figures in full rows of three', () => {
-		expect(figures(year())).toEqual([]);
+		// One that has only begun is filled up to two rows with what is still at nothing.
+		expect(figures(year()).map(({ value }) => value)).toEqual(Array(6).fill('0'));
 		expect(figures(full)).toHaveLength(9);
 		expect(figures(full).slice(0, 6).map(({ value, unit, label }) => [value, unit, label].filter(Boolean).join(' '))).toEqual(['12 books', '3,600 pages', '103 hours', '40 days here', '6 days in a row', '9 pm busiest hour']);
-		expect(figures(year((y) => { y.books.finished = 1; y.books.pages = 90; y.days.active = 1; y.books.authors = 1; })).map(({ label }) => label)).toEqual(['book', 'pages', 'day here']);
+		expect(figures(year((y) => { y.books.finished = 1; y.books.pages = 90; y.days.active = 1; y.books.authors = 1; })).map(({ label }) => label)).toEqual(['book', 'pages', 'day here', 'author', 'minutes', 'days in a row']);
 	});
 	it('shows no book twice', () => {
 		expect(standing(full).map(({ bookId }) => bookId)).toEqual(['OL0W', 'OL1W', 'OL2W', 'OL3W', 'OL4W']);
@@ -102,7 +129,8 @@ describe('the last slide', () => {
 		expect(weeks.flatMap((tall, week) => (tall ? [[week, tall]] : []))).toEqual([[8, 1]]);
 		expect(months).toHaveLength(12);
 		expect(months[2]).toEqual({ week: 8, name: 'Mar' });
-		expect(weeksOf(year())).toBeNull();
+		expect(weeksOf(year())!.weeks).toEqual(Array(53).fill(0));
+		expect(weeksOf(year((y) => (y.days.calendar = null)))).toBeNull();
 	});
 	it('takes only colours there are', () => {
 		expect([paperAsked('moss'), paperAsked('toString'), paperAsked(null)]).toEqual(['moss', 'own', 'own']);

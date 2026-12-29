@@ -14,7 +14,7 @@
 		return values;
 	});
 	$effect(() => void countPages(logs.filter(({ endDate }) => endDate)));
-	const thickness = (log: OwnLog) => Math.max(4, Math.min(18, 9.5 * girth(pagesOf(log))));
+	const thickness = (log: OwnLog) => Math.max(3.5, Math.min(18, 80 * girth(pagesOf(log))));
 	const tallest = $derived(Math.max(1, ...piles.map((pile) => pile.reduce((sum, log) => sum + thickness(log) + 1, 0))));
 	/** Busy months are pressed to fit, and a quiet year gets thicker spines instead of empty air. */
 	const squeeze = $derived(Math.min(1.15, 120 / tallest));

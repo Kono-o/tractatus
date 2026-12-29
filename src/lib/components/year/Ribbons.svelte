@@ -7,8 +7,9 @@
 
 	/** The time that went into books, essays and writing: a bookmark for each, as long as it took. They hang in a draught. */
 	let { y, inks }: { y: Year; /** Colours, or the names of some in the style of the page. */ inks: readonly string[] } = $props();
-	const kinds = $derived(timeKinds(y));
-	const most = $derived(Math.max(...kinds.map(({ min }) => min)));
+	/** Before there are any, all three are only their ends. */
+	const kinds = $derived(timeKinds(y).length ? timeKinds(y) : ['Books', 'Essays', 'Writing'].map((name) => ({ name, min: 0 })));
+	const most = $derived(Math.max(1, ...kinds.map(({ min }) => min)));
 	/** The square root, or a short one would be only its end. */
 	const parts = $derived(kinds.map(({ name, min }, i) => ({ name, ...lasting(min), share: 0.24 + 0.76 * Math.sqrt(min / most), ink: inks[i % inks.length] })));
 

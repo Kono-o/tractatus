@@ -15,7 +15,7 @@
 
 <div class={['shelf', { met: books.length >= goal }]} role="progressbar" aria-label="Reading goal" aria-valuemin="0" aria-valuemax={goal} aria-valuenow={Math.min(books.length, goal)} aria-valuetext="{books.length} of {goal} books">
 	{#each stand as book, i (i)}
-		<span class="book" title={book.title} style:height="{dress(book.title).tall * 100}%" style:--thick={girth(pagesOf(book))} style:--i={i / stand.length}><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} plain={stand.length + gaps > 26} /></span>
+		<span class="book" title={book.title} style:height="{dress(book.title).tall * 100}%" style:--thick={girth(pagesOf(book)) * 10} style:--i={i / stand.length}><Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} plain={stand.length + gaps > 26} /></span>
 	{/each}
 	{#if narrow && gaps}<i style:flex-grow={gaps}></i>{:else}{#each { length: gaps }, i (i)}<i></i>{/each}{/if}
 </div>
@@ -52,7 +52,7 @@
 	/* As thick as it is long, beside the others. */
 	.book {
 		flex-grow: var(--thick);
-		max-width: calc(var(--thick) * 2.5rem);
+		max-width: calc(var(--thick) * 0.7rem);
 		transform-origin: 50% 100%;
 		transition: translate 0.45s var(--spring);
 		animation: stand 0.6s calc(var(--i) * 700ms) var(--ease) backwards;

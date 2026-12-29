@@ -18,12 +18,13 @@
 	import { packed } from '$lib/dye';
 	import { tint } from '$lib/stores/tint.svelte';
 	import { dyeOn, inksOf, spread, type Paper } from '$lib/sum';
-	import { countPages } from '$lib/stores/pages.svelte';
-	import { POOLS, usualHour, guessOf, sayingOf, scenesOf, thinkerOf, type SceneId } from '$lib/year';
+	import { countPages, pagesOf } from '$lib/stores/pages.svelte';
+	import { EVERY, POOLS, usualHour, guessOf, has, sayingOf, scenesOf, thinkerOf, withPages, type SceneId } from '$lib/year';
 	import Avatar from '../Avatar.svelte';
 	import Marble from '../Marble.svelte';
 	import Authors from './Authors.svelte';
 	import Best from './Best.svelte';
+	import Blank from './Blank.svelte';
 	import Card from './Card.svelte';
 	import Bookcase from './Bookcase.svelte';
 	import Books from './Books.svelte';
@@ -47,11 +48,13 @@
 	 * Somebody's year, one thing at a time. It goes on by itself, waits while it is held, and can be gone
 	 * through with a tap, a swipe or the arrow keys. Always on black, whatever the app looks like.
 	 */
-	let { y, own, onclose, onnumbers }: { y: Year; own: boolean; onclose: () => void; /** To the page with all of it. */ onnumbers?: () => void } = $props();
-	// So that the shelves in it know how thick each book is by the time they come.
-	$effect(() => void countPages(y.books.all));
+	let { y: given, own, onclose, onnumbers }: { y: Year; own: boolean; onclose: () => void; /** To the page with all of it. */ onnumbers?: () => void } = $props();
+	// Pages nobody entered are asked for, by the time the slides come that count them.
+	$effect(() => void countPages(given.books.all));
+	const y = $derived(withPages(given, pagesOf));
 
-	const scenes = $derived(scenesOf(y));
+	/** A reader sees all of them of their own year. To others there is no use in the empty ones. */
+	const scenes = $derived(own ? EVERY.filter((id) => id !== 'days' || y.days.calendar) : scenesOf(y));
 	let at = $state(0);
 	const id = $derived(scenes[Math.min(at, scenes.length - 1)]);
 	/** Whom they read most is asked before it is told, once, and only of the reader. */
@@ -173,6 +176,8 @@
 	/** So that a long number stays on the screen. */
 	const digits = $derived(say.n?.toLocaleString('en-GB').length ?? 1);
 	const named = $derived(id === 'author');
+	/** Those that show the same thing without anything in it. The rest look as they always do. */
+	const blank = $derived(['books', 'pages', 'author', 'best', 'records', 'read'].includes(id) && !has(y, id));
 </script>
 
 <svelte:window onkeydown={key} />
@@ -198,7 +203,7 @@
 
 	<div class="stage" bind:this={stage}>
 		{#key `${id} ${round} ${asking}`}
-			<section class={['slide', id, { asking }]} aria-label="{say.name}, {at + 1} of {scenes.length}" {@attach carrier.arrive} out:leave>
+			<section class={['slide', id, { asking, bare: say.n === undefined && !say.of && id !== 'open' }]} aria-label="{say.name}, {at + 1} of {scenes.length}" {@attach carrier.arrive} out:leave>
 				{#if id !== 'sum'}
 					<div class="words" aria-live="polite">
 						<p class="lead" style={line(0)}>{say.lead}</p>
@@ -209,6 +214,7 @@
 				{/if}
 				<div class="art">
 					{#if id === 'open'}<Opening {y} dye={dye ?? quiet(seed)} {inks} />
+					{:else if blank}<Blank of={id} />
 					{:else if id === 'time'}<Ribbons {y} {inks} />
 					{:else if id === 'books'}{#if y.books.all.length > 4}<Books books={y.books.all} best={y.books.best} />{:else}<Fan books={y.books.all} />{/if}
 					{:else if id === 'pages'}<Tower books={y.books.all} pages={y.books.pages} />
@@ -220,7 +226,7 @@
 					{:else if id === 'wrote'}<Written {y} />
 					{:else if id === 'people'}<Company {y} {own} {inks} />
 					{:else if id === 'days'}<div class="calendar"><Bookcase year={y.year!} calendar={y.days.calendar!} inks={months} /></div>
-					{:else if id === 'thinker' && thinker}<Card {thinker} reader={y.reader} dye={dye ?? quiet(seed)} />
+					{:else if id === 'thinker'}<Card {thinker} reader={y.reader} dye={dye ?? quiet(seed)} />
 					{:else}<Poster {y} {inks} /><div class="party"><Confetti {inks} delay={1300} many={120} from={0.8} /></div>{/if}
 				</div>
 				{#if id === 'thinker' && thinker}<div class="because"><p>{thinker.because}</p><p>{thinker.fact}</p></div>{/if}
@@ -435,7 +441,7 @@
 		inset: 0;
 	}
 	/* Where nothing is counted, the words are what is large. */
-	:is(.best, .records, .asking, .thinker) .lead {
+	.bare .lead {
 		font-size: 2.125rem;
 		line-height: 1.05;
 		letter-spacing: -0.03em;
@@ -527,7 +533,7 @@
 			max-width: 26rem;
 			font-size: 1.375rem;
 		}
-		:is(.best, .records, .asking, .thinker) .lead {
+		.bare .lead {
 			font-size: 4rem;
 			max-width: 8em;
 		}

@@ -3,15 +3,21 @@
 	import { count } from '$lib/format';
 	import { swap } from '$lib/motion';
 	import Digits from './Digits.svelte';
+	import Hung from './Hung.svelte';
 
-	/** The average, and how it came about: ten columns, half a star to five. */
+	/** The average, and how it came about: ten bookmarks, half a star to five. */
 	let { stats }: { stats: Pick<BookStats, 'average' | 'ratings' | 'distribution'> } = $props();
-	const peak = $derived(Math.max(1, ...stats.distribution));
 	let at = $state<number | null>(null);
 	const label = (slot: number) => {
 		const n = stats.distribution[slot];
 		return { score: (slot + 1) / 2, n, share: Math.round((n * 100) / stats.ratings) };
 	};
+	const parts = $derived(
+		stats.distribution.map((_, slot) => {
+			const { score, n, share } = label(slot);
+			return { n, label: slot === 0 ? '½' : slot % 2 ? String(score) : '', said: `${score} stars, ${count(n, 'rating')}, ${share}%` };
+		})
+	);
 	const seen = $derived(at === null ? null : label(at));
 </script>
 
@@ -20,27 +26,18 @@
 		{#if seen}{#key at}<b in:swap={{ duration: 160 }}>{seen.score}<small>★</small></b>{/key}<span>{count(seen.n, 'rating')}, {seen.share}%</span>
 		{:else}<b><Digits of={stats.average?.toFixed(1) ?? ''} /></b><span>{count(stats.ratings, 'rating')}</span>{/if}
 	</p>
-	<div class="columns" role="group" aria-label="Ratings from half a star to five" onpointerleave={(e) => e.pointerType === 'mouse' && (at = null)}>
-		{#each stats.distribution as votes, slot (slot)}
-			{const { score, n, share } = $derived(label(slot))}
-			<button type="button" class={{ on: at === slot, dim: at !== null && at !== slot }} aria-label="{score} stars, {count(n, 'rating')}, {share}%"
-				onpointerenter={(e) => e.pointerType === 'mouse' && (at = slot)} onfocus={() => (at = slot)} onblur={() => (at = null)} onclick={() => (at = slot)}>
-				<i style:--h={votes / peak} style:--i={slot}></i>
-			</button>
-		{/each}
-		<span>½</span><span>5</span>
-	</div>
+	<div class="chart"><Hung {parts} bind:at name="Ratings from half a star to five" /></div>
 </div>
 
 <style>
 	.ratings {
 		display: grid;
 		grid-template-columns: 6.25rem minmax(0, 1fr);
-		align-items: end;
+		align-items: start;
 		gap: 1.25rem;
 	}
 	.average {
-		padding-bottom: 1.25rem;
+		padding-top: 1rem;
 	}
 	b {
 		display: block;
@@ -60,53 +57,11 @@
 		white-space: nowrap;
 		color: var(--hint);
 	}
-	.columns {
-		display: grid;
-		grid-template-columns: repeat(10, minmax(0, 1fr));
+	.chart {
+		container-type: inline-size;
 		max-width: 20rem;
-	}
-	/* The whole height answers to a finger, not only the coloured part. */
-	button {
-		display: flex;
-		align-items: end;
-		height: 4rem;
-		padding-inline: 1.5px;
-	}
-	button:focus-visible {
-		border-radius: 4px;
-	}
-	i {
-		width: 100%;
-		height: max(3px, calc(var(--h) * 100%));
-		border-radius: 4px 4px 1px 1px;
-		background: var(--hue);
-		transform-origin: bottom;
-		animation: grow 0.6s var(--ease) backwards;
-		animation-delay: calc(var(--i) * 28ms);
-		transition: opacity 0.2s, translate 0.3s var(--spring);
-	}
-	.on i {
-		translate: 0 -2px;
 	}
 	small {
 		color: var(--hue);
-	}
-	.dim i {
-		opacity: 0.32;
-	}
-	.columns > span {
-		grid-column: 1;
-		padding-top: 0.375rem;
-		text-align: center;
-		font: 500 0.75rem/1 var(--ui);
-		color: var(--hint);
-	}
-	.columns > span:last-child {
-		grid-column: 10;
-	}
-	@keyframes grow {
-		from {
-			transform: scaleY(0);
-		}
 	}
 </style>

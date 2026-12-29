@@ -177,13 +177,14 @@ export const byline = (face: Node, name: string, note: string) => box({ alignIte
 /** What readers made of a book: the mean, and how many gave ½, 1, … 5 stars. */
 export function verdict(mean: number, { ratings, distribution }: Pick<BookStats, 'ratings' | 'distribution'>): Node {
 	const most = Math.max(...distribution);
+	// They hang from a rail like bookmarks, as they do on the page.
 	return box(
 		{ alignItems: 'center', gap: 24 },
 		box({ fontFamily: 'Title', fontSize: 80, lineHeight: 1, letterSpacing: '-0.045em' }, mean.toFixed(1)),
 		box({ flexDirection: 'column', gap: 10 }, stars(mean, 27), small(`from ${count(ratings, 'reader')}`)),
 		// With fewer there is nothing to compare.
 		ratings > 4 &&
-			box({ alignItems: 'flex-end', gap: 5, height: 68, marginLeft: 24 }, ...distribution.map((n) => box({ width: 10, height: Math.max(5, (68 * n) / most), borderRadius: 4, background: n === most ? C.ink : n ? 'rgba(255,255,255,0.45)' : C.faint })))
+			drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 175 76"><rect width="175" height="4" rx="2" fill="#fff" fill-opacity=".45"/>${distribution.map((n, i) => (n ? `<path d="M${i * 18} 4h13v${Math.max(12, (72 * n) / most)}l-6.5-5-6.5 5z" fill="#fff" fill-opacity="${n === most ? 1 : 0.5}"/>` : '')).join('')}</svg>`, 175, 76, { marginLeft: 24 })
 	);
 }
 

@@ -81,9 +81,11 @@ describe('the back of a book', () => {
 	});
 	it('is as thick as the book has pages', () => {
 		expect(girth(800)).toBeGreaterThan(girth(400) * 1.6);
-		expect(girth(400)).toBeGreaterThan(girth(120) * 1.6);
+		expect(girth(400)).toBeGreaterThan(girth(200) * 1.6);
+		// A paperback of two hundred pages is some 14 mm thick and 20 cm tall.
+		expect(girth(208)).toBeCloseTo(0.068, 2);
 		expect(girth(null)).toBe(girth(250));
-		expect(girth(90_000)).toBe(girth(1300));
+		expect(girth(90_000)).toBe(girth(1200));
 	});
 	it('has its pages counted by the catalogue, all of a shelf in one go', async () => {
 		const asked: string[] = [];
@@ -109,6 +111,7 @@ describe('a shelf', () => {
 				expect(place.x, at).toBeGreaterThanOrEqual(-0.01);
 				expect(place.x + place.w, at).toBeLessThanOrEqual(w + 0.01);
 				expect(place.h, at).toBeLessThanOrEqual(high + 0.01);
+				if (!place.faced) expect(place.w / high, at).toBeLessThanOrEqual(girth(place.book.pageCount) * 1.1 + 0.01);
 				if (i) expect(place.x, at).toBeGreaterThanOrEqual(row[i - 1].x + row[i - 1].w - 0.01);
 			});
 		}

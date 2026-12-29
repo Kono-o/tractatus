@@ -42,7 +42,7 @@ export const spread = (three: readonly string[], steps: number): string[] =>
 /* ── What is on it ──────────────────────────────────────────────────────── */
 
 const n = (value: number) => value.toLocaleString('en-GB');
-/** Nine figures, or six, or three: what counts for most first, and never a row that is not full. */
+/** Nine figures, or six: what counts for most first, and never a row that is not full. */
 export function figures(y: Year): { value: string; /** Said small, after it. */ unit?: string; label: string }[] {
 	const { books, essays, reading, days, people } = y;
 	const time = lasting(minutes(y));
@@ -60,8 +60,12 @@ export function figures(y: Year): { value: string; /** Said small, after it. */ 
 		{ of: people.heard, label: people.heard === 1 ? 'like or comment' : 'likes, comments' },
 		{ of: books.authors, label: books.authors === 1 ? 'author' : 'authors' },
 		{ of: people.followers, label: people.followers === 1 ? 'new follower' : 'new followers' }
-	].flatMap(({ of, value, unit, label }) => (of ? [{ value: value ?? n(of), unit, label }] : []));
-	return all.slice(0, Math.min(9, all.length < 3 ? all.length : all.length - (all.length % 3)));
+	].map(({ of, value, unit, label }) => ({ of, value: value ?? n(of), unit, label }));
+	const some = all.filter(({ of }) => of);
+	// A year that has only begun has the first of the others too, at nothing.
+	const rest = all.filter(({ of, value }) => !of && value === '0');
+	const shown = some.length < 6 ? [...some, ...rest].slice(0, 6) : some.slice(0, Math.min(9, some.length - (some.length % 3)));
+	return shown.map(({ value, unit, label }) => ({ value, unit, label }));
 }
 
 export interface Ranking {
@@ -88,13 +92,13 @@ export function standing({ books }: Year, most = 5): YearBook[] {
 /** The year as one long shelf: a book for every week, 0 to 1 tall, and where each month begins. Null when there is no calendar. */
 export function weeksOf(y: Year): { weeks: number[]; months: { week: number; name: string }[] } | null {
 	const { year, days: { calendar } } = y;
-	if (!year || !calendar || !Object.keys(calendar).length) return null;
+	if (!year || !calendar) return null;
 	const begin = Date.UTC(year, 0, 1);
 	const first = (new Date(begin).getUTCDay() + 6) % 7;
 	const weekOf = (time: number) => Math.floor((first + (time - begin) / 86_400_000) / 7);
 	const sums = Array<number>(weekOf(Date.UTC(year, 11, 31)) + 1).fill(0);
 	for (const [day, things] of Object.entries(calendar)) sums[weekOf(Date.parse(day))] += things;
-	const most = Math.max(...sums);
+	const most = Math.max(1, ...sums);
 	const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((name, m) => ({ name, week: weekOf(Date.UTC(year, m, 1)) }));
 	return { weeks: sums.map((n) => (n ? 0.3 + 0.7 * Math.sqrt(n / most) : 0)), months };
 }

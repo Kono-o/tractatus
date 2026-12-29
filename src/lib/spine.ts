@@ -516,5 +516,8 @@ function made({ title, author, skin, pictured = false, w, h, least = 6.4, flat =
 
 /* ── How thick it is ────────────────────────────────────────────────────── */
 
-/** Beside others, by its pages: paper is as thick for all, and the boards are on every one. Of a book nobody has counted it is that of an ordinary one. */
-export const girth = (pages: number | null | undefined): number => 0.3 + Math.min(1300, Math.max(60, pages || 250)) / 500;
+/**
+ * As a share of how tall it stands, by its pages: 200 of them are some 14 mm on a paperback of 20 cm, and
+ * the covers are on every one. A book nobody has counted is as thick as an ordinary one.
+ */
+export const girth = (pages: number | null | undefined): number => 0.014 + Math.min(1200, Math.max(140, pages || 250)) * 0.00026;
