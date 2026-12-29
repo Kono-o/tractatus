@@ -12,9 +12,10 @@ import { PUBLIC_ORIGIN } from '$lib/site';
 import { shelve } from '$lib/shelf';
 import { dress } from '$lib/spine';
 import { faceDye, quiet } from '$lib/marble';
-import { REACH, SEAL, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, ribbon, stampsOf, thanksFor, type Stamp } from '$lib/poster';
+import { REACH, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, ribbon, sealing, stampsOf, thanksFor, type Stamp } from '$lib/poster';
 import { APART, keepsakes, openBook, type Drawn } from '$lib/spread';
 import { dyeOn, inksOf, shelfOf, spanOf, spread, type Paper } from '$lib/sum';
+import { made } from '$lib/texture';
 import { EMBLEMS, POOLS, clockAt, figuresOf, height as pileOf, lasting, monthName, recordsOf, sayingOf, scenesOf, thickness, thinkerOf, timeKinds, usualHour, withPages, type SceneId, type ThinkerId } from '$lib/year';
 import { C, DEGRADED, SHADOW, avatar, box, clip, drawing, eye, flat, front, heading, image, outline, passage, photograph, roomOf, row, seedOf, sent, small, spine, stars, titleSize, volume, type Child, type Node, type Style, type Volume } from './og';
 import { dyeBehind } from './faces';
@@ -27,6 +28,8 @@ interface Place { w: number; h: number }
 const over = { position: 'absolute', left: 0, top: 0 };
 const svg = ({ w, h }: Place, body: string, style = {}): Node => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`, w, h, style);
 const at = (n: number) => n.toFixed(1);
+/** What makes a sheet of so many dots paper. */
+const creased = (w: number, h: number, from = 0, round = 0): Node => svg({ w, h }, `<defs>${made('p', 'paper', from, from, 2.3)}</defs><rect width="${w}" height="${h}" rx="${round}" fill="url(#p)"/>`, over);
 
 const volumes = (books: Pick<YearBook, 'title' | 'bookAuthor' | 'coverUrl'>[], size: 'M' | 'L' = 'M'): Promise<Volume[]> =>
 	Promise.all(books.map(({ title, bookAuthor, coverUrl }) => volume(title, bookAuthor, resizeCover(coverUrl, size))));
@@ -69,11 +72,11 @@ function ribbons(y: Year, { w, h }: Place, inks: readonly string[]): Child {
 			return `<stop offset="${at(n / 12)}" stop-color="${bend > 0 ? '#fff' : '#000'}" stop-opacity="${(Math.abs(bend) * (bend > 0 ? 0.3 : 0.17)).toFixed(3)}"/>`;
 		}).join('');
 		const shape = `M${side(-wide / 2).join('L')}L${at(end.x)} ${at(end.y - wide * 0.36)}L${side(wide / 2).reverse().join('L')}Z`;
-		return `<linearGradient id="s${i}" x2="0" y2="1">${satin}</linearGradient><path d="${shape}" fill="${inks[i % 3]}"/><path d="${shape}" fill="url(#s${i})"/>${[-1, 1].map((by) => `<path d="M${side(by * (wide / 2 - 14)).slice(0, 30).join('L')}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="3"/>`).join('')}`;
+		return `<linearGradient id="s${i}" x2="0" y2="1">${satin}</linearGradient><path d="${shape}" fill="${inks[i % 3]}"/><path d="${shape}" fill="url(#c)"/><path d="${shape}" fill="url(#s${i})"/>${[-1, 1].map((by) => `<path d="M${side(by * (wide / 2 - 14)).slice(0, 30).join('L')}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="3"/>`).join('')}`;
 	});
 	return box(
 		{ flexDirection: 'column', justifyContent: 'space-between', width: w, height: h },
-		svg({ w, h: tall }, drawn.join('')),
+		svg({ w, h: tall }, `<defs>${made('c', 'cloth')}</defs>${drawn.join('')}`),
 		box({ width: w }, ...kinds.map(({ name, min }) => {
 			const { n, unit } = lasting(min);
 			return box({ flexDirection: 'column', alignItems: 'center', gap: 6, width: lane }, heading(n.toLocaleString('en-GB'), 86, { lineHeight: 1 }), small(unit, 28, { color: C.muted }), small(name, 33, { color: C.ink }));
@@ -185,9 +188,10 @@ async function written(y: Year, { w, h }: Place): Promise<Child> {
 	const leaf = (turn: number, background: string) => ({ position: 'absolute', left: (w - wide) / 2, top: (h - high) / 2, width: wide, height: high, borderRadius: 12, background, transform: `rotate(${turn}deg)` });
 	return box(
 		{ position: 'relative', width: w, height: h },
-		...[8, -9, 4, -5].slice(-Math.min(4, y.essays.published - 1) || 4).map((turn, i) => box({ ...leaf(turn, i % 2 ? '#dedad2' : '#cdc9c1') })),
+		...[8, -9, 4, -5].slice(-Math.min(4, y.essays.published - 1) || 4).map((turn, i) => box({ ...leaf(turn, i % 2 ? '#dedad2' : '#cdc9c1'), overflow: 'hidden' }, creased(wide, high, i * 90))),
 		box(
 			{ ...leaf(-1.5, C.paper), flexDirection: 'column', overflow: 'hidden', color: C.print, boxShadow: SHADOW },
+			creased(wide, high),
 			image && box({ position: 'relative', width: wide, height: Math.round(high * 0.33) }, image),
 			box(
 				{ flexDirection: 'column', padding: inset },
@@ -238,11 +242,11 @@ function days(y: Year, { w, h }: Place, inks: readonly string[]): Child {
 		const stands = Array.from({ length: new Date(Date.UTC(y.year!, m + 1, 0)).getUTCDate() }, (_, d) => {
 			const things = calendar[`${y.year}-${String(m + 1).padStart(2, '0')}-${String(d + 1).padStart(2, '0')}`] ?? 0;
 			const tall = (high * (38 + 56 * Math.sqrt(things / most) + ((d * 7 + m * 3) % 5) * 1.5)) / 100;
-			return things ? `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" fill="${ink}"/>${d % 3 ? '' : `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" opacity=".16"/>`}` : '';
+			return things ? `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" fill="${ink}"/><rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" fill="url(#c)"/>${d % 3 ? '' : `<rect x="${at(x + label + d * step)}" y="${at(top + high - tall)}" width="${at(step - 3)}" height="${at(tall)}" rx="4" opacity=".16"/>`}` : '';
 		}).join('');
 		return `${stands}<rect x="${at(x + label)}" y="${at(top + high)}" width="${at(wide - label)}" height="${board}" rx="2" fill="#fff" opacity=".3"/>`;
 	});
-	return box({ position: 'relative', width: w, height: h }, svg({ w, h }, books.join(''), over), ...names);
+	return box({ position: 'relative', width: w, height: h }, svg({ w, h }, `<defs>${made('c', 'cloth')}</defs>${books.join('')}`, over), ...names);
 }
 
 const emblem = (id: ThinkerId, size: number, ink: string) => drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="${EMBLEMS[id]}"/></svg>`, size, size);
@@ -253,7 +257,8 @@ function thinker(y: Year, { w, h }: Place): Child {
 	const high = Math.min(tall ? h - 220 : h, 1000);
 	const wide = Math.round((high * 5) / 7);
 	const face = box(
-		{ flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: wide, height: high, padding: wide * 0.09, borderRadius: wide * 0.06, background: C.paper, color: C.print, boxShadow: SHADOW },
+		{ position: 'relative', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', width: wide, height: high, padding: wide * 0.09, borderRadius: wide * 0.06, background: C.paper, color: C.print, boxShadow: SHADOW },
+		creased(wide, high, 0, wide * 0.06),
 		box({ height: high * 0.62, alignItems: 'center' }, emblem(of.id, Math.round(wide * 0.6), C.print)),
 		box({ flexDirection: 'column', alignItems: 'center', gap: 14 }, heading(of.name, wide * 0.118), small(of.kind, wide * 0.05, { color: C.faded }))
 	);
@@ -367,7 +372,7 @@ function hung(y: Year, w: number, long: number, inks: readonly string[]): Node {
 		const k = Math.min(wide, h * 0.8);
 		const set = Math.min(k * 0.42, (wide * 0.76) / ((value.length + (unit ? 1 : 0)) * 0.44));
 		return [
-			svg({ w: wide, h: h + 20 }, `<defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><linearGradient id="s" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".34"/><stop offset=".1" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs><path d="${shape}" transform="translate(0 9)" opacity=".34" filter="url(#b)"/><path d="${shape}" fill="${tints[i]}"/><path d="${shape}" fill="url(#s)"/><path d="${threads}" stroke="${ink}" stroke-opacity=".34" stroke-width="2" stroke-dasharray="7 5" fill="none"/>`, { position: 'absolute', left, top: 0 }),
+			svg({ w: wide, h: h + 20 }, `<defs>${made('c', 'cloth')}<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><linearGradient id="s" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".34"/><stop offset=".1" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs><path d="${shape}" transform="translate(0 9)" opacity=".34" filter="url(#b)"/><path d="${shape}" fill="${tints[i]}"/><path d="${shape}" fill="url(#c)"/><path d="${shape}" fill="url(#s)"/><path d="${threads}" stroke="${ink}" stroke-opacity=".34" stroke-width="2" stroke-dasharray="7 5" fill="none"/>`, { position: 'absolute', left, top: 0 }),
 			box({ position: 'absolute', left, top: 0, width: wide, height: h - wide * 0.31, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' },
 				drawing(icon(id, ink), k * 0.24, k * 0.24, { marginBottom: k * 0.09 }),
 				box({ alignItems: 'flex-end', gap: 4, color: ink }, digits(value, set), unit && digits(unit, set * 0.5, { letterSpacing: 0 })),
@@ -417,7 +422,7 @@ async function posted(y: Year, stamps: Stamp[], h: number, apart: number, inks: 
 			: box({ width: inner, height: high, alignItems: 'center', justifyContent: 'center', background: tints[i] }, front(volume, Math.round(high * 0.86), Math.round(high * 0.86 * Math.min(0.72, volume.ratio))));
 		const set = Math.min(27 * k, (inner * 0.98) / (name.length * 0.47));
 		return box({ position: 'relative', width: w, height: h, transform: `rotate(${TILT[i % 4]}deg)` },
-			svg({ w: w + 30, h: h + 30 }, `<defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs><g transform="translate(15 10)"><path d="${perforated(w, h, 5.4 * k)}" transform="translate(0 8)" opacity=".36" filter="url(#b)"/><path d="${perforated(w, h, 5.4 * k)}" fill="#fbfaff"/></g>`, { position: 'absolute', left: -15, top: -10 }),
+			svg({ w: w + 30, h: h + 30 }, `<defs>${made('p', 'paper', i * 97, i * 61)}<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs><g transform="translate(15 10)"><path d="${perforated(w, h, 5.4 * k)}" transform="translate(0 8)" opacity=".36" filter="url(#b)"/><path d="${perforated(w, h, 5.4 * k)}" fill="#fbfaff"/><path d="${perforated(w, h, 5.4 * k)}" fill="url(#p)"/></g>`, { position: 'absolute', left: -15, top: -10 }),
 			box({ position: 'absolute', left: (w - inner) / 2, top: (w - inner) / 2, width: inner, flexDirection: 'column', color: dark },
 				art,
 				box({ fontFamily: 'Title', fontSize: set, lineHeight: 1, height: 27 * k, alignItems: 'flex-end', marginTop: 9 * k, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }, name),
@@ -427,7 +432,7 @@ async function posted(y: Year, stamps: Stamp[], h: number, apart: number, inks: 
 	const sealed = legible(cloths(inks, 1)[0]);
 	const row = n > 0 && box({ position: 'relative', width: w * n + apart * (n - 1), height: h, gap: apart }, ...drawn,
 		box({ position: 'absolute', right: -32 * k, top: -46 * k, width: 122 * k, height: 122 * k, transform: 'rotate(12deg)' },
-			drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130"><path d="${SEAL}" fill="${cloths(inks, 1)[0]}"/><circle cx="65" cy="65" r="49" fill="none" stroke="${sealed}" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 4.55"/></svg>`, 122 * k, 122 * k, over),
+			drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">${sealing(cloths(inks, 1)[0])}<circle cx="65" cy="65" r="49" fill="none" stroke="${sealed}" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 4.55"/></svg>`, 122 * k, 122 * k, over),
 			box({ position: 'absolute', left: 0, top: 27 * k, width: 122 * k, flexDirection: 'column', alignItems: 'center', color: sealed }, eye(38 * k, 1.9, {}, sealed), box({ fontFamily: 'Title', fontSize: 29 * k, lineHeight: 1, marginTop: -4 * k }, String(y.year)))));
 	// With a portrait still to come it is not kept for long.
 	if (row && !complete) row.props[DEGRADED] = '1';

@@ -75,7 +75,7 @@
 		grid-template-rows: minmax(0, 1fr) auto auto;
 		justify-items: center;
 		padding: calc(var(--w) * 0.09);
-		background: #f7f5f0;
+		background: var(--creases) 0 0 / 30rem, #f7f5f0;
 		color: #17150f;
 		text-align: center;
 	}

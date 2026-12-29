@@ -7,6 +7,9 @@
 import { error } from '@sveltejs/kit';
 import { read } from '$app/server';
 import satori, { type Font } from 'satori';
+import paperTile from '$lib/textures/paper.png?inline';
+import clothTile from '$lib/textures/cloth.png?inline';
+import { made, woven } from '$lib/texture';
 import title from './fonts/title-latin.woff?url';
 import titleExt from './fonts/title-latin-ext.woff?url';
 import text from './fonts/text-latin.woff?url';
@@ -105,7 +108,8 @@ function shape(data: Buffer): number {
 }
 
 export const image = (src: string, width: number, height: number, style: Style = {}, extra = {}): Node => el('img', { src, width, height, style: { width, height, flexShrink: 0, ...style }, ...extra }, []);
-export const drawing = (svg: string, width: number, height: number, style: Style = {}): Node => image(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width, height, style);
+const TILES = { paper: paperTile, cloth: clothTile };
+export const drawing = (svg: string, width: number, height: number, style: Style = {}): Node => image(`data:image/svg+xml;base64,${Buffer.from(woven(svg, TILES)).toString('base64')}`, width, height, style);
 
 /* The words. */
 
@@ -356,7 +360,7 @@ export function spine(book: Volume, width: number, height: number, lying = false
 		src && art?.whole && image(src, Math.round(w / DRAWN), h, { position: 'absolute', left: 0, top: 0 }),
 		src && art?.whole && box(over({ background: paper, opacity: art.veil })),
 		src && art && !art.whole && box(over({ top: art.y, height: art.h, overflow: 'hidden' }), image(src, w, art.h, { objectFit: 'cover' })),
-		drawn && drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${drawn}</svg>`, w, h, over({})),
+		drawing(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${made('c', 'cloth')}</defs>${drawn}<rect width="${w}" height="${h}" fill="url(#c)"/></svg>`, w, h, over({})),
 		...lines.map(({ text, x, y, size, long, face, track, fill, across, capitals }) => {
 			// A line stands in the middle of its box by its own measure, and here by the height of its letters.
 			const { up, down } = letters[face];

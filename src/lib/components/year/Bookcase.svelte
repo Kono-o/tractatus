@@ -71,7 +71,7 @@
 	span {
 		width: 100%;
 		border-radius: 1.5px 1.5px 0 0;
-		background: var(--ink);
+		background: var(--weave, none) 0 0 / 4.5rem, var(--ink);
 		pointer-events: none;
 		transition: scale 0.25s var(--spring);
 		transform-origin: bottom;

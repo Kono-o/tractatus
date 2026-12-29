@@ -38,19 +38,19 @@
 		width: min(78cqw, 68cqh);
 		height: min(104cqw, 90cqh);
 		border-radius: 0.375rem;
-		background: #cdc9c1;
+		background: var(--creases) 0 0 / 30rem, #cdc9c1;
 		rotate: var(--turn, 0deg);
 		animation: lay 0.8s calc(0.2s + (4 - var(--i, 0)) * 80ms) var(--ease) backwards, stir 6s calc(var(--i, 0) * -1.4s) ease-in-out infinite alternate;
 	}
 	.sheet:nth-child(even) {
-		background: #dedad2;
+		background: var(--creases) 5rem 9rem / 30rem, #dedad2;
 	}
 	.sheet.top {
 		display: flex;
 		flex-direction: column;
 		rotate: -1.5deg;
 		padding: 7cqmin 7cqmin 0;
-		background: #f7f5f0;
+		background: var(--creases) 11rem 4rem / 30rem, #f7f5f0;
 		color: #17150f;
 		overflow: hidden;
 	}

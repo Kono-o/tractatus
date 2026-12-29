@@ -3,6 +3,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { Year } from '$lib/api/schema';
+	import cloth from '$lib/textures/cloth.png';
 	import { lasting, timeKinds } from '$lib/year';
 
 	/** The time that went into books, essays and writing: a bookmark for each, as long as it took. They hang in a draught. */
@@ -21,6 +22,13 @@
 		let [w, h, ratio, frame, began] = [0, 0, 1, 0, 0];
 		let seen = true;
 		const STEPS = 40;
+		const tile = new Image();
+		let weave: CanvasPattern | null = null;
+		tile.onload = () => {
+			weave = pen.createPattern(tile, 'repeat');
+			if (calm && w) draw(began);
+		};
+		tile.src = cloth;
 		const draw = (now: number) => {
 			began ||= now;
 			const t = calm ? 3 : (now - began) / 1000;
@@ -49,6 +57,12 @@
 				pen.closePath();
 				pen.fillStyle = ink.startsWith('--') ? style.getPropertyValue(ink) : ink;
 				pen.fill();
+				if (weave) {
+					// It is let down and sways with its ribbon.
+					weave.setTransform(new DOMMatrix().translateSelf(end.x, long).scaleSelf(0.5));
+					pen.fillStyle = weave;
+					pen.fill();
+				}
 				// Satin: light where it bends towards us, and shade where it bends away.
 				pen.save();
 				pen.clip();

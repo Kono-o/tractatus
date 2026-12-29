@@ -97,10 +97,11 @@
 	i {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.13) 22%, transparent 46%, rgb(0 0 0 / 0.2));
+		/* Where there is a `--weave` it is bound in cloth. */
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.13) 22%, transparent 46%, rgb(0 0 0 / 0.2)), var(--weave, none) 0 0 / 4.5rem;
 		box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 0.28);
 	}
 	.lying i {
-		background: linear-gradient(rgb(255 255 255 / 0.17), transparent 34%, rgb(0 0 0 / 0.22));
+		background: linear-gradient(rgb(255 255 255 / 0.17), transparent 34%, rgb(0 0 0 / 0.22)), var(--weave, none) 0 0 / 4.5rem;
 	}
 </style>

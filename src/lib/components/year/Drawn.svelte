@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { resizeCover } from '$lib/api/books';
 	import type { Drawn } from '$lib/spread';
+	import { woven } from '$lib/texture';
+	import cloth from '$lib/textures/cloth.png';
+	import paper from '$lib/textures/paper.png';
 	import Cover from '../Cover.svelte';
 
 	/** A drawing out of spread.ts, as wide as the place it is in. `face` is the portrait that goes on it, in two inks. */
@@ -10,7 +13,7 @@
 
 <div class="drawn" role="img" aria-label={thing.words.map(({ text }) => text).join(', ')} style:aspect-ratio="{thing.w} / {thing.h}" style:rotate={thing.tilt ? `${thing.tilt}deg` : undefined}>
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- one of our own drawings -->
-	<svg viewBox="0 0 {thing.w} {thing.h}">{@html thing.art}</svg>
+	<svg viewBox="0 0 {thing.w} {thing.h}">{@html woven(thing.art, { cloth, paper })}</svg>
 	{#each thing.plates as { x, y, w, h, round, book }, i (i)}
 		<span style:left={share(x, thing.w)} style:top={share(y, thing.h)} style:width={share(w, thing.w)} style:height={share(h, thing.h)} style:border-radius="{share(round ?? 0, w)} / {share(round ?? 0, h)}">
 			{#if book}<Cover src={resizeCover(book.coverUrl, 'S')} title={book.title} author={book.bookAuthor} eager bare />{:else if face}<img src={face} alt="" />{/if}

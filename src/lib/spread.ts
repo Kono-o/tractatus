@@ -2,6 +2,7 @@ import type { Year, YearBook } from '$lib/api/schema';
 import { onTheWay, rich } from './dye';
 import { ICONS, cloths, factsOf, legible, restOf, type Fact, type IconId } from './poster';
 import { spread, weeksOf } from './sum';
+import { made } from './texture';
 import type { Thinker } from './year';
 
 /**
@@ -155,11 +156,11 @@ export function openBook(y: Year, inks: readonly string[], said = true): Drawn |
 	// Slips between them, and the ribbon.
 	const slips = [[1, 92, 1], [1, 142, 2], [-1, 230, 1]].map(([side, z, n]) => `<rect x="${side > 0 ? w - 26 : -8}" y="${z}" width="34" height="30" rx="3" fill="${rich(inks[n], 0.6, true)}"/>`).join('');
 	const art =
-		`<defs><linearGradient id="fold"><stop offset="0" stop-color="${dark}" stop-opacity=".05"/><stop offset=".1" stop-color="${dark}" stop-opacity="0"/><stop offset=".4" stop-color="${dark}" stop-opacity=".02"/><stop offset=".47" stop-color="${dark}" stop-opacity=".12"/><stop offset=".5" stop-color="${dark}" stop-opacity=".42"/><stop offset=".53" stop-color="${dark}" stop-opacity=".12"/><stop offset=".6" stop-color="${dark}" stop-opacity=".02"/><stop offset=".9" stop-color="${dark}" stop-opacity="0"/><stop offset="1" stop-color="${dark}" stop-opacity=".05"/></linearGradient></defs>` +
-		`${slips}<rect x="1" y="10" width="${w - 2}" height="${h - 20}" rx="11" fill="${board}"/><rect x="1" y="${h - 22}" width="${w - 2}" height="12" rx="6" fill="#000" opacity=".16"/>` +
-		`${leaves}<path d="${page(-1)}" fill="${paper}"/><path d="${page(1)}" fill="${paper}"/><path d="${page(-1)}${page(1)}" fill="url(#fold)"/>` +
+		`<defs>${made('leaves', 'paper')}${made('leaves-too', 'paper', 200, 150)}${made('board', 'cloth')}<linearGradient id="fold"><stop offset="0" stop-color="${dark}" stop-opacity=".05"/><stop offset=".1" stop-color="${dark}" stop-opacity="0"/><stop offset=".4" stop-color="${dark}" stop-opacity=".02"/><stop offset=".47" stop-color="${dark}" stop-opacity=".12"/><stop offset=".5" stop-color="${dark}" stop-opacity=".42"/><stop offset=".53" stop-color="${dark}" stop-opacity=".12"/><stop offset=".6" stop-color="${dark}" stop-opacity=".02"/><stop offset=".9" stop-color="${dark}" stop-opacity="0"/><stop offset="1" stop-color="${dark}" stop-opacity=".05"/></linearGradient></defs>` +
+		`${slips}<rect x="1" y="10" width="${w - 2}" height="${h - 20}" rx="11" fill="${board}"/><rect x="1" y="10" width="${w - 2}" height="${h - 20}" rx="11" fill="url(#board)"/><rect x="1" y="${h - 22}" width="${w - 2}" height="12" rx="6" fill="#000" opacity=".16"/>` +
+		`${leaves}<path d="${page(-1)}" fill="${paper}"/><path d="${page(1)}" fill="${paper}"/><path d="${page(-1)}" fill="url(#leaves)"/><path d="${page(1)}" fill="url(#leaves-too)"/><path d="${page(-1)}${page(1)}" fill="url(#fold)"/>` +
 		pages.map((one) => one.art).join('') +
-		`<path d="M${MID - 8} 27q8 4 16 0V${h - 2}l-8-9-8 9z" fill="${rich(inks[1], 0.56, true)}"/><path d="M${MID - 8} 27q8 4 16 0v26h-16z" fill="#000" opacity=".12"/>`;
+		`<path d="M${MID - 8} 27q8 4 16 0V${h - 2}l-8-9-8 9z" fill="${rich(inks[1], 0.56, true)}"/><path d="M${MID - 8} 27q8 4 16 0V${h - 2}l-8-9-8 9z" fill="url(#board)"/><path d="M${MID - 8} 27q8 4 16 0v26h-16z" fill="#000" opacity=".12"/>`;
 	const heading = (text: string, x: number): Word => ({ x, y: 53, size: 25, text, ink: onTheWay(dark, paper, 0.28), face: 'ui' });
 	return {
 		id: 'book', w, h, art,
@@ -182,8 +183,8 @@ function card({ name, kind }: Thinker, inks: readonly string[]): Drawn {
 	const shape = `<rect x="2" y="2" width="${w - 4}" height="${TALL - 6}" rx="7"`;
 	return {
 		id: 'card', w, h: TALL, tilt: -1.8,
-		art: `${under('card', `${shape}/>`)}${shape} fill="${onTheWay(inks[0], '#fffefb', 0.955)}"/><rect x="10" y="10" width="${w - 20}" height="${TALL - 22}" rx="3" fill="none" stroke="${rich(inks[0], 0.5, true)}" stroke-width="1.6" opacity=".55"/>` +
-			`<path d="M${w / 2 + 6} -9l84 3-2 5 2 6-2 5 1 5-84-3 2-5-2-6 2-5z" fill="${tape}" opacity=".86"/>`,
+		art: `<defs>${made('card-paper', 'paper', 60, 230)}${made('tape', 'cloth')}</defs>${under('card', `${shape}/>`)}${shape} fill="${onTheWay(inks[0], '#fffefb', 0.955)}"/>${shape} fill="url(#card-paper)"/><rect x="10" y="10" width="${w - 20}" height="${TALL - 22}" rx="3" fill="none" stroke="${rich(inks[0], 0.5, true)}" stroke-width="1.6" opacity=".55"/>` +
+			[`fill="${tape}" opacity=".86"`, 'fill="url(#tape)"'].map((fill) => `<path d="M${w / 2 + 6} -9l84 3-2 5 2 6-2 5 1 5-84-3 2-5-2-6 2-5z" ${fill}/>`).join(''),
 		plates: [{ x: 19, y: 19, w: 78, h: 94, round: 39 }],
 		words: [
 			{ x: 112, y: 47, size: 20, text: 'Reads like', ink, face: 'ui' },
@@ -200,11 +201,11 @@ function stack({ id, label, note, value }: Fact, inks: readonly string[]): Drawn
 	const said = note ? `${label}, ${note}` : label;
 	const lying = (x: number, y: number, wide: number, high: number, cloth: string, bands: number[]) => {
 		const gilt = legible(cloth);
-		return `<rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="6" fill="${cloth}"/>${bands.map((n) => `<path d="M${x + n} ${y}v${high}M${x + wide - n} ${y}v${high}" stroke="${gilt}" stroke-width="${n % 2 ? 1.6 : 4}" opacity=".6"/>`).join('')}<rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="6" fill="url(#round-${id})"/>`;
+		return `<rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="6" fill="${cloth}"/>${bands.map((n) => `<path d="M${x + n} ${y}v${high}M${x + wide - n} ${y}v${high}" stroke="${gilt}" stroke-width="${n % 2 ? 1.6 : 4}" opacity=".6"/>`).join('')}<rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="6" fill="url(#bound-${id})"/><rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="6" fill="url(#round-${id})"/>`;
 	};
 	return {
 		id, w, h: TALL, tilt: 0,
-		art: `<defs><linearGradient id="round-${id}" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".12"/><stop offset=".22" stop-color="#fff" stop-opacity=".26"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient></defs>` +
+		art: `<defs>${made(`bound-${id}`, 'cloth')}<linearGradient id="round-${id}" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".12"/><stop offset=".22" stop-color="#fff" stop-opacity=".26"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient></defs>` +
 			`${under(id, `<rect x="3" y="8" width="${w - 6}" height="${TALL - 14}" rx="8"/>`)}${lying(2, 79, w - 4, 49, lower, [15, 22])}${lying(16, 4, w - 40, 75, upper, [16, 25, 30])}`,
 		plates: [],
 		words: [
@@ -223,7 +224,7 @@ function leaf({ id, label, note, value }: Fact, inks: readonly string[]): Drawn 
 	const shape = `<rect x="2" y="2" width="${w - 4}" height="${TALL - 6}" rx="9"`;
 	return {
 		id, w, h: TALL, tilt: 2.2,
-		art: `${under(id, `${shape}/>`)}<g transform="rotate(-3.4 ${w / 2} 0)">${shape} fill="${onTheWay(paper, ink, 0.16)}"/></g>${shape} fill="${paper}"/><path d="M2 42V11a9 9 0 0 1 9-9h${w - 22}a9 9 0 0 1 9 9v31z" fill="${cloth}"/>` +
+		art: `<defs>${made(`torn-${id}`, 'paper', 120, 40)}</defs>${under(id, `${shape}/>`)}<g transform="rotate(-3.4 ${w / 2} 0)">${shape} fill="${onTheWay(paper, ink, 0.16)}"/></g>${shape} fill="${paper}"/><path d="M2 42V11a9 9 0 0 1 9-9h${w - 22}a9 9 0 0 1 9 9v31z" fill="${cloth}"/>${shape} fill="url(#torn-${id})"/><path d="M2 42h${w - 4}v5h-${w - 4}z" fill="#000" opacity=".1"/>` +
 			[52, w - 52].map((x) => `<circle cx="${x}" cy="13" r="5" fill="#000" opacity=".4"/><rect x="${x - 3.5}" y="-8" width="7" height="22" rx="3.5" fill="#f3f2f8"/>`).join(''),
 		plates: [],
 		words: [

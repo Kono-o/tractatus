@@ -2,6 +2,7 @@ import type { Year } from '$lib/api/schema';
 import { onTheWay, rich } from './dye';
 import { lettering } from './spine';
 import { count, shortDate } from './format';
+import { made } from './texture';
 import { counts, figures, spread, standing, type Figure } from './sum';
 import { monthName, peak, type Thinker, type ThinkerId } from './year';
 
@@ -128,11 +129,15 @@ export function stampsOf(y: Year, most = 4): Stamp[] {
 export const duotone = (ink: string): [string, string] => [onTheWay(ink, '#06040f', 0.88), onTheWay(ink, '#ffffff', 0.86)];
 
 /** A seal with a wavy edge, around the middle of 130 by 130. An eye and the year go on it. */
-export const SEAL = (() => {
+const SEAL = (() => {
 	const [n, r] = [18, 58];
 	const on = (i: number, far: number) => [at(65 + Math.sin((i / n) * Math.PI) * far), at(65 - Math.cos((i / n) * Math.PI) * far)].join(' ');
 	return `M${on(0, r)}${Array.from({ length: n }, (_, i) => `Q${on(i * 2 + 1, r + 12)} ${on(i * 2 + 2, r)}`).join('')}Z`;
 })();
+
+/** Pressed out of thick paper: lit from above on its edge and on the ring within. */
+export const sealing = (cloth: string) =>
+	`<defs>${made('seal-paper', 'paper', 130, 40)}<linearGradient id="seal-lit" x2=".35" y2="1"><stop stop-color="#fff" stop-opacity=".26"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs><path d="${SEAL}" fill="${cloth}"/><path d="${SEAL}" fill="url(#seal-paper)"/><path d="${SEAL}" fill="url(#seal-lit)"/><circle cx="65" cy="65" r="53" fill="${cloth}" opacity=".55"/>`;
 
 /** A glint, around the middle of its own place. */
 export const SPARK = 'M0-10C1-2.4 2.4-1 10 0 2.4 1 1 2.4 0 10-1 2.4-2.4 1-10 0-2.4-1-1-2.4 0-10z';

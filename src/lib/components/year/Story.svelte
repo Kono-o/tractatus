@@ -261,6 +261,9 @@
 		overflow: hidden;
 	}
 	.story {
+		/* What things here are made of. */
+		--weave: url('$lib/textures/cloth.png');
+		--creases: url('$lib/textures/paper.png');
 		position: fixed;
 		inset: 0;
 		z-index: 30;

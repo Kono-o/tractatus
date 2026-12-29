@@ -8,9 +8,12 @@
 	import { resizeCover } from '$lib/api/books';
 	import { portraitsOf, type Portrait } from '$lib/api/portraits';
 	import type { Year } from '$lib/api/schema';
-	import { REACH, SEAL, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, stampsOf, thanksFor } from '$lib/poster';
+	import { REACH, SPARK, STAMP, TILT, cloths, duotone, icon, legible, marksOf, perforated, sealing, stampsOf, thanksFor } from '$lib/poster';
 	import { APART, keepsakes, openBook } from '$lib/spread';
 	import { shelfOf } from '$lib/sum';
+	import { woven } from '$lib/texture';
+	import cloth from '$lib/textures/cloth.png';
+	import paper from '$lib/textures/paper.png';
 	import { thinkerOf } from '$lib/year';
 	import Cover from '../Cover.svelte';
 	import Eye from '../Eye.svelte';
@@ -66,13 +69,14 @@
 			<ul>
 				{#each stuck as { author, book, name, note, face }, i (`${author ?? ''} ${book.title}`)}
 					<li style="--i:{i};--tilt:{TILT[i % 4]}deg;--cloth:{papers[i]};--fit:{Math.min(1, 11.6 / name.length)};{two(papers[i])}">
-						<svg viewBox="-1 -1 {STAMP.w + 2} {STAMP.h + 2}" aria-hidden="true"><path d={edge} fill="#fbfaff" /></svg>
+						<svg viewBox="-1 -1 {STAMP.w + 2} {STAMP.h + 2}" aria-hidden="true"><pattern id="stamp-{i}" patternUnits="userSpaceOnUse" x={i * 97} y={i * 61} width="384" height="384"><image href={paper} width="384" height="384" /></pattern><path d={edge} fill="#fbfaff" /><path d={edge} fill="url(#stamp-{i})" /></svg>
 						<div class="art">{#if face}<span class="duo"><img src={face} alt="" /></span>{:else}<span class="cover"><Cover src={resizeCover(book.coverUrl, 'M')} title={book.title} author={book.bookAuthor} eager /></span>{/if}</div>
 						<b>{name}</b><small>{note}</small>
 					</li>
 				{/each}
 			</ul>
-			<span class="seal" aria-hidden="true" style:color={legible(papers[0])}><svg viewBox="0 0 130 130"><path d={SEAL} fill={papers[0]} /><circle cx="65" cy="65" r="49" /></svg><span><Eye open={0} size={40} stroke={1.9} />{y.year}</span></span>
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- one of our own drawings -->
+			<span class="seal" aria-hidden="true" style:color={legible(papers[0])}><svg viewBox="0 0 130 130">{@html woven(sealing(papers[0]), { cloth, paper })}<circle class="ring" cx="65" cy="65" r="49" /></svg><span><Eye open={0} size={40} stroke={1.9} />{y.year}</span></span>
 		</div>
 	{/if}
 	{#if pages}<div class="pages"><Drawn thing={pages} /></div>{/if}
@@ -178,7 +182,7 @@
 		justify-content: flex-end;
 		height: 100%;
 		padding-bottom: calc(var(--wide) * 0.27);
-		background: linear-gradient(rgb(0 0 0 / 0.34), rgb(0 0 0 / 0) 10%, rgb(255 255 255 / 0.09) 55%, rgb(0 0 0 / 0.1)) var(--cloth);
+		background: linear-gradient(rgb(0 0 0 / 0.34), rgb(0 0 0 / 0) 10%, rgb(255 255 255 / 0.09) 55%, rgb(0 0 0 / 0.1)), var(--weave) 0 0 / calc(var(--p) * 144), var(--cloth);
 		color: var(--ink);
 		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--wide) * 0.18), 0 100%);
 		animation: let-down 0.8s calc(0.8s + var(--i) * 0.09s) var(--ease) backwards;
@@ -317,7 +321,7 @@
 	.seal svg {
 		display: block;
 	}
-	.seal circle {
+	.seal .ring {
 		fill: none;
 		stroke: currentColor;
 		stroke-opacity: 0.5;
