@@ -98,7 +98,9 @@
 			.catch(() => {});
 	});
 
-	const close = () => (dialogs.log = null);
+	const mine = dialogs.log;
+	/** An answer may come after this was closed, and another book opened. */
+	const close = () => dialogs.log === mine && (dialogs.log = null);
 
 	function dismiss() {
 		const { bookId } = book;
@@ -136,6 +138,7 @@
 				page,
 				pageCount: page !== null || form.pageCount ? form.pageCount : null
 			});
+			if (auth.userId !== user) return;
 			if (result.ok) {
 				const { offShelf, ...log } = result;
 				const before = diary.of(bookId);
@@ -184,6 +187,7 @@
 		const user = auth.userId;
 		const result = await deleteLog(id);
 		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
+		if (auth.userId !== user) return;
 		diary.drop(id);
 		dialogs.logsRevision++;
 		void auth.refreshProfile();

@@ -1,7 +1,8 @@
 import { flushSync } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
-import { eventOn, planOf, type EventId, type Look } from '$lib/icons';
-import { setLauncherIcon, syncChrome } from '$lib/native';
+import { customIcon, eventOn, planOf, type EventId, type Look } from '$lib/icons';
+import { rememberIcon, renderIcon } from '$lib/notification-icon';
+import { isNativeApp, setLauncherIcon, syncChrome } from '$lib/native';
 import { snapSkies } from '$lib/sky';
 import { prefs } from './prefs.svelte';
 
@@ -27,6 +28,16 @@ class Theme {
 		if (this.light) snapSkies();
 		// The phone may have changed over while the app was closed, and there are new holidays to tell it about.
 		this.wear();
+		let timer: ReturnType<typeof setTimeout>;
+		const refresh = () => {
+			clearTimeout(timer);
+			const now = new Date();
+			this.#today = eventOn(now);
+			const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+			timer = setTimeout(refresh, next.getTime() - now.getTime());
+		};
+		refresh();
+		document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 		matchMedia(PHONE).addEventListener('change', ({ matches }) => this.mode === 'auto' && this.#turn(matches));
 	}
 
@@ -78,14 +89,23 @@ class Theme {
 	get look(): Look {
 		return prefs.icons[this.light ? 'light' : 'dark'];
 	}
+	#today = $state<EventId | null>(null);
 	/** What it is dressed for today. */
 	get event(): EventId | null {
-		return prefs.holidays ? eventOn(new Date()) : null;
+		return prefs.holidays ? this.#today : null;
 	}
 
+	#revision = 0;
 	/** Tells the phone what to show on the home screen. */
 	wear(light = this.light): void {
-		void setLauncherIcon(planOf(prefs.icons[light ? 'light' : 'dark'], prefs.holidays));
+		const look = prefs.icons[light ? 'light' : 'dark'];
+		if (!isNativeApp()) return void rememberIcon(look, prefs.holidays).catch(() => {});
+		const revision = ++this.#revision;
+		const apply = (image?: string) => {
+			if (revision === this.#revision) void setLauncherIcon(planOf(look, prefs.holidays), image);
+		};
+		if (customIcon(look)) void renderIcon(look).then(apply, () => apply());
+		else apply();
 	}
 
 	#paint(light: boolean): void {

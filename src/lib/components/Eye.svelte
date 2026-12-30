@@ -9,7 +9,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion, Spring, Tween } from 'svelte/motion';
-	import { between, IRIS, LASHES, LID, SHUT, STROKE, UNDER } from '$lib/eye';
+	import { between, IRIS, LASHES, LID, STROKE, UNDER } from '$lib/eye';
 
 	/**
 	 * The eye from the logo, alive. How far it is open, where it looks and how it blinks are separate
@@ -47,19 +47,12 @@
 	const lashes = new Spring(start < 0.1 ? 1 : 0, { stiffness: 0.16, damping: 0.4, precision: 0.005 });
 	const gaze = new Spring({ x: 0, y: 0 }, { stiffness: 0.2, damping: 0.75, precision: 0.01 });
 	const pupil = new Spring(1, { stiffness: 0.2, damping: 0.5, precision: 0.005 });
-	const lift = new Spring(0, { stiffness: 0.12, damping: 0.42, precision: 0.01 });
 	const blink = new Tween(0);
 	const smile = new Tween(0, { duration: 260, easing: cubicOut });
 
 	const wide = $derived(Math.max(0, lids.current));
-	const lower = $derived.by(() => {
-		const lid = between(SHUT, UNDER, wide);
-		return smile.current ? between(lid, between(SHUT, LID, wide), smile.current * 0.62) : lid;
-	});
-	const upper = $derived.by(() => {
-		const lid = between(SHUT, LID, wide);
-		return blink.current ? between(lid, lower, blink.current) : lid;
-	});
+	// Only the top lid moves, including during a blink or a reaction.
+	const upper = $derived(between(UNDER, LID, wide * (1 - blink.current) * (1 - smile.current * 0.62)));
 	const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 	const calm = () => prefersReducedMotion.current;
@@ -77,7 +70,6 @@
 		lids.target = open;
 		lashes.target = open < 0.1 ? 1 : 0;
 		pupil.target = 1;
-		lift.target = 0;
 		gaze.target = look ?? { x: 0, y: 0 };
 		void smile.set(0);
 	}
@@ -136,10 +128,10 @@
 			if (on()) await shutFor();
 		},
 		async dozing(on) {
-			lift.target = 0.9;
+			lashes.target = 0.8;
 			await pause(1700);
 			if (!on()) return;
-			lift.target = -0.4;
+			lashes.target = 1;
 			await pause(1500);
 			if (on() && Math.random() < 0.3) {
 				lids.target = 0.16;
@@ -154,16 +146,10 @@
 		async glad() {
 			if (open > 0.5) {
 				void smile.set(1);
-				lift.target = -1.2;
-				await pause(160);
-				lift.target = 0;
-				await pause(640);
+				await pause(800);
 			} else {
-				lashes.target = 2.2;
-				lift.target = -3.4;
-				await pause(150);
-				lift.target = 0;
-				await pause(260);
+				lashes.target = 1.35;
+				await pause(410);
 			}
 		},
 		async alarmed(on) {
@@ -236,19 +222,18 @@
 
 <svg bind:this={drawing} class="mark" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 	<!-- Everything between the two lids, whichever side of the middle they are on. -->
-	<clipPath id="{id}-in"><path d={upper + lower} clip-rule="evenodd" /></clipPath>
-	<!-- With its lashes a shut eye reaches lower than an open one; this keeps both in the middle. -->
-	<g transform="translate(0 {(lift.current - 0.5 * (1 - clamp(wide))).toFixed(2)})">
+	<clipPath id="{id}-in"><path d={upper + UNDER} clip-rule="evenodd" /></clipPath>
+	<g>
 		{#if wide > 0.2}
 			<g clip-path="url(#{id}-in)">
 				<circle cx={(12 + gaze.current.x).toFixed(2)} cy={(12 + gaze.current.y + (1 - clamp(wide)) * 1.8).toFixed(2)} r={(IRIS * pupil.current * (0.5 + 0.5 * clamp(wide))).toFixed(2)} opacity={clamp(wide * 4 - 0.8) * clamp(1.4 - smile.current * 2)} />
 			</g>
 		{/if}
 		{#each LASHES as d (d)}
-			<path {d} opacity={clamp(1 - wide * 4) * clamp(lashes.current * 3)} transform="translate(12 2.6) scale({(0.84 + 0.16 * lashes.current).toFixed(3)}) translate(-12 -2.6)" />
+			<path {d} opacity={clamp(1 - wide * 4) * clamp(lashes.current * 3)} transform="translate(12 18) scale({(0.84 + 0.16 * lashes.current).toFixed(3)}) translate(-12 -18)" />
 		{/each}
-		<path d={lower} />
-		<path d={upper} />
+		<path data-lid="lower" d={UNDER} />
+		{#if wide > 0 && blink.current < 1}<path d={upper} />{/if}
 	</g>
 </svg>
 

@@ -114,6 +114,27 @@ describe('EssaySession', () => {
 		}
 	});
 
+	it('knows its own words again when the answer to a save was lost', async () => {
+		const s = server(essay());
+		const deps = {
+			copies: copies(),
+			save: async (w: EssayWrite) => {
+				const answer = await s.save(w);
+				if (s.calls.length === 1) throw new ApiError('offline');
+				return answer;
+			}
+		};
+		const session = new EssaySession(essay(), deps);
+		session.edit({ content: 'one' });
+		await vi.advanceTimersByTimeAsync(1500);
+		expect(session.status).toBe('offline');
+		session.edit({ content: 'one, two' });
+		await vi.advanceTimersByTimeAsync(1500);
+		expect(session.conflict).toBeNull();
+		expect(session.status).toBe('saved');
+		expect(s.state.content).toBe('one, two');
+	});
+
 	it('retries by itself after going offline', async () => {
 		const s = server(essay());
 		const session = new EssaySession(essay(), { save: s.save, copies: copies() });

@@ -15,7 +15,10 @@ class Shelf {
 	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 	#keys = $derived(new Set(this.items.map((i) => normalizeOlid(i.bookId))));
 	#busy = new Set<string>();
+	#flying = new Set<Promise<void>>();
 	#owner: string | null = null;
+	/** How often something changed here. A list that was asked for before that does not know of it. */
+	#writes = 0;
 
 	has(bookId: string): boolean {
 		return this.#keys.has(normalizeOlid(bookId));
@@ -25,16 +28,22 @@ class Shelf {
 	async load(owner: string | null, force = false): Promise<void> {
 		if (owner !== this.#owner) {
 			this.#owner = owner;
+			this.#busy = new Set();
 			this.items = [];
 			this.status = 'idle';
 		}
 		if (!owner || this.status === 'loading' || (this.status === 'ready' && !force)) return;
 		if (this.status !== 'ready') this.status = 'loading';
 		try {
-			const items = await myShelf();
-			// A write in flight knows better than an answer that left before it.
-			if (this.#owner !== owner || (this.status === 'ready' && this.#busy.size)) return;
-			this.items = items;
+			for (let writes = -1; writes !== this.#writes; ) {
+				writes = this.#writes;
+				const items = await myShelf();
+				if (this.#owner !== owner) return;
+				// A write in flight knows better than an answer that left before it.
+				await Promise.all(this.#flying);
+				if (this.#owner !== owner) return;
+				if (writes === this.#writes) this.items = items;
+			}
 			this.status = 'ready';
 		} catch {
 			if (this.#owner === owner && this.status !== 'ready') this.status = 'failed';
@@ -49,9 +58,10 @@ class Shelf {
 		const key = normalizeOlid(book.bookId);
 		if (!key || this.#busy.has(key) || this.has(key)) return;
 		const placeholder: ShelfItem = { ...book, id: `pending-${key}`, bookId: key, addedAt: new Date().toISOString() };
-		await this.#write(key, [placeholder, ...this.items], async () => {
+		await this.#write(key, [placeholder, ...this.items], async (mine) => {
 			const result = await addToShelf({ ...book, bookId: key });
 			if (!result.ok) throw new Error(result.message);
+			if (!mine()) return;
 			this.items = this.items.map((i) => (i.id === placeholder.id ? result : i));
 			light.swell();
 		});
@@ -61,33 +71,45 @@ class Shelf {
 		const key = normalizeOlid(bookId);
 		const item = this.items.find((i) => normalizeOlid(i.bookId) === key);
 		if (!key || !item || this.#busy.has(key)) return;
-		await this.#write(key, this.items.filter((i) => i !== item), async () => {
+		await this.#write(key, this.items.filter((i) => i !== item), async (mine) => {
 			const result = await removeFromShelf(key);
 			if (!result.ok) throw new Error(result.message);
-			toasts.show('Removed from your shelf', { mark: 'gone', action: { label: 'Undo', run: () => void this.add(item) } });
+			if (!mine()) return;
+			toasts.show('Removed from your shelf', { mark: 'gone', action: { label: 'Undo', run: () => void (mine() && this.add(item)) } });
 		});
 	}
 
 	/** Logging a book takes it off the shelf on the server; this catches up. */
 	took(bookId: string): void {
 		const key = normalizeOlid(bookId);
+		this.#writes++;
 		this.items = this.items.filter((i) => normalizeOlid(i.bookId) !== key);
 	}
 
-	async #write(key: string, optimistic: ShelfItem[], commit: () => Promise<void>): Promise<void> {
-		const before = this.items;
+	#write(key: string, optimistic: ShelfItem[], commit: (mine: () => boolean) => Promise<void>): Promise<void> {
+		const writing = this.#commit(key, optimistic, commit).finally(() => this.#flying.delete(writing));
+		this.#flying.add(writing);
+		return writing;
+	}
+	async #commit(key: string, optimistic: ShelfItem[], commit: (mine: () => boolean) => Promise<void>): Promise<void> {
+		const [before, owner, busy] = [this.items, this.#owner, this.#busy];
+		// Somebody else may be here by the time there is an answer.
+		const mine = () => this.#owner === owner;
+		this.#writes++;
 		this.items = optimistic;
-		this.#busy.add(key);
+		busy.add(key);
 		try {
-			await commit();
+			await commit(mine);
 		} catch (error) {
+			if (!mine()) return;
 			// Undo only this book: another write may have landed meanwhile.
 			const old = before.find((i) => normalizeOlid(i.bookId) === key);
 			const rest = this.items.filter((i) => normalizeOlid(i.bookId) !== key);
 			this.items = old ? [old, ...rest].sort((a, b) => b.addedAt.localeCompare(a.addedAt)) : rest;
 			toasts.error(errorMessage(error));
 		} finally {
-			this.#busy.delete(key);
+			this.#writes++;
+			busy.delete(key);
 		}
 	}
 }

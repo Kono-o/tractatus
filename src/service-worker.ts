@@ -3,6 +3,7 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import { build, files, version } from '$service-worker';
+import { ICON_CACHE, notificationIcon } from '$lib/notification-icon';
 import type { News } from '$lib/push';
 
 /**
@@ -31,7 +32,7 @@ worker.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((key) => key !== ASSETS && key !== PAGES).map((key) => caches.delete(key))))
+			.then((keys) => Promise.all(keys.filter((key) => key !== ICON_CACHE && key !== ASSETS && key !== PAGES).map((key) => caches.delete(key))))
 			.then(() => worker.clients.claim())
 	);
 });
@@ -102,7 +103,7 @@ type Kept = { path: string; lines?: string[] };
 async function tell(news: News): Promise<void> {
 	const open = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true });
 	const looking = open.filter((client) => client.visibilityState === 'visible' && client.focused);
-	if (looking.length) return looking.forEach((client) => client.postMessage({ type: 'news' }));
+	if (looking.length) return looking.forEach((client) => client.postMessage({ type: 'news', news }));
 	// A conversation is one notification, with the last few things that were said.
 	const [before] = news.channel === 'messages' ? await worker.registration.getNotifications({ tag: news.tag }) : [];
 	const lines = [...((before?.data as Kept | undefined)?.lines ?? []), news.body].slice(-4);
@@ -110,14 +111,18 @@ async function tell(news: News): Promise<void> {
 		body: lines.join('\n'),
 		tag: news.tag,
 		renotify: news.channel === 'messages',
-		icon: news.face || '/icon-192.png',
-		badge: '/badge.png',
+		...await notificationIcon().catch(() => ({ icon: '/icon-192.png', badge: '/badge_shut.png' })),
 		data: { path: news.path, lines } satisfies Kept
 	} as NotificationOptions);
 }
 
+// Two quick pushes must not both append to the same stale conversation.
+let pending = Promise.resolve();
 worker.addEventListener('push', (event) => {
-	if (event.data) event.waitUntil(tell(event.data.json() as News));
+	if (!event.data) return;
+	const news = event.data.json() as News;
+	pending = pending.catch(() => {}).then(() => tell(news));
+	event.waitUntil(pending);
 });
 
 worker.addEventListener('notificationclick', (event) => {

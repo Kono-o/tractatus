@@ -80,6 +80,8 @@ class Dialogs {
 		this.signOut = this.recovery = this.newChat = false;
 		this.welcome = null;
 		this.lists = this.block = this.send = null;
+		// What was written in it is kept for whoever wrote it.
+		this.log = this.more = this.report = null;
 	}
 
 	/** Something is open over the page. */

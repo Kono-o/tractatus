@@ -28,6 +28,8 @@
 	import { chats } from '$lib/stores/chats.svelte';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { light } from '$lib/stores/light.svelte';
+	import type { News } from '$lib/push';
+	import { ping } from '$lib/stores/ping.svelte';
 	import { push } from '$lib/stores/push.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
@@ -52,6 +54,7 @@
 	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import RecoverySheet from '$lib/components/RecoverySheet.svelte';
 	import ReportSheet from '$lib/components/ReportSheet.svelte';
+	import Ping from '$lib/components/Ping.svelte';
 	import Sheet from '$lib/components/Sheet.svelte';
 	import TabBar from '$lib/components/TabBar.svelte';
 	import Toasts from '$lib/components/Toasts.svelte';
@@ -256,6 +259,14 @@
 		if (meeting && auth.signedIn) (meeting = false), met();
 	});
 
+	/** A notification, while they are looking at the app. */
+	function heard(news: News): void {
+		void social.load(auth.userId);
+		if (news.channel === 'messages') chats.heard(news.path, page.url.pathname);
+		if (!focused) ping.show(news, page.url.pathname);
+	}
+	$effect(() => ping.drop(page.url.pathname));
+
 	let last: string | null = null;
 	$effect(() => {
 		const reader = auth.userId;
@@ -265,6 +276,7 @@
 				recent.clear();
 				dialogs.forget();
 				yearly.forget();
+				ping.drop();
 			}
 			last = reader;
 			forgetResources();
@@ -272,7 +284,7 @@
 			chats.follow(reader);
 			void shelf.load(reader);
 			void social.load(reader);
-			void push.follow(reader, () => void social.load(auth.userId)).catch(() => {});
+			void push.follow(reader, heard).catch(() => {});
 			if (reader) void yearly.tell().then((told) => void (told && social.load(reader)));
 		});
 	});
@@ -419,6 +431,7 @@
 {/if}
 {#if native && !booting}<UpdatePrompt writing={focused} />{/if}
 <Toasts />
+<Ping />
 {#if booting}<Boot ready={!waiting} stay={greet} onend={() => (booting = false)} />{/if}
 
 <style>

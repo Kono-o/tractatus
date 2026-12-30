@@ -11,6 +11,7 @@ export type Ramp = readonly Stop[];
 
 /** The light is made of five colours, so more points than that would be lost in it. */
 export const [FEWEST, MOST] = [2, 5];
+
 /** Two points closer than this could not be told apart, or got hold of. */
 export const GAP = 0.06;
 
@@ -37,8 +38,45 @@ export const RAMPS = [
 	{ id: 'graphite', name: 'Graphite', ramp: evenly(['#1d1d1f', '#454548', '#88888b', '#bebec0', '#dcdcdd']) }
 ] as const satisfies { id: string; name: string; ramp: Ramp }[];
 
-export type LightId = 'own' | 'mine' | (typeof RAMPS)[number]['id'];
-export const isLight = (id: unknown): id is LightId => id === 'own' || id === 'mine' || RAMPS.some((one) => one.id === id);
+/** One that a reader made. */
+export interface Theme {
+	/** Begins with MINE, so that it is never taken for one of RAMPS. */
+	id: string;
+	name: string;
+	ramp: Ramp;
+}
+const MINE = 'mine';
+export const [MOST_THEMES, LONGEST_NAME] = [24, 24];
+/** `own`, one of RAMPS or one of theirs. */
+export type LightId = string;
+export const isMine = (id: unknown): id is string => typeof id === 'string' && id.startsWith(MINE);
+export const isLight = (id: unknown, themes: readonly Theme[] = []): id is LightId => id === 'own' || [...RAMPS, ...themes].some((one) => one.id === id);
+
+/** One more of theirs. Null when they have as many as there can be. */
+export function newTheme(themes: readonly Theme[], ramp: Ramp, name = ''): Theme | null {
+	if (themes.length >= MOST_THEMES) return null;
+	const free = (taken: (n: number) => boolean) => {
+		let n = 1;
+		while (taken(n)) n++;
+		return n;
+	};
+	const id = `${MINE}-${free((n) => themes.some((one) => one.id === `${MINE}-${n}`))}`;
+	const names = new Set(themes.map((one) => one.name));
+	const base = name.trim() || 'My theme';
+	const n = free((n) => names.has(n === 1 ? base : `${base} ${n}`));
+	return { id, name: (n === 1 ? base : `${base.slice(0, LONGEST_NAME - 3)} ${n}`).slice(0, LONGEST_NAME), ramp };
+}
+/** Out of what was kept. Until 2.8 there was one, without a name. */
+export function themesFrom(kept: unknown, only?: unknown): Theme[] {
+	const all = Array.isArray(kept) ? kept : [{ id: MINE, name: 'My theme', ramp: only }];
+	const seen = new Set<string>();
+	return all.flatMap((one) => {
+		const ramp = rampFrom(one?.ramp);
+		if (!ramp || !isMine(one.id) || seen.has(one.id)) return [];
+		seen.add(one.id);
+		return [{ id: one.id, name: (typeof one.name === 'string' && one.name.trim().slice(0, LONGEST_NAME)) || 'My theme', ramp }];
+	}).slice(0, MOST_THEMES);
+}
 
 /** The colour at a place. Before the first point and after the last it stays as it is there. */
 export function colourAt(ramp: Ramp, at: number): string {
@@ -49,8 +87,12 @@ export function colourAt(ramp: Ramp, at: number): string {
 	return b.at === at ? b.hex : onTheWay(a.hex, b.hex, (at - a.at) / (b.at - a.at));
 }
 export const moodOf = (ramp: Ramp): Mood => [0, 0.25, 0.5, 0.75, 1].map((at) => colourAt(ramp, at)) as unknown as Mood;
+
 /** The ramp as a background. Told in steps, since not every phone knows how to blend like this by itself. */
 export const strip = (ramp: Ramp, towards = 'to right'): string => `linear-gradient(${towards}, ${Array.from({ length: 13 }, (_, i) => `${colourAt(ramp, i / 12)} ${((i / 12) * 100).toFixed(1)}%`).join(', ')})`;
+
+/** The light as it falls on a page, for a small picture of one: hottest at the top, and gone before the middle. */
+export const glow = (ramp: Ramp): string => `radial-gradient(130% 92% at 68% -8%, ${[1, 0.82, 0.62, 0.4, 0.18].map((at, i) => `${colourAt(ramp, at)} ${i * 19}%`).join(', ')}, transparent 100%)`;
 
 /** Out of what was kept. Null when that is not one. */
 export function rampFrom(kept: unknown): Ramp | null {

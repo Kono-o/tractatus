@@ -5,6 +5,9 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -33,8 +36,28 @@ final class Icons {
     private Icons() {}
 
     /** From when on each icon is worn, the first being the one for now: `[{ at, icon }]`. */
-    static void keep(Context context, String plan) {
-        prefs(context).edit().putString(PLAN, plan).apply();
+    static void keep(Context context, String plan, String image) {
+        prefs(context).edit().putString(PLAN, plan).putString("image", image).apply();
+    }
+
+    static Bitmap decode(String image) {
+        if (image == null || image.length() > 300000 || !image.startsWith("data:image/")) return null;
+        try {
+            byte[] bytes = Base64.decode(image.substring(image.indexOf(',') + 1), Base64.DEFAULT);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            if (bounds.outWidth > 512 || bounds.outHeight > 512) return null;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    static Bitmap artwork(Context context, String launcher) {
+        // Scheduled festive marks have a named occasion in place of the usual ornament.
+        if (!launcher.matches("ic_launcher_(open|shut)_[a-z]+_(none|ring|rays|stars|frame)_.*")) return null;
+        return decode(prefs(context).getString("image", null));
     }
 
     /** Puts on what is due, and comes back when that changes. */
@@ -66,10 +89,20 @@ final class Icons {
         context.getSystemService(AlarmManager.class).set(AlarmManager.RTC, at, call);
     }
 
+    /** Resolve the enabled alias, including custom eyes and scheduled holiday changes. */
+    static int launcher(Context context) {
+        Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.getPackageName());
+        for (ResolveInfo entry : context.getPackageManager().queryIntentActivities(intent, 0)) {
+            int icon = entry.activityInfo.getIconResource();
+            if (icon != 0) return icon;
+        }
+        return context.getApplicationInfo().icon;
+    }
+
     private static void put(Context context, String icon) {
         PackageManager packages = context.getPackageManager();
         String wanted = icon.equals(DARK) ? DARK_ENTRY : icon.equals(LIGHT) ? LIGHT_ENTRY : "com.tractatus.app.Icon_" + icon;
-        if (!exists(context, wanted)) wanted = DARK_ENTRY;
+        if (!exists(context, wanted)) wanted = later(context, icon);
         if (wanted.equals(DARK_ENTRY) && isOn(context, OLD_DARK_ENTRY)) wanted = OLD_DARK_ENTRY;
         // The new one first, so that there is never a moment without any.
         turn(context, wanted, true);
@@ -78,6 +111,13 @@ final class Icons {
         for (ResolveInfo found : packages.queryIntentActivities(launcher, 0)) {
             if (!found.activityInfo.name.equals(wanted)) turn(context, found.activityInfo.name, false);
         }
+    }
+
+    /** Until 2.8 a holiday was on whatever ground was chosen, "shut_white_eid_cloth_red". Now it has one of its own. */
+    private static String later(Context context, String icon) {
+        String[] parts = icon.split("_");
+        String own = parts.length < 5 ? "" : "com.tractatus.app.Icon_" + parts[0] + "_" + parts[1] + "_" + parts[2] + "_fete_" + parts[2];
+        return exists(context, own) ? own : DARK_ENTRY;
     }
 
     private static boolean exists(Context context, String entry) {

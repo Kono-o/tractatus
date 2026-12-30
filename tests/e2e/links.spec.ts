@@ -39,6 +39,7 @@ test('a link that comes while the app is open closes what is in its way', async 
 	await phone(page, { latest: '0.0.1' });
 	await page.goto('/books');
 	await expect(page.locator('.boot')).toHaveCount(0);
+	await expect.poll(() => calls(page)).toContain('awake');
 	await page.keyboard.press('Control+k');
 	await expect(page.locator('dialog[open]')).toHaveCount(1);
 	await native(page, (p) => p.emit('appUrlOpen', { url: 'https://tractatus-opal.vercel.app/about' }));

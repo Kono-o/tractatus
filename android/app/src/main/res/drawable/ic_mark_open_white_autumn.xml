@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/icons.ts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="150" android:viewportHeight="150">
+    <group android:scaleX="1.0000" android:scaleY="1.0000" android:translateX="25.000" android:translateY="25.000">
+        <path android:pathData="M25 48a25 25 0 1 0 50 0a25 25 0 1 0 -50 0z" android:fillColor="#ffe39a"/>
+        <path android:pathData="M37.8 34a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0zM57 60a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM61.7 35.6a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0zM35.2 61a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z" android:fillColor="#f6cf74"/>
+        <path android:pathData="M20 69h17c0 -5 7.4 -6.6 9.6 -2c3 -2.6 7.4 -0.8 7.4 2.4h12M50 76h20c0 -4 5.6 -5 7.6 -1.6M25 76h13" android:strokeColor="#ffffff" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+    <group android:scaleX="1.2903" android:scaleY="1.2903" android:translateX="59.516" android:translateY="59.516">
+        <path android:pathData="M2.1 12C2.1 11.7 2.2 11.38 2.35 11.1C4.28 7.57 7.98 5.38 12 5.38C16.02 5.38 19.72 7.57 21.65 11.1C21.8 11.38 21.9 11.7 21.9 12M2.1 12C2.1 12.3 2.2 12.62 2.35 12.9C4.28 16.43 7.98 18.62 12 18.62C16.02 18.62 19.72 16.43 21.65 12.9C21.8 12.62 21.9 12.3 21.9 12" android:strokeColor="#3a2408" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M8.7 12a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0z" android:strokeColor="#3a2408" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

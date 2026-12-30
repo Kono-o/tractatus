@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -21,6 +22,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.unifiedpush.android.connector.UnifiedPush;
 
 /**
@@ -147,10 +150,16 @@ public class PushPlugin extends Plugin {
         if (there != null) there.main.post(() -> there.failed(offline ? "You appear to be offline. Reconnect and try again." : "Notifications could not be turned on. Try again in a moment."));
     }
 
-    /** Something came while somebody was looking at the app. */
-    static void news() {
+    /** Something came while somebody was looking at the app, which shows it. False when it cannot, as while it still starts. */
+    static boolean news(JSONObject news) {
         PushPlugin there = page;
-        if (there != null) there.notifyListeners("news", new JSObject());
+        if (there == null || !there.hasListeners("news")) return false;
+        try {
+            there.notifyListeners("news", JSObject.fromJSONObject(news));
+            return true;
+        } catch (JSONException e) {
+            return false;
+        }
     }
 
     @PluginMethod
@@ -168,7 +177,13 @@ public class PushPlugin extends Plugin {
         String tag = call.getString("tag");
         NotificationManagerCompat shown = NotificationManagerCompat.from(getContext());
         if (tag == null) shown.cancelAll();
-        else shown.cancel(tag, PushReceiver.ID);
+        else if (!tag.endsWith("*")) shown.cancel(tag, PushReceiver.ID);
+        else {
+            String start = tag.substring(0, tag.length() - 1);
+            for (StatusBarNotification one : shown.getActiveNotifications()) {
+                if (one.getTag() != null && one.getTag().startsWith(start)) shown.cancel(one.getTag(), one.getId());
+            }
+        }
         call.resolve();
     }
 

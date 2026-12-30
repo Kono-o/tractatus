@@ -48,10 +48,20 @@
 	/** Every cover, or all of them standing together. */
 	let standing = $state(false);
 	const VIEW = 'tractatus:shelf-view';
-	onMount(() => void (standing = localStorage.getItem(VIEW) === 'spines'));
+	onMount(() => {
+		try {
+			standing = localStorage.getItem(VIEW) === 'spines';
+		} catch {
+			// Without storage it begins with the covers.
+		}
+	});
 	function turn() {
 		standing = !standing;
-		localStorage.setItem(VIEW, standing ? 'spines' : 'covers');
+		try {
+			localStorage.setItem(VIEW, standing ? 'spines' : 'covers');
+		} catch {
+			// Then it is only for now.
+		}
 	}
 	const backs = $derived(books.map((book) => ({ ...book, coverUrl: coverUrl(book.coverI, 'M') })));
 

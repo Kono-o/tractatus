@@ -22,6 +22,7 @@
 	import { count } from '$lib/format';
 	import { listHref } from '$lib/links';
 	import { unfold } from '$lib/motion';
+	import { toasts } from '$lib/stores/toasts.svelte';
 	import { buzz } from '$lib/touch';
 	import BookPicker from './BookPicker.svelte';
 	import Confirm from './Confirm.svelte';
@@ -55,7 +56,8 @@
 	});
 
 	function add(book: Favorite) {
-		if (form.books.length < MAX && !form.books.some((b) => b.bookId === book.bookId)) {
+		if (form.books.length >= MAX) return void toasts.error(`A list can have up to ${MAX} books.`);
+		if (!form.books.some((b) => b.bookId === book.bookId)) {
 			form.books.push({ ...book, note: '' });
 		}
 	}

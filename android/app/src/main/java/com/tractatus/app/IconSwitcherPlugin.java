@@ -6,6 +6,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import android.content.Intent;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
@@ -101,8 +106,34 @@ public class IconSwitcherPlugin extends Plugin {
     @PluginMethod
     public void setIcon(PluginCall call) {
         JSArray plan = call.getArray("plan");
-        if (plan != null) Icons.keep(getContext(), plan.toString());
+        if (plan != null) Icons.keep(getContext(), plan.toString(), call.getString("image"));
         call.resolve();
+    }
+
+    @PluginMethod
+    public void pinIcon(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ShortcutManager manager = getContext().getSystemService(ShortcutManager.class);
+            Bitmap image = Icons.decode(call.getString("image"));
+            if (image != null && manager != null && manager.isRequestPinShortcutSupported()) {
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(getContext(), "tractatus-custom")
+                    .setShortLabel("Tractatus")
+                    .setIcon(Icon.createWithBitmap(image))
+                    .setIntent(new Intent(getContext(), HomeActivity.class).setAction(Intent.ACTION_MAIN))
+                    .build();
+                try {
+                    if (manager.getPinnedShortcuts().stream().anyMatch(item -> shortcut.getId().equals(item.getId()))
+                            ? manager.updateShortcuts(java.util.Collections.singletonList(shortcut))
+                            : manager.requestPinShortcut(shortcut, null)) {
+                        call.resolve();
+                        return;
+                    }
+                } catch (RuntimeException ignored) {
+                    // The launcher may have changed while the sheet was open.
+                }
+            }
+        }
+        call.reject("This launcher cannot pin the icon.");
     }
 
     @Override

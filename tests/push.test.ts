@@ -145,7 +145,7 @@ describe('messages', () => {
 		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: true });
 		expect(await sent()).toEqual([{ title: '@bob liked your message', body: 'Read it', path: `/messages/${chat}`, tag: `liked:${chat}`, to: ['ada'] }]);
 		await db.rpc(bob, 'set_message_like', { p_id: card.id, p_on: true });
-		expect(await sent()).toMatchObject([{ title: '@bob liked your message', body: 'A reader', to: ['ada'] }]);
+		expect(await sent()).toMatchObject([{ title: '@bob liked your message', body: 'A reader: @cyd', to: ['ada'] }]);
 		// Not to oneself, and not where it is quiet.
 		await db.rpc(ada, 'set_message_like', { p_id: message.id, p_on: true });
 		await db.rpc(ada, 'mute_chat', { p_chat: chat, p_on: true });
@@ -153,20 +153,38 @@ describe('messages', () => {
 		await db.rpc(bob, 'set_message_like', { p_id: message.id, p_on: true });
 		expect(await sent()).toEqual([]);
 	});
-	it('of a stranger are heard once, until they are answered', async () => {
+	it('are all heard, also those of somebody who was not answered yet', async () => {
 		const chat = await start(ada, ['bob']);
 		await send(ada, chat, 'Hello');
 		await send(ada, chat, 'Hello?');
-		expect(await sent()).toMatchObject([{ title: '@ada wants to write to you', body: 'Hello', to: ['bob'] }]);
+		expect(await sent()).toMatchObject([{ title: '@ada wants to write to you', body: 'Hello', to: ['bob'] }, { title: '@ada wants to write to you', body: 'Hello?', to: ['bob'] }]);
 		await send(bob, chat, 'Hi');
 		await send(ada, chat, 'There you are');
 		expect((await sent()).map(({ title, body, to }) => [title, body, ...to])).toEqual([['@bob', 'Hi', 'ada'], ['@ada', 'There you are', 'bob']]);
+	});
+	it('of a group somebody was asked into are told once, until they are in it', async () => {
+		const group = await start(ada, ['bob'], { p_title: 'The circle', p_group: true });
+		await sent();
+		await send(ada, group, 'Hello');
+		await send(ada, group, 'Hello?');
+		expect(await sent()).toMatchObject([{ body: '@ada: Hello', to: ['bob'] }]);
+		await db.rpc(bob, 'answer_request', { p_chat: group, p_accept: true });
+		await sent();
+		await send(ada, group, 'Welcome');
+		expect(await sent()).toMatchObject([{ body: '@ada: Welcome', to: ['bob'] }]);
 	});
 	it('say what was sent when there are no words', async () => {
 		await follow(bob, 'ada');
 		await sent();
 		await send(ada, await start(ada, ['bob']), '', { p_refs: JSON.stringify([{ kind: 'reader', id: cy }]) });
-		expect(await sent()).toMatchObject([{ title: '@ada', body: 'Sent a reader' }]);
+		expect(await sent()).toMatchObject([{ title: '@ada', body: 'Sent a reader: @cyd' }]);
+		const chat = await start(ada, ['bob']);
+		const book = { kind: 'book', bookId: 'OL1W', title: 'Ethics', bookAuthor: 'Spinoza', coverUrl: null };
+		await send(ada, chat, '', { p_refs: JSON.stringify([book]) });
+		await send(ada, chat, '', { p_refs: JSON.stringify([book, { ...book, bookId: 'OL2W' }]) });
+		await send(ada, chat, 'This one', { p_refs: JSON.stringify([book]) });
+		await send(ada, chat, '', { p_refs: JSON.stringify([{ kind: 'link', url: 'https://example.com/', title: '', description: '', image: null }]) });
+		expect((await sent()).map(({ body }) => body)).toEqual(['Sent a book: Ethics', 'Sent 2 things', 'This one', 'Sent a link']);
 	});
 });
 

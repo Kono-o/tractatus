@@ -3,7 +3,7 @@ import { errorMessage } from '$lib/api/errors';
 import { dropPush, savePush } from '$lib/api/mutations';
 import { accessToken } from '$lib/api/supabase';
 import { isNativeApp } from '$lib/native';
-import { inBrowser, type Leave, type Way } from '$lib/push';
+import { inBrowser, type Leave, type News, type Way } from '$lib/push';
 import { siteOrigin } from '$lib/site';
 import { toasts } from './toasts.svelte';
 
@@ -52,7 +52,7 @@ class Push {
 	}
 
 	/** Whoever is signed in now is who it is for. `onnews` when something came while they are looking. */
-	async follow(reader: string | null, onnews: () => void): Promise<void> {
+	async follow(reader: string | null, onnews: (news: News) => void): Promise<void> {
 		const before = this.#reader;
 		this.#reader = reader;
 		if (before && before !== reader) await this.clear();
@@ -118,7 +118,7 @@ class Push {
 	}
 
 	settings = async () => (await way()).settings?.();
-	/** They have seen it here, so it need not be up there any longer. */
+	/** They have seen it here, or on another device, so it need not be up there any longer. */
 	clear = async (tag?: string) => (await way()).clear(tag).catch(() => {});
 
 	async #ask(): Promise<string> {

@@ -6,7 +6,7 @@ import { prefs } from './prefs.svelte';
 /** The light a reader chose for all of the app. */
 class Tint {
 	/** Null while every page has its own. */
-	readonly ramp = $derived<Ramp | null>(prefs.light === 'mine' ? prefs.ramp : (RAMPS.find(({ id }) => id === prefs.light)?.ramp ?? null));
+	readonly ramp = $derived<Ramp | null>([...RAMPS, ...prefs.themes].find(({ id }) => id === prefs.light)?.ramp ?? null);
 	readonly mood = $derived<Mood | null>(this.ramp && moodOf(this.ramp));
 
 	/** The same as the colours of a sheet of paper. */

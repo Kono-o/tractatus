@@ -161,9 +161,9 @@ Upload a picture or choose **New pattern** to change the colours of your avatar 
 
 **Covers.** Look closely at a book and you might see a ribbon, dyed page edges or a pressed pattern. The title determines the details, so you can recognise the same copy in a list, a search result or an essay. Books without cover art get a cloth binding.
 
-**Light.** In **Settings → Appearance**, choose one of ten presets or mix two to five colours. Book and profile pages can take their colours from the cover or avatar. Under **Motion**, choose Lively, Calm or Still.
+**Themes.** In **Settings → Appearance**, open **Theme** and choose one of sixteen, or make your own out of two to five colours. You can have up to 24 of them. Book and profile pages can take their colours from the cover or avatar. Under **Motion**, choose Lively, Calm or Still.
 
-**Icons.** On Android, build your own in **Settings → Appearance → App icon**. Pick an open or a shut eye, its colour, a background and an ornament, once for the dark theme and once for the light one. On holidays such as Christmas, Diwali and Eid the icon dresses up for a few days, unless you turn that off.
+**Icons.** On Android, build your own in **Settings → Appearance → App icon**. Pick an open or a shut eye, its colour, an ornament and a background: ten materials, from marble and cloth to leather, metal and wood, in up to nine colours each. Do that once for dark mode and once for light mode. The icon also dresses up for 37 holidays, such as Diwali, Eid, Christmas, Onam, Las Fallas and Lunar New Year, unless you turn that off.
 
 ## Android
 

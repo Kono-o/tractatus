@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 import { OWN, iconsFrom, type Icons } from '$lib/icons';
-import { isLight, rampFrom, type LightId, type Ramp } from '$lib/ramps';
+import { isLight, themesFrom, type LightId, type Theme } from '$lib/ramps';
 
 /** What a reader has set for this device. Theme and drafts keep keys of their own, which are older. */
 interface Prefs {
@@ -16,10 +16,10 @@ interface Prefs {
 	picked: boolean;
 	/** Which is dressed for Christmas and the like. */
 	holidays: boolean;
-	/** The light behind the pages: each its `own`, one of RAMPS for all of them, or the reader's, `mine`. */
+	/** The light behind the pages: each its `own`, one of RAMPS for all of them, or one of their `themes`. */
 	light: LightId;
-	/** Theirs, which is kept while another is on. */
-	ramp: Ramp | null;
+	/** Those they made themselves, the newest last. */
+	themes: Theme[];
 	/** Books and people have the colours of their cover or picture all the same. */
 	keepOwn: boolean;
 	/** Size of the words in an essay, one of SIZES. */
@@ -33,17 +33,17 @@ export const SIZES = ['0.9', '1', '1.12', '1.25', '1.4'];
 const KEY = 'tractatus:prefs';
 /** Where the size was kept before there were settings. */
 const OLD_SIZE = 'tractatus:text';
-const DEFAULTS: Prefs = { motion: 'lively', buzz: true, start: '/', icons: OWN, picked: false, holidays: true, light: 'own', ramp: null, keepOwn: false, reading: '1', spoilers: false };
+const DEFAULTS: Prefs = { motion: 'lively', buzz: true, start: '/', icons: OWN, picked: false, holidays: true, light: 'own', themes: [], keepOwn: false, reading: '1', spoilers: false };
 
 function read(): Prefs {
 	if (!browser) return DEFAULTS;
 	try {
-		const { icon, icons, light: lit, ramp: theirs, ...rest } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+		const { icon, icons, light: lit, ramp, themes: theirs, ...rest } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
 		// Indigo was there for one release.
 		const light = lit === 'indigo' ? 'cobalt' : lit;
-		const kept: Omit<Prefs, 'icons' | 'light' | 'ramp'> = { ...DEFAULTS, reading: localStorage.getItem(OLD_SIZE) ?? '1', ...rest };
-		const ramp = rampFrom(theirs);
-		return { ...kept, ramp, light: isLight(light) && (light !== 'mine' || ramp) ? light : 'own', reading: SIZES.includes(kept.reading) ? kept.reading : '1', icons: iconsFrom({ icon, icons, picked: kept.picked }) };
+		const kept: Omit<Prefs, 'icons' | 'light' | 'themes'> = { ...DEFAULTS, reading: localStorage.getItem(OLD_SIZE) ?? '1', ...rest };
+		const themes = themesFrom(theirs, ramp);
+		return { ...kept, themes, light: isLight(light, themes) ? light : 'own', reading: SIZES.includes(kept.reading) ? kept.reading : '1', icons: iconsFrom({ icon, icons, picked: kept.picked }) };
 	} catch {
 		return DEFAULTS;
 	}
@@ -57,7 +57,7 @@ class Store {
 	get icons() { return this.#all.icons; }
 	get holidays() { return this.#all.holidays; }
 	get light() { return this.#all.light; }
-	get ramp() { return this.#all.ramp; }
+	get themes() { return this.#all.themes; }
 	get keepOwn() { return this.#all.keepOwn; }
 	get reading() { return this.#all.reading; }
 	get spoilers() { return this.#all.spoilers; }

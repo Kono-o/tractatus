@@ -118,7 +118,7 @@ export async function icons(browser: Browser, out: string) {
 	const page = await browser.newPage({ viewport: { width: 432, height: 300 }, colorScheme: 'dark' });
 	const drawings = LOOKS.map((look) => {
 		const { ink, under } = made.artOf(look);
-		const { scale, x, y } = made.eyeAt(look.open);
+		const { scale, x, y } = made.eyeAt();
 		const ground = look.style === 'plain' ? `<path fill="${made.COLOURS.find(({ id }) => id === look.colour)!.hex}" d="M0 0h100v100H0z"/>` : `<image width="100" height="100" href="${asset(`static/icons/${look.style}_${look.colour}.jpg`, 'image/jpeg')}"/>`;
 		const eye = made.eyePaths(look.open).map((d) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 		return data(

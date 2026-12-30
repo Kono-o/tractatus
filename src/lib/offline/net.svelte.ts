@@ -19,6 +19,8 @@ const named = (args: Args) => JSON.stringify(Object.fromEntries(Object.entries(a
 
 /** The connection went, or it is there and nothing comes through it. */
 const cut = (e: unknown): boolean => e instanceof ApiError && (e.kind === 'offline' || (e.kind === 'server' && (e.status === 0 || e.status >= 502)));
+/** How often something is tried that the server stumbles over, before it is given up. Each time the connection comes back, or the app is opened. */
+const TRIES = 4;
 
 class Net {
 	/** Where the database is. */
@@ -209,12 +211,21 @@ class Net {
 				// Logged on another device in the meantime. This is what they said last.
 				if (result.error === 'exists') result = await call<Args>(one.fn, { ...one.args, p_id: (result.log as { id: string }).id });
 			} catch (e) {
-				if (cut(e) || (e instanceof ApiError && e.kind === 'unauthorized')) break;
+				if (cut(e) || (e instanceof ApiError && (e.kind === 'unauthorized' || e.status === 429))) break;
+				// It may only be a bad moment. What comes after it can go all the same.
+				const tries = (one.tries ?? 0) + 1;
+				if (tries < TRIES && (await waiting.still(one))) {
+					await waiting.put({ ...one, tries });
+					continue;
+				}
 				result = { ok: false, message: 'The server had trouble with it.' };
 			}
 			if (result.error === 'rate_limited') break;
 			// Something newer may have taken its place while it was on its way.
-			if (this.waiting.find(({ key }) => key === one.key)?.at === one.at) await this.discard(one.key);
+			if (await waiting.still(one)) {
+				await waiting.drop(reader, one.key);
+				if (this.#reader === reader) this.waiting = this.waiting.filter(({ key, at }) => key !== one.key || at !== one.at);
+			}
 			if (result.ok) sent.done++;
 			else sent.refused.push({ ...one, why: String(result.message ?? '') });
 		}
