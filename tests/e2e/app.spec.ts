@@ -43,6 +43,7 @@ test('each theme has an icon of its own, put together by the reader', async ({ p
 	const worn = () => native(page, (p) => p.icon);
 	const theme = page.getByRole('radiogroup', { name: 'Mode', exact: true });
 	const sheet = page.getByRole('dialog', { name: 'App icon' });
+	const background = sheet.getByRole('radiogroup', { name: 'Colour of the background' });
 	const pick = (name: string) => sheet.getByRole('radio', { name, exact: true }).click();
 	await page.addInitScript(() => localStorage.getItem('tractatus:prefs') ?? localStorage.setItem('tractatus:prefs', JSON.stringify({ icon: 'jade', holidays: false })));
 	await page.goto('/settings');
@@ -71,14 +72,14 @@ test('each theme has an icon of its own, put together by the reader', async ({ p
 	expect(await worn()).toBe('open_gold_rays_marble_green');
 	// A white eye would be lost on paper.
 	await ink.getByRole('radio', { name: 'White' }).click();
-	await pick('Paper');
+	await background.getByRole('radio', { name: 'Paper', exact: true }).click();
 	await expect(ink.getByRole('radio', { name: 'White', exact: true })).toHaveCount(0);
 	expect(await worn()).toBe('open_black_rays_marble_day');
 	await noSideways(page);
 
 	// The other one is not worn yet.
 	await pick('Light mode');
-	await expect(sheet.getByRole('radio', { name: 'Green', exact: true })).toBeChecked();
+	await expect(background.getByRole('radio', { name: 'Green', exact: true })).toBeChecked();
 	await pick('Cloth');
 	expect(await worn()).toBe('open_black_rays_marble_day');
 	await sheet.getByRole('button', { name: 'Close' }).click();
