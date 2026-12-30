@@ -48,7 +48,6 @@
 	import DeviceSettings from '$lib/components/DeviceSettings.svelte';
 	import Devices from '$lib/components/Devices.svelte';
 	import ImportLibrary from '$lib/components/ImportLibrary.svelte';
-	import LightPicker from '$lib/components/LightPicker.svelte';
 	import Eye from '$lib/components/Eye.svelte';
 	import FavoritesPicker from '$lib/components/FavoritesPicker.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -258,7 +257,6 @@
 	<section id="look" {@attach toHash}>
 		{@render head(Palette, 'aqua', 'Appearance', 'On this device.')}
 		<div class="panel"><DeviceSettings of="looks" /></div>
-		<div class="panel" id="light" {@attach toHash}><LightPicker /></div>
 	</section>
 	<section id="device" {@attach toHash}>
 		{@render head(SlidersHorizontal, 'sage', 'This device', 'How it behaves here.')}

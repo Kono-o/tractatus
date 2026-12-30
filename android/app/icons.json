@@ -59,14 +59,6 @@
 				"shut_rose_rays",
 				"shut_rose_stars",
 				"shut_rose_frame",
-				"shut_white_newyear",
-				"shut_white_christmas",
-				"shut_white_diwali",
-				"shut_white_halloween",
-				"shut_white_lunar",
-				"shut_white_valentine",
-				"shut_white_eid",
-				"shut_white_easter",
 				"open_white_none",
 				"open_white_ring",
 				"open_white_rays",
@@ -81,20 +73,165 @@
 				"open_rose_ring",
 				"open_rose_rays",
 				"open_rose_stars",
-				"open_rose_frame",
-				"open_white_newyear",
-				"open_white_christmas",
-				"open_white_diwali",
-				"open_white_halloween",
-				"open_white_lunar",
-				"open_white_valentine",
-				"open_white_eid",
-				"open_white_easter"
+				"open_rose_frame"
 			]
 		},
 		{
 			"grounds": [
-				"glow_day",
+				"glow_day"
+			],
+			"marks": [
+				"shut_black_none",
+				"shut_black_ring",
+				"shut_black_rays",
+				"shut_black_stars",
+				"shut_black_frame",
+				"shut_deepgold_none",
+				"shut_deepgold_ring",
+				"shut_deepgold_rays",
+				"shut_deepgold_stars",
+				"shut_deepgold_frame",
+				"shut_deeprose_none",
+				"shut_deeprose_ring",
+				"shut_deeprose_rays",
+				"shut_deeprose_stars",
+				"shut_deeprose_frame",
+				"open_black_none",
+				"open_black_ring",
+				"open_black_rays",
+				"open_black_stars",
+				"open_black_frame",
+				"open_deepgold_none",
+				"open_deepgold_ring",
+				"open_deepgold_rays",
+				"open_deepgold_stars",
+				"open_deepgold_frame",
+				"open_deeprose_none",
+				"open_deeprose_ring",
+				"open_deeprose_rays",
+				"open_deeprose_stars",
+				"open_deeprose_frame",
+				"shut_black_newyear",
+				"open_black_newyear",
+				"shut_black_reyes",
+				"open_black_reyes",
+				"shut_black_christmas",
+				"open_black_christmas",
+				"shut_black_diwali",
+				"open_black_diwali",
+				"shut_black_gurpurab",
+				"open_black_gurpurab",
+				"shut_black_dussehra",
+				"open_black_dussehra",
+				"shut_black_thanksgiving",
+				"open_black_thanksgiving",
+				"shut_black_halloween",
+				"open_black_halloween",
+				"shut_black_republic",
+				"open_black_republic",
+				"shut_black_lunar",
+				"open_black_lunar",
+				"shut_black_valentine",
+				"open_black_valentine",
+				"shut_black_shivaratri",
+				"open_black_shivaratri",
+				"shut_black_women",
+				"open_black_women",
+				"shut_black_holi",
+				"open_black_holi",
+				"shut_black_eid",
+				"open_black_eid",
+				"shut_black_sankranti",
+				"open_black_sankranti",
+				"shut_black_carnival",
+				"open_black_carnival",
+				"shut_black_patrick",
+				"open_black_patrick",
+				"shut_black_fallas",
+				"open_black_fallas",
+				"shut_black_nowruz",
+				"open_black_nowruz",
+				"shut_black_baisakhi",
+				"open_black_baisakhi",
+				"shut_black_earth",
+				"open_black_earth",
+				"shut_black_easter",
+				"open_black_easter",
+				"shut_black_books",
+				"open_black_books",
+				"shut_black_sanjuan",
+				"open_black_sanjuan",
+				"shut_black_midsummer",
+				"open_black_midsummer",
+				"shut_black_pride",
+				"open_black_pride",
+				"shut_black_sanfermin",
+				"open_black_sanfermin",
+				"shut_black_independence",
+				"open_black_independence",
+				"shut_black_rakhi",
+				"open_black_rakhi",
+				"shut_black_janmashtami",
+				"open_black_janmashtami",
+				"shut_black_ganesh",
+				"open_black_ganesh",
+				"shut_black_onam",
+				"open_black_onam",
+				"shut_black_tomatina",
+				"open_black_tomatina",
+				"shut_black_autumn",
+				"open_black_autumn",
+				"shut_black_dead",
+				"open_black_dead",
+				"shut_black_hanukkah",
+				"open_black_hanukkah"
+			]
+		},
+		{
+			"grounds": [
+				"glow_teal",
+				"plain_red",
+				"marble_teal",
+				"cloth_red",
+				"satin_violet",
+				"satin_blue",
+				"leather_night",
+				"leather_green",
+				"leather_red",
+				"leather_brown",
+				"metal_violet",
+				"metal_grey",
+				"wood_night",
+				"wood_brown",
+				"paper_blue",
+				"sky_violet",
+				"sky_blue"
+			],
+			"marks": [
+				"shut_white_none",
+				"shut_white_ring",
+				"shut_white_rays",
+				"shut_white_stars",
+				"shut_white_frame",
+				"shut_gold_none",
+				"shut_gold_ring",
+				"shut_gold_rays",
+				"shut_gold_stars",
+				"shut_gold_frame",
+				"open_white_none",
+				"open_white_ring",
+				"open_white_rays",
+				"open_white_stars",
+				"open_white_frame",
+				"open_gold_none",
+				"open_gold_ring",
+				"open_gold_rays",
+				"open_gold_stars",
+				"open_gold_frame"
+			]
+		},
+		{
+			"grounds": [
 				"plain_day",
 				"marble_day",
 				"cloth_day"
@@ -115,14 +252,6 @@
 				"shut_deeprose_rays",
 				"shut_deeprose_stars",
 				"shut_deeprose_frame",
-				"shut_black_newyear",
-				"shut_black_christmas",
-				"shut_black_diwali",
-				"shut_black_halloween",
-				"shut_black_lunar",
-				"shut_black_valentine",
-				"shut_black_eid",
-				"shut_black_easter",
 				"open_black_none",
 				"open_black_ring",
 				"open_black_rays",
@@ -137,22 +266,18 @@
 				"open_deeprose_ring",
 				"open_deeprose_rays",
 				"open_deeprose_stars",
-				"open_deeprose_frame",
-				"open_black_newyear",
-				"open_black_christmas",
-				"open_black_diwali",
-				"open_black_halloween",
-				"open_black_lunar",
-				"open_black_valentine",
-				"open_black_eid",
-				"open_black_easter"
+				"open_deeprose_frame"
 			]
 		},
 		{
 			"grounds": [
 				"plain_amber",
 				"marble_amber",
-				"cloth_amber"
+				"cloth_amber",
+				"metal_amber",
+				"metal_gold",
+				"wood_amber",
+				"paper_brown"
 			],
 			"marks": [
 				"shut_white_none",
@@ -165,14 +290,6 @@
 				"shut_black_rays",
 				"shut_black_stars",
 				"shut_black_frame",
-				"shut_white_newyear",
-				"shut_white_christmas",
-				"shut_white_diwali",
-				"shut_white_halloween",
-				"shut_white_lunar",
-				"shut_white_valentine",
-				"shut_white_eid",
-				"shut_white_easter",
 				"open_white_none",
 				"open_white_ring",
 				"open_white_rays",
@@ -182,59 +299,7 @@
 				"open_black_ring",
 				"open_black_rays",
 				"open_black_stars",
-				"open_black_frame",
-				"open_white_newyear",
-				"open_white_christmas",
-				"open_white_diwali",
-				"open_white_halloween",
-				"open_white_lunar",
-				"open_white_valentine",
-				"open_white_eid",
-				"open_white_easter"
-			]
-		},
-		{
-			"grounds": [
-				"plain_red",
-				"cloth_red"
-			],
-			"marks": [
-				"shut_white_none",
-				"shut_white_ring",
-				"shut_white_rays",
-				"shut_white_stars",
-				"shut_white_frame",
-				"shut_gold_none",
-				"shut_gold_ring",
-				"shut_gold_rays",
-				"shut_gold_stars",
-				"shut_gold_frame",
-				"shut_white_newyear",
-				"shut_white_christmas",
-				"shut_white_diwali",
-				"shut_white_halloween",
-				"shut_white_lunar",
-				"shut_white_valentine",
-				"shut_white_eid",
-				"shut_white_easter",
-				"open_white_none",
-				"open_white_ring",
-				"open_white_rays",
-				"open_white_stars",
-				"open_white_frame",
-				"open_gold_none",
-				"open_gold_ring",
-				"open_gold_rays",
-				"open_gold_stars",
-				"open_gold_frame",
-				"open_white_newyear",
-				"open_white_christmas",
-				"open_white_diwali",
-				"open_white_halloween",
-				"open_white_lunar",
-				"open_white_valentine",
-				"open_white_eid",
-				"open_white_easter"
+				"open_black_frame"
 			]
 		},
 		{
@@ -260,14 +325,6 @@
 				"shut_gold_rays",
 				"shut_gold_stars",
 				"shut_gold_frame",
-				"shut_white_newyear",
-				"shut_white_christmas",
-				"shut_white_diwali",
-				"shut_white_halloween",
-				"shut_white_lunar",
-				"shut_white_valentine",
-				"shut_white_eid",
-				"shut_white_easter",
 				"open_white_none",
 				"open_white_ring",
 				"open_white_rays",
@@ -282,15 +339,7 @@
 				"open_gold_ring",
 				"open_gold_rays",
 				"open_gold_stars",
-				"open_gold_frame",
-				"open_white_newyear",
-				"open_white_christmas",
-				"open_white_diwali",
-				"open_white_halloween",
-				"open_white_lunar",
-				"open_white_valentine",
-				"open_white_eid",
-				"open_white_easter"
+				"open_gold_frame"
 			]
 		},
 		{
@@ -320,14 +369,6 @@
 				"shut_rose_rays",
 				"shut_rose_stars",
 				"shut_rose_frame",
-				"shut_white_newyear",
-				"shut_white_christmas",
-				"shut_white_diwali",
-				"shut_white_halloween",
-				"shut_white_lunar",
-				"shut_white_valentine",
-				"shut_white_eid",
-				"shut_white_easter",
 				"open_white_none",
 				"open_white_ring",
 				"open_white_rays",
@@ -347,15 +388,367 @@
 				"open_rose_ring",
 				"open_rose_rays",
 				"open_rose_stars",
-				"open_rose_frame",
-				"open_white_newyear",
-				"open_white_christmas",
-				"open_white_diwali",
-				"open_white_halloween",
-				"open_white_lunar",
-				"open_white_valentine",
-				"open_white_eid",
+				"open_rose_frame"
+			]
+		},
+		{
+			"grounds": [
+				"paper_day"
+			],
+			"marks": [
+				"shut_black_none",
+				"shut_black_ring",
+				"shut_black_rays",
+				"shut_black_stars",
+				"shut_black_frame",
+				"shut_deepgold_none",
+				"shut_deepgold_ring",
+				"shut_deepgold_rays",
+				"shut_deepgold_stars",
+				"shut_deepgold_frame",
+				"open_black_none",
+				"open_black_ring",
+				"open_black_rays",
+				"open_black_stars",
+				"open_black_frame",
+				"open_deepgold_none",
+				"open_deepgold_ring",
+				"open_deepgold_rays",
+				"open_deepgold_stars",
+				"open_deepgold_frame"
+			]
+		},
+		{
+			"grounds": [
+				"fete_newyear"
+			],
+			"marks": [
+				"shut_white_newyear",
+				"open_white_newyear"
+			]
+		},
+		{
+			"grounds": [
+				"fete_reyes"
+			],
+			"marks": [
+				"shut_white_reyes",
+				"open_white_reyes"
+			]
+		},
+		{
+			"grounds": [
+				"fete_christmas"
+			],
+			"marks": [
+				"shut_white_christmas",
+				"open_white_christmas"
+			]
+		},
+		{
+			"grounds": [
+				"fete_diwali"
+			],
+			"marks": [
+				"shut_white_diwali",
+				"open_white_diwali"
+			]
+		},
+		{
+			"grounds": [
+				"fete_gurpurab"
+			],
+			"marks": [
+				"shut_white_gurpurab",
+				"open_white_gurpurab"
+			]
+		},
+		{
+			"grounds": [
+				"fete_dussehra"
+			],
+			"marks": [
+				"shut_white_dussehra",
+				"open_white_dussehra"
+			]
+		},
+		{
+			"grounds": [
+				"fete_thanksgiving"
+			],
+			"marks": [
+				"shut_white_thanksgiving",
+				"open_white_thanksgiving"
+			]
+		},
+		{
+			"grounds": [
+				"fete_halloween"
+			],
+			"marks": [
+				"shut_white_halloween",
+				"open_white_halloween"
+			]
+		},
+		{
+			"grounds": [
+				"fete_republic"
+			],
+			"marks": [
+				"shut_white_republic",
+				"open_white_republic"
+			]
+		},
+		{
+			"grounds": [
+				"fete_lunar"
+			],
+			"marks": [
+				"shut_white_lunar",
+				"open_white_lunar"
+			]
+		},
+		{
+			"grounds": [
+				"fete_valentine"
+			],
+			"marks": [
+				"shut_white_valentine",
+				"open_white_valentine"
+			]
+		},
+		{
+			"grounds": [
+				"fete_shivaratri"
+			],
+			"marks": [
+				"shut_white_shivaratri",
+				"open_white_shivaratri"
+			]
+		},
+		{
+			"grounds": [
+				"fete_women"
+			],
+			"marks": [
+				"shut_white_women",
+				"open_white_women"
+			]
+		},
+		{
+			"grounds": [
+				"fete_holi"
+			],
+			"marks": [
+				"shut_white_holi",
+				"open_white_holi"
+			]
+		},
+		{
+			"grounds": [
+				"fete_eid"
+			],
+			"marks": [
+				"shut_white_eid",
+				"open_white_eid"
+			]
+		},
+		{
+			"grounds": [
+				"fete_sankranti"
+			],
+			"marks": [
+				"shut_white_sankranti",
+				"open_white_sankranti"
+			]
+		},
+		{
+			"grounds": [
+				"fete_carnival"
+			],
+			"marks": [
+				"shut_white_carnival",
+				"open_white_carnival"
+			]
+		},
+		{
+			"grounds": [
+				"fete_patrick"
+			],
+			"marks": [
+				"shut_white_patrick",
+				"open_white_patrick"
+			]
+		},
+		{
+			"grounds": [
+				"fete_fallas"
+			],
+			"marks": [
+				"shut_white_fallas",
+				"open_white_fallas"
+			]
+		},
+		{
+			"grounds": [
+				"fete_nowruz"
+			],
+			"marks": [
+				"shut_white_nowruz",
+				"open_white_nowruz"
+			]
+		},
+		{
+			"grounds": [
+				"fete_baisakhi"
+			],
+			"marks": [
+				"shut_white_baisakhi",
+				"open_white_baisakhi"
+			]
+		},
+		{
+			"grounds": [
+				"fete_earth"
+			],
+			"marks": [
+				"shut_white_earth",
+				"open_white_earth"
+			]
+		},
+		{
+			"grounds": [
+				"fete_easter"
+			],
+			"marks": [
+				"shut_white_easter",
 				"open_white_easter"
+			]
+		},
+		{
+			"grounds": [
+				"fete_books"
+			],
+			"marks": [
+				"shut_white_books",
+				"open_white_books"
+			]
+		},
+		{
+			"grounds": [
+				"fete_sanjuan"
+			],
+			"marks": [
+				"shut_white_sanjuan",
+				"open_white_sanjuan"
+			]
+		},
+		{
+			"grounds": [
+				"fete_midsummer"
+			],
+			"marks": [
+				"shut_white_midsummer",
+				"open_white_midsummer"
+			]
+		},
+		{
+			"grounds": [
+				"fete_pride"
+			],
+			"marks": [
+				"shut_white_pride",
+				"open_white_pride"
+			]
+		},
+		{
+			"grounds": [
+				"fete_sanfermin"
+			],
+			"marks": [
+				"shut_white_sanfermin",
+				"open_white_sanfermin"
+			]
+		},
+		{
+			"grounds": [
+				"fete_independence"
+			],
+			"marks": [
+				"shut_white_independence",
+				"open_white_independence"
+			]
+		},
+		{
+			"grounds": [
+				"fete_rakhi"
+			],
+			"marks": [
+				"shut_white_rakhi",
+				"open_white_rakhi"
+			]
+		},
+		{
+			"grounds": [
+				"fete_janmashtami"
+			],
+			"marks": [
+				"shut_white_janmashtami",
+				"open_white_janmashtami"
+			]
+		},
+		{
+			"grounds": [
+				"fete_ganesh"
+			],
+			"marks": [
+				"shut_white_ganesh",
+				"open_white_ganesh"
+			]
+		},
+		{
+			"grounds": [
+				"fete_onam"
+			],
+			"marks": [
+				"shut_white_onam",
+				"open_white_onam"
+			]
+		},
+		{
+			"grounds": [
+				"fete_tomatina"
+			],
+			"marks": [
+				"shut_white_tomatina",
+				"open_white_tomatina"
+			]
+		},
+		{
+			"grounds": [
+				"fete_autumn"
+			],
+			"marks": [
+				"shut_white_autumn",
+				"open_white_autumn"
+			]
+		},
+		{
+			"grounds": [
+				"fete_dead"
+			],
+			"marks": [
+				"shut_white_dead",
+				"open_white_dead"
+			]
+		},
+		{
+			"grounds": [
+				"fete_hanukkah"
+			],
+			"marks": [
+				"shut_white_hanukkah",
+				"open_white_hanukkah"
 			]
 		}
 	]

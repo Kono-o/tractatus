@@ -14,8 +14,9 @@ class Diary {
 	error = $state('');
 	#byBook = $derived(new Map(this.items.map((l) => [normalizeOlid(l.bookId), l])));
 	#owner: string | null = null;
-	/** Something was written while the list was on its way. */
-	#overtaken = false;
+	/** How often something was written here. A list that was asked for before that does not know of it. */
+	#writes = 0;
+	#asking: string | null = null;
 
 	readonly reading = $derived(this.items.filter((l) => !l.endDate));
 
@@ -26,6 +27,7 @@ class Diary {
 	follow(owner: string | null): void {
 		if (owner === this.#owner) return;
 		this.#owner = owner;
+		this.#asking = null;
 		this.items = [];
 		this.status = 'idle';
 	}
@@ -37,28 +39,33 @@ class Diary {
 
 	async #load(owner: string | null, force: boolean): Promise<void> {
 		this.follow(owner);
-		if (!owner || this.status === 'loading' || (this.status === 'ready' && !force)) return;
-		this.#overtaken = false;
-		this.status = this.status === 'ready' ? 'ready' : 'loading';
+		if (!owner || (this.status === 'ready' && !force) || this.#asking === owner) return;
+		if (this.status !== 'ready') this.status = 'loading';
+		this.#asking = owner;
 		try {
-			const items = await myLogs();
-			if (this.#owner !== owner) return;
-			this.items = items;
+			for (let writes = -1; writes !== this.#writes; ) {
+				writes = this.#writes;
+				const items = await myLogs();
+				if (this.#owner !== owner) return;
+				if (writes === this.#writes) this.items = items;
+			}
 			this.status = 'ready';
-			if (this.#overtaken) void this.#load(owner, true);
 		} catch (e) {
-			if (this.#owner !== owner) return;
+			// What is here already is better than nothing.
+			if (this.#owner !== owner || this.status === 'ready') return;
 			this.error = errorMessage(e);
 			this.status = 'failed';
+		} finally {
+			if (this.#asking === owner) this.#asking = null;
 		}
 	}
 
 	put(log: OwnLog): void {
-		if (this.status === 'loading') this.#overtaken = true;
+		this.#writes++;
 		this.items = [log, ...this.items.filter((l) => l.id !== log.id)];
 	}
 	drop(id: string): void {
-		if (this.status === 'loading') this.#overtaken = true;
+		this.#writes++;
 		this.items = this.items.filter((l) => l.id !== id);
 	}
 }

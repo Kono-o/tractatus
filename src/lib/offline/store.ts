@@ -19,6 +19,8 @@ export interface Waiting {
 	at: number;
 	/** In words, for the list of them. */
 	says: string;
+	/** How often the server stumbled over it. */
+	tries?: number;
 }
 
 const MOST = 600;
@@ -88,6 +90,8 @@ export const waiting = {
 	of: async (reader: string): Promise<Waiting[]> => ((await use<Waiting[]>('waiting', 'readonly', (s) => s.getAll(ofReader(reader)))) ?? []).sort((a, b) => a.at - b.at),
 	/** False when it could not be kept, and then it must not be said that it was. */
 	put: async (one: Waiting): Promise<boolean> => (await use('waiting', 'readwrite', (s) => s.put(one))) !== null,
+	/** Whether this is still what is to be sent, and nothing newer has taken its place. */
+	still: async ({ reader, key, at }: Waiting): Promise<boolean> => (await use<Waiting | undefined>('waiting', 'readonly', (s) => s.get([reader, key])))?.at === at,
 	drop: (reader: string, key: string) => use('waiting', 'readwrite', (s) => s.delete([reader, key])),
 	forget: (reader: string) => use('waiting', 'readwrite', (s) => s.delete(ofReader(reader)))
 };

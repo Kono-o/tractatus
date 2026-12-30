@@ -15,7 +15,9 @@ export interface Device {
 	secret: string;
 }
 type Told = { actor: AuthorRef; title: string | null; body: string | null };
-type Said = Told & { chat: string; group: boolean; what: Ref['kind'] | null; asked: boolean };
+type Said = Told & { chat: string; group: boolean; what: Ref['kind'] | null; asked: boolean;
+	/** What hangs on it is called that, and there are so many. Not told before 0024. */
+	about?: string | null; many?: number };
 /** As `push_notifications`, `push_message` and `push_message_like` in the database put it. */
 export type What =
 	| (Said & { kind: 'message' })
@@ -24,6 +26,9 @@ export type What =
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
+/** "a book: Ethics", or "3 things". */
+const attached = ({ what, about, many = 1 }: Said) => (many > 1 ? `${many} things` : `${NAMES[what ?? 'book'] ?? 'something'}${about ? `: ${about}` : ''}`);
+
 /** In words. `origin` is where the pictures are. Null for a kind that this version knows nothing of. */
 export function tell(what: What, origin: string): News | null {
 	const { actor } = what;
@@ -31,11 +36,11 @@ export function tell(what: What, origin: string): News | null {
 	const face = actor.avatarUrl || `${origin}/api/face/${encodeURIComponent(actor.avatarSeed || actor.userId)}`;
 	const body = clip((what.body ?? '').trim(), 300);
 	if (what.kind === 'message_like') {
-		const thing = NAMES[what.what ?? 'book'];
+		const thing = attached(what);
 		return { title: `${who} liked your message`, body: body || thing[0].toUpperCase() + thing.slice(1), path: `/messages/${what.chat}`, tag: `liked:${what.chat}`, channel: 'people', face };
 	}
 	if (what.kind === 'message') {
-		const said = body || `Sent ${NAMES[what.what ?? 'book']}`;
+		const said = body || `Sent ${attached(what)}`;
 		const room = what.group ? what.title || 'Group' : '';
 		return {
 			title: room || (what.asked ? `${who} wants to write to you` : who),

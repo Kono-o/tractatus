@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { navigating } from '$app/state';
+	import Festival from './Festival.svelte';
+	import { navigating, page } from '$app/state';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import Eye from './Eye.svelte';
@@ -43,7 +44,7 @@
 	>
 		<Eye bind:this={eye} {open} size={25} mood={waiting ? 'reading' : 'still'} lively />
 	</button>
-	<a href="/">Tractatus</a>
+	<a href="/">Tractatus{#if page.url.pathname === '/' && theme.event}<Festival day={theme.event} />{/if}</a>
 </div>
 
 <style>
@@ -59,16 +60,8 @@
 		height: 2.625rem;
 		margin-left: -0.375rem;
 	}
-	button :global(svg) {
-		transition: scale 0.3s var(--spring);
-	}
-	button:hover :global(svg) {
-		scale: 1.12;
-	}
-	button:active :global(svg) {
-		scale: 0.85;
-	}
 	a {
+		position: relative;
 		/* A line of type sits above the middle of its box. This puts the capital level with the eye. */
 		translate: 0 0.13em;
 		font: 440 1.625rem/1 var(--title);

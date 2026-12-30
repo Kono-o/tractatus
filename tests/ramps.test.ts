@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asChosen, hsl, hslOf, luminance, type Mood } from '../src/lib/light';
-import { FEWEST, GAP, MOST, RAMPS, add, chance, colourAt, evenly, isLight, moodOf, move, rampFrom, remove, strip } from '../src/lib/ramps';
+import { FEWEST, GAP, LONGEST_NAME, MOST, MOST_THEMES, RAMPS, add, chance, colourAt, evenly, isLight, moodOf, move, newTheme, rampFrom, remove, strip, themesFrom, type Theme } from '../src/lib/ramps';
 
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const bright = (hex: string) => luminance([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]);
@@ -59,11 +59,29 @@ describe('a light of one’s own', () => {
 		expect(remove(remove(ramp, 1), 0)).toHaveLength(FEWEST);
 	});
 
+	it('can be made as many times as one likes, each with a name', () => {
+		const ramp = chance(dice(3));
+		const themes: Theme[] = [];
+		for (let one; (one = newTheme(themes, ramp)); ) themes.push(one);
+		expect(themes).toHaveLength(MOST_THEMES);
+		expect(themes.slice(0, 2).map(({ name }) => name)).toEqual(['My theme', 'My theme 2']);
+		expect(new Set(themes.map(({ id }) => id)).size).toBe(MOST_THEMES);
+		expect(new Set(themes.map(({ name }) => name)).size).toBe(MOST_THEMES);
+		expect(newTheme([], ramp, 'x'.repeat(60))!.name).toHaveLength(LONGEST_NAME);
+		// One that was deleted leaves its place to the next.
+		expect(newTheme(themes.filter(({ id }) => id !== 'mine-4').slice(0, 5), ramp)!.id).toBe('mine-4');
+		expect(themesFrom(JSON.parse(JSON.stringify(themes)))).toEqual(themes);
+		// The one there was before they had names.
+		expect(themesFrom(undefined, ramp)).toEqual([{ id: 'mine', name: 'My theme', ramp }]);
+		for (const kept of [undefined, null, {}, [null], [{ id: 'dusk', name: 'x', ramp }], [{ id: 'mine-1', ramp: [] }]]) expect(themesFrom(kept)).toEqual([]);
+		expect(themesFrom([{ id: 'mine-1', name: 4, ramp }, { id: 'mine-1', name: 'Twice', ramp }])).toEqual([{ id: 'mine-1', name: 'My theme', ramp }]);
+	});
+
 	it('is only taken from storage when it is one', () => {
 		for (const { ramp } of RAMPS) expect(rampFrom(JSON.parse(JSON.stringify(ramp)))).toEqual(ramp);
 		const no = [null, 'x', [], [{ at: 0, hex: '#000000' }], [{ at: 0.5, hex: '#000000' }, { at: 0.2, hex: '#ffffff' }], [{ at: 0, hex: 'red' }, { at: 1, hex: '#ffffff' }], [{ at: 0, hex: '#000000' }, { at: 'x', hex: '#ffffff' }], [null, null], Array(MOST + 1).fill({ at: 0.5, hex: '#000000' })];
 		for (const kept of no) expect(rampFrom(kept), JSON.stringify(kept)).toBeNull();
-		expect(['own', 'mine', 'tide', 'x', null].map(isLight)).toEqual([true, true, true, false, false]);
+		expect(['own', 'mine-1', 'mine-2', 'tide', 'x', null].map((id) => isLight(id, [{ id: 'mine-1', name: '', ramp: RAMPS[0].ramp }]))).toEqual([true, true, false, true, false, false]);
 	});
 
 	it('can be left to chance', () => {

@@ -3,7 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, scale } from 'svelte/transition';
 	import { STROKE } from '$lib/eye';
-	import { COLOURS, artOf, eyeAt, eyePaths, type EventId, type Look, type Shape } from '$lib/icons';
+	import { COLOURS, artOf, eyeAt, eyePaths, groundOf, type EventId, type Look, type Shape } from '$lib/icons';
 	import { stay } from '$lib/motion';
 	import { theme } from '$lib/stores/theme.svelte';
 	import Eye from './Eye.svelte';
@@ -25,15 +25,17 @@
 	const look = $derived(icon ?? theme.look);
 	const day = $derived(event === undefined ? (icon ? null : theme.event) : event);
 	const art = $derived(artOf(look, day));
-	const place = $derived(eyeAt(look.open));
-	const ground = $derived(look.style === 'plain' ? COLOURS.find(({ id }) => id === look.colour)!.hex : `url(/icons/${look.style}_${look.colour}.jpg) center / cover`);
+	const place = $derived(eyeAt());
+	const ground = $derived(!day && look.background ? look.background : look.style === 'plain' && !day ? COLOURS.find(({ id }) => id === look.colour)!.hex : `url(/icons/${groundOf(look, day)}.jpg) center / cover`);
 	const quick = (ms: number) => (prefersReducedMotion.current ? 0 : ms);
 </script>
 
 {#snippet drawn(shapes: Shape[])}{#each shapes as { d, line, width, fill }, i (i)}<path {d} fill={fill ?? 'none'} stroke={line} stroke-width={width} stroke-linecap="round" stroke-linejoin="round" />{/each}{/snippet}
 
 <span class="icon" style:width={size} aria-hidden="true">
-	{#if alive}
+	{#if !day && look.picture}
+		<img class="layer" src={look.picture} alt="" />
+	{:else if alive}
 		{#key ground}<span class="layer" style:background={ground} in:fade={{ duration: quick(360) }} out:stay={{ duration: 360 }}></span>{/key}
 		{#key `${day ?? look.ornament} ${art.ink}`}
 			<svg class="layer" viewBox="0 0 100 100" in:scale={{ start: 0.7, duration: quick(420), easing: cubicOut }} out:fade={{ duration: quick(140) }}>{@render drawn(art.under)}</svg>

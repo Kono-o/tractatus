@@ -3,7 +3,7 @@ import { expect, signIn, test } from './support';
 
 // What a push service does with a browser is left to them. From where it hands something over, it is ours.
 // The small browser that CI has for the other tests has no notifications.
-test.use({ serviceWorkers: 'allow', permissions: ['notifications'], channel: process.env.CI ? 'chromium' : 'chrome' });
+test.use({ launchOptions: { args: ['--disable-features=NativeNotifications'] }, serviceWorkers: 'allow', permissions: ['notifications'], channel: process.env.CI ? 'chromium' : 'chrome' });
 
 const said = (body: string) => JSON.stringify({
 	title: '@bertrand', body, path: '/messages', tag: 'chat:1', channel: 'messages', face: '', who: '@bertrand', said: body, room: ''
@@ -30,8 +30,21 @@ test('what comes in while nobody looks is shown by the system, and leads to its 
 	await worker.evaluate(() => ((self as any).clients.matchAll = async () => []));
 	await push(said('Are you there?'));
 	await expect.poll(shown).toEqual([{ title: '@bertrand', body: 'Are you there?', tag: 'chat:1' }]);
+	const artwork = () => page.evaluate(async () => {
+		const [notification] = await (await navigator.serviceWorker.ready).getNotifications();
+		return { badge: new URL((notification as Notification & { badge: string }).badge).pathname, icon: notification.icon };
+	});
+	const night = await artwork();
+	expect(night.badge).toBe('/badge_shut.png');
+	expect(night.icon).toMatch(/^data:image\/png/);
+	await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+	await expect(page.locator('html')).not.toHaveClass(/dark/);
 	await push(said('It is about section seven.'));
 	await expect.poll(shown).toEqual([{ title: '@bertrand', body: 'Are you there?\nIt is about section seven.', tag: 'chat:1' }]);
+	const day = await artwork();
+	expect(day.badge).toBe('/badge.png');
+	expect(day.icon).toMatch(/^data:image\/png/);
+	expect(day.icon).not.toBe(night.icon);
 });
 
 /** Stands in for the push service, and for whoever answers the browser's question. */
@@ -69,4 +82,29 @@ test('they are on from the start, once the browser has been answered', async ({ 
 	await page.getByRole('heading', { name: 'This device' }).click();
 	await expect(box).not.toBeChecked();
 	expect(await page.evaluate(() => localStorage.getItem('asked'))).toBe('1');
+});
+
+test('while they look at something else in the app, it says so at the top', async ({ page }) => {
+	await page.addInitScript(pretend, 'granted' as NotificationPermission);
+	await page.route('**/api/push', (route) => route.fulfill({ json: { key: 'B'.repeat(87) } }));
+	const listening = page.waitForResponse('**/rpc/save_push');
+	await signIn(page, 'gottlob');
+	await listening;
+	const tell = (data: string) => page.evaluate((data) => void navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'news', news: JSON.parse(data) } })), data);
+	const banner = page.locator('[aria-live] a[href="/messages"]');
+	await tell(said('Are you there?'));
+	await expect(banner).toContainText('Are you there?');
+	// The next one from there takes its place, and it goes by itself.
+	await tell(said('It is about section seven.'));
+	await expect(banner).toHaveCount(1);
+	await expect(banner).toContainText('It is about section seven.');
+	await expect(banner).toHaveCount(0, { timeout: 9000 });
+	await tell(said('Never mind.'));
+	await banner.click();
+	await expect(page).toHaveURL('/messages');
+	await expect(banner).toHaveCount(0);
+	// Nobody needs telling of what they have in front of them.
+	await tell(said('Or do.'));
+	await page.waitForTimeout(400);
+	await expect(banner).toHaveCount(0);
 });

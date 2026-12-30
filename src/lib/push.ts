@@ -35,12 +35,12 @@ export interface Way {
 	address(serverKey: string): Promise<Address>;
 	/** Answers with the address that is no longer any good. */
 	leave(): Promise<string | null>;
-	/** Takes away what is on the screen: all of it, or only what has this tag. */
+	/** Takes away what is on the screen: all of it, or only what has this tag. One that ends in * stands for all that begin so. */
 	clear(tag?: string): Promise<void>;
 	/** Where it can be allowed again, if there is such a page. */
 	settings?(): Promise<void>;
-	/** Something came while the app was open, so nothing was shown. */
-	heard(run: () => void): void;
+	/** Something came while they were looking at the app, so the system showed nothing and the app has to. */
+	heard(run: (news: News) => void): void;
 }
 
 const b64 = (data: ArrayBuffer | null) => btoa(String.fromCharCode(...new Uint8Array(data ?? new ArrayBuffer(0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -71,10 +71,10 @@ export const inBrowser: Way = {
 	},
 	async clear(tag) {
 		if (!able()) return;
-		const shown = await (await navigator.serviceWorker.getRegistration())?.getNotifications(tag ? { tag } : undefined);
-		shown?.forEach((one) => one.close());
+		const shown = await (await navigator.serviceWorker.getRegistration())?.getNotifications();
+		shown?.forEach((one) => (!tag || (tag.endsWith('*') ? one.tag.startsWith(tag.slice(0, -1)) : one.tag === tag)) && one.close());
 	},
 	heard(run) {
-		if (able()) navigator.serviceWorker.addEventListener('message', ({ data }) => data?.type === 'news' && run());
+		if (able()) navigator.serviceWorker.addEventListener('message', ({ data }) => data?.type === 'news' && run(data.news));
 	}
 };

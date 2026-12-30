@@ -126,7 +126,7 @@ Only transforms, opacity and clip paths are animated, and only what can be seen.
 
 `paint.ts` draws the light behind every page and `sheets.ts` the paper everyone’s face is cut from, with a small shader each and one clock. `sky.ts` keeps one light for the page. A sheet that opens over it starts from the same colours at the same moment, and new colours spread from where the light comes in. A face and a banner are the same square of paper at the same moment, so someone looks alike wherever they appear. `server/sheet.ts` does the same sums without a graphics card, for the share images.
 
-A reader can choose one light for all of the app. It is a ramp of two to five points (`ramps.ts`), ready made or their own, and `stores/tint.svelte.ts` puts it in place of what a page would have by itself. Its colours are shown as they were chosen, but never brighter on black or darker on paper than the words over them allow: `asChosen` in `light.ts` sees to that, whatever is picked.
+A reader can choose one light for all of the app. It is a ramp of two to five colours (`ramps.ts`), ready made or one of up to 24 of their own, and `stores/tint.svelte.ts` puts it in place of what a page would have by itself. Its colours are shown as they were chosen, but never brighter on black or darker on paper than the words over them allow: `asChosen` in `light.ts` sees to that, whatever is picked.
 
 A page can have thirty faces on it, so the papers are not drawn on every frame. All that are in sight are drawn together five times a second, and each picture dissolves into the next in the time until the one after it. The dissolve is an animation of opacity that the browser runs by itself, so it moves with every frame of the screen, also while the page is busy.
 
@@ -138,11 +138,13 @@ Whoever has a picture of their own gets paper in its colours. `dye.ts` sorts wha
 
 A reader puts their icon together out of an eye, its colour, what it lies on and an ornament, one for each theme. `src/lib/icons.ts` has the parts and their shapes. `AppIcon.svelte` lays them over one another on a page, and `node scripts/icons.ts` paints the grounds and writes the shapes as Android’s vectors, along with the icons of the website.
 
-Android has no way to change an icon as such. Every one there can be has its own entry in the launcher, an `activity-alias`, and one of them is on at a time. `android/app/icons.gradle` makes those entries and their icons when the app is built, out of the pairs in `android/app/icons.json`, which the script writes. There are about 1,500, which adds a megabyte to the app. Another choice of anything multiplies them, so count before adding one: `tests/icons.test.ts` does.
+Each built-in Android icon has its own launcher entry, an `activity-alias`. Only one is enabled at a time. `android/app/icons.gradle` makes those entries and their icons when the app is built, out of the pairs in `android/app/icons.json`, which the script writes. There are 1,488, and Android takes fewer than 1,500 at once when it is asked for all of them, so `tests/icons.test.ts` counts them: a holiday costs four, and another ground about twenty. That adds a megabyte to the app. Another choice of anything multiplies them, so count before adding one: `tests/icons.test.ts` does.
+
+Custom colours and square photos stay on the device. The browser worker reads the current design from its own cache, draws it with `notification-icon.ts` and selects the matching monochrome eye badge. Android uses the enabled launcher artwork for ordinary notifications and keeps the rendered custom image alongside the schedule. A pinned shortcut can carry the exact custom image. It stays as pinned until the reader updates it, while the app drawer continues to use a packaged entry.
 
 Entries keep their names for good. Whoever has one on that is gone after an update has no icon left, which is why the twenty of 2.5 are still there, looking like the closest there is now.
 
-On holidays the ornament gives way to a hat or a lantern. `EVENTS` says when, and the tables for those that go by the moon end in 2032. The page gives the phone a plan for a year ahead, `planOf`, and `Icons.java` wakes up on the days in it, so the hat comes off also when nobody opens the app.
+The home wordmark follows the same holiday preference and refreshes at local midnight and when the page becomes visible. On holidays the ornament gives way to a hat or a lantern, and at night the ground to one in the holiday’s own colours. `EVENTS` says when, the first of two that meet has the day, and the tables for those that go by the moon end in 2032. The page gives the phone a plan for a year ahead, `planOf`, and `Icons.java` wakes up on the days in it, so the hat comes off also when nobody opens the app.
 
 The eye on the start-up screen is a drawing of its own, `splash_eye.xml`, since `Boot.svelte` goes on from it at the same size.
 

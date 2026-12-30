@@ -74,7 +74,7 @@ export async function phone(page: Page, { canInstall = true, metered = true, her
 						plugin('Links', ['state', 'followed', 'openSettings']),
 						plugin('SystemBars', ['setStyle']),
 						plugin('StatusBar', ['setBackgroundColor']),
-						plugin('IconSwitcher', ['setIcon', 'setBackground', 'awake']),
+						plugin('IconSwitcher', ['setIcon', 'pinIcon', 'setBackground', 'awake']),
 						plugin('Files', ['save']),
 						plugin('Sharing', ['apps', 'send', 'copy']),
 						plugin('Push', ['allowed', 'ask', 'address', 'leave', 'clear', 'settings']),

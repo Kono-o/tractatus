@@ -21,6 +21,7 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
+	import { liveMessages } from '$lib/modal';
 	import { toasts, type Mark, type Toast } from '$lib/stores/toasts.svelte';
 	import { spark } from '$lib/touch';
 
@@ -64,7 +65,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class={['toasts', { held: toasts.held }]} aria-live="polite" onpointerenter={(e) => e.pointerType === 'mouse' && toasts.hold()} onpointerleave={(e) => e.pointerType === 'mouse' && toasts.release()}>
+<div {@attach liveMessages} class={['toasts', { held: toasts.held }]} aria-live="polite" onpointerenter={(e) => e.pointerType === 'mouse' && toasts.hold()} onpointerleave={(e) => e.pointerType === 'mouse' && toasts.release()}>
 	{#each toasts.items as toast (toast.id)}
 		{const [Icon, hue] = $derived(MARKS[toast.mark])}
 		{const by = $derived(pushed?.id === toast.id ? pushed.by : 0)}

@@ -26,7 +26,7 @@ export const MOODS = {
 export const hourly = (hour: number): Mood => MOODS[hour < 5 || hour >= 21 ? 'night' : hour < 10 ? 'dawn' : hour < 16 ? 'day' : 'dusk'];
 
 type Rgb = [number, number, number];
-const parse = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+export const parse = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 function toHsl([r, g, b]: Rgb): Rgb {
 	[r, g, b] = [r / 255, g / 255, b / 255];
 	const [high, low] = [Math.max(r, g, b), Math.min(r, g, b)];

@@ -41,10 +41,12 @@
 		error = '';
 		const more = await attachments?.late();
 		if (more) refs = [...refs, ...more];
+		const [said, along] = [body, refs];
 		try {
-			await send(body, refs);
-			body = '';
-			refs = [];
+			await send(said, along);
+			// Not what was written while it was on its way.
+			if (body === said) body = '';
+			refs = refs.filter((ref) => !along.includes(ref));
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {

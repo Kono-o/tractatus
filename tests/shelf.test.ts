@@ -116,4 +116,15 @@ describe('a shelf', () => {
 			});
 		}
 	});
+	it('is full before another begins', () => {
+		for (const n of [8, 25, 26, 60, 400]) for (const w of [280, 330, 900]) for (const options of [{}, { high: 140 }, { high: 168 }]) {
+			const { rows, high } = shelve(books(n), w, 420, options);
+			rows.slice(0, -1).forEach((row, i) => {
+				const last = row.at(-1)!;
+				const next = rows[i + 1][0];
+				const end = last.lean ? last.x - Math.sin((-last.lean * Math.PI) / 180) * last.h + last.w : last.x + last.w;
+				expect(end + next.w, `${n} on ${w} by ${high}`).toBeGreaterThan(w - 0.01);
+			});
+		}
+	});
 });

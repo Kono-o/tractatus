@@ -73,7 +73,8 @@ export const linksHere = async (): Promise<boolean> => !isNativeApp() || links()
 export const linkSettings = (): Promise<void> => links().then(({ it }) => it.openSettings()).catch(() => {});
 
 interface ChromePlugin {
-	setIcon(options: { plan: { at: number; icon: string }[] }): Promise<void>;
+	pinIcon(options: { image: string }): Promise<void>;
+	setIcon(options: { image?: string; plan: { at: number; icon: string }[] }): Promise<void>;
 	awake(): Promise<void>;
 	setBackground(options: { color: string }): Promise<void>;
 }
@@ -100,7 +101,11 @@ export async function wakeUp(): Promise<void> {
 }
 
 /** Which icon is worn from when on. Takes hold once the app is left. */
-export async function setLauncherIcon(plan: { at: number; icon: string }[]): Promise<void> {
+export async function setLauncherIcon(plan: { at: number; icon: string }[], image?: string): Promise<void> {
 	if (!isNativeApp()) return;
-	await (await chrome()).it.setIcon({ plan }).catch(() => {});
+	await (await chrome()).it.setIcon({ plan, image }).catch(() => {});
+}
+
+export async function pinIcon(image: string): Promise<void> {
+	await (await chrome()).it.pinIcon({ image });
 }

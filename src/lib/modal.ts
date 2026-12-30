@@ -1,6 +1,25 @@
 import { untrack } from 'svelte';
 import { dialogs } from '$lib/stores/dialogs.svelte';
 
+// A native modal puts the rest of the document out of reach, including Undo.
+// Keep one live region, inside the topmost open dialog while there is one.
+const stack: HTMLDialogElement[] = [];
+let messages: HTMLElement | undefined;
+let home: Node | null = null;
+function placeMessages() {
+	const parent = stack.at(-1) ?? home;
+	if (messages && parent && messages.parentNode !== parent) parent.appendChild(messages);
+}
+export function liveMessages(node: HTMLElement) {
+	messages = node;
+	home = node.parentNode;
+	placeMessages();
+	return () => {
+		messages = undefined;
+		home = null;
+	};
+}
+
 /** The page behind holds still while anything is open over it. */
 const still = () => document.documentElement.classList.toggle('held', document.querySelector('dialog[open]:not([popover])') !== null);
 
@@ -17,6 +36,8 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		// Moving focus runs other components' blur handlers right here; what they read is not ours to track.
 		untrack(() => {
 			dialog.showModal();
+			stack.push(dialog);
+			placeMessages();
 			dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
 		});
 		unregister = dialogs.register(onclose);
@@ -31,6 +52,8 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 	const release = () => {
 		if (!dialog.open) return;
 		unregister();
+		stack.splice(stack.indexOf(dialog), 1);
+		placeMessages();
 		dialog.inert = true;
 		// The browser hands focus back by itself, and would scroll to it.
 		const { scrollX, scrollY } = window;

@@ -121,6 +121,13 @@ class Chats {
 		return talk;
 	}
 
+	/** Something was said, before anybody asked for it. `here` is the page they are on. */
+	heard(path: string, here: string): void {
+		const id = path.split('/')[2];
+		if (here === path) void this.talk(id).refresh();
+		if (this.status === 'ready') void this.load();
+	}
+
 	/** There is a connection again, for what was written without one. */
 	resume(): void {
 		if (this.#owner) for (const id of unsentChats(this.#owner)) this.talk(id).resume();
@@ -180,6 +187,12 @@ export class Talk {
 	#asking: Promise<void> | null = null;
 	#read = '';
 
+	/** Whose side of it this is. An answer that comes after they have left is nobody's. */
+	readonly #mine = auth.userId;
+	get #over(): boolean {
+		return auth.userId !== this.#mine;
+	}
+
 	constructor(readonly id: string) {
 		if (auth.userId) this.sending = unsentIn<Sending>(auth.userId, id);
 	}
@@ -189,7 +202,7 @@ export class Talk {
 	}
 	/** Closing the app does not lose them. */
 	#keep(): void {
-		if (auth.userId) keepUnsent(auth.userId, this.id, this.sending.filter((m) => m.held));
+		if (this.#mine) keepUnsent(this.#mine, this.id, this.sending.filter((m) => m.held));
 	}
 
 	/** Loads it and keeps it current while it is on the screen. Call from an effect. */
@@ -206,6 +219,7 @@ export class Talk {
 	async #ask(): Promise<void> {
 		try {
 			const page = await getChat(this.id, { since: this.#since });
+			if (this.#over) return;
 			this.error = '';
 			if (!page) return void (this.missing = true);
 			this.missing = false;
@@ -245,7 +259,7 @@ export class Talk {
 	async older(): Promise<void> {
 		if (!this.#cursor || !this.hasMore) return;
 		const page = await getChat(this.id, { cursor: this.#cursor });
-		if (!page) return;
+		if (!page || this.#over) return;
 		this.#take(page.items, true);
 		this.#cursor = page.nextCursor;
 		this.hasMore = page.hasMore;
@@ -259,7 +273,8 @@ export class Talk {
 		void push.clear(`chat:${this.id}`);
 		readChat(this.id, last.id)
 			.then((result) => {
-				if (!result.ok || !this.chat) return;
+				if (this.#over || !this.chat) return;
+				if (!result.ok) return void (this.#read = '');
 				this.chat = { ...this.chat, unread: 0 };
 				chats.put(this.chat);
 				if (chats.next || chats.status !== 'ready') void social.load(auth.userId);
@@ -291,13 +306,17 @@ export class Talk {
 	async #deliver(): Promise<void> {
 		if (this.#busy) return;
 		this.#busy = true;
-		for (let next; (next = this.sending.find((m) => !m.failed && !m.held)); ) {
+		// Whoever is signed in by now must not say what somebody else wrote.
+		for (let next; !this.#over && (next = this.sending.find((m) => !m.failed && !m.held)); ) {
 			const { id, body, reply } = next;
-			const refs = next.late ? [...next.refs, ...(await next.late)] : next.refs;
+			// What a link leads to is only extra. Without it the message goes all the same.
+			const refs = next.late ? [...next.refs, ...(await next.late.catch(() => []))] : next.refs;
+			if (this.#over) break;
 			if (next.late) this.sending = this.sending.map((m) => (m.id === id ? { ...m, refs, late: undefined } : m));
 			try {
 				const result = await sendMessage(this.id, id, body, refs.map(asInput), reply?.id ?? null);
 				if (!result.ok) throw new Error(result.message);
+				if (this.#over) break;
 				this.#take([result.message]);
 				if (this.chat) {
 					const { message: m } = result;

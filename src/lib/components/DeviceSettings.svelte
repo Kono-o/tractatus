@@ -11,6 +11,7 @@
 	import { buzz } from '$lib/touch';
 	import IconPicker from './IconPicker.svelte';
 	import ReadingTools from './ReadingTools.svelte';
+	import ThemePicker from './ThemePicker.svelte';
 
 	/** What is kept on this phone or computer, and needs no account: how the app looks, or how it behaves. */
 	let { of }: { of: 'looks' | 'habits' } = $props();
@@ -29,7 +30,7 @@
 		hand = matchMedia('(pointer: coarse)').matches;
 	});
 
-	const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']] as const;
+	const MODES = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']] as const;
 	const MOTIONS = [['lively', 'Lively'], ['calm', 'Calm'], ['still', 'Still']] as const;
 	const STARTS = [['/', 'Feed'], ['/books', 'Books'], ['/diary', 'Diary']] as const;
 </script>
@@ -47,10 +48,10 @@
 
 {#if of === 'looks'}
 	<div class="row">
-		<h3>Theme</h3>
-		{@render choice('Theme', THEMES, theme.mode, (mode) => theme.choose(mode))}
+		<h3>Mode</h3>
+		{@render choice('Mode', MODES, theme.mode, (mode) => theme.choose(mode))}
 	</div>
-	{#if native}<IconPicker />{/if}
+	<ThemePicker /><IconPicker />
 	<div class="row">
 		<div><h3>Essay text</h3><p style:font-size="{(0.9375 * Number(prefs.reading)).toFixed(3)}rem" class="sample">Whereof one can speak</p></div>
 		<div class="size"><ReadingTools /></div>
@@ -143,6 +144,10 @@
 		min-height: 2.125rem;
 		padding-inline: 0.75rem;
 		font-size: 0.8125rem;
+	}
+	@media (max-width: 380px) {
+		.row > h3:first-child { flex-basis: auto; }
+		.segments button { padding-inline: 0.625rem; }
 	}
 	.size {
 		display: flex;

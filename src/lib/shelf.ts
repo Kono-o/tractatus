@@ -20,10 +20,14 @@ export interface Place<T> {
 /** How much taller than asked for they may be when there are few of them. */
 const TALLER = 1.35;
 
+/** How far they are pressed together so that a few need no shelf of their own, and how much thicker they may be where there is room. */
+const [TIGHT, LOOSE] = [0.88, 1.1];
+
 /**
- * Sets them out over as few shelves as they need, each as tall as `most` at the most. `faced` says which
- * would rather show their front: they do, as long as there is room for it. With `fixed` they are that tall,
- * and there are as many shelves as that takes. A few that leave much of theirs empty are taller.
+ * Sets them out over as few shelves as they need, each as tall as `most` at the most: one is full before the
+ * next begins. `faced` says which would rather show their front: they do, as long as there is room for it.
+ * With `high` they are that tall, and there are as many shelves as that takes. A few that leave much of
+ * theirs empty are taller. When `centred`, every shelf has about as much on it.
  */
 export function shelve<T extends Shelved>(books: readonly T[], w: number, h: number, { most = 176, gap = 20, faced = () => false, rows: fixed, centred = false, high: set }: { most?: number; gap?: number; faced?: (book: T, i: number) => boolean; rows?: number; centred?: boolean; high?: number } = {}): { high: number; rows: Place<T>[][] } {
 	const wide = (book: T, i: number, high: number) => (faced(book, i) ? high * 0.9 * 0.667 + high * 0.05 : girth(book.pageCount) * high);
@@ -31,24 +35,48 @@ export function shelve<T extends Shelved>(books: readonly T[], w: number, h: num
 		let high = set ?? Math.min(most, h / rows - gap);
 		const sum = (high: number) => books.reduce((sum, book, i) => sum + wide(book, i, high), 0);
 		if (set && rows === 1) high *= Math.min(TALLER, Math.max(1, (w - high * 0.4) / Math.max(1, sum(high))));
+		/** How wide each is at that scale. A front is never wider than it is. */
+		const widths = (scale: number) => books.map((book, i) => wide(book, i, high) * (faced(book, i) ? Math.min(1, scale) : scale));
+		/** Where every shelf ends when each is filled before the next. Null when that takes more of them. */
+		const filled = (scale: number): number[] | null => {
+			const ends: number[] = [];
+			let x = 0;
+			for (const [i, wd] of widths(scale).entries()) {
+				if (x && x + wd > w) [x] = [0, ends.push(i)];
+				x += wd;
+			}
+			return x > w || ends.length >= rows ? null : ends;
+		};
 		const all = sum(high);
-		// A little is always lost at the end of each.
-		if (!fixed && all > rows * (w - high * 0.22) && (set || high > 26)) continue;
-		const room = rows * (w - high * 0.12);
-		// Too many are pressed together a little, and where there is room to spare they are thicker.
-		const share = Math.min(1, room / all);
-		const fronts = books.reduce((sum, book, i) => sum + (faced(book, i) ? wide(book, i, high) : 0), 0);
-		const more = share < 1 || centred ? share : Math.min(1.1, Math.max(1, (room - high * 0.3 * rows - fronts) / Math.max(1, all - fronts)));
-		const each = (fronts * share + (all - fronts) * more) / rows;
+		let scale = Math.min(1, (rows * (w - high * 0.12)) / all);
+		let ends: number[] | null = null;
+		if (centred) {
+			// A little is always lost at the end of each.
+			if (!fixed && all > rows * (w - high * 0.22) && (set || high > 26)) continue;
+			let before = 0;
+			ends = [];
+			let x = 0;
+			for (const [i, wd] of widths(scale).entries()) {
+				if (ends.length < rows - 1 && (x + wd > w || before + wd / 2 > ((all * scale) / rows) * (ends.length + 1))) [x] = [0, ends.push(i)];
+				x += wd;
+				before += wd;
+			}
+		} else {
+			for (scale = LOOSE; scale >= TIGHT && !ends; scale -= 0.02) ends = filled(scale);
+			if (ends) scale += 0.02;
+			else if (!fixed && (set || high > 26)) continue;
+			// So many that there is no room for all of them as they are.
+			else for (scale = TIGHT; !ends; scale *= 0.96) if ((ends = filled(scale))) break;
+		}
+		const each = widths(scale);
 		const out: Place<T>[][] = Array.from({ length: rows }, () => []);
-		let [row, x, before] = [0, 0, 0];
+		let [row, x] = [0, 0];
 		books.forEach((book, i) => {
-			const front = faced(book, i);
-			const wd = wide(book, i, high) * (front ? share : more);
-			if (row < rows - 1 && (x + wd > w || before + wd / 2 > each * (row + 1))) [row, x] = [row + 1, 0];
-			out[row].push({ book, x: front ? x + high * 0.025 * share : x, w: front ? wd - high * 0.05 * share : wd, h: front ? ((wd - high * 0.05 * share) * 3) / 2 : high * dress(book.title).tall, faced: front, lean: 0 });
+			if (ends[row] === i) [row, x] = [row + 1, 0];
+			const [front, wd] = [faced(book, i), each[i]];
+			const spare = front ? high * 0.05 * Math.min(1, scale) : 0;
+			out[row].push({ book, x: x + spare / 2, w: wd - spare, h: front ? ((wd - spare) * 3) / 2 : high * dress(book.title).tall, faced: front, lean: 0 });
 			x += wd;
-			before += wd;
 		});
 		for (const places of out) {
 			const last = places.at(-1);

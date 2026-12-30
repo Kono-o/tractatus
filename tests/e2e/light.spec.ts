@@ -5,15 +5,20 @@ import { expect, noSideways, test } from './support';
 const behind = (page: Page) => page.locator('.light.page').evaluate((el: HTMLElement) => el.style.getPropertyValue('--b'));
 const kept = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tractatus:prefs') ?? '{}'));
 
-test('one light for all of the app, or each page its own', async ({ page }) => {
+async function themes(page: Page) {
 	await page.goto('/settings');
-	const picker = page.locator('#light');
-	const lights = picker.getByRole('radiogroup', { name: 'Light' });
-	await expect(lights.getByRole('radio', { name: 'Automatic' })).toBeChecked();
-	await expect(lights.getByRole('radio')).toHaveCount(18);
-	await expect(picker.getByRole('slider')).toHaveCount(0);
-	await lights.getByRole('radio', { name: 'Tide' }).click();
-	await expect(picker.getByText('Tide', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: /^Theme/ }).click();
+	const sheet = page.getByRole('dialog', { name: 'Theme', exact: true });
+	await expect(sheet).toBeVisible();
+	return sheet;
+}
+
+test('one theme for all of the app, or each page its own', async ({ page }) => {
+	let sheet = await themes(page);
+	await expect(sheet.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+	await expect(sheet.getByRole('radio', { name: 'Automatic' }).locator('svg')).toHaveCount(0);
+	await expect(sheet.getByRole('radio')).toHaveCount(17);
+	await sheet.getByRole('radio', { name: 'Tide' }).click();
 	await expect.poll(() => behind(page)).toBe('#5fd6c0');
 	await noSideways(page);
 
@@ -22,40 +27,42 @@ test('one light for all of the app, or each page its own', async ({ page }) => {
 		await page.goto(path);
 		await expect.poll(() => behind(page), path).toBe('#5fd6c0');
 	}
-	await page.goto('/settings');
-	await picker.getByRole('switch', { name: 'Books and readers keep theirs' }).check();
+	sheet = await themes(page);
+	await sheet.getByRole('switch', { name: /^Use cover and profile colours/ }).check();
 	await page.goto('/@ada');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	expect(await behind(page)).not.toBe('#5fd6c0');
 	await page.goto('/books');
 	await expect.poll(() => behind(page)).toBe('#5fd6c0');
 
-	await page.goto('/settings');
-	await lights.getByRole('radio', { name: 'Automatic' }).click();
+	sheet = await themes(page);
+	await sheet.getByRole('radio', { name: 'Automatic' }).click();
 	await expect.poll(() => behind(page)).not.toBe('#5fd6c0');
-	await expect(picker.getByRole('slider')).toHaveCount(0);
 });
 
-test('a ramp is mixed by hand', async ({ page }) => {
-	await page.goto('/settings');
-	const picker = page.locator('#light');
-	const points = picker.getByRole('slider', { name: /^Colour \d of/ });
-	const hex = picker.getByRole('textbox', { name: 'Colour as a hex code' });
-	await picker.getByRole('radio', { name: 'Cobalt' }).click();
+test('themes are made by hand, as many as they like', async ({ page }) => {
+	const sheet = await themes(page);
+	const editor = page.getByRole('dialog', { name: 'Edit theme' });
+	const points = editor.getByRole('slider', { name: /^Colour \d of/ });
+	const hex = editor.getByRole('textbox', { name: 'Colour as a hex code' });
+	const name = editor.getByRole('textbox', { name: 'Name of the theme' });
+
+	// The first begins as the one that is on.
+	await sheet.getByRole('radio', { name: 'Cobalt' }).click();
+	await sheet.getByRole('button', { name: 'New theme' }).click();
 	await expect(points).toHaveCount(5);
 	await expect(hex).toHaveValue('#a8dcff');
-
-	// The first change makes it theirs.
-	await picker.getByRole('slider', { name: 'Hue' }).fill('200');
-	await expect(picker.getByRole('radio', { name: 'Yours' })).toBeChecked();
-	await expect(hex).not.toHaveValue('#a8dcff');
+	await name.fill('Harbour');
+	await hex.fill('#00ff88');
+	await expect(points.nth(4)).toHaveAttribute('aria-valuetext', /^#00ff88/);
 	// A grey keeps in mind which colour it was.
-	const before = await hex.inputValue();
-	await picker.getByRole('slider', { name: 'Saturation' }).fill('0');
+	await editor.getByRole('slider', { name: 'Hue' }).fill('200');
+	const square = editor.getByRole('slider', { name: 'Strength and brightness' });
+	await square.focus();
+	for (let i = 0; i < 60 && !/^#(..)\1\1$/.test(await hex.inputValue()); i++) await page.keyboard.press('ArrowLeft');
 	await expect(hex).toHaveValue(/^#(..)\1\1$/);
-	await picker.getByRole('slider', { name: 'Saturation' }).fill('1');
-	expect(await picker.getByRole('slider', { name: 'Hue' }).inputValue()).toBe('200');
-	expect(before).toMatch(/^#/);
+	expect(await editor.getByRole('slider', { name: 'Hue' }).inputValue()).toBe('200');
+	await hex.fill('#00ff88');
 
 	// By keyboard: along the bar, and away.
 	await points.nth(1).focus();
@@ -66,7 +73,7 @@ test('a ramp is mixed by hand', async ({ page }) => {
 	await expect(points.nth(0)).toBeFocused();
 
 	// By hand: another one where there is room, and off to the side with it.
-	const bar = picker.locator('.bar');
+	const bar = editor.locator('.bar');
 	const { x, y, width, height } = (await bar.boundingBox())!;
 	const reach = (at: number) => x + height / 2 + (width - height) * at;
 	await page.mouse.move(reach(0.25), y + height / 2);
@@ -75,21 +82,31 @@ test('a ramp is mixed by hand', async ({ page }) => {
 	await page.mouse.move(reach(0.32), y + height / 2, { steps: 4 });
 	await page.mouse.up();
 	await expect(points.nth(1)).toHaveAttribute('aria-valuenow', /^3[123]$/);
-	await hex.fill('#00ff88');
-	await expect(points.nth(1)).toHaveAttribute('aria-valuetext', /^#00ff88/);
-	const mine = (await kept(page)).ramp;
-	expect(mine).toHaveLength(5);
-	await page.reload();
-	await expect(points.nth(1)).toHaveAttribute('aria-valuetext', /^#00ff88/);
+	await editor.getByRole('button', { name: 'Remove colour' }).click();
+	await expect(points).toHaveCount(4);
+	await noSideways(page);
 
-	// Another one can be looked at without losing it, and even changed.
-	await picker.getByRole('radio', { name: 'Moss' }).click();
-	expect((await kept(page)).ramp).toEqual(mine);
-	await picker.getByRole('button', { name: 'Surprise me' }).click();
-	await expect(page.getByText('This is now your light')).toBeVisible();
-	expect((await kept(page)).ramp).not.toEqual(mine);
+	// A second one leaves the first as it is.
+	const [first] = (await kept(page)).themes;
+	expect(first).toMatchObject({ name: 'Harbour' });
+	await editor.getByRole('button', { name: 'All themes' }).click();
+	await sheet.getByRole('button', { name: 'New theme' }).click();
+	await editor.getByRole('button', { name: 'Surprise me' }).click();
+	expect((await kept(page)).themes).toHaveLength(2);
+	expect((await kept(page)).themes[0]).toEqual(first);
+	await page.reload();
+	await page.getByRole('button', { name: /^Theme/ }).click();
+	await expect(sheet.getByRole('radio')).toHaveCount(19);
+
+	// What is deleted can be had back.
+	await sheet.getByRole('radio', { name: 'Harbour' }).click();
+	await sheet.getByRole('button', { name: 'Edit Harbour' }).click();
+	await editor.getByRole('button', { name: 'Delete theme' }).click();
+	await expect(sheet.getByRole('radio', { name: 'Harbour' })).toHaveCount(0);
+	await expect(sheet.getByRole('radio', { name: 'Automatic' })).toBeChecked();
 	await page.getByRole('button', { name: 'Undo' }).click();
-	expect((await kept(page)).ramp).toEqual(mine);
+	await expect(sheet.getByRole('radio', { name: 'Harbour' })).toBeChecked();
+	expect((await kept(page)).themes[0]).toEqual(first);
 });
 
 test('about: seven sentences, and the eye shuts at the last', async ({ page }) => {

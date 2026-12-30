@@ -139,7 +139,7 @@
 	async function remove() {
 		const target = doomed!;
 		const result = await deleteComment(target.id);
-		if (!result.ok) throw new Error(result.message);
+		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
 		// Asking again is simpler than working out which placeholders went with it.
 		talk.reload();
 	}

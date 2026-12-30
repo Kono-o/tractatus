@@ -197,7 +197,7 @@
 			const result = await saveProfile({ bio, link: back?.link ?? '', favorites });
 			if (!result.ok) throw new Error(result.message);
 		}
-		if (step === 'goal') await social.setGoal(year, goal);
+		if (step === 'goal' && goal) await social.setGoal(year, Math.round(goal));
 	}
 
 	async function next(save: boolean) {

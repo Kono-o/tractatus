@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.net.Uri;
@@ -121,12 +122,10 @@ public class PushReceiver extends MessagingReceiver {
     public void onMessage(@NonNull Context context, @NonNull PushMessage message, @NonNull String instance) {
         // Only the website can have encrypted it for this phone.
         if (!message.getDecrypted()) return;
-        if (PushPlugin.inFront) {
-            PushPlugin.news();
-            return;
-        }
         try {
-            show(context.getApplicationContext(), new JSONObject(new String(message.getContent(), StandardCharsets.UTF_8)));
+            JSONObject news = new JSONObject(new String(message.getContent(), StandardCharsets.UTF_8));
+            if (PushPlugin.inFront && PushPlugin.news(news)) return;
+            show(context.getApplicationContext(), news);
         } catch (JSONException e) {
             Log.w("Push", "Unreadable", e);
         }
@@ -141,6 +140,7 @@ public class PushReceiver extends MessagingReceiver {
         Bitmap known = faces.get(address);
         // At once, and with the face when that has come. It may never come, and nobody should miss it over that.
         post(context, tag, build(context, news, talk, known, now, false));
+        if (!"messages".equals(news.optString("channel"))) return;
         if (known != null || address.isEmpty()) return;
         Future<Bitmap> coming = FACES.submit(() -> {
             Bitmap face = faceAt(address);
@@ -167,8 +167,11 @@ public class PushReceiver extends MessagingReceiver {
     private static Notification build(Context context, JSONObject news, NotificationCompat.MessagingStyle before, Bitmap face, long now, boolean quietly) {
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(context.getPackageName() + ":/" + news.optString("path", "/")), context, HomeActivity.class);
         String tag = news.optString("tag");
+        int launcher = Icons.launcher(context);
+        String name = context.getResources().getResourceEntryName(launcher);
+        boolean openEye = name.startsWith("ic_launcher_open_");
         NotificationCompat.Builder one = new NotificationCompat.Builder(context, news.optString("channel", "people"))
-            .setSmallIcon(R.drawable.ic_push)
+            .setSmallIcon(openEye ? R.drawable.ic_push : R.drawable.ic_push_shut)
             .setContentTitle(news.optString("title"))
             .setContentText(news.optString("body"))
             .setWhen(now)
@@ -177,7 +180,16 @@ public class PushReceiver extends MessagingReceiver {
             .setOnlyAlertOnce(quietly)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        if (face != null) one.setLargeIcon(face);
+        // Android masks the small icon to a single colour. Keep the full artwork beside the text.
+        Drawable art = context.getDrawable(launcher);
+        Bitmap custom = Icons.artwork(context, name);
+        if (custom != null) one.setLargeIcon(custom);
+        else if (art != null) {
+            Bitmap icon = Bitmap.createBitmap(FACE_PX, FACE_PX, Bitmap.Config.ARGB_8888);
+            art.setBounds(0, 0, FACE_PX, FACE_PX);
+            art.draw(new Canvas(icon));
+            one.setLargeIcon(icon);
+        }
         if (!"messages".equals(news.optString("channel"))) {
             return one.setCategory(NotificationCompat.CATEGORY_SOCIAL)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(news.optString("body"))).build();

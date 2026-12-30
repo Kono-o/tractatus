@@ -1,4 +1,4 @@
-import type { Address, Leave, Way } from '$lib/push';
+import type { Address, Leave, News, Way } from '$lib/push';
 
 interface PushPlugin {
 	allowed(): Promise<{ leave: Leave }>;
@@ -7,7 +7,7 @@ interface PushPlugin {
 	leave(): Promise<{ endpoint?: string }>;
 	clear(options: { tag?: string }): Promise<void>;
 	settings(): Promise<void>;
-	addListener(event: 'news', run: () => void): Promise<unknown>;
+	addListener(event: 'news', run: (news: News) => void): Promise<unknown>;
 }
 
 /** In an object for the reason `chrome` in index.ts gives. */

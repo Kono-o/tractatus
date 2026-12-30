@@ -1,6 +1,5 @@
 <script lang="ts" generics="T extends { title: string; bookId?: string; coverUrl?: string | null; bookAuthor?: string | null; pageCount?: number | null }">
 	import type { Attachment } from 'svelte/attachments';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { resizeCover } from '$lib/api/books';
 	import { shelve } from '$lib/shelf';
 	import { counted, countPages, pagesOf } from '$lib/stores/pages.svelte';
@@ -9,9 +8,9 @@
 
 	/**
 	 * Books on shelves, as thick as they are long, over as many shelves as they need. Some may show their
-	 * front. Every now and then one is pulled out a little and put back.
+	 * front.
 	 */
-	let { books, faced, most = 176, high, gap = 20, rows, centred = false, href, onpick, lasts = 1500, delay = 250, lively = true, board = true }: {
+	let { books, faced, most = 176, high, gap = 20, rows, centred = false, href, onpick, lasts = 1500, delay = 250, board = true }: {
 		books: readonly T[]; faced?: (book: T, i: number) => boolean;
 		/** The tallest a shelf may be, and what is between two. */
 		most?: number; gap?: number;
@@ -19,7 +18,7 @@
 		high?: number; rows?: number; centred?: boolean;
 		href?: (book: T) => string; onpick?: (book: T) => void;
 		/** How long it takes for all of them to be put there. */
-		lasts?: number; delay?: number; lively?: boolean; board?: boolean;
+		lasts?: number; delay?: number; board?: boolean;
 	} = $props();
 
 	let size = $state.raw({ w: 0, h: 0 });
@@ -53,36 +52,16 @@
 		let sum = 0;
 		return set?.rows.map((row) => (sum += row.length) - row.length) ?? [];
 	});
-
-	/** The one that is out just now. */
-	let out = $state(-1);
-	let seen = $state(false);
-	const watched: Attachment<HTMLElement> = (frame) => {
-		const watch = new IntersectionObserver(([entry]) => (seen = entry.isIntersecting));
-		watch.observe(frame);
-		return () => watch.disconnect();
-	};
-	$effect(() => {
-		if (!lively || !seen || prefersReducedMotion.current || books.length < 2) return;
-		let turn = 0;
-		const next = () => {
-			// Never the same one, nor a neighbour, twice.
-			out = out < 0 ? Math.floor(((turn++ * 0.618 + 0.31) % 1) * books.length) : -1;
-			timer = setTimeout(next, out < 0 ? 900 : 1500);
-		};
-		let timer = setTimeout(next, delay + lasts + 900);
-		return () => (clearTimeout(timer), (out = -1));
-	});
 </script>
 
-<div class={['shelves', { grows: high }]} {@attach measured} {@attach watched} style:--gap="{gap}px" style:min-height={high ? `${high + 6}px` : undefined} style:--step="{late ? 0 : Math.min(90, lasts / Math.max(1, books.length)).toFixed(1)}ms" style:--delay="{late ? 0 : delay}ms">
+<div class={['shelves', { grows: high }]} {@attach measured} style:--gap="{gap}px" style:min-height={high ? `${high + 6}px` : undefined} style:--step="{late ? 0 : Math.min(90, lasts / Math.max(1, books.length)).toFixed(1)}ms" style:--delay="{late ? 0 : delay}ms">
 	{#if set}
 		{#each set.rows as places, r (r)}
 			<div class={['row', { board }]} style:height="{set.high}px">
 				{#each places as { book: { book }, x, w, h, faced, lean }, i (`${book.bookId ?? book.title} ${i}`)}
 					{const n = $derived(before[r] + i)}
 					{const said = $derived(href || onpick ? book.title : undefined)}
-					<svelte:element this={href ? 'a' : onpick ? 'button' : 'span'} href={href?.(book)} type={onpick && 'button'} role={onpick && 'button'} onclick={onpick && (() => onpick(book))} aria-label={said} title={said} class={['book', { faced, out: n === out }]} data-book={book.bookId} style:left="{x.toFixed(1)}px" style:width="{w.toFixed(1)}px" style:height="{h.toFixed(1)}px" style:--i={n} style:--lean="{lean.toFixed(1)}deg">
+					<svelte:element this={href ? 'a' : onpick ? 'button' : 'span'} href={href?.(book)} type={onpick && 'button'} role={onpick && 'button'} onclick={onpick && (() => onpick(book))} aria-label={said} title={said} class={['book', { faced }]} data-book={book.bookId} style:left="{x.toFixed(1)}px" style:width="{w.toFixed(1)}px" style:height="{h.toFixed(1)}px" style:--i={n} style:--lean="{lean.toFixed(1)}deg">
 						{#if faced}<Cover src={resizeCover(book.coverUrl ?? null, 'M')} title={book.title} author={book.bookAuthor} eager />{:else}<Spine title={book.title} author={book.bookAuthor} src={book.coverUrl} />{/if}
 					</svelte:element>
 				{/each}
@@ -121,9 +100,6 @@
 		transform-origin: 0 100%;
 		transition: translate 0.55s var(--spring);
 		animation: put 0.62s calc(var(--delay) + var(--i) * var(--step)) var(--ease) backwards;
-	}
-	.out {
-		translate: 0 -8%;
 	}
 	@media (hover: hover) {
 		:is(a, button).book:hover {

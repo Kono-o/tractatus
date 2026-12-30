@@ -67,6 +67,8 @@ export class EssaySession {
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#running: Promise<boolean> | null = null;
 	#closed = false;
+	/** Sent, and never answered. It may have arrived all the same. */
+	#unsure: { title: string; content: string } | null = null;
 	/** A cover chosen before there was an essay to put it on. */
 	#coverDue = false;
 
@@ -174,6 +176,7 @@ export class EssaySession {
 				expectedRev: this.#rev
 			});
 		} catch (error) {
+			this.#unsure = sent;
 			const offline = error instanceof ApiError && error.kind === 'offline';
 			this.status = offline ? 'offline' : 'error';
 			this.message = errorMessage(error);
@@ -182,6 +185,14 @@ export class EssaySession {
 		}
 
 		if (!result.ok) {
+			const lost = this.#unsure;
+			this.#unsure = null;
+			if (result.error === 'conflict' && lost && lost.title.trim() === result.serverTitle.trim() && lost.content === result.serverContent) {
+				// What is there is their own, from the time nobody answered.
+				this.#base = lost;
+				this.#rev = result.serverRev;
+				return this.#send(options);
+			}
 			if (result.error === 'conflict') {
 				this.conflict = result;
 				this.status = 'conflict';
@@ -194,6 +205,7 @@ export class EssaySession {
 		}
 
 		const created = !this.exists;
+		this.#unsure = null;
 		this.exists = true;
 		this.#base = sent;
 		this.#rev = result.rev;

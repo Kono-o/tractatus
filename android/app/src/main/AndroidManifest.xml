@@ -115,8 +115,12 @@
 
         <!-- All the other icons one can put together have theirs from icons.gradle. -->
 
-        <!-- Puts the next one on when a holiday begins or ends. -->
-        <receiver android:name=".IconReceiver" android:exported="false" />
+        <!-- Puts the next one on when a holiday begins or ends, and after an update whichever is due. -->
+        <receiver android:name=".IconReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- What the website sends. With this one here, the library's own receiver keeps out of it. Only the
              app itself passes it on, from Google Play services, so nobody else has to reach it. -->
