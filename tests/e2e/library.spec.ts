@@ -21,7 +21,7 @@ test('keep track of a book, page by page, and finish it', async ({ page }) => {
 	await page.getByRole('button', { name: /start/i }).click();
 	await page.getByLabel('Title or author').fill('being and time');
 	await page.getByRole('button', { name: /Being and Time/ }).click();
-	const form = page.locator('#log-form');
+	const form = page.locator('dialog[open] [data-form="log-form"]');
 	await form.getByLabel('On page').fill('40');
 	await form.getByLabel('Pages in the book').fill('800');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -34,6 +34,13 @@ test('keep track of a book, page by page, and finish it', async ({ page }) => {
 	await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(track).toHaveAttribute('aria-valuenow', '50');
 	await noSideways(page);
+	await page.getByRole('button', { name: 'Update page' }).first().click();
+	await page.getByLabel('Pages in the book').fill('810');
+	await page.getByLabel('Page', { exact: true }).fill('810');
+	await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click();
+	await page.locator('dialog[open] [data-form="log-form"]').getByText('Still reading', { exact: true }).click();
+	await expect(page.locator('dialog[open] [data-form="log-form"]').getByLabel('Pages in the book')).toHaveValue('810');
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
 	await page.getByRole('button', { name: 'I finished it' }).first().click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'I finished it' })).toHaveCount(0);
@@ -90,7 +97,17 @@ test('make a list, put it in order, share it', async ({ page }) => {
 	await sheet.getByRole('button', { name: 'Done' }).click();
 	await page.getByRole('button', { name: 'Move Being and Time up' }).click();
 	await noSideways(page);
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	let release!: () => void;
+	const held = new Promise<void>(resolve => { release = resolve; });
+	await page.route('**/rpc/save_list', async route => {
+		await held;
+		await route.continue();
+	});
+	try {
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.locator('[data-form="list-form"]')).toHaveAttribute('inert', '');
+		await expect(page.locator('main ol').first()).toHaveAttribute('inert', '');
+	} finally { release(); }
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 	await page.goto(`/@${name}/list/long-winters`);
 	await expect(page.getByRole('heading', { name: 'Long winters' })).toBeVisible();
@@ -157,4 +174,30 @@ test('the pages of somebody with books fit', async ({ page }) => {
 		await page.waitForLoadState('networkidle');
 		await noSideways(page);
 	}
+});
+
+test('stopping an import does not submit the partially prepared next batch', async ({ page }) => {
+	await signUp(page, newName('stop'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	const csv = ['Title,Open Library ID', 'One,OL1W', 'Two,OL2W', 'Three,OL3W', 'Being and Time,'].join('\n');
+	let calls = 0;
+	let release!: () => void;
+	const held = new Promise<void>(resolve => { release = resolve; });
+	await page.route('**/rpc/import_library', route => {
+		calls++;
+		return route.fulfill({ json: { ok: true, logs: 0, shelf: 4, skipped: 0 } });
+	});
+	await page.route('**/api/books/search?*', async route => {
+		await held;
+		await route.fulfill({ json: { items: [books[1]], page: 1, hasMore: false } });
+	});
+	await page.getByLabel('Library file').setInputFiles({ name: 'shelf.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	const search = page.waitForRequest('**/api/books/search?*');
+	await page.getByRole('button', { name: 'Import', exact: true }).click();
+	await search;
+	try {
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	} finally { release(); }
+	await expect(page.getByText(/Import stopped/)).toBeVisible();
+	expect(calls).toBe(0);
 });

@@ -16,7 +16,7 @@ export interface PageInfo {
 const inside = new BlockList();
 for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]] as const)
 	inside.addSubnet(net, bits, 'ipv4');
-for (const [net, bits] of [['::', 127], ['64:ff9b::', 96], ['100::', 64], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]] as const) inside.addSubnet(net, bits, 'ipv6');
+for (const [net, bits] of [['::', 127], ['64:ff9b::', 96], ['100::', 64], ['2001::', 32], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]] as const) inside.addSubnet(net, bits, 'ipv6');
 export const isInside = (address: string): boolean => {
 	const family = isIP(address);
 	return !family || inside.check(address, family === 6 ? 'ipv6' : 'ipv4');
@@ -43,7 +43,9 @@ const ASK: [RegExp, string][] = [
 	[/(^|\.)soundcloud\.com$/, 'https://soundcloud.com/oembed?format=json&url=']
 ];
 export function describeMedia(json: string, href: string): PageInfo {
-	const { title, author_name, provider_name, thumbnail_url } = JSON.parse(json);
+	const parsed = JSON.parse(json) as Record<string, unknown> | null;
+	if (!parsed || typeof parsed !== 'object') throw new Error('invalid oembed');
+	const { title, author_name, provider_name, thumbnail_url } = parsed;
 	const text = (value: unknown, most: number) => words(typeof value === 'string' ? value : '', most);
 	const image = typeof thumbnail_url === 'string' && thumbnail_url.startsWith('https://') && thumbnail_url.length < 1000 ? thumbnail_url : null;
 	return { href, title: text(title, 160), description: [text(author_name, 80), text(provider_name, 40)].filter(Boolean).join(', '), image };
@@ -63,14 +65,31 @@ function read(url: URL, signal: AbortSignal, wanted = /html/i): Promise<{ to: st
 				if (statusCode !== 200 || !wanted.test(type)) return response.destroy(), fail(new Error(`answered ${statusCode} ${type}`));
 				const chunks: Buffer[] = [];
 				let size = 0;
-				const finish = () => give({ html: new TextDecoder(charset(type, chunks[0]), { fatal: false }).decode(Buffer.concat(chunks)), type });
+				let tail = '';
+				let settled = false;
+				const finish = () => {
+					if (settled) return;
+					settled = true;
+					give({ html: new TextDecoder(charset(type, chunks[0]), { fatal: false }).decode(Buffer.concat(chunks)), type });
+				};
 				response.on('data', (chunk: Buffer) => {
+					if (settled) return;
 					chunks.push(chunk);
+					const probe = tail + chunk.toString('latin1').toLowerCase();
+					tail = probe.slice(-7);
 					// Everything worth having is in the head.
-					if ((size += chunk.length) > LARGEST || chunk.includes('</head>')) response.destroy(), finish();
+					if ((size += chunk.length) > LARGEST || probe.includes('</head>')) {
+						response.destroy();
+						finish();
+					}
 				});
 				response.on('end', finish);
-				response.on('error', fail);
+				response.on('error', (err) => {
+					if (!settled) {
+						settled = true;
+						fail(err);
+					}
+				});
 			}
 		);
 		request.on('error', fail);

@@ -177,6 +177,7 @@ class Auth {
 	}
 
 	async rename(username: string): Promise<string> {
+		const reader = this.userId;
 		const name = normalizeUsername(username);
 		const problem = usernameProblem(name);
 		if (problem) throw new Error(problem);
@@ -185,7 +186,8 @@ class Auth {
 		} catch (error) {
 			throw new Error(authErrorMessage(error));
 		}
-		if (this.profile) this.#setProfile({ ...this.profile, username: name });
+		if (this.userId !== reader) return name;
+		this.patchProfile({ username: name });
 		// The sign-in address moved with the name; pick up a token that says so.
 		void getSupabase().auth.refreshSession();
 		return name;
@@ -200,17 +202,22 @@ class Auth {
 	/** Here it always works. For other devices the server has to be reached, and this throws when it is not. */
 	async signOut(where: SignOutFrom = 'here'): Promise<void> {
 		const { auth } = getSupabase();
+		const reader = this.userId;
 		if (where !== 'here') {
 			// With a session that is over already, Supabase ends none of the others and does not say so.
 			const { error } = await auth.getUser();
 			if (error) throw new Error(authErrorMessage(error));
 		}
+		if (this.userId !== reader) return;
 		this.#leaving = where !== 'others';
 		try {
 			const { error } = await auth.signOut({ scope: ({ here: 'local', others: 'others', everywhere: 'global' } as const)[where] });
 			if (error && where !== 'here') throw new Error(authErrorMessage(error));
 			if (where === 'others') return;
-			if (this.user) void net.forget(this.user.id, true), forgetUnsent(this.user.id);
+			// SIGNED_OUT can already have cleared this.user before signOut resolves.
+			if (reader) forgetUnsent(reader);
+			if (this.userId && this.userId !== reader) return;
+			if (this.user) void net.forget(this.user.id, true);
 			void net.follow(null);
 			this.user = this.pending = null;
 			this.#setProfile(null);
@@ -225,7 +232,9 @@ class Auth {
 	}
 
 	patchProfile(patch: Partial<MyProfile>): void {
-		if (this.profile) this.#setProfile({ ...this.profile, ...patch });
+		if (!this.profile) return;
+		this.#generation++;
+		this.#setProfile({ ...this.profile, ...patch });
 	}
 
 	async #run(call: () => Promise<{ error: Error | null }>): Promise<void> {

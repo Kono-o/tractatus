@@ -77,7 +77,8 @@ class Dialogs {
 
 	/** What only somebody with an account can have open. It must not come back with the next one. */
 	forget(): void {
-		this.signOut = this.recovery = this.newChat = false;
+		this.signOut = this.recovery = this.newChat = this.offline = this.search = false;
+		this.pick = this.share = null;
 		this.welcome = null;
 		this.lists = this.block = this.send = null;
 		// What was written in it is kept for whoever wrote it.

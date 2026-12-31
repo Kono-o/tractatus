@@ -26,7 +26,11 @@
 	let looked = $state(0);
 	let lost = $state.raw<Row[]>([]);
 	let result = $state({ logs: 0, shelf: 0, skipped: 0 });
-	let stopped = false;
+	let stopped = $state(false);
+	let disposed = false;
+	let selection = 0;
+	const owner = auth.userId;
+	const active = () => !disposed && !!owner && owner === auth.userId;
 
 	const tally = $derived.by(() => {
 		const of = (status: Row['status']) => reading?.rows.filter((r) => r.status === status).length ?? 0;
@@ -34,16 +38,19 @@
 	});
 
 	async function choose(file: File | undefined) {
-		if (!file) return;
+		if (!file || !active() || phase === 'working') return;
+		const request = ++selection;
 		error = '';
 		try {
 			if (file.size > 20_000_000) throw new Error('That file is too large.');
-			const found = readLibrary(await file.text());
+			const csv = await file.text();
+			if (request !== selection || !active()) return;
+			const found = readLibrary(csv);
 			if (!found.rows.length) throw new Error('There are no books in that file.');
 			reading = found;
 			phase = 'ready';
 		} catch (e) {
-			error = errorMessage(e);
+			if (request === selection && active()) error = errorMessage(e);
 		}
 	}
 
@@ -51,6 +58,7 @@
 	const search = async (query: string) => {
 		for (let attempt = 0; ; attempt++) {
 			try {
+				if (stopped || !active()) return [];
 				return (await searchBooks(fetch, query)).items;
 			} catch (e) {
 				if (attempt === 2 || stopped) throw e;
@@ -60,53 +68,54 @@
 	};
 
 	async function start() {
-		if (!reading) return;
+		if (!reading || !active() || phase !== 'ready') return;
 		const rows = reading.rows;
 		phase = 'working';
 		error = '';
 		stopped = false;
 		[looked, lost] = [0, []];
 		result = { logs: 0, shelf: 0, skipped: 0 };
-		const ready: ImportItem[] = [];
-		let next = 0;
 		let misses = 0;
-
-		const send = async (least: number) => {
-			while (ready.length >= least && ready.length) {
-				const r = await importLibrary(ready.splice(0, 100));
-				if (!r.ok) throw new Error(r.message);
-				result = { logs: result.logs + r.logs, shelf: result.shelf + r.shelf, skipped: result.skipped + r.skipped };
+		const missing: Row[] = [];
+		const resolve = async (source: Row): Promise<ImportItem | null> => {
+			const { bookId, isbn, ...row } = source;
+			if (bookId) return { ...row, bookId, coverI: null };
+			try {
+				const book = await findBook(source, search);
+				misses = 0;
+				if (book) return { ...row, bookId: book.olid, title: book.title, bookAuthor: book.author ?? row.bookAuthor, year: book.year ?? row.year, coverI: book.coverI };
+			} catch (e) {
+				if (++misses >= 6) throw e;
 			}
-		};
-		// A few at a time: the catalogue is run by a charity.
-		const worker = async () => {
-			while (!stopped && next < rows.length) {
-				const { bookId, isbn, ...row } = rows[next++];
-				if (bookId) ready.push({ ...row, bookId, coverI: null });
-				else {
-					try {
-						const book = await findBook({ ...row, bookId, isbn }, search);
-						misses = 0;
-						if (book) ready.push({ ...row, bookId: book.olid, title: book.title, bookAuthor: book.author ?? row.bookAuthor, year: book.year ?? row.year, coverI: book.coverI });
-						else lost = [...lost, { ...row, bookId, isbn }];
-					} catch (e) {
-						lost = [...lost, { ...row, bookId, isbn }];
-						// One failure is bad luck; a run of them is an outage.
-						if (++misses >= 6) throw e;
-					}
-				}
-				looked++;
-				await send(100);
-			}
+			return null;
 		};
 		try {
-			await Promise.all([worker(), worker(), worker()]);
-			await send(1);
+			// Resolve up to three titles concurrently. Commit in file order, one batch at a time.
+			const ready: ImportItem[] = [];
+			for (let i = 0; i < rows.length && active() && !stopped; i += 3) {
+				const group = rows.slice(i, i + 3);
+				const found = await Promise.allSettled(group.map(resolve));
+				if (!active() || stopped) break;
+				for (const [index, item] of found.entries()) {
+					if (item.status === 'rejected') throw item.reason;
+					if (item.value) ready.push(item.value);
+					else missing.push(group[index]);
+					looked++;
+				}
+				const last = i + group.length === rows.length;
+				while (active() && !stopped && ready.length && (last || ready.length >= 100)) {
+					const r = await importLibrary(ready.splice(0, 100));
+					if (!active()) return;
+					if (!r.ok) throw new Error(r.message);
+					result = { logs: result.logs + r.logs, shelf: result.shelf + r.shelf, skipped: result.skipped + r.skipped };
+				}
+			}
 		} catch (e) {
 			stopped = true;
-			await send(1).catch(() => {});
-			error = `${errorMessage(e)} What was found so far is saved. Choosing the same file again carries on without repeating anything.`;
+			error = `${errorMessage(e)} Choose the same file again to continue. Books already imported will be skipped.`;
 		}
+		if (!active()) return;
+		lost = missing;
 		phase = 'done';
 		if (auth.userId) {
 			void diary.need(auth.userId, true);
@@ -119,7 +128,10 @@
 	beforeNavigate(({ cancel }) => {
 		if (phase === 'working' && !confirm('Your books are still being imported. Leave anyway?')) cancel();
 	});
-	$effect(() => () => void (stopped = true));
+	$effect(() => () => {
+		disposed = true;
+		stopped = true;
+	});
 </script>
 
 <div>
@@ -136,9 +148,10 @@
 	{:else if phase === 'working' && reading}
 		<p role="status" class="landed"><Eye open={1} from={0} mood="searching" size={19} />Finding your books: {looked} of {reading.rows.length}</p>
 		<progress max={reading.rows.length} value={looked} aria-label="Import"></progress>
-		<div class="buttons"><button type="button" class="btn btn--quiet" onclick={() => (stopped = true)}><X size={15} />Stop</button></div>
+		<div class="buttons"><button type="button" class="btn btn--quiet" disabled={stopped} onclick={() => (stopped = true)}><X size={15} />{stopped ? 'Stopping…' : 'Stop'}</button></div>
 		<p class="help">Keep this page open.</p>
 	{:else if phase === 'done'}
+		{#if stopped && !error}<p>Import stopped. Choose the same file to continue. Books already imported will be skipped.</p>{/if}
 		<p role="status" class="landed"><CircleCheck size={17} /><b>{count(result.logs, 'book')} added to your diary, {result.shelf} to your shelf.</b>{result.skipped ? ` ${result.skipped} were already there.` : ''}</p>
 		{#if lost.length}
 			<details>

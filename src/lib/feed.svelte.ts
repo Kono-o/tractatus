@@ -55,7 +55,7 @@ export function pager<V, T extends { id: string }>(view: () => View<V>, name: ke
 			return made() < items.length ? items.slice(0, made()) : items;
 		},
 		get more() {
-			return made() === Infinity && (below ? below.more : first.hasMore);
+			return made() === Infinity && (below ? below.more : first.hasMore && !!first.nextCursor);
 		},
 		async load() {
 			const [of, had] = [view(), below];
@@ -64,7 +64,7 @@ export function pager<V, T extends { id: string }>(view: () => View<V>, name: ke
 			const top = had?.first ?? first.items;
 			const page = await next(cursor);
 			if (of.below[name] !== had) return;
-			of.below = { ...of.below, [name]: { first: top, items: [...(had?.items ?? []), ...page.items], cursor: page.nextCursor, more: page.hasMore && page.items.length > 0 } satisfies Below<T> };
+			of.below = { ...of.below, [name]: { first: top, items: [...(had?.items ?? []), ...page.items], cursor: page.nextCursor, more: page.hasMore && !!page.nextCursor && page.nextCursor !== cursor && page.items.length > 0 } satisfies Below<T> };
 		}
 	};
 }

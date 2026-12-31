@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { onMount, untrack } from 'svelte';
 	import BookDown from '@lucide/svelte/icons/book-down';
 	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
 	import Info from '@lucide/svelte/icons/info';
@@ -87,16 +88,20 @@
 	/** Seen at once, and put back if it could not be saved. */
 	const allow = (who: MessagePolicy) =>
 		run('policy', async () => {
+			const reader = auth.userId;
 			const before = social.messagesFrom;
 			if (who === before) return;
+			const finish = social.changingPreference('messagesFrom');
 			social.messagesFrom = who;
 			buzz('tick');
 			try {
 				const result = await setMessagePolicy(who);
 				if (!result.ok) throw new Error(result.message);
 			} catch (e) {
-				social.messagesFrom = before;
+				if (reader === auth.userId) social.messagesFrom = before;
 				throw e;
+			} finally {
+				finish();
 			}
 		});
 
@@ -107,7 +112,7 @@
 		() => getProfile(rpc, auth.username!)
 	);
 	let about = $state<{ bio: string; link: string; favorites: Favorite[] }>({ bio: '', link: '', favorites: [] });
-	let busy = $state('');
+	const busy = new SvelteSet<string>();
 	let errors = $state<Record<string, string>>({});
 	let name = $state('');
 	let password = $state('');
@@ -121,6 +126,20 @@
 
 	// Filled in once per reader: a later read must not overwrite what is being typed.
 	let filled: string | null = null;
+	let account = 0;
+	let savedTimer: ReturnType<typeof setTimeout>;
+	$effect(() => {
+		void auth.userId;
+		account++;
+		filled = null;
+		about = { bio: '', link: '', favorites: [] };
+		password = '';
+		errors = {};
+		untrack(() => busy.clear());
+		sending = saving = deleting = securing = false;
+		kept = '';
+		return () => clearTimeout(savedTimer);
+	});
 	$effect(() => {
 		if (!card.data || filled === auth.userId) return;
 		filled = auth.userId;
@@ -131,21 +150,24 @@
 	let kept = $state('');
 	function saved(section: string) {
 		kept = section;
-		setTimeout(() => kept === section && (kept = ''), 2400);
+		clearTimeout(savedTimer);
+		savedTimer = setTimeout(() => (kept = ''), 2400);
 	}
 
 	/** One action at a time per section, with its failure shown beside it. */
 	async function run(section: string, action: () => Promise<string | void>) {
-		if (busy) return;
-		busy = section;
+		if (busy.has(section) || !auth.userId) return;
+		const scope = account;
+		const reader = auth.userId;
+		busy.add(section);
 		errors[section] = '';
 		try {
 			const news = await action();
-			if (news) toasts.show(news);
+			if (news && scope === account && reader === auth.userId) toasts.show(news);
 		} catch (e) {
-			errors[section] = errorMessage(e);
+			if (scope === account && reader === auth.userId) errors[section] = errorMessage(e);
 		} finally {
-			busy = '';
+			if (scope === account) busy.delete(section);
 		}
 	}
 
@@ -153,8 +175,11 @@
 	const upload = (file: File | undefined) =>
 		file &&
 		run('avatar', async () => {
+			const reader = auth.userId;
+			const scope = account;
 			sending = true;
-			auth.patchProfile({ avatarUrl: await uploadAvatar(file).finally(() => (sending = false)) });
+			const avatarUrl = await uploadAvatar(file, () => reader === auth.userId && scope === account).finally(() => { if (scope === account) sending = false; });
+			if (reader === auth.userId) auth.patchProfile({ avatarUrl });
 		});
 
 	/** How often, since the arrows on the button go round once for each. */
@@ -163,6 +188,8 @@
 	let saving = false;
 	/** It is seen at once and saved afterwards, and of several in a row only the last. */
 	async function shuffle() {
+		const scope = account;
+		const reader = auth.userId;
 		let kept = auth.profile!.avatarSeed;
 		auth.patchProfile({ avatarSeed: uuid() });
 		turns++;
@@ -174,21 +201,24 @@
 		try {
 			for (let seed = auth.profile?.avatarSeed; seed && seed !== kept; seed = auth.profile?.avatarSeed) {
 				const result = await saveAvatarSeed(seed);
+				if (reader !== auth.userId) return;
 				if (!result.ok) throw new Error(result.message);
 				kept = seed;
 			}
 		} catch (e) {
+			if (reader !== auth.userId) return;
 			errors.avatar = errorMessage(e);
 			auth.patchProfile({ avatarSeed: kept });
 		} finally {
-			saving = false;
+			if (scope === account) saving = false;
 		}
 	}
 
 	const clearPicture = () =>
 		run('avatar', async () => {
+			const reader = auth.userId;
 			await removeAvatar();
-			auth.patchProfile({ avatarUrl: null });
+			if (reader === auth.userId) auth.patchProfile({ avatarUrl: null });
 		});
 
 	const rename = (event: SubmitEvent) => {
@@ -201,7 +231,10 @@
 	const changePassword = (event: SubmitEvent) => {
 		event.preventDefault();
 		void run('password', async () => {
-			await auth.changePassword(password);
+			const scope = account;
+			const submitted = password;
+			await auth.changePassword(submitted);
+			if (scope !== account || password !== submitted) return;
 			password = '';
 			saved('password');
 		});
@@ -210,8 +243,12 @@
 	const saveAbout = (event: SubmitEvent) => {
 		event.preventDefault();
 		void run('about', async () => {
-			const result = await saveProfile(about);
+			const reader = auth.userId;
+			const submitted = $state.snapshot(about);
+			const result = await saveProfile(submitted);
+			if (reader !== auth.userId) return;
 			if (!result.ok) throw new Error(result.message);
+			if (JSON.stringify(about) !== JSON.stringify(submitted)) return;
 			about = { bio: result.bio, link: result.link ?? '', favorites: result.favorites };
 			saved('about');
 		});
@@ -219,8 +256,11 @@
 
 	const download = ({ currentTarget }: MouseEvent) =>
 		run('export', async () => {
+			const reader = auth.userId;
 			const [data, { archive }] = await Promise.all([exportOwnData(), import('$lib/export')]);
+			if (reader !== auth.userId) return;
 			if (!(await saveFile(`tractatus-${auth.username}-${data.exportedAt.slice(0, 10)}.zip`, archive(data), 'application/zip'))) return;
+			if (reader !== auth.userId) return;
 			saved('export');
 			spark(currentTarget as Element, 'glints');
 		});
@@ -233,8 +273,12 @@
 
 	async function deleteAccount() {
 		// The picture lives outside the database, and only this session may remove it.
+		const reader = auth.userId;
+		if (!reader || !auth.username) return;
 		if (auth.profile?.avatarUrl) await removeAvatar().catch(() => {});
+		if (reader !== auth.userId) return;
 		const result = await deleteOwnAccount(auth.username!);
+		if (reader !== auth.userId) return;
 		if (!result.ok) throw new Error(result.message);
 		await auth.forget();
 		toasts.show('Your account is gone', { mark: 'gone' });
@@ -287,10 +331,10 @@
 						<div class="face" bind:this={face}><Avatar of={profile} size={80} eager /></div>
 						<div class="buttons">
 							<input bind:this={picker} type="file" accept="image/*" hidden onchange={(e) => (upload(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
-							{#if profile.avatarUrl}<button type="button" class="iconbtn" aria-label="Remove photo" title="Remove photo" disabled={busy === 'avatar'} onclick={clearPicture}><Trash2 size={16} /></button>{/if}
-							<button type="button" class="btn" aria-label={sending ? undefined : profile.avatarUrl ? 'Change photo' : 'Use a photo'} disabled={busy === 'avatar'} onclick={() => picker?.click()}><Upload size={15} />{sending ? 'Uploading…' : profile.avatarUrl ? 'Change' : 'Use a photo'}</button>
+							{#if profile.avatarUrl}<button type="button" class="iconbtn" aria-label="Remove photo" title="Remove photo" disabled={busy.has('avatar')} onclick={clearPicture}><Trash2 size={16} /></button>{/if}
+							<button type="button" class="btn" aria-label={sending ? undefined : profile.avatarUrl ? 'Change photo' : 'Use a photo'} disabled={busy.has('avatar')} onclick={() => picker?.click()}><Upload size={15} />{sending ? 'Uploading…' : profile.avatarUrl ? 'Change' : 'Use a photo'}</button>
 						</div>
-						<button type="button" class="iconbtn" aria-label="New pattern" title="New pattern" disabled={busy === 'avatar'} onclick={shuffle}><span class="arrows" style:rotate="{turns * 180}deg"><Shuffle size={16} /></span></button>
+						<button type="button" class="iconbtn" aria-label="New pattern" title="New pattern" disabled={busy.has('avatar')} onclick={shuffle}><span class="arrows" style:rotate="{turns * 180}deg"><Shuffle size={16} /></span></button>
 						<Note of={errors.avatar} top="0.75rem" />
 					</div>
 					{#if card.data}
@@ -308,7 +352,7 @@
 								<FavoritesPicker bind:value={about.favorites} />
 							</div>
 							<Note of={errors.about} top="0.75rem" />
-							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy === 'about'}>{#if busy === 'about'}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />{kept === 'about' ? 'Profile saved' : 'Save profile'}{/if}</button></div>
+							<div class="end"><button type="submit" class="btn btn--primary" disabled={busy.has('about')}>{#if busy.has('about')}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />{kept === 'about' ? 'Profile saved' : 'Save profile'}{/if}</button></div>
 						</form>
 					{:else if card.error}<p>{card.error}</p>
 					{:else}<div class="wait" aria-label="Loading"></div>{/if}
@@ -322,7 +366,7 @@
 						<label class="label" for="set-name">Username</label>
 						<div class="row">
 							<span class="handle"><i aria-hidden="true">@</i><input id="set-name" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={USERNAME.max + 1} bind:value={() => name, (typed) => (name = typed.replace(/^\s*@+/, ''))} /></span>
-							<button type="submit" class="btn" disabled={busy === 'name' || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
+							<button type="submit" class="btn" disabled={busy.has('name') || name.trim().toLowerCase() === auth.username}><PenLine size={15} />Rename</button>
 						</div>
 						<p class="help">You sign in with this name, and it is part of your links. Links with your old name will still lead to you.</p>
 						<Note of={errors.name} top="0.75rem" />
@@ -334,7 +378,7 @@
 							<label class="label" for="set-password">New password</label>
 							<div class="row">
 								<input id="set-password" class="input" type="password" autocomplete="new-password" minlength={PASSWORD.min} maxlength={PASSWORD.max} bind:value={password} />
-								<button type="submit" class="btn" disabled={busy === 'password' || password.length < PASSWORD.min}>{#if kept === 'password'}<Check size={15} />Changed{:else}<LockKeyhole size={15} />Change{/if}</button>
+								<button type="submit" class="btn" disabled={busy.has('password') || password.length < PASSWORD.min}>{#if kept === 'password'}<Check size={15} />Changed{:else}<LockKeyhole size={15} />Change{/if}</button>
 							</div>
 							<p class="help">At least {PASSWORD.min} characters.</p>
 							<Note of={errors.password} top="0.75rem" />
@@ -372,7 +416,7 @@
 							<Note of={errors.policy} top="0.75rem" />
 						</div>
 						<div class="segments" role="radiogroup" aria-label="Who can write to you" style:--at={POLICIES.findIndex(({ id }) => id === social.messagesFrom)} style:--of={POLICIES.length}>
-							{#each POLICIES as { id, label } (id)}<button type="button" role="radio" aria-checked={social.messagesFrom === id} onclick={() => allow(id)}>{label}</button>{/each}
+							{#each POLICIES as { id, label } (id)}<button type="button" role="radio" aria-checked={social.messagesFrom === id} disabled={!social.ready || busy.has('policy')} onclick={() => allow(id)}>{label}</button>{/each}
 						</div>
 					</div>
 					<div>
@@ -381,7 +425,7 @@
 						{#if blocks.data?.length}
 							<ul transition:unfold>
 								{#each blocks.data as person (person.userId)}
-									<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy === 'blocks'} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
+									<li out:unfold><Avatar of={person} size={36} /><span>@{person.username}</span><button type="button" class="btn btn--quiet" disabled={busy.has('blocks')} onclick={() => unblock(person)}><UserRoundCheck size={15} />Unblock</button></li>
 								{/each}
 							</ul>
 						{/if}
@@ -406,7 +450,7 @@
 
 			<section id="import" {@attach toHash}>
 				{@render head(BookDown, 'sage', 'Import your reading', 'From Goodreads or StoryGraph.')}
-				<div class="panel"><ImportLibrary ondone={() => usage.reload()} /></div>
+				<div class="panel">{#key auth.userId}<ImportLibrary ondone={() => usage.reload()} />{/key}</div>
 			</section>
 
 			<section id="data" {@attach toHash}>
@@ -422,7 +466,7 @@
 							</p>
 							<Note of={errors.export} top="0.75rem" />
 						</div>
-						<button type="button" class="btn" disabled={busy === 'export'} onclick={download}>{#if busy === 'export'}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else if kept === 'export'}<Check size={15} />Packed{:else}<Download size={15} />Download{/if}</button>
+						<button type="button" class="btn" disabled={busy.has('export')} onclick={download}>{#if busy.has('export')}<Eye open={1} from={0} mood="reading" size={16} />Packing…{:else if kept === 'export'}<Check size={15} />Packed{:else}<Download size={15} />Download{/if}</button>
 					</div>
 					<div class="line">
 						<div>

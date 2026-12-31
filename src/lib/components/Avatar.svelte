@@ -6,11 +6,19 @@
 
 	let failed = $state<string | null>(null);
 
+	$effect(() => {
+		if (!failed || failed !== of.avatarUrl) return;
+		const retry = () => { failed = null; };
+		window.addEventListener('online', retry);
+		return () => window.removeEventListener('online', retry);
+	});
+
 	const seed = $derived(of.avatarSeed || of.userId || 'default');
 </script>
 
 <span class="avatar" data-seed={seed} style:--s="{size}px">
 	{#if of.avatarUrl && failed !== of.avatarUrl}
+		{#key of.avatarUrl}
 		<img
 			src={of.avatarUrl}
 			alt=""
@@ -18,8 +26,11 @@
 			height={size}
 			loading={eager ? 'eager' : 'lazy'}
 			decoding="async"
-			onerror={() => (failed = of.avatarUrl ?? null)}
+			onerror={(e) => {
+				if (e.currentTarget.getAttribute('src') === of.avatarUrl) failed = of.avatarUrl;
+			}}
 		/>
+		{/key}
 	{:else}
 		<Marble {seed} />
 	{/if}

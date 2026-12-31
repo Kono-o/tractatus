@@ -23,7 +23,7 @@ vi.mock('$lib/server/uploads', async (load) => ({
 		rpc: async (name: string, args: { p_url: string | null }) => (name === 'my_profile' ? { avatarUrl: store.saved } : ((store.saved = args.p_url), { ok: true, avatarUrl: args.p_url }))
 	})
 }));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 type Rgb = [number, number, number];
 const SIDE = 48;
@@ -100,11 +100,13 @@ describe('a picture that is uploaded', () => {
 
 	it('is saved with its colours, and the one before it is thrown away', async () => {
 		store.saved = null;
+		store.kept.clear();
+		vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
 		const first = (await (await post(file(badge(ORANGE, NAVY, 0.7)))).json()).avatarUrl as string;
-		expect(first).toMatch(new RegExp(`^${BASE}/avatars/${WHO}/\\d+\\.jpg\\?c=[0-9a-f]{30}$`));
+		expect(first).toMatch(new RegExp(`^${BASE}/avatars/${WHO}/1700000000000-[0-9a-f]{8}\\.jpg\\?c=[0-9a-f]{30}$`));
 		expect(store.saved).toBe(first);
-		await new Promise((r) => setTimeout(r, 3));
 		const second = (await (await post(file(badge(NAVY, ORANGE, 0.9)))).json()).avatarUrl as string;
+		expect(second.split('?')[0]).not.toBe(first.split('?')[0]);
 		expect([...store.kept.keys()].map((key) => `${BASE}/${key}`)).toEqual([second.split('?')[0]]);
 		await DELETE({ request: new Request('https://tractatus.test/api/avatar', { method: 'DELETE' }), fetch } as Parameters<typeof DELETE>[0]);
 		expect([store.saved, store.kept.size]).toEqual([null, 0]);

@@ -10,16 +10,17 @@ export const forgetResources = (): void => kept.clear();
 
 /**
  * Data that belongs to the signed-in reader, fetched in the browser. Reads again when `key`
- * becomes a different value, keeps the old value on screen while it does, and ignores answers that arrive late.
+ * becomes a different value, keeps the old value only for the same key, and ignores answers that arrive late.
  * A null key means there is nothing to fetch yet. Call during component setup.
  * Under a name, the last answer outlives the page, which then opens with it.
  */
 export function resource<T>(key: () => unknown, read: () => Promise<T>, name = '') {
-	let data = $state.raw<T | undefined>(untrack(() => kept.get(name + key())) as T | undefined);
+	const current = $derived(key());
+	let data = $derived(current != null && name ? kept.get(name + current) as T | undefined : undefined);
 	let error = $state('');
 	let loading = $state(true);
 	let attempt = $state(0);
-	const current = $derived(key());
+	let revision = 0;
 	let heard: (() => void)[] = [];
 
 	$effect(() => {
@@ -38,7 +39,8 @@ export function resource<T>(key: () => unknown, read: () => Promise<T>, name = '
 	$effect(() => {
 		void attempt;
 		if (current == null) {
-			data = undefined;
+			error = '';
+			heard.splice(0).forEach((done) => done());
 			loading = true;
 			return;
 		}
@@ -46,13 +48,15 @@ export function resource<T>(key: () => unknown, read: () => Promise<T>, name = '
 		loading = true;
 		error = '';
 		const place = name + current;
-		untrack(read)
+		// A local mutation made during this refresh takes precedence over its earlier snapshot.
+		const started = revision;
+		untrack(async () => read())
 			.then((value) => {
-				if (!wanted) return;
+				if (!wanted || started !== revision) return;
 				data = value;
 				if (name) kept.set(place, value);
 			})
-			.catch((e) => wanted && (error = errorMessage(e)))
+			.catch((e) => wanted && started === revision && (error = errorMessage(e)))
 			.finally(() => {
 				if (!wanted) return;
 				loading = false;
@@ -69,8 +73,10 @@ export function resource<T>(key: () => unknown, read: () => Promise<T>, name = '
 			return data;
 		},
 		set data(value: T | undefined) {
+			revision++;
+			error = '';
 			data = value;
-			if (name) kept.set(name + current, value);
+			if (name && current != null) kept.set(name + current, value);
 		},
 		get error() {
 			return error;

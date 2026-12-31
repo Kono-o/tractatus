@@ -32,16 +32,25 @@
 	let live = $state<{ ok: boolean; status: string; took: string; text: string } | null>(null);
 	const uid = $props.id();
 
+	$effect(() => {
+		// A previous response can contain private data from the old key.
+		void apiKey.value;
+		live = null;
+	});
+
 	async function run(event: SubmitEvent) {
 		event.preventDefault();
 		if (running) return;
 		running = true;
+		const key = apiKey.value;
 		const began = performance.now();
 		try {
-			const response = await fetch(address, { headers: apiKey.value ? { authorization: `Bearer ${apiKey.value}` } : {} });
+			const response = await fetch(address, { mode: 'same-origin', headers: key ? { authorization: `Bearer ${key}` } : {} });
 			const text = (await response.text()).trim();
+			if (key !== apiKey.value) return;
 			live = { ok: response.ok, status: String(response.status), took: `in ${Math.round(performance.now() - began)} ms`, text: text.length > 20_000 ? `${text.slice(0, 20_000)}\n…` : text };
 		} catch {
+			if (key !== apiKey.value) return;
 			live = { ok: false, status: 'No answer', took: '', text: 'You appear to be offline.' };
 		} finally {
 			running = false;
@@ -98,6 +107,7 @@
 						autocomplete="off"
 						spellcheck="false"
 						bind:value={() => address, (v) => (typed = v)}
+						required
 						pattern="{API_BASE}/.*"
 						title="An address that starts with {API_BASE}/"
 					/>

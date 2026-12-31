@@ -67,3 +67,46 @@ it('takes a markdown file apart', () => {
 	expect(fromFile('## Not a title\n\nx').content).toBe('## Not a title\n\nx');
 	expect([fileName('Où est-ce ?'), fileName('  '), fileName('思考')]).toEqual(['ou-est-ce.md', 'untitled.md', '思考.md']);
 });
+
+it('keeps literal review markup and full series titles from Tractatus', () => {
+	const { rows } = readLibrary('Title,My Rating,My Review,Open Library ID\n"Part (Series, #2)",4,"<em> &amp; <br>",OL1W');
+	expect(rows[0]).toMatchObject({ title: 'Part (Series, #2)', review: '<em> &amp; <br>' });
+});
+
+it('accepts ISO reading ranges and rejects partial dates and truncated CSVs', () => {
+	const { rows } = readLibrary('Title,Read Status,Dates Read,Date Added\nEmma,Read,2024-02-29 - 2024-03-01,2023/01/123');
+	expect(rows[0]).toMatchObject({ startDate: '2024-02-29', endDate: '2024-03-01', addedAt: null });
+	expect(() => readLibrary('Title,Exclusive Shelf\n"Incomplete,read')).toThrow(/quoted field/);
+});
+
+it('reads spreadsheet delimiter hints, quoted semicolons and decimal commas', () => {
+	const result = readLibrary('\uFEFFsep=;\r\nTitle;Read Status;Star Rating;Review\r\n"One; two";read;4,5;"A; B"');
+	expect(result.rows[0]).toMatchObject({ title: 'One; two', rating: 4.5, review: 'A; B' });
+	expect(parseCsv('x\ty\n"1\t2"\t3')[1]).toEqual(['1\t2', '3']);
+	expect(() => readLibrary('Title,Exclusive Shelf\nbook,read\0')).toThrow(/UTF-8/);
+});
+it('does not import bad identifiers, dates or scores', () => {
+	const result = readLibrary('Title,My Rating,Open Library ID,Date Read,Year Published,ISBN\nX,5.2,OL5A,0000-01-01,Infinity,app1234567890');
+	expect(result.rows[0]).toMatchObject({ rating: null, bookId: null, endDate: null, year: null, isbn: null });
+});
+it('keeps reading dates from open and trailing-comma StoryGraph ranges', () => {
+	const result = readLibrary('Title,Read Status,Dates Read\nA,currently-reading,2025/04/01\nB,read,"2025/04/02-2025/04/30, "');
+	expect(result.rows).toMatchObject([{ startDate: '2025-04-01', endDate: null }, { startDate: '2025-04-02', endDate: '2025-04-30' }]);
+});
+it('decodes numeric review entities and keeps characters whole at field limits', () => {
+	const { rows } = readLibrary('Title,Exclusive Shelf,My Review\n' + 'a'.repeat(299) + '😀xx,read,&#x1F600; &#8212; &apos;');
+	expect(rows[0].title).toBe('a'.repeat(299) + '😀');
+	expect(rows[0].review).toBe("😀 — '");
+});
+it('tries the title after an ISBN failure and prioritizes the exact volume', async () => {
+	const [row] = readLibrary('Title,Author,Exclusive Shelf,ISBN\nMemoirs: Two,Alice Smith,read,123456789X').rows;
+	const search = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce([
+		book('OL1W', 'Memoirs: One', 'Alice Smith'), book('OL2W', 'Memoirs: Two', 'Alice Smith')
+	]);
+	expect((await findBook(row, search))?.olid).toBe('OL2W');
+});
+it('preserves indented code and quoted titles from Markdown files', () => {
+	expect(fromFile("--- \ntitle: 'A reader''s book'\n...\n\n    text\n")).toEqual({ title: "A reader's book", content: '    text' });
+	expect(fromFile("# Title\n\n    code").content).toBe('    code');
+	expect(fromFile("---\ntitle: It's ''fine''\n---\nText").title).toBe("It's ''fine''");
+});

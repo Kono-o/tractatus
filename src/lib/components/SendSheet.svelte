@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import type { Ref } from '$lib/api/schema';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import { auth } from '$lib/api/auth.svelte';
@@ -14,7 +15,7 @@
 	let { of }: { of: Ref } = $props();
 	const close = () => (dialogs.send = null);
 	const href = $derived(refHref(of));
-	const copy = () => navigator.clipboard.writeText(new URL(href!, siteOrigin()).href).then(() => (close(), toasts.copied('Link copied', 'link')), () => toasts.error('Could not copy.'));
+	const copy = () => copyText(new URL(href!, siteOrigin()).href).then(() => (close(), toasts.copied('Link copied', 'link')), () => toasts.error('Could not copy.'));
 </script>
 
 <Sheet title="Send" onclose={close}>

@@ -46,8 +46,17 @@ export interface Way {
 const b64 = (data: ArrayBuffer | null) => btoa(String.fromCharCode(...new Uint8Array(data ?? new ArrayBuffer(0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const able = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 /** Both may wait for ever: `ready` where there is no worker, and `subscribe` where the browser cannot reach its push service. */
-const soon = <T>(answer: Promise<T>): Promise<T> =>
-	Promise.race([answer, new Promise<never>((_, fail) => setTimeout(() => fail(new Error('Your browser could not turn on notifications. Try again in a moment.')), 20_000))]);
+async function soon<T>(answer: Promise<T>): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, fail) => {
+		timer = setTimeout(() => fail(new Error('Your browser could not turn on notifications. Try again in a moment.')), 20_000);
+	});
+	try {
+		return await Promise.race([answer, timeout]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 const leaveOf = (said: NotificationPermission): Leave => (said === 'default' ? 'prompt' : said);
 
 export const inBrowser: Way = {
@@ -55,7 +64,7 @@ export const inBrowser: Way = {
 	ask: async () => (able() ? leaveOf(await Notification.requestPermission()) : 'never'),
 	async address(serverKey) {
 		const { pushManager } = await soon(navigator.serviceWorker.ready);
-		let there = await pushManager.getSubscription();
+		let there = await soon(pushManager.getSubscription());
 		// It listens to one key only, and that is not ours any more.
 		if (there && b64(there.options.applicationServerKey) !== serverKey) {
 			await there.unsubscribe();

@@ -58,6 +58,7 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		// The browser hands focus back by itself, and would scroll to it.
 		const { scrollX, scrollY } = window;
 		dialog.close();
+		dialog.setAttribute('aria-hidden', 'true');
 		still();
 		window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
 		if ('showPopover' in dialog && dialog.isConnected) {
@@ -74,6 +75,7 @@ export const modal = (onclose: () => void) => (dialog: HTMLDialogElement) => {
 		if (going.inert) return;
 		turned.disconnect();
 		dialog.removeAttribute('popover');
+		dialog.removeAttribute('aria-hidden');
 		dialog.inert = false;
 		open();
 	});

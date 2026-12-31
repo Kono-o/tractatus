@@ -31,6 +31,8 @@
 	import type { News } from '$lib/push';
 	import { ping } from '$lib/stores/ping.svelte';
 	import { push } from '$lib/stores/push.svelte';
+	import { apiKey } from '$lib/stores/apikey.svelte';
+	import { sessions } from '$lib/stores/sessions.svelte';
 	import { recent } from '$lib/stores/recent.svelte';
 	import { shelf } from '$lib/stores/shelf.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -140,7 +142,7 @@
 		});
 		document.documentElement.classList.remove('tinted');
 		warmUp();
-		const stops = [social.watch(), net.start()];
+		const stops = [social.watch(), net.start(), yearly.watch()];
 		return () => stops.forEach((stop) => stop());
 	});
 
@@ -215,14 +217,23 @@
 	$effect(() => {
 		if (auth.userId && net.online && net.waiting.length) untrack(() => void comeBack());
 	});
-	let coming = false;
+	let coming: string | null | undefined;
 	async function comeBack(): Promise<void> {
-		if (coming) return;
-		coming = true;
+		const reader = auth.userId;
+		if (coming === reader) return;
+		coming = reader;
+		try {
+			await syncChanges(reader);
+		} finally {
+			if (coming === reader) coming = undefined;
+		}
+	}
+	async function syncChanges(reader: string | null): Promise<void> {
 		toasts.drop('offline');
 		dialogs.offline = false;
 		chats.resume();
 		const { done, refused } = await sendWaiting();
+		if (reader !== auth.userId) return;
 		for (const { fn, args, says, why } of refused) {
 			// Nothing that was written is thrown away without their knowing.
 			const lost = fn === 'save_reading_log' && args.p_review ? { label: 'Open it', run: () => reopen(args) } : undefined;
@@ -232,8 +243,7 @@
 		outdate();
 		if (diary.status === 'failed') diary.need(auth.userId, true);
 		await refresh();
-		if (done) dialogs.logsRevision++;
-		coming = false;
+		if (done && reader === auth.userId) dialogs.logsRevision++;
 	}
 	function reopen(a: Record<string, any>): void {
 		dialogs.editLog({ bookId: a.p_book_id, title: a.p_title, bookAuthor: a.p_author, coverUrl: a.p_cover_url }, {
@@ -273,6 +283,9 @@
 		untrack(() => {
 			if (last && last !== reader) {
 				// Whoever is next at this computer need not know what was looked for.
+				apiKey.value = '';
+				sessions.reset();
+				toasts.clear();
 				recent.clear();
 				dialogs.forget();
 				yearly.forget();
@@ -285,8 +298,16 @@
 			void shelf.load(reader);
 			void social.load(reader);
 			void push.follow(reader, heard).catch(() => {});
-			if (reader) void yearly.tell().then((told) => void (told && social.load(reader)));
 		});
+	});
+
+	$effect(() => {
+		const reader = auth.userId;
+		if (reader && yearly.year !== null && net.online) {
+			untrack(() => void yearly.tell().then((told) => {
+				if (told && reader === auth.userId) void social.load(reader);
+			}));
+		}
 	});
 
 	// Notifications are on from the start. The phone or browser asks once whether that is all right, when nothing else is asked.
@@ -398,7 +419,7 @@
 	{/key}
 {/if}
 {#if dialogs.pick}<PickSheet {...dialogs.pick} />{/if}
-{#if dialogs.lists && auth.signedIn}<ListSheet book={dialogs.lists} />{/if}
+{#if dialogs.lists && auth.signedIn}{#key dialogs.lists}<ListSheet book={dialogs.lists} />{/key}{/if}
 {#if dialogs.search}
 	{#await quickSearch() then { default: QuickSearch }}<QuickSearch />{/await}
 {/if}

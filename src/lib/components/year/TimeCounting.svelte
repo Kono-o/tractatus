@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Eraser from '@lucide/svelte/icons/eraser';
+	import { auth } from '$lib/api/auth.svelte';
+	import { forgetTime } from '$lib/stores/clock';
 	import { errorMessage } from '$lib/api/errors';
 	import { setTimeCounting } from '$lib/api/mutations';
 	import { social } from '$lib/stores/social.svelte';
@@ -17,23 +19,31 @@
 	/** Seen at once, and put back if it could not be saved. */
 	async function count(on: boolean) {
 		if (busy) return;
+		const reader = auth.userId;
 		busy = true;
 		error = '';
+		const finish = social.changingPreference('countsTime');
 		social.countsTime = on;
 		buzz('tick');
 		try {
 			const result = await setTimeCounting(on);
+			if (auth.userId !== reader) return;
 			if (!result.ok) throw new Error(result.message);
 		} catch (e) {
+			if (auth.userId !== reader) return;
 			social.countsTime = !on;
 			error = errorMessage(e);
 		} finally {
+			finish();
 			busy = false;
 		}
 	}
 	async function erase() {
+		const reader = auth.userId;
 		const result = await setTimeCounting(social.countsTime, true);
+		if (auth.userId !== reader) return;
 		if (!result.ok) throw new Error(result.message);
+		forgetTime();
 		erasing = false;
 		onerase();
 		toasts.show('Deleted');
@@ -45,7 +55,7 @@
 		<b>Count time</b>
 		<small>How long you read essays and write here, and which essays you finish. Only you see it.</small>
 	</span>
-	<input type="checkbox" role="switch" checked={social.countsTime} disabled={!social.ready} onchange={(e) => count(e.currentTarget.checked)} />
+	<input type="checkbox" role="switch" checked={social.countsTime} disabled={busy || !social.ready} onchange={(e) => count(e.currentTarget.checked)} />
 </label>
 <div class="line">
 	<div>
@@ -53,7 +63,7 @@
 		<p>Your diary and essays stay.</p>
 		<Note of={error} top="0.75rem" />
 	</div>
-	<button type="button" class="btn" onclick={() => (erasing = true)}><Eraser size={15} />Delete</button>
+	<button type="button" class="btn" disabled={busy || !social.ready} onclick={() => (erasing = true)}><Eraser size={15} />Delete</button>
 </div>
 
 {#if erasing}

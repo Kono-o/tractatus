@@ -41,7 +41,13 @@ function read(): Prefs {
 		const { icon, icons, light: lit, ramp, themes: theirs, ...rest } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
 		// Indigo was there for one release.
 		const light = lit === 'indigo' ? 'cobalt' : lit;
-		const kept: Omit<Prefs, 'icons' | 'light' | 'themes'> = { ...DEFAULTS, reading: localStorage.getItem(OLD_SIZE) ?? '1', ...rest };
+		const kept = { ...DEFAULTS };
+		for (const key of ['buzz', 'picked', 'holidays', 'keepOwn', 'spoilers'] as const) {
+			if (typeof rest[key] === 'boolean') kept[key] = rest[key];
+		}
+		if (['lively', 'calm', 'still'].includes(rest.motion)) kept.motion = rest.motion;
+		if (['/', '/books', '/diary'].includes(rest.start)) kept.start = rest.start;
+		kept.reading = rest.reading ?? localStorage.getItem(OLD_SIZE) ?? '1';
 		const themes = themesFrom(theirs, ramp);
 		return { ...kept, themes, light: isLight(light, themes) ? light : 'own', reading: SIZES.includes(kept.reading) ? kept.reading : '1', icons: iconsFrom({ icon, icons, picked: kept.picked }) };
 	} catch {

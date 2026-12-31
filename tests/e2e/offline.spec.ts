@@ -66,3 +66,29 @@ test('a message written offline goes by itself later', async ({ page }) => {
 	await expect(page.getByText('Sent when you are back online')).toHaveCount(0);
 	await expect(page.locator('main .message').getByText(said)).toBeVisible();
 });
+
+test('a device-only essay can be reopened when the server list is unavailable', async ({ page }) => {
+	await signUp(page, newName('draft'));
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.evaluate(() => {
+		const { userId } = JSON.parse(localStorage.getItem('tractatus:me')!);
+		const id = crypto.randomUUID();
+		localStorage.setItem(`tractatus:draft:v2:${userId}:${id}`, JSON.stringify({ id, title: 'Offline draft', content: 'Local words', rev: null }));
+	});
+	await page.route('**/rpc/list_essays', (route) => route.fulfill({ status: 500, json: { message: 'Unavailable' } }));
+	await page.goto('/write');
+	await page.getByRole('link', { name: 'Offline draft' }).click();
+	await expect(page.locator('.title')).toHaveValue('Offline draft');
+	await expect(page.locator('.ProseMirror')).toHaveText('Local words');
+	await expect(page.locator('.status')).toHaveText('Saved');
+	await expect(page).not.toHaveURL(/\?new/);
+	// No online read of this draft has happened yet. Its first save must be sufficient.
+	await unplug(page);
+	const failedRead = page.waitForEvent('requestfailed', request => request.url().includes('/rpc/get_own_essay'));
+	await page.reload();
+	await failedRead;
+	await expect(page.locator('.ProseMirror')).toHaveText('Local words');
+	await plug(page);
+	await page.reload();
+	await expect(page.locator('.ProseMirror')).toHaveText('Local words');
+});

@@ -6,11 +6,11 @@ class Recent {
 	#read = false;
 
 	load(): void {
-		if (this.#read || typeof localStorage === 'undefined') return;
+		if (this.#read) return;
 		this.#read = true;
 		try {
 			const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-			if (Array.isArray(saved)) this.items = saved.filter((s) => typeof s === 'string').slice(0, 8);
+			if (Array.isArray(saved)) this.items = [...new Set(saved.filter((s) => typeof s === 'string' && s.trim()))].slice(0, 8);
 		} catch {
 			/* a nicety */
 		}

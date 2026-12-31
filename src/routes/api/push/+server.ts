@@ -15,7 +15,11 @@ export const GET: RequestHandler = () => {
 export const POST: RequestHandler = async ({ request, url, fetch }) => {
 	const own = env.VAPID_PRIVATE_KEY;
 	if (!own || !env.PUSH_SECRET || !same(request.headers.get('authorization') ?? '', `Bearer ${env.PUSH_SECRET}`)) return json({ message: 'Not for you.' }, { status: 401 });
-	const { what, to } = (await request.json()) as { what: What; to: Device[] };
+	const payload = (await request.json().catch(() => null)) as { what?: What; to?: unknown } | null;
+	if (!payload || typeof payload !== 'object' || !payload.what || typeof payload.what !== 'object' || !payload.what.actor || !Array.isArray(payload.to)) {
+		return json({ message: 'Invalid push payload.' }, { status: 400 });
+	}
+	const { what, to } = payload as { what: What; to: Device[] };
 	const news = tell(what, url.origin);
 	if (!news) return json({ sent: 0 });
 	const { sent, gone } = await deliver(news, to.filter(isKnown), own, url.origin);

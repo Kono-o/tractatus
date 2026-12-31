@@ -87,12 +87,20 @@ export function embedOf(address: string): Embed | null {
 	if (!/^https?:\/\/\S+$/.test(address) || !URL.canParse(address)) return null;
 	const url = new URL(address);
 	const path = url.pathname.replace(/\/+$/, '') || '/';
-	const found = HOSTS[url.hostname.replace(/^www\./, '')]?.(url, path);
+	const host = url.hostname.replace(/^www\./, '');
+	const found = Object.hasOwn(HOSTS, host) ? HOSTS[host](url, path) : null;
 	if (found) return found;
 	if (url.protocol !== 'https:') return null;
-	const name = decodeURIComponent(/[^/]*$/.exec(path)![0].replace(/%(?![0-9a-f]{2})/gi, '%25'));
-	if (/\.(mp3|m4a|ogg|oga|opus|wav|flac)$/i.test(path)) return { name, kind: 'audio', src: url.href, height: 54 };
-	if (/\.(mp4|webm|m4v|mov)$/i.test(path)) return { name, kind: 'film', src: url.href, ratio: 16 / 9 };
+	const rawName = /[^/]*$/.exec(path)?.[0] ?? '';
+	const decodeName = () => {
+		try {
+			return decodeURIComponent(rawName.replace(/%(?![0-9a-f]{2})/gi, '%25'));
+		} catch {
+			return rawName;
+		}
+	};
+	if (/\.(mp3|m4a|ogg|oga|opus|wav|flac)$/i.test(path)) return { name: decodeName(), kind: 'audio', src: url.href, height: 54 };
+	if (/\.(mp4|webm|m4v|mov)$/i.test(path)) return { name: decodeName(), kind: 'film', src: url.href, ratio: 16 / 9 };
 	return null;
 }
 

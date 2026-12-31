@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import MessageSquareQuote from '@lucide/svelte/icons/message-square-quote';
 	import Send from '@lucide/svelte/icons/send';
@@ -53,7 +54,7 @@
 		done();
 	}
 	async function copy() {
-		await navigator.clipboard.writeText(new URL(refHref(quoted!)!, siteOrigin()).href).then(() => toasts.copied('Link to the passage copied', 'link'), () => toasts.error('Could not copy.'));
+		await copyText(new URL(refHref(quoted!)!, siteOrigin()).href).then(() => toasts.copied('Link to the passage copied', 'link'), () => toasts.error('Could not copy.'));
 		done();
 	}
 

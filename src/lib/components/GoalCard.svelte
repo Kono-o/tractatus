@@ -9,7 +9,7 @@
 	import GoalShelf from './GoalShelf.svelte';
 	import Note from './Note.svelte';
 	import { errorMessage } from '$lib/api/errors';
-	import { count } from '$lib/format';
+	import { count, today } from '$lib/format';
 	import { swap } from '$lib/motion';
 	import { social } from '$lib/stores/social.svelte';
 
@@ -27,7 +27,8 @@
 		if (!goal) return '';
 		if (done >= goal) return done === goal ? 'You made it.' : `You made it, and ${count(done - goal, 'book')} over.`;
 		const start = Date.UTC(year, 0, 1);
-		const expected = Math.floor((goal * (Date.now() - start)) / (Date.UTC(year + 1, 0, 1) - start));
+		const elapsed = (Date.parse(today()) - start) / (Date.UTC(year + 1, 0, 1) - start);
+		const expected = Math.floor(goal * Math.max(0, Math.min(1, elapsed)));
 		if (done > expected) return `${count(done - expected, 'book')} ahead of pace`;
 		return done === expected ? 'Right on pace' : `${count(expected - done, 'book')} behind pace`;
 	});
@@ -35,6 +36,7 @@
 	const Sign = $derived(!goal ? Target : done >= goal ? Trophy : pace.includes('ahead') ? TrendingUp : pace.includes('behind') ? TrendingDown : Gauge);
 
 	async function save(goal: number | null) {
+		if (busy) return;
 		busy = true;
 		error = '';
 		try {
@@ -56,10 +58,10 @@
 				if (wanted && !busy) void save(wanted);
 			}}
 		>
-			<label>I mean to finish <input class="input" type="number" inputmode="numeric" min="1" max="1000" required aria-label="Books this year" {@attach (node) => node.focus()} bind:value={wanted} /> books in {year}</label>
+			<label>I mean to finish <input class="input" type="number" inputmode="numeric" min="1" max="1000" required disabled={busy} aria-label="Books this year" {@attach (node) => node.focus()} bind:value={wanted} /> books in {year}</label>
 			<span>
 				<button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
-				<button type="button" class="btn btn--quiet" onclick={() => (editing = false)}>Cancel</button>
+				<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => { error = ''; editing = false; }}>Cancel</button>
 				{#if goal}<button type="button" class="btn btn--quiet" disabled={busy} onclick={() => save(null)}>Remove goal</button>{/if}
 			</span>
 		</form>
@@ -73,7 +75,7 @@
 		<p class={['pace', { met: done >= goal, late: Sign === TrendingDown }]}><Sign size={15} />{pace}</p>
 	</div>
 {:else}
-	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.max(12, done + 1)), (editing = true))}><Target size={15} />Set a goal</button></p>
+	<p class="none" in:swap><span>{done ? `${count(done, 'book')} finished in ${year} so far.` : `Nothing finished yet in ${year}.`}</span> <button type="button" class="btn" onclick={() => ((wanted = Math.min(1000, Math.max(12, done + 1))), (editing = true))}><Target size={15} />Set a goal</button></p>
 {/if}
 
 <style>

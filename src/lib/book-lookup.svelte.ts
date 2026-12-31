@@ -38,10 +38,11 @@ export function bookLookup(limit = 12) {
 			const asked = performance.now();
 			try {
 				const { items, near = false } = await searchBooks(fetch, text);
+				if (!current) return;
 				took('search', performance.now() - asked);
 				known.set(text, { items, near });
 				if (known.size > 60) known.delete(known.keys().next().value!);
-				if (current) found = { items, near, for: text };
+				found = { items, near, for: text };
 			} catch (e) {
 				if (current) error = errorMessage(e);
 			} finally {
@@ -62,10 +63,10 @@ export function bookLookup(limit = 12) {
 			query = value;
 		},
 		get items() {
-			return found.items.slice(0, limit);
+			return found.for === wanted ? found.items.slice(0, limit) : [];
 		},
 		get near() {
-			return found.near;
+			return found.for === wanted && found.near;
 		},
 		/** True once there is an answer to what is in the box, and it is "nothing". */
 		get none() {

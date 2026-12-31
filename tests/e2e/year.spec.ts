@@ -64,7 +64,7 @@ test('the year comes to the feed on the first of January and leaves a week later
 	await expect(card).toHaveCount(0);
 
 	await page.clock.setFixedTime(new Date(year + 1, 0, 1, 9));
-	await page.goto('/');
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 	await expect(card.getByText('Watch', { exact: true })).toBeVisible();
 	await noSideways(page);
 	await card.getByRole('button', { name: 'Make it smaller' }).click();
@@ -73,7 +73,7 @@ test('the year comes to the feed on the first of January and leaves a week later
 	await expect(card.getByRole('link', { name: `Your ${year}` })).toHaveAttribute('href', `/year/${year}`);
 
 	await page.clock.setFixedTime(new Date(year + 1, 0, 8, 9));
-	await page.goto('/');
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 	await expect(page.locator('main article:visible').first()).toBeVisible();
 	await expect(card).toHaveCount(0);
 });

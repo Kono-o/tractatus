@@ -1,3 +1,4 @@
+import { copyText } from '$lib/clipboard';
 import { clothHtml } from './embeds';
 import { players } from './players';
 
@@ -7,8 +8,7 @@ function copyCode(event: MouseEvent): void {
 	if (!button) return;
 	const text = button.closest('.code-block-wrap')?.querySelector('code')?.textContent ?? '';
 	if (!text) return;
-	void navigator.clipboard
-		?.writeText(text)
+	void copyText(text)
 		.then(() => {
 			button.classList.add('is-copied');
 			button.setAttribute('aria-label', 'Copied');

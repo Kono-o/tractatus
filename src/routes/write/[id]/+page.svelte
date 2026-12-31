@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { auth } from '$lib/api/auth.svelte';
-	import { errorMessage } from '$lib/api/errors';
+	import { ApiError, errorMessage } from '$lib/api/errors';
 	import { saveEssay, saveEssayCover } from '$lib/api/mutations';
 	import { myEssay } from '$lib/api/queries';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { localCopies } from '$lib/editor/copies';
-	import { EssaySession } from '$lib/editor/session.svelte';
+	import { EssaySession, type SessionDeps } from '$lib/editor/session.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import LoadError from '$lib/components/LoadError.svelte';
 	import Meta from '$lib/components/Meta.svelte';
@@ -19,17 +19,25 @@
 
 	async function open(id: string, userId: string, isNew: boolean): Promise<EssaySession | null> {
 		const copies = localCopies(userId);
-		const deps = {
-			save: saveEssay,
-			saveCover: saveEssayCover,
+		const deps: SessionDeps = {
+			existing: async (essayId) => auth.userId === userId ? myEssay(essayId) : null,
+			save: async (write) => {
+				if (auth.userId !== userId) throw new ApiError('unauthorized');
+				return saveEssay(write);
+			},
+			saveCover: async (essayId, cover) => {
+				if (auth.userId !== userId) throw new ApiError('unauthorized');
+				return saveEssayCover(essayId, cover);
+			},
 			copies,
 			onCreated: () => {
+				if (auth.userId !== userId) return;
 				void auth.refreshProfile();
 				// The save may land after the writer has already left this page.
 				if (page.params.id === id && page.url.searchParams.has('new')) replaceState(`/write/${id}`, {});
 			}
 		};
-		if (isNew) return new EssaySession({ id }, deps);
+		if (isNew && copies.read(id)?.rev == null) return new EssaySession({ id }, deps);
 		const essay = await myEssay(id);
 		if (essay) return new EssaySession(essay, deps);
 		return copies.read(id) ? new EssaySession({ id }, deps) : null;
@@ -43,10 +51,10 @@
 	// Follows the account and the address, not `isNew`: dropping ?new must not reopen the essay.
 	const key = $derived(auth.userId ? `${auth.userId}/${data.id}/${attempt}` : null);
 	$effect(() => {
-		if (!key) return;
 		let current = true;
 		phase = 'loading';
 		session = null;
+		if (!key) return;
 		// `open` reads the address, which changes when ?new is dropped; tracking it would reopen mid-sentence.
 		untrack(() => open(data.id, auth.userId!, data.isNew)).then(
 			(opened) => {

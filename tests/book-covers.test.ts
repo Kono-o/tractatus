@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usualCover } from '../src/lib/api/books';
-import { faceOf, far, setFace } from '../src/lib/covers';
+import { faceOf, far, isMissing, readCover, remember, retryCover, setFace, setMissing } from '../src/lib/covers';
 import { sheetOf } from '../src/lib/server/sheet';
 import { GET } from '../src/routes/api/cover/[file]/+server';
 
@@ -67,5 +67,74 @@ describe('the sheet on a picture that goes with a link', () => {
 		expect(Buffer.compare(Buffer.from(one.data), Buffer.from(same.data))).toBe(0);
 		expect(Buffer.compare(Buffer.from(one.data), Buffer.from(other.data))).not.toBe(0);
 		for (let i = 3; i < one.data.length; i += 4) if (one.data[i] !== 255) throw new Error(`a hole at ${i}`);
+	});
+});
+
+it('shares overlapping cover downloads and releases a failed attempt for retry', async () => {
+	const fetch = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(picture(1024));
+	vi.stubGlobal('fetch', fetch);
+	const first = await Promise.all([ask('904-M.jpg'), ask('904-M.jpg')]);
+	expect(first.map((response) => response.status)).toEqual([307, 307]);
+	expect(fetch).toHaveBeenCalledOnce();
+	const retry = await Promise.all([ask('904-M.jpg'), ask('904-M.jpg')]);
+	expect(retry.map((response) => response.status)).toEqual([200, 200]);
+	expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('stops oversized image streams even without a content length', async () => {
+	const cancel = vi.fn();
+	let remaining = 8;
+	const chunk = new Uint8Array(1_000_001);
+	const stream = new ReadableStream({
+		pull(controller) {
+			if (remaining-- > 0) controller.enqueue(chunk);
+			else controller.close();
+		},
+		cancel
+	});
+	vi.stubGlobal('fetch', async () => new Response(stream, { headers: { 'content-type': 'image/jpeg' } }));
+	expect((await ask('905-L.jpg')).status).toBe(404);
+	expect(cancel).toHaveBeenCalledOnce();
+});
+
+describe('cover recovery', () => {
+	afterEach(() => { vi.useRealTimers(); });
+
+	it('expires failed covers, and retries immediately on reconnect or a successful load', () => {
+		vi.useFakeTimers();
+		const src = 'https://covers.openlibrary.org/b/id/666-M.jpg';
+		const local = '/api/cover/666-M.jpg';
+		setMissing(local);
+		expect(isMissing(local)).toBe(true);
+		retryCover(src);
+		expect(isMissing(local)).toBe(false);
+		setMissing(local);
+		vi.advanceTimersByTime(60_001);
+		expect(isMissing(local)).toBe(false);
+		setMissing(local);
+		remember(local, {} as HTMLImageElement);
+		expect(isMissing(local)).toBe(false);
+	});
+
+	it('releases a stuck colour lookup and allows retry after a network error', async () => {
+		vi.useFakeTimers();
+		const images: HTMLImageElement[] = [];
+		vi.stubGlobal('Image', class {
+			constructor() { images.push(this as unknown as HTMLImageElement); }
+			removeAttribute = vi.fn();
+		});
+		const src = '/api/cover/667-M.jpg';
+		const first = readCover(src);
+		expect(readCover(src)).toBe(first);
+		await vi.advanceTimersByTimeAsync(12_001);
+		expect(await first).toEqual({ mood: null, skin: null });
+		expect(images[0].removeAttribute).toHaveBeenCalledWith('src');
+		expect(images[0].onload).toBeNull();
+		for (let i = 1; i <= 2; i++) {
+			const next = readCover(src);
+			images[i].onerror!(new Event('error'));
+			await expect(next).resolves.toEqual({ mood: null, skin: null });
+		}
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });

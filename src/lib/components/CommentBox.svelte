@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Send from '@lucide/svelte/icons/send';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import type { AuthorRef, Ref } from '$lib/api/schema';
 	import { unfold } from '$lib/motion';
@@ -39,14 +40,16 @@
 		if (busy || (!body.trim() && !refs.length)) return;
 		busy = true;
 		error = '';
-		const more = await attachments?.late();
-		if (more) refs = [...refs, ...more];
-		const [said, along] = [body, refs];
+		const [said, attached, owner] = [body, refs, auth.userId];
 		try {
-			await send(said, along);
+			const more = await attachments?.late();
+			if (owner !== auth.userId) return;
+			await send(said, more ? [...attached, ...more] : attached);
 			// Not what was written while it was on its way.
 			if (body === said) body = '';
-			refs = refs.filter((ref) => !along.includes(ref));
+			refs = refs.filter((ref) => !attached.includes(ref));
+			// A slow response must not close a different reply or discard the next draft.
+			if (field?.isConnected && !body && !refs.length) oncancel?.();
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {
@@ -70,7 +73,10 @@
 		}}
 		onkeydown={(e) => {
 			if (names?.key(e)) return e.preventDefault();
-			if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit();
+			if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) {
+				e.preventDefault();
+				void submit();
+			}
 			if (e.key === 'Escape' && !body) oncancel?.();
 		}}
 	></textarea>

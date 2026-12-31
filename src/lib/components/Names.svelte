@@ -17,9 +17,11 @@
 		const to = field.selectionStart;
 		const found = /(?:^|[^\w@./-])@([\w-]{0,24})$/.exec(field.value.slice(0, to));
 		const from = found ? to - found[1].length - 1 : -1;
+		if (!found) shut = -1;
 		if (!found || from === shut) return void (at = null);
 		shut = -1;
-		if (at?.from !== from || at.to !== to) at = { from, to, query: found[1].toLowerCase() };
+		const query = found[1].toLowerCase();
+		if (at?.from !== from || at.to !== to || at.query !== query) at = { from, to, query };
 	}
 
 	let found = $state.raw<{ for: string; people: AuthorRef[] }>({ for: '', people: [] });
@@ -49,7 +51,11 @@
 		text = text.slice(0, from) + said + after;
 		at = null;
 		const caret = from + said.length + (/^\s/.test(after) ? 1 : 0);
-		requestAnimationFrame(() => (field.focus(), field.setSelectionRange(caret, caret)));
+		requestAnimationFrame(() => {
+			if (!field?.isConnected) return;
+			field.focus();
+			field.setSelectionRange(caret, caret);
+		});
 	}
 	const close = () => ((shut = at?.from ?? -1), (at = null));
 

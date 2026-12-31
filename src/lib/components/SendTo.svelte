@@ -3,6 +3,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import Send from '@lucide/svelte/icons/send';
 	import type { AuthorRef, Ref } from '$lib/api/schema';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { swap, unfold } from '$lib/motion';
 	import { chats, sendTo, titleOf } from '$lib/stores/chats.svelte';
@@ -27,12 +28,17 @@
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !many) return;
+		const owner = auth.userId;
+		const targets = [...chosen.map((chat) => ({ chat })), ...others.map(({ username }) => ({ username }))];
+		const body = words;
 		busy = true;
 		try {
 			const ref = await what();
+			if (owner !== auth.userId) return;
 			if (!ref) throw new Error('This cannot be sent here. Copy the link instead.');
-			const problems = await sendTo([...chosen.map((chat) => ({ chat })), ...others.map(({ username }) => ({ username }))], words, [ref]);
-			if (problems.length === many) throw new Error(problems[0]);
+			const problems = await sendTo(targets, body, [ref]);
+			if (owner !== auth.userId) return;
+			if (problems.length === targets.length) throw new Error(problems[0]);
 			buzz('done');
 			ondone();
 			if (problems.length) toasts.error(`Not sent to everybody. ${problems[0]}`);

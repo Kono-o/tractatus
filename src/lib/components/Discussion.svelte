@@ -82,7 +82,7 @@
 		liking = true;
 		buzz(liked ? 'tick' : 'tap');
 		if (!liked) spark(heart, 'hearts');
-		patch({ liked: !liked, likeCount: likeCount + (liked ? -1 : 1) });
+		patch({ liked: !liked, likeCount: Math.max(0, likeCount + (liked ? -1 : 1)) });
 		try {
 			const result = await setLike(kind, id, !liked);
 			if (!result.ok) throw new Error(result.message);
@@ -120,7 +120,7 @@
 		buzz(liked ? 'tap' : 'tick');
 		if (liked) spark(on.querySelector('svg'), 'hearts');
 		const mine = auth.userId === owner && c.author?.userId !== owner;
-		void touch(c, { liked, likeCount: (c.likeCount ?? 0) + (liked ? 1 : -1), hearted: mine ? liked : c.hearted }, () => setCommentLike(c.id, liked));
+		void touch(c, { liked, likeCount: Math.max(0, (c.likeCount ?? 0) + (liked ? 1 : -1)), hearted: mine ? liked : c.hearted }, () => setCommentLike(c.id, liked));
 	}
 	function pin(c: Comment) {
 		buzz('tap');
@@ -130,8 +130,10 @@
 	async function send(body: string, refs: Ref[], parent: string | null = null) {
 		const result = await addComment(kind, id, body, parent, refs.map(asInput));
 		if (!result.ok) throw new Error(result.message);
-		if (talk.data) patch({ comments: [...talk.data.comments, result.comment], commentCount: talk.data.commentCount + 1 });
-		replying = null;
+		// A refresh can include the new comment before the POST finishes.
+		if (talk.data && !talk.data.comments.some((comment) => comment.id === result.comment.id)) {
+			patch({ comments: [...talk.data.comments, result.comment], commentCount: talk.data.commentCount + 1 });
+		}
 		sent = result.comment.id;
 		buzz('tap');
 	}
@@ -145,6 +147,10 @@
 	}
 
 	function reply(thread: Comment, to: string) {
+		if (replying?.thread === thread.id && replying.to === to) {
+			section?.querySelector<HTMLTextAreaElement>('.replies textarea')?.focus();
+			return;
+		}
 		if (dialogs.requireSignIn(auth.signedIn, 'Sign in to reply.')) replying = { thread: thread.id, to };
 	}
 </script>

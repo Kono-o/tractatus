@@ -72,10 +72,11 @@
 		{ label: 'Switch theme', icon: SunMoon, also: 'dark light', run: () => theme.toggle() }
 	];
 	const matches = (haystack: string) => {
+		if (!words) return false;
 		const names = ` ${fold(haystack)}`;
 		return words.split(' ').every((w) => names.includes(` ${w}`));
 	};
-	const commands = $derived(text ? COMMANDS.filter((c) => matches(`${c.label} ${c.also}`)).slice(0, 3) : COMMANDS);
+	const commands = $derived(text ? COMMANDS.filter((c) => matches(`${c.label} ${c.also ?? ''}`)).slice(0, 3) : COMMANDS);
 
 	/** Books already in the diary or on the shelf need no network. */
 	const own = $derived.by(() => {
@@ -94,10 +95,8 @@
 	let essays = $state.raw<Authored<EssayCard>[]>([]);
 	$effect(() => {
 		const query = text;
-		if (query.length < 2) {
-			people = essays = [];
-			return;
-		}
+		people = essays = [];
+		if (query.length < 2) return;
 		let current = true;
 		const timer = setTimeout(() => {
 			const call = publicRpc(fetch);

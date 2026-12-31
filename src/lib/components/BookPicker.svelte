@@ -31,7 +31,7 @@
 				<p class="label">{suggestedLabel}</p>
 				<ul>
 					{#each suggested as book (book.bookId)}
-						<li><button type="button" data-item onclick={() => onpick(book)}><BookLine title={book.title} note={book.bookAuthor} cover={book.coverUrl} /></button></li>
+						<li><button type="button" data-item disabled={taken.includes(book.bookId)} onclick={() => onpick(book)}><BookLine title={book.title} note={book.bookAuthor} cover={book.coverUrl} /></button></li>
 					{/each}
 				</ul>
 			{/if}

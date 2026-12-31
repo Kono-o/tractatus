@@ -43,7 +43,7 @@
 	const shown = $derived.by(() => {
 		const mine = typed ? near.filter((p) => p.username.includes(typed.toLowerCase())) : near;
 		const seen = new Set<string>([auth.userId ?? '', ...without]);
-		return [...mine, ...(typed ? (found?.people ?? []) : [])].filter((p) => !social.blocks(p.userId) && !seen.has(p.userId) && seen.add(p.userId));
+		return [...mine, ...(typed && found?.for === typed ? found.people : [])].filter((p) => !social.blocks(p.userId) && !seen.has(p.userId) && seen.add(p.userId));
 	});
 	const busy = $derived(Boolean(typed) && found?.for !== typed && !error);
 	const has = (p: AuthorRef) => chosen.some((c) => c.userId === p.userId);

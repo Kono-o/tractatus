@@ -30,7 +30,7 @@
 	async function more() {
 		const of = author;
 		const { books: next } = await getAuthor(fetch, of.id, (live?.page ?? 1) + 1, data.sort);
-		if (author === of) extra = { of, items: [...(live?.items ?? []), ...next.items], page: next.page, more: next.hasMore };
+		if (author === of) extra = { of, items: [...(live?.items ?? []), ...next.items], page: next.page, more: next.hasMore && next.items.length > 0 && next.page > (live?.page ?? 1) };
 	}
 </script>
 

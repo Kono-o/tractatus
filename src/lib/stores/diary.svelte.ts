@@ -16,7 +16,7 @@ class Diary {
 	#owner: string | null = null;
 	/** How often something was written here. A list that was asked for before that does not know of it. */
 	#writes = 0;
-	#asking: string | null = null;
+	#asking: Promise<void> | null = null;
 
 	readonly reading = $derived(this.items.filter((l) => !l.endDate));
 
@@ -27,21 +27,34 @@ class Diary {
 	follow(owner: string | null): void {
 		if (owner === this.#owner) return;
 		this.#owner = owner;
+		this.error = '';
+		this.#writes++;
 		this.#asking = null;
 		this.items = [];
 		this.status = 'idle';
 	}
 
 	/** Call from an effect: it runs again when somebody signs in, and not because of the answer. */
-	need(owner: string | null, force = false): void {
-		untrack(() => void this.#load(owner, force));
+	need(owner: string | null, force = false): Promise<void> {
+		return untrack(() => {
+			this.follow(owner);
+			if (!owner) return Promise.resolve();
+			if (this.#asking) {
+				// An import or reconnect may have changed the server during the current read.
+				if (force) this.#writes++;
+				return this.#asking;
+			}
+			if (this.status === 'ready' && !force) return Promise.resolve();
+			const task = this.#load(owner).finally(() => {
+				if (this.#asking === task) this.#asking = null;
+			});
+			this.#asking = task;
+			return task;
+		});
 	}
 
-	async #load(owner: string | null, force: boolean): Promise<void> {
-		this.follow(owner);
-		if (!owner || (this.status === 'ready' && !force) || this.#asking === owner) return;
+	async #load(owner: string): Promise<void> {
 		if (this.status !== 'ready') this.status = 'loading';
-		this.#asking = owner;
 		try {
 			for (let writes = -1; writes !== this.#writes; ) {
 				writes = this.#writes;
@@ -49,20 +62,19 @@ class Diary {
 				if (this.#owner !== owner) return;
 				if (writes === this.#writes) this.items = items;
 			}
+			this.error = '';
 			this.status = 'ready';
 		} catch (e) {
 			// What is here already is better than nothing.
 			if (this.#owner !== owner || this.status === 'ready') return;
 			this.error = errorMessage(e);
 			this.status = 'failed';
-		} finally {
-			if (this.#asking === owner) this.#asking = null;
 		}
 	}
 
 	put(log: OwnLog): void {
 		this.#writes++;
-		this.items = [log, ...this.items.filter((l) => l.id !== log.id)];
+		this.items = [log, ...this.items.filter((l) => l.id !== log.id && l.bookId !== log.bookId)];
 	}
 	drop(id: string): void {
 		this.#writes++;

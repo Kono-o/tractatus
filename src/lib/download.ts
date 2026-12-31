@@ -16,9 +16,12 @@ export async function saveFile(name: string, content: string | Uint8Array<ArrayB
 	const url = URL.createObjectURL(new Blob([content], { type }));
 	const link = Object.assign(document.createElement('a'), { href: url, download: name });
 	document.body.append(link);
-	link.click();
-	link.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 10_000);
+	try {
+		link.click();
+	} finally {
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 10_000);
+	}
 	return true;
 }
 

@@ -7,6 +7,7 @@ const KEYS = { told: 'tractatus-year-told', ready: 'tractatus-year-ready', seen:
 type Key = keyof typeof KEYS;
 
 class Yearly {
+	#generation = 0;
 	/** Null but for the first week of January. */
 	year = $state(season());
 	#kept = $state<Record<Key, string | null>>({ told: null, ready: null, seen: null, small: null });
@@ -35,12 +36,31 @@ class Yearly {
 	get seen() { return this.#is('seen'); }
 	/** Only a pill on the feed: they have watched it, or would rather have it out of the way. */
 	get small() { return this.#is('small') || this.seen; }
+	watch(): () => void {
+		let timer: ReturnType<typeof setTimeout>;
+		const check = () => {
+			clearTimeout(timer);
+			const now = new Date();
+			this.year = season(now);
+			const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+			timer = setTimeout(check, next.getTime() - now.getTime());
+		};
+		check();
+		document.addEventListener('visibilitychange', check);
+		return () => {
+			clearTimeout(timer);
+			document.removeEventListener('visibilitychange', check);
+		};
+	}
+
 	/** Leaves a notification that it is here, the first time this device is used in January. Answers whether there is a new one. */
 	async tell(): Promise<boolean> {
-		this.year = season();
-		if (this.year === null || this.#is('told')) return false;
+		const generation = this.#generation;
+		const year = this.year;
+		if (year === null || this.#is('told')) return false;
 		try {
-			const result = await yearIsHere(this.year);
+			const result = await yearIsHere(year);
+			if (generation !== this.#generation || year !== this.year) return false;
 			if (result.ok) this.#mark('told', this.year);
 			return result.ok && result.told;
 		} catch {
@@ -52,13 +72,16 @@ class Yearly {
 	watched = (year: number) => void (year === this.year && this.#mark('seen', year));
 	shrink = () => this.#mark('small', this.year);
 	/** Whoever signs in next has a year of their own. */
-	forget = () => (Object.keys(KEYS) as Key[]).forEach((key) => {
-		this.#kept[key] = null;
-		try {
-			localStorage.removeItem(KEYS[key]);
-		} catch {
-			// Nothing was kept.
+	forget(): void {
+		this.#generation++;
+		for (const key of Object.keys(KEYS) as Key[]) {
+			this.#kept[key] = null;
+			try {
+				localStorage.removeItem(KEYS[key]);
+			} catch {
+				// Nothing was kept.
+			}
 		}
-	});
+	}
 }
 export const yearly = new Yearly();

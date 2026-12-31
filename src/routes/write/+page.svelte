@@ -16,6 +16,7 @@
 	import { count, shortDate } from '$lib/format';
 	import { editHref, essayHref } from '$lib/links';
 	import { turned } from '$lib/motion';
+	import { appendPage } from '$lib/pagination';
 	import { resource } from '$lib/resource.svelte';
 	import { readyToShare, share, type Sharing } from '$lib/share';
 	import { toasts } from '$lib/stores/toasts.svelte';
@@ -43,7 +44,7 @@
 	const shown = $derived(items.filter((e) => tab === 'all' || e.isPublic === (tab === 'published')));
 	const unsent = $derived.by(() => {
 		void unsentVersion;
-		if (!auth.userId || !essays.data) return [];
+		if (!auth.userId) return [];
 		return unsentDrafts(auth.userId).filter((d) => !items.some((e) => e.id === d.id));
 	});
 
@@ -51,7 +52,7 @@
 		const page = essays.data;
 		if (!page?.nextCursor) return;
 		const next = await myEssays(auth.username!, { cursor: page.nextCursor });
-		essays.data = { ...next, items: [...page.items, ...next.items] };
+		if (essays.data === page) essays.data = appendPage(page, next);
 	}
 
 	function patch(id: string, change: Partial<OwnEssayCard> | null) {
@@ -61,8 +62,10 @@
 	}
 
 	async function setPublic(essay: OwnEssayCard, isPublic: boolean) {
+		const reader = auth.userId;
 		try {
 			const result = await setEssayVisibility(essay.id, isPublic);
+			if (reader !== auth.userId) return;
 			if (!result.ok) throw new Error(result.message);
 			patch(essay.id, { isPublic: result.isPublic, slug: result.slug, publishedAt: result.publishedAt, rev: result.rev });
 			toasts.show(isPublic ? 'Published' : 'Back in your drafts', { mark: isPublic ? 'published' : 'back', spark: isPublic ? 'ink' : undefined, action: { label: 'Undo', run: () => void setPublic({ ...essay, isPublic }, !isPublic) } });
@@ -72,13 +75,16 @@
 	}
 
 	async function remove() {
+		const reader = auth.userId;
+		if (!reader) return;
 		const { id, unsent } = doomed!;
 		if (!unsent) {
 			const result = await deleteEssay(id);
+			if (reader !== auth.userId) return;
 			if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
 			patch(id, null);
 		}
-		localCopies(auth.userId!).clear(id);
+		localCopies(reader).clear(id);
 		unsentVersion++;
 	}
 </script>
@@ -100,9 +106,7 @@
 			{/each}
 		</div>
 
-		{#if !essays.data}
-			{#if essays.error}<LoadError message={essays.error} retry={essays.reload} />{:else}<Skeleton rows={5} />{/if}
-		{:else}
+		{#if essays.data || (unsent.length && tab !== 'published')}
 			<div {@attach turned(() => TABS.indexOf(tab))}>
 			<ul class="rows">
 				{#if tab !== 'published'}
@@ -110,7 +114,7 @@
 						<li>
 							<div>
 								<h2><a href="{editHref(draft.id)}?new">{draft.title || 'Untitled'}</a></h2>
-								<p><b class="warn">Only on this device</b>{shortDate(new Date(draft.at).toISOString())}</p>
+								<p><b class="warn">Only on this device</b>{#if draft.at}{shortDate(new Date(draft.at).toISOString())}{/if}</p>
 							</div>
 							<div class="actions"><button type="button" class="iconbtn" aria-label="Delete {draft.title || 'Untitled'}" onclick={() => (doomed = { id: draft.id, title: draft.title, isPublic: false, unsent: true })}><Trash2 size={16} /></button></div>
 						</li>
@@ -140,11 +144,17 @@
 					</li>
 				{/each}
 			</ul>
-			{#if !shown.length && !essays.data.hasMore && (tab === 'published' || !unsent.length)}
+			{#if essays.data && !shown.length && !essays.data.hasMore && (tab === 'published' || !unsent.length)}
 				<Empty title={tab === 'published' ? 'Nothing published yet' : 'No drafts'} body="Everything starts as a draft only you can see." />
 			{/if}
 			</div>
-			<LoadMore more={essays.data.hasMore} load={more} />
+		{/if}
+		{#if essays.data}
+			<LoadMore more={essays.data.hasMore && !!essays.data.nextCursor} load={more} />
+		{:else if essays.error}
+			<LoadError message={essays.error} retry={essays.reload} />
+		{:else}
+			<Skeleton rows={5} />
 		{/if}
 	</div>
 </SignInGate>

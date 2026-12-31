@@ -79,8 +79,8 @@
 		};
 	});
 	const kindReady = () => tab !== 'reviews' || diary.status === 'ready' || diary.status === 'failed';
-	const shown = $derived(found?.for.startsWith(`${tab}/`) ? found : null);
-	const late = $derived(!shown || shown.for !== `${tab}/${typed.length > 1 ? typed : ''}`);
+	const shown = $derived(found?.for === `${tab}/${typed.length > 1 ? typed : ''}` ? found : null);
+	const late = $derived(!shown && !error);
 	const EMPTY = { essays: 'You have not published an essay yet. Search for one by anybody.', reviews: 'You have not reviewed a book yet. Search for a review by anybody.', lists: 'You have no public lists yet.', readers: 'You do not follow anybody yet. Search by username.' };
 	const HINTS = { essays: 'Title, words in it, or a link', reviews: 'Book, words in the review, or a link', lists: 'Name of a list, or a link', readers: 'Username' };
 
@@ -104,7 +104,7 @@
 				<SearchField small bind:value={query} label={tab === 'lists' ? 'Your lists' : `Search ${tab}`} placeholder={HINTS[tab as 'lists']} busy={late && typed.length > 1} />
 				<Note of={error} top="0.75rem" />
 				{#if shown}
-					<ul class={{ stale: late }}>
+					<ul>
 						{#each shown.refs as ref (keyOf(ref))}
 							{#if !ref.gone && ref.kind !== 'link'}
 								<li>
@@ -177,8 +177,5 @@
 	.none {
 		padding: 1rem 0.625rem;
 		color: var(--hint);
-	}
-	.stale {
-		opacity: 0.55;
 	}
 </style>

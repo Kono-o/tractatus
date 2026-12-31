@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import type { Result } from '$lib/api/schema';
 import { SMALL } from '$lib/pictures';
 import { publicBase, put, remove, storageConfigured } from '$lib/server/r2';
-import { headers, identify, refuse, sniff } from '$lib/server/uploads';
+import { headers, identify, readCapped, refuse, sniff } from '$lib/server/uploads';
 import type { RequestHandler } from './$types';
 
 /** Vercel stops at 4.5 MB. The browser shrinks photographs long before that. */
@@ -27,14 +27,21 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 	const user = await identify(request, fetch);
 	if (!user) return refuse(401, 'Your session expired. Sign in again.');
 
-	let bytes: Uint8Array | null;
+	let bytes: Uint8Array | null | undefined;
 	let small: Uint8Array | null = null;
 	let [width, height]: (number | null)[] = [null, null];
-	if (request.headers.get('content-type')?.startsWith('multipart/form-data')) {
-		const form = await request.formData().catch(() => null);
+	if (request.headers.get('content-type')?.toLowerCase().startsWith('multipart/form-data')) {
+		const raw = await readCapped(request, MAX_BYTES + 10_000);
+		if (raw === undefined) return refuse(400, 'The upload was interrupted. Try again.');
+		if (!raw) return refuse(413, 'That picture is larger than 4 MB.');
+		const form = await new Response(raw, { headers: { 'content-type': request.headers.get('content-type')! } }).formData().catch(() => null);
 		[bytes, small] = [await bytesOf(form?.get('full') ?? null), await bytesOf(form?.get('small') ?? null)];
 		[width, height] = [side(form?.get('width') ?? null), side(form?.get('height') ?? null)];
-	} else bytes = new Uint8Array(await request.arrayBuffer()); // Apps from before there were small copies.
+	} else {
+		bytes = await readCapped(request, MAX_BYTES); // Apps from before there were small copies.
+		if (bytes === undefined) return refuse(400, 'The upload was interrupted. Try again.');
+		if (!bytes) return refuse(413, 'That picture is larger than 4 MB.');
+	}
 	if (!bytes?.length) return refuse(400, 'No picture arrived. Try again.');
 	if (bytes.length + (small?.length ?? 0) > MAX_BYTES) return refuse(413, 'That picture is larger than 4 MB.');
 	const kind = sniff(bytes);
@@ -49,13 +56,15 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 	if (!counted?.ok) return refuse(counted?.error === 'rate_limited' ? 429 : counted ? 400 : 502, counted?.message ?? 'The picture could not be saved. Try again.');
 	try {
 		// Sent even if it is known: it costs no room, and mends one that never arrived.
-		await Promise.all([put(key, bytes, kind.type), small && put(smallKey, small, kind.type)]);
+		const writes = await Promise.allSettled([put(key, bytes, kind.type), small && put(smallKey, small, kind.type)]);
+		const failure = writes.find(write => write.status === 'rejected');
+		if (failure) throw failure.reason;
 	} catch (e) {
 		console.error('image upload failed', e);
-		if (!counted.known) await remove(key);
+		if (!counted.known) await Promise.allSettled([remove(key), ...(small ? [remove(smallKey)] : [])]);
 		return refuse(502, 'The picture could not be saved. Try again.');
 	}
-	const gone = await user.rpc<string[]>('sweep_uploads').catch(() => []);
-	await Promise.all(gone.flatMap((old) => [remove(old), .../\dx\d+s\.\w+$/.test(old) ? [remove(old.replace(/(\.\w+)$/, `-${SMALL}$1`))] : []]));
+	const gone = (await user.rpc<string[] | null>('sweep_uploads').catch(() => [])) ?? [];
+	await Promise.allSettled(gone.flatMap((old) => [remove(old), ...(/\dx\d+s\.\w+$/.test(old) ? [remove(old.replace(/(\.\w+)$/, `-${SMALL}$1`))] : [])]));
 	return json({ ok: true, url: `${publicBase()}/${key}` }, { headers });
 };

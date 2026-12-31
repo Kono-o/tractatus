@@ -50,12 +50,17 @@ export function players(root: HTMLElement, theme: 'light' | 'dark'): () => void 
 	}
 	function measured(event: MessageEvent) {
 		const box = frames.get(event.source as Window);
-		const height = box?.classList.contains('embed--post') ? heightIn(event.data) : null;
-		if (height) box!.style.setProperty('--height', `${Math.ceil(height)}px`);
+		if (!box) return;
+		if (!box.isConnected) {
+			frames.delete(event.source as Window);
+			return;
+		}
+		const height = box.classList.contains('embed--post') ? heightIn(event.data) : null;
+		if (height) box.style.setProperty('--height', `${Math.ceil(height)}px`);
 	}
 	function press(event: MouseEvent) {
-		if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
-		const box = (event.target as Element).closest<HTMLElement>('.embed--video');
+		if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || !(event.target instanceof Element)) return;
+		const box = event.target.closest<HTMLElement>('.embed--video');
 		if (!box || !root.contains(box)) return;
 		event.preventDefault();
 		start(box);

@@ -13,7 +13,13 @@ function load(): Partial<Record<Errand, number[]>> {
 	if (kept) return kept;
 	try {
 		const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-		kept = saved && typeof saved === 'object' ? (saved as NonNullable<typeof kept>) : {};
+		kept = {};
+		if (saved && typeof saved === 'object') {
+			for (const key of ['search', 'book'] as const) {
+				const values = (saved as Record<string, unknown>)[key];
+				if (Array.isArray(values)) kept[key] = values.filter((n): n is number => Number.isFinite(n) && n >= 120 && n <= 12_000).slice(-9);
+			}
+		}
 	} catch {
 		kept = {};
 	}
@@ -22,15 +28,15 @@ function load(): Partial<Record<Errand, number[]>> {
 
 /** The middle one of the last few: a single bad minute should not promise bad ones for ever. */
 export function expected(errand: Errand): number {
-	const times = load()[errand]?.filter((t) => Number.isFinite(t)) ?? [];
+	const times = load()[errand] ?? [];
 	if (!times.length) return GUESS[errand];
-	const sorted = times.toSorted((a, b) => a - b);
+	const sorted = [...times].sort((a, b) => a - b);
 	return Math.max(400, sorted[sorted.length >> 1]);
 }
 
 export function took(errand: Errand, ms: number): void {
 	// It was here already, which says nothing about the next one that is not.
-	if (ms < 120) return;
+	if (!Number.isFinite(ms) || ms < 120) return;
 	const all = load();
 	all[errand] = [...(all[errand] ?? []), Math.round(Math.min(ms, 12_000))].slice(-9);
 	try {

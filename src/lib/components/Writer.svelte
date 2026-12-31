@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import { onMount } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Check from '@lucide/svelte/icons/check';
@@ -64,6 +65,7 @@
 	const pictures = $derived(covering ? [...new Set([...session.content.matchAll(/!\[[^\]]*\]\((https:\/\/[^)\s]+)/g)].map((m) => m[1]))].slice(0, 12) : []);
 	let filePicker = $state<HTMLInputElement>();
 	let deleted = false;
+	const owner = auth.userId;
 
 	const sharing = (href: string): Sharing => [href, session.title || 'Untitled', session.savedAt, session.cover];
 	const href = $derived(auth.username && session.slug ? essayHref(auth.username, session.slug) : null);
@@ -94,7 +96,7 @@
 
 	/** Publish, or push changes to an essay that is already out. */
 	async function publish() {
-		if (publishing) return;
+		if (publishing || session.missingRev !== null) return;
 		editor?.flush();
 		if (!session.title.trim()) {
 			toasts.error('Give it a title first.');
@@ -119,7 +121,7 @@
 	async function present(tags: string[], summary: string, address: string) {
 		const failed = () => new Error(session.conflict ? 'This essay was changed somewhere else. Close this and choose a version first.' : (session.message ?? 'It could not be saved. Try again.'));
 		const first = !session.isPublic;
-		if (first && !(await save())) throw failed();
+		if (first && !session.publicationUnknown && !(await save())) throw failed();
 		if (tags.join() !== session.tags.join() || summary !== session.summary) {
 			const result = await saveEssayDetails(session.id, tags, summary);
 			if (!result.ok) throw new Error(result.message);
@@ -156,7 +158,14 @@
 	async function importFile(file: File | undefined) {
 		if (!file) return;
 		if (file.size > 1_000_000) return void toasts.error('That file is too large for one essay.');
-		const { title, content } = fromFile(await file.text());
+		let text: string;
+		try {
+			text = await file.text();
+		} catch {
+			return void toasts.error('This file could not be read.');
+		}
+		if (deleted || !desk?.isConnected || owner !== auth.userId) return;
+		const { title, content } = fromFile(text);
 		if (content.includes('\0')) return void toasts.error('That does not look like a text file.');
 		editor?.flush();
 		const wasEmpty = !session.content.trim();
@@ -166,7 +175,7 @@
 
 	const asMarkdown = () => (editor?.flush(), `${session.title.trim() ? `# ${session.title.trim()}\n\n` : ''}${session.content.trim()}\n`);
 	const download = () => saveFile(fileName(session.title), asMarkdown(), 'text/markdown').catch(() => toasts.error('It could not be saved to this device.'));
-	const copy = () => navigator.clipboard.writeText(asMarkdown()).then(() => toasts.copied('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
+	const copy = () => copyText(asMarkdown()).then(() => toasts.copied('Copied as markdown'), () => toasts.error('Your browser did not allow copying.'));
 
 	function toggleRaw() {
 		editor?.flush();
@@ -184,12 +193,13 @@
 	}
 
 	async function remove() {
-		if (session.exists) {
-			const result = await deleteEssay(session.id);
+		await session.remove(async (id) => {
+			if (!owner || owner !== auth.userId) throw new Error('Sign back in to delete this essay.');
+			const result = await deleteEssay(id);
 			if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
-		}
+		});
 		deleted = true;
-		session.discard();
+		if (owner !== auth.userId || !desk?.isConnected) return;
 		void auth.refreshProfile();
 		await goto('/write', { replaceState: true });
 	}
@@ -217,12 +227,19 @@
 		// The bar at the top is there at once, and the page is laid out under it.
 		come(desk, { y: 24, gap: 45, duration: 520 });
 		if (!session.title && !session.content) titleBox?.focus();
+		// A device-only draft can be opened again after the connection returns.
+		// It should reach the server even if the writer makes no further edits.
+		if (!session.exists && session.dirty) void session.save();
 		return () => {
 			if (deleted) return;
 			editor?.flush();
 			void session.close();
 		};
 	});
+
+	function ononline() {
+		if (!deleted && owner === auth.userId && session.status === 'offline' && !session.isPublic && !session.publicationUnknown) void save();
+	}
 
 	function onvisibilitychange() {
 		// A phone may never come back to this tab.
@@ -237,7 +254,7 @@
 	}
 </script>
 
-<svelte:window {onkeydown} {onbeforeunload} />
+<svelte:window {onkeydown} {onbeforeunload} {ononline} />
 <svelte:document {onvisibilitychange} />
 
 <div class="writer" bind:this={desk}>
@@ -251,7 +268,7 @@
 				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{/if}Update
 			</button>
 		{:else}
-			<button type="button" class="btn btn--primary" disabled={publishing || session.empty || !!session.conflict} onclick={publish}>
+			<button type="button" class="btn btn--primary" disabled={publishing || session.empty || !!session.conflict || session.missingRev !== null} onclick={publish}>
 				{#if publishing}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Feather size={15} />{/if}Publish
 			</button>
 		{/if}
@@ -276,7 +293,13 @@
 		</div>
 	</header>
 
-	{#if session.conflict}
+	{#if session.missingRev !== null}
+		<div class="notice" role="alert" transition:unfold>
+			<i><CircleAlert size={18} /></i>
+			<p>The original essay is gone. Your changes are still on this device.</p>
+			<div><button type="button" class="btn" disabled={session.empty} onclick={() => session.restoreDraft()}>Restore as draft</button></div>
+		</div>
+	{:else if session.conflict}
 		<div class="notice" role="alert" transition:unfold>
 			<i><TriangleAlert size={18} /></i>
 			<p><b>This essay was changed somewhere else.</b> The other version is “{session.conflict.serverTitle || 'Untitled'}”, saved {shortDate(session.conflict.serverUpdatedAt)}. Keep one.</p>
@@ -301,6 +324,11 @@
 					<button type="button" class="btn" onclick={() => session.settleRecovered('device')}>Use them</button>
 				</div>
 			{/if}
+		</div>
+	{:else if session.publicationUnknown}
+		<div class="notice" role="alert" transition:unfold>
+			<i><CircleAlert size={18} /></i>
+			<p>Publication couldn’t be confirmed. Autosave is paused. Reopen the essay to check, or press Publish to send the current version.</p>
 		</div>
 	{:else if session.status === 'error' && session.message}
 		<div class="notice" role="alert" transition:unfold>
