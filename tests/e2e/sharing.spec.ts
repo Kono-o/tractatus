@@ -101,9 +101,11 @@ test.describe('in the app', () => {
 		// Instagram takes pictures, so it gets one, and the link is copied to go with it.
 		await open.click();
 		await expect(sheet.getByRole('img', { name: /^A picture of/ })).toBeVisible();
+		await page.evaluate(() => navigator.clipboard.writeText(''));
 		await sheet.getByRole('button', { name: 'Instagram' }).click();
 		await expect.poll(() => native(page, (p) => p.sent?.picture?.slice(0, 4))).toBe('/9j/');
-		await expect(page.getByText('The link is copied')).toBeVisible();
+		await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`${PATH}$`));
 		await expect(sheet).toBeHidden();
 
 		await open.click();
