@@ -78,6 +78,22 @@ export const isId = (text: string) => UUID.test(text);
 
 export const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
+/** Date.parse rolls impossible days into the following month. */
+function calendarDay(text: string): boolean {
+	const date = new Date(text + 'T00:00:00Z');
+	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}
+
+/** Preserve the last three digits of a Postgres timestamp across JS millisecond conversions. */
+function micros(text: string): string {
+	return (/\.(\d+)(?:Z|[+-]\d\d:?\d\d)?$/i.exec(text)?.[1] ?? '').padEnd(6, '0').slice(3, 6);
+}
+
+export function compareTime(a: string, b: string): number {
+	const elapsed = Date.parse(a) - Date.parse(b);
+	return elapsed === 0 ? Number(micros(a)) - Number(micros(b)) : elapsed;
+}
+
 /** One value from an address, a form or JSON, as what the table says it is. */
 function read(name: string, field: Field, raw: unknown): unknown {
 	const wrong = (what: string) => new Fail('validation', `${name} should be ${what}.`, name);
@@ -99,6 +115,7 @@ function read(name: string, field: Field, raw: unknown): unknown {
 			return n;
 		}
 		case 'boolean': {
+			if (typeof text === 'object') throw wrong('true or false');
 			const word = String(text).toLowerCase();
 			if (['true', '1', 'yes', 'on'].includes(word)) return true;
 			if (['false', '0', 'no', 'off'].includes(word)) return false;
@@ -107,14 +124,17 @@ function read(name: string, field: Field, raw: unknown): unknown {
 		case 'date':
 			if (text === 'today') return day();
 			if (text === 'yesterday') return day(-1);
-			if (typeof text === 'string' && /^\d{4}-\d\d-\d\d(T|$)/.test(text) && !Number.isNaN(Date.parse(text.slice(0, 10)))) return text.slice(0, 10);
+			if (typeof text === 'string' && /^\d{4}-\d\d-\d\d(T|$)/.test(text) && calendarDay(text.slice(0, 10)) && (text.length === 10 || Number.isFinite(Date.parse(text)))) return text.slice(0, 10);
 			throw wrong('a date like 2026-04-23, today or yesterday');
 		case 'time': {
 			// A + in an address is a space by the time it gets here.
-			const at = typeof text === 'string' ? Date.parse(text.replace(/ (\d\d:?\d\d)$/, '+$1')) : NaN;
-			if (Number.isNaN(at)) throw wrong('a moment like 2026-04-23T18:00:00Z');
-			// The database keeps microseconds, so what it wrote goes back as it was.
-			return /\.\d{4,}(Z|\+00:00)$/.test(text as string) ? text : new Date(at).toISOString();
+			const moment = typeof text === 'string' ? text.replace(/ (\d\d:?\d\d)$/, '+$1') : '';
+			const at = Date.parse(moment);
+			if (!/^\d{4}-\d\d-\d\d(?:[T ]|$)/i.test(moment) || !calendarDay(moment.slice(0, 10)) || Number.isNaN(at)) throw wrong('a moment like 2026-04-23T18:00:00Z');
+			if (/\.\d{4,}(Z|\+00:00)$/.test(moment)) return moment;
+			const iso = new Date(at).toISOString();
+			const fraction = micros(moment);
+			return fraction === '000' ? iso : iso.replace(/Z$/, fraction + 'Z');
 		}
 		case 'id':
 			if (typeof text === 'string' && isId(text)) return text.toLowerCase();
@@ -129,7 +149,7 @@ function read(name: string, field: Field, raw: unknown): unknown {
 			throw wrong('a list of words');
 		}
 		case 'books':
-			if (Array.isArray(text) && text.every((b) => (typeof b === 'string' && b.trim()) || (b && typeof b === 'object'))) return text;
+			if (Array.isArray(text) && text.every((b) => (typeof b === 'string' && b.trim()) || (b && typeof b === 'object' && !Array.isArray(b)))) return text;
 			if (typeof text === 'string' && text) return [text];
 			throw wrong('a list of books');
 		case 'objects':

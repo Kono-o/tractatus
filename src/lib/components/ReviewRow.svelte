@@ -27,7 +27,7 @@
 	let revealed = $state(false);
 	/** Nobody can spoil a book for themselves. */
 	const hidden = $derived(Boolean(log.spoilers) && !revealed && !prefs.spoilers && auth.userId !== author.userId);
-	const at = $derived(!log.endDate && log.page && log.pageCount ? `, ${Math.round((log.page / log.pageCount) * 100)}% in` : '');
+	const at = $derived(!log.endDate && log.page && log.pageCount ? `, ${Math.min(100, Math.max(0, Math.round((log.page / log.pageCount) * 100)))}% in` : '');
 	const when = $derived(log.endDate ?? log.createdAt);
 	const marked = $derived(Boolean(log.rating || log.liked || log.reread || !log.endDate || !byline || (!compact && !log.review)));
 </script>

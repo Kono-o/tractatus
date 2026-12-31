@@ -9,7 +9,7 @@ export default defineConfig({
 	define: { __APP_VERSION__: '"0.0.0"' },
 	resolve: {
 		conditions: ['browser'],
-		alias: { $lib: local('./src/lib'), '$app/navigation': local('./tests/support/navigation.ts') }
+		alias: { $lib: local('./src/lib'), '$app/environment': local('./tests/support/environment.ts'), '$app/navigation': local('./tests/support/navigation.ts') }
 	},
 	// Styles are left out of tests, except where one is read as text.
 	test: { include: ['tests/**/*.test.ts'], css: { include: /\.css\?raw$/ }, testTimeout: 30_000, hookTimeout: 60_000 }

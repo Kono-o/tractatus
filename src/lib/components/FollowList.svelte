@@ -4,6 +4,7 @@
 	import { publicRpc } from '$lib/api/rpc';
 	import type { AuthorRef, Follower, Page } from '$lib/api/schema';
 	import { profileHref } from '$lib/links';
+	import { appendPage } from '$lib/pagination';
 	import { resource } from '$lib/resource.svelte';
 	import Avatar from './Avatar.svelte';
 	import Empty from './Empty.svelte';
@@ -20,7 +21,7 @@
 		const page = people.data;
 		if (!page?.nextCursor) return;
 		const next = await read(page.nextCursor);
-		people.data = { ...next, items: [...page.items, ...next.items] };
+		if (people.data === page) people.data = appendPage(page, next);
 	}
 </script>
 
@@ -39,7 +40,7 @@
 			{#if mine && kind === 'following'}<a class="btn" href="/"><Newspaper size={15} />Find someone to read</a>{/if}
 		</Empty>
 	{/if}
-	<LoadMore more={people.data.hasMore} load={more} />
+	<LoadMore more={people.data.hasMore && !!people.data.nextCursor} load={more} />
 {:else if people.error}
 	<LoadError message={people.error} retry={people.reload} />
 {:else}

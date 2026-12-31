@@ -35,8 +35,14 @@
 
 	const keys = resource(() => auth.userId, myApiKeys, 'keys/');
 	const full = $derived((keys.data?.length ?? 0) >= MAX);
-	let making = $state(false);
+	let making = $state<string | null>(null);
 	let deleting = $state<ApiKey | null>(null);
+
+	$effect(() => {
+		void auth.userId;
+		making = null;
+		deleting = null;
+	});
 
 	/** What there is to say about its end, and whether that is urgent. */
 	function end({ expiresAt }: ApiKey): { words: string; state: '' | 'soon' | 'over' } | null {
@@ -47,8 +53,11 @@
 	}
 
 	async function remove() {
-		const gone = deleting!;
+		const owner = auth.userId;
+		if (!owner || !deleting) return;
+		const gone = deleting;
 		const result = await deleteApiKey(gone.id);
+		if (owner !== auth.userId) return;
 		if (!result.ok) throw new Error(result.message);
 		if (apiKey.value.endsWith(gone.hint)) apiKey.value = '';
 		keys.data = keys.data?.filter((key) => key.id !== gone.id);
@@ -64,7 +73,7 @@
 				<h1>API keys</h1>
 				<p>{full ? `You have ${MAX}, which is as many as fit. Delete one to make another.` : 'They let your own scripts, sheets and apps in.'}</p>
 			</div>
-			{#if keys.data?.length}<button type="button" class="btn btn--primary" disabled={full} onclick={() => (making = true)}><Plus size={16} />New key</button>{/if}
+			{#if keys.data?.length}<button type="button" class="btn btn--primary" disabled={full} onclick={() => (making = auth.userId)}><Plus size={16} />New key</button>{/if}
 		</header>
 
 		{#if keys.data?.length}
@@ -89,7 +98,7 @@
 			</ul>
 		{:else if keys.data}
 			<Empty title="No keys yet" body="Make one for each script or app that should reach your diary, shelf, essays and lists.">
-				<button type="button" class="btn btn--primary" onclick={() => (making = true)}><Plus size={16} />New key</button>
+				<button type="button" class="btn btn--primary" onclick={() => (making = auth.userId)}><Plus size={16} />New key</button>
 			</Empty>
 		{:else if keys.error}<LoadError message={keys.error} retry={keys.reload} />
 		{:else}<Skeleton rows={3} kind="people" />{/if}
@@ -107,7 +116,7 @@
 		{/if}
 	</div>
 
-	{#if making}<NewKey onmade={keys.reload} onclose={() => (making = false)} />{/if}
+	{#if making && making === auth.userId}<NewKey onmade={keys.reload} onclose={() => (making = null)} />{/if}
 	{#if deleting}
 		<Confirm title="Delete “{deleting.name}”?" body="Whatever uses this key stops working at once. You can always make another." action="Delete key" onconfirm={remove} onclose={() => (deleting = null)} />
 	{/if}

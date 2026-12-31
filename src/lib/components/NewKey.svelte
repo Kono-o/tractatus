@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { createApiKey } from '$lib/api/mutations';
 	import { longDate } from '$lib/format';
@@ -36,16 +37,18 @@
 
 	async function create(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || made || !auth.userId) return;
 		if (!name.trim()) {
 			error = 'Name it first, so that you know later which one this is.';
 			box?.focus();
 			return;
 		}
+		const owner = auth.userId;
 		busy = true;
 		error = '';
 		try {
 			const result = await createApiKey(name.trim(), canWrite, days);
+			if (owner !== auth.userId) return;
 			if (!result.ok) throw new Error(result.message);
 			made = { name: result.name, key: result.key };
 			apiKey.value = result.key;
@@ -59,15 +62,18 @@
 	}
 
 	function leave() {
+		if (busy) return;
 		if (made && !copied && !warned) return void (warned = true);
 		onclose();
 	}
+
+	const formId = $props.id();
 </script>
 
 {#snippet choice(label: string, options: readonly (readonly [unknown, string])[], now: unknown, choose: (value: never) => void)}
 	<div class={['segments', { many: options.length > 3 }]} role="radiogroup" aria-label={label} style:--at={options.findIndex(([value]) => value === now)} style:--of={options.length}>
 		{#each options as [value, words] (value)}
-			<button type="button" role="radio" aria-checked={now === value} onclick={() => (buzz('tick'), choose(value as never))}>{words}</button>
+			<button type="button" role="radio" disabled={busy} aria-checked={now === value} onclick={() => (buzz('tick'), choose(value as never))}>{words}</button>
 		{/each}
 	</div>
 {/snippet}
@@ -75,7 +81,7 @@
 <Sheet title={made ? 'Copy your key now' : 'New key'} onclose={leave}>
 	{#if made}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="made" role="status" oncopy={() => (copied = true)} in:swap>
+		<div class="made" role="status" oncopy={() => { if (made && getSelection()?.toString().includes(made.key)) copied = true; }} in:swap>
 			<Note tone="warn" of={warned && !copied ? 'You have not copied it yet, and it cannot be shown again.' : 'This is the only time it is shown. Treat it like a password.'} />
 			<Snippet text={made.key} label="Copy the key" wrap oncopy={() => (copied = true)} />
 			<div>
@@ -85,10 +91,10 @@
 			<Snippet text={test} shown={test.replace(made.key, `trt_…${made.key.slice(-4)}`)} label="Copy the command" tongue="curl" oncopy={() => (copied = true)} />
 		</div>
 	{:else}
-		<form id="new-key" onsubmit={create}>
+		<form id={formId} onsubmit={create}>
 			<label class="field">
 				<span>Name</span>
-				<input class="input" data-autofocus maxlength="60" autocomplete="off" placeholder="What will use it?" bind:this={box} bind:value={name} />
+				<input class="input" data-autofocus disabled={busy} maxlength="60" autocomplete="off" placeholder="What will use it?" bind:this={box} bind:value={name} />
 			</label>
 			<div>
 				<span class="label">What it may do</span>
@@ -107,7 +113,7 @@
 		{#if made}
 			<button type="button" class={['btn btn--block', { 'btn--primary': copied }]} onclick={leave}>{#if copied}<Check size={15} />Done{:else if warned}Close without it{:else}Done{/if}</button>
 		{:else}
-			<button type="submit" form="new-key" class="btn btn--primary btn--block" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Making…{:else}<KeyRound size={15} />Create key{/if}</button>
+			<button type="submit" form={formId} class="btn btn--primary btn--block" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Making…{:else}<KeyRound size={15} />Create key{/if}</button>
 		{/if}
 	{/snippet}
 </Sheet>

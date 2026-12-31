@@ -43,6 +43,13 @@ class Toasts {
 		this.#push({ id: nextId++, message, tone: 'error', mark: tone === 'offline' || tone === 'wait' ? tone : 'error', lasts: 7000 });
 	}
 
+	clear(): void {
+		for (const clock of this.#clocks.values()) clearTimeout(clock.timer);
+		this.#clocks.clear();
+		this.items = [];
+		this.held = false;
+	}
+
 	dismiss(id: number): void {
 		clearTimeout(this.#clocks.get(id)?.timer);
 		this.#clocks.delete(id);
@@ -76,6 +83,11 @@ class Toasts {
 	#push(toast: Toast): void {
 		// The same failure twice in a row is one message, not a stack of them.
 		this.items = [...this.items.filter((t) => t.message !== toast.message), toast].slice(-3);
+		for (const [id, clock] of this.#clocks) {
+			if (this.items.some((item) => item.id === id)) continue;
+			clearTimeout(clock.timer);
+			this.#clocks.delete(id);
+		}
 		if (this.held) this.#clocks.set(toast.id, { timer: setTimeout(() => {}), ends: toast.lasts });
 		else this.#wind(toast.id, toast.lasts);
 	}

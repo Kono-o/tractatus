@@ -167,7 +167,7 @@
 				<FollowButton person={author} />
 			</div>
 			<div class="after">
-				{#key essay.id}<Discussion bind:this={talk} about={essayRef(essay, author)} onshare={shareIt} />{/key}
+				{#key `${essay.id}/${auth.userId}`}<Discussion bind:this={talk} about={essayRef(essay, author)} onshare={shareIt} />{/key}
 			</div>
 			{#if data.more.length}
 				<h2 class="section-title">More from @{author.username}</h2>

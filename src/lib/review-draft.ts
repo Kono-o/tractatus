@@ -13,7 +13,15 @@ export function readReviewDraft(user: string | null, bookId: string): ReviewDraf
 	if (!user) return null;
 	try {
 		const d = JSON.parse(localStorage.getItem(key(user, bookId)) ?? 'null') as ReviewDraft | null;
-		return d && typeof d.review === 'string' ? d : null;
+		if (!d || typeof d.review !== 'string') return null;
+		// Only draft fields may be restored into a log, even from an earlier app version.
+		return {
+			review: d.review,
+			rating: typeof d.rating === 'number' && d.rating >= 0.5 && d.rating <= 5 && Number.isInteger(d.rating * 2) ? d.rating : null,
+			liked: typeof d.liked === 'boolean' ? d.liked : null,
+			reread: d.reread === true,
+			spoilers: d.spoilers === true
+		};
 	} catch {
 		return null;
 	}
@@ -29,6 +37,14 @@ export function keepReviewDraft(user: string | null, bookId: string, draft: Revi
 	} catch {
 		return false;
 	}
+}
+
+/** An old save or Discard button must not remove a newer draft of the same book. */
+export function discardReviewDraft(user: string | null, bookId: string, expected: ReviewDraft | null): void {
+	const current = readReviewDraft(user, bookId);
+	if (!expected || !current) return;
+	if (current.review === expected.review && current.rating === expected.rating && current.liked === expected.liked &&
+		current.reread === expected.reread && current.spoilers === expected.spoilers) keepReviewDraft(user, bookId, null);
 }
 
 /** Whether any review is waiting here to be finished. */

@@ -7,7 +7,12 @@ export function localCopies(userId: string): CopyStore {
 		read(id) {
 			try {
 				const copy = JSON.parse(localStorage.getItem(key(id)) ?? 'null') as LocalCopy | null;
-				return copy && typeof copy.content === 'string' && typeof copy.title === 'string' ? copy : null;
+				if (!copy || typeof copy.content !== 'string' || typeof copy.title !== 'string') return null;
+				// The storage key identifies this draft. Older or damaged metadata must not
+				// redirect its link to a different essay or throw while formatting the list.
+				const at = Number.isFinite(copy.at) && Number.isFinite(new Date(copy.at).getTime()) ? copy.at : 0;
+				const rev = Number.isSafeInteger(copy.rev) && copy.rev !== null && copy.rev >= 0 ? copy.rev : null;
+				return { id, title: copy.title, content: copy.content, at, rev };
 			} catch {
 				return null;
 			}

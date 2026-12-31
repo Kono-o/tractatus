@@ -34,6 +34,9 @@ describe('messages', () => {
 	it('say the same thing once, and three things at most', () => {
 		for (const words of ['one', 'two', 'two', 'three', 'four']) toasts.show(words);
 		expect(said()).toEqual(['two', 'three', 'four']);
+		expect(vi.getTimerCount()).toBe(3);
+		toasts.clear();
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('wait under a hand, and go on from where they were', () => {

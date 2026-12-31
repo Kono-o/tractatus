@@ -26,7 +26,7 @@
 	 * made smaller, and a pill from then on. Beside it are the years of whoever they follow and has put
 	 * theirs out.
 	 */
-	const year = yearly.year;
+	const year = $derived(yearly.year);
 	/** It is only greeted once, and not each time they come back to the feed. */
 	const first = !greeted;
 	$effect(() => void (y && (greeted = true)));

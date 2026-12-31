@@ -22,9 +22,9 @@ export function usernameProblem(raw: string): string | null {
 }
 
 export function passwordProblem(raw: string): string | null {
-	if (raw.length < PASSWORD.min) return `Use at least ${PASSWORD.min} characters.`;
+	if ([...raw].length < PASSWORD.min) return `Use at least ${PASSWORD.min} characters.`;
 	// bcrypt reads 72 bytes and silently ignores the rest.
-	if (new TextEncoder().encode(raw).length > PASSWORD.max) return `Use at most ${PASSWORD.max} characters.`;
+	if (new TextEncoder().encode(raw).length > PASSWORD.max) return `Use at most ${PASSWORD.max} bytes. Some characters take more than one byte.`;
 	return null;
 }
 
@@ -40,7 +40,7 @@ export function authErrorMessage(error: unknown): string {
 	if (has('insufficient_aal')) return 'Sign in again with a code from your authenticator app first.';
 	if (has('_not_enabled')) return 'Two-factor authentication is not available right now.';
 	if (has('invalid_credentials', 'invalid login')) return 'Incorrect username or password.';
-	if (has('already', 'user_already_exists', '23505')) return 'That username is taken.';
+	if (has('already registered', 'already exists', 'already taken', 'user_already_exists', '23505')) return 'That username is taken.';
 	if (has('reserved')) return 'That name belongs to a page on this site. Try another.';
 	if (has('invalid username')) return 'Use 3–24 letters, numbers, underscores or hyphens.';
 	if (has('too many renames')) return 'You have renamed several times today. Try again tomorrow.';
@@ -60,7 +60,9 @@ export const authenticator = (user: User | null | undefined) => user?.factors?.f
 export function halfway(session: Pick<Session, 'user' | 'access_token'> | null): boolean {
 	if (!session || !authenticator(session.user)) return false;
 	try {
-		const part = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+		const raw = session.access_token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+		if (!raw) return true;
+		const part = raw.padEnd(Math.ceil(raw.length / 4) * 4, '=');
 		return (JSON.parse(atob(part)) as { aal?: string }).aal !== 'aal2';
 	} catch {
 		return true;

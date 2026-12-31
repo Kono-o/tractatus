@@ -1,4 +1,4 @@
-import type { Discussion, MySocial, OwnEssay, OwnLog, Profile, ShelfItem } from '$lib/api/schema';
+import type { Discussion, MySocial, OwnLog, Profile, ShelfItem } from '$lib/api/schema';
 
 /**
  * What can be done without a connection. Each of these sets something to be a certain way, so sending it
@@ -131,8 +131,7 @@ export const ACTIONS: Record<string, Action> = {
 	}
 };
 
-/** What only the server can do, and still changes something that is kept here. */
-export const AFTERWARDS: Record<string, NonNullable<Action['apply']>> = {
-	save_essay: (a, { ok: _, excerpt: __, ...card }, known) => known.change<OwnEssay | null>('get_own_essay', (essay, args) => (args.p_id === card.id ? ({ ...essay, ...card, content: a.p_content } as OwnEssay) : essay)),
-	delete_essay: (a, _, known) => known.change<OwnEssay | null>('get_own_essay', (essay, args) => (args.p_id === a.p_id ? null : essay))
-};
+/** Reply fields that also belong to the editor's offline snapshot. */
+export const ESSAY_CHANGES = new Set([
+	'save_essay', 'set_essay_visibility', 'save_essay_details', 'save_essay_address', 'save_essay_cover', 'delete_essay'
+]);

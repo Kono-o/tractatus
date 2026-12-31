@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookSort, latinName, likeness, normalizeAuthorId, openLibraryAuthor, openLibrarySearch, toSolrQuery } from '../src/lib/api/books';
+import { bookSort, latinName, likeness, normalizeAuthorId, openLibraryBook, openLibraryPages, openLibraryAuthor, openLibrarySearch, toSolrQuery } from '../src/lib/api/books';
 
 /** A catalogue that answers by looking at the question. */
 function catalogue(answer: (q: string, params: URLSearchParams) => object[] | null) {
@@ -94,5 +94,53 @@ it('an author has a name, dates and books', async () => {
 			: { numFound: 30, docs: [doc(1, 'Emma', 'Jane Austen')] }))) as unknown as typeof fetch;
 	expect(await openLibraryAuthor(fetcher, 'OL21594A')).toMatchObject({
 		name: 'Jane Austen', bio: 'Wrote novels.', born: '1775', died: null, photo: 'https://covers.openlibrary.org/a/id/5-M.jpg', books: { total: 30, hasMore: true, items: [{ title: 'Emma' }] }
+	});
+});
+
+describe('catalogue recovery', () => {
+	it('keeps valid works, trims titles and removes duplicate and wrong-kind results', async () => {
+		const fetcher = async () => Response.json({ numFound: 56, docs: [
+			null, { key: 99, title: 'broken' }, { key: 'OL2A', title: 'writer' },
+			{ key: 'OL3W', title: {} }, { key: 'OL4W', title: '  ' },
+			{ key: '/works/OL1W', title: ' Emma ', author_name: [null, ' Jane Austen '], author_alternative_name: {}, cover_i: -1 },
+			{ key: 'OL1W', title: 'duplicate' }
+		] });
+		const page = await openLibrarySearch(fetcher, 'emma');
+		expect(page.items).toMatchObject([{ olid: 'OL1W', title: 'Emma', author: 'Jane Austen', coverI: null }]);
+	});
+	it.each(['null', '[]', '{"docs":"none"}', '{"docs":', '{}'])('reports unavailable for an incomplete catalogue answer %s', async raw => {
+		await expect(openLibrarySearch(async () => new Response(raw), 'emma')).rejects.toMatchObject({ kind: 'unavailable' });
+	});
+	it('keeps pagination when suggestions are added to a full page', async () => {
+		const fetcher = async (url: RequestInfo | URL) => {
+			const direct = new URL(String(url)).searchParams.get('q') === 'tolki';
+			return Response.json({ numFound: 25, docs: direct
+				? Array.from({ length: 24 }, (_, i) => doc(i + 1, 'Tolki ' + i, 'A'))
+				: [doc(100, 'The Hobbit', 'Tolkien')] });
+		};
+		const result = await openLibrarySearch(fetcher, 'tolki');
+		expect(result.items[0].title).toBe('The Hobbit');
+		expect(result.hasMore).toBe(true);
+	});
+	it('finds the correct work among broken edition pointers and uses secondary metadata', async () => {
+		const fetcher = async (url: RequestInfo | URL) => Response.json(String(url).includes('/books/')
+			? { works: [null, { key: 'OL2M' }, { key: 'OL1W' }] }
+			: String(url).includes('/works/') ? { title: 'Emma', covers: [-1, 73], subjects: [null, 'Classics', 'Classics'] }
+			: { docs: [doc(1, 'Emma', 'Jane Austen', { number_of_pages_median: -4, subject: [] })] });
+		expect(await openLibraryBook(fetcher, 'OL5M')).toMatchObject({ olid: 'OL1W', title: 'Emma', pages: null, coverI: 73, subjects: ['Classics'] });
+	});
+	it('only counts valid page totals for requested works', async () => {
+		const response = { docs: [12, -1, 0, 2.5, 32].map((n, i) => ({ key: 'OL' + i + 'W', number_of_pages_median: n })) };
+		const counts = await openLibraryPages(async () => Response.json(response), ['OL0W', 'OL1W', 'OL2W', 'OL3W']);
+		expect(counts).toEqual({ OL0W: 12 });
+	});
+	it('rejects a 13 digit ISBN with a letter at the end', () => {
+		expect(toSolrQuery('978012345678X')).not.toContain('isbn:');
+	});
+	it('retains transpositions and symmetry even for very unequal title lengths', () => {
+		for (const [left, right, distance] of [['ab', 'ba', 1], ['abc', 'cab', 2], ['abb', 'abab', 1], ['sitting', 'kitten', 3], ['a'.repeat(50000), 'aa', 49998]] as const) {
+			expect(likeness(left, right)).toBeCloseTo(1 - distance / Math.max(left.length, right.length));
+			expect(likeness(right, left)).toBe(likeness(left, right));
+		}
 	});
 });

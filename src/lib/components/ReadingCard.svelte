@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BookCheck from '@lucide/svelte/icons/book-check';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import { setReadingProgress } from '$lib/api/mutations';
 	import { getBook } from '$lib/api/books';
@@ -27,7 +28,10 @@
 	let turned = $state(0);
 	const share = $derived(log.page && log.pageCount ? Math.min(1, log.page / log.pageCount) : 0);
 
+	let lookup = 0;
 	function open() {
+		const request = ++lookup;
+		const id = log.id;
 		page = log.page ?? null;
 		total = log.pageCount ?? null;
 		error = '';
@@ -35,26 +39,43 @@
 		editing = true;
 		if (!total) {
 			getBook(fetch, log.bookId)
-				.then(({ pages }) => (total ??= pages))
+				.then(({ pages }) => {
+					if (request === lookup && id === log.id && editing && !busy && pages && pages <= 50000 && pages >= (page ?? 0)) total ??= pages;
+				})
 				.catch(() => {});
 		}
 	}
-	const finish = () => dialogs.editLog(log, { ...log, endDate: today() });
+	const finish = () => dialogs.editLog(log, { ...log, pageCount: editing ? total ?? log.pageCount : log.pageCount, endDate: today() });
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || page === null || !Number.isFinite(page)) return;
-		if (total && page >= total) {
+		const reader = auth.userId;
+		if (!reader || busy || page == null || !Number.isInteger(page)) return;
+		const submitted = log;
+		lookup++;
+		if (page < 0 || page > (total ?? log.pageCount ?? 50000)) {
+			error = 'The page must be within the length of the book.';
+			return;
+		}
+		if (page === (total ?? log.pageCount)) {
+			finish();
 			editing = false;
-			return finish();
+			return;
 		}
 		busy = true;
 		error = '';
 		try {
-			const result = await setReadingProgress(log.id, page, total || null);
+			const result = await setReadingProgress(submitted.id, page, total ?? null);
+			if (reader !== auth.userId || log.id !== submitted.id) return;
 			if (!result.ok) throw new Error(result.message);
-			turned = Math.max(0, page - (log.page ?? 0));
+			const current = diary.of(submitted.bookId);
+			if (current && (current.id !== submitted.id || current.endDate || current.updatedAt > result.updatedAt)) {
+				void diary.need(reader, true);
+				return;
+			}
+			turned = Math.max(0, page - (submitted.page ?? 0));
 			diary.put(result);
+			dialogs.logsRevision++;
 			editing = false;
 			buzz('tap');
 		} catch (e) {
@@ -70,9 +91,9 @@
 	<div>
 		{#if showCover}<h3><a href={bookHref(log.bookId)}>{log.title}</a></h3>{/if}
 		{#if editing}
-			<form onsubmit={save} in:swap>
+			<form inert={busy} onsubmit={save} in:swap>
 				<label>Page <input class="input" type="number" inputmode="numeric" min="0" max={total ?? 50000} required {@attach (node) => (node.focus(), node.select())} bind:value={page} /></label>
-				<label>of <input class="input" type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" bind:value={total} /></label>
+				<label>of <input class="input" type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" oninput={() => lookup++} bind:value={total} /></label>
 				<button type="submit" class="btn btn--primary" disabled={busy}>Save</button>
 				<button type="button" class="btn btn--quiet" onclick={() => (editing = false)}>Cancel</button>
 			</form>

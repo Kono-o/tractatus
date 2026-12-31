@@ -4,6 +4,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { followingFeed } from '$lib/api/queries';
 	import type { FeedItem, Page } from '$lib/api/schema';
+	import { appendPage } from '$lib/pagination';
 	import { resource } from '$lib/resource.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -21,7 +22,7 @@
 		const page = feed.data;
 		if (!page?.nextCursor) return;
 		const next = await followingFeed({ cursor: page.nextCursor });
-		feed.data = { ...next, items: [...page.items, ...next.items] };
+		if (feed.data === page) feed.data = appendPage(page, next);
 	}
 </script>
 
@@ -39,7 +40,7 @@
 			<Empty title="Quiet in here" body="Follow readers and what they publish gathers here."><a class="btn" href="/search?in=readers"><UserPlus size={15} />Find readers</a></Empty>
 		{/each}
 	</div>
-	<LoadMore more={feed.data.hasMore} load={more} />
+	<LoadMore more={feed.data.hasMore && !!feed.data.nextCursor} load={more} />
 {:else if feed.error}
 	<LoadError message={feed.error} retry={feed.reload} />
 {:else}

@@ -108,3 +108,26 @@ test('while they look at something else in the app, it says so at the top', asyn
 	await page.waitForTimeout(400);
 	await expect(banner).toHaveCount(0);
 });
+
+test('an open notifications page picks up a foreground notice without a manual reload', async ({ page }) => {
+	await page.addInitScript(pretend, 'granted' as NotificationPermission);
+	await page.route('**/api/push', (route) => route.fulfill({ json: { key: 'B'.repeat(87) } }));
+	await signIn(page, 'gottlob');
+	let arrived = false;
+	const notice = {
+		id: 'one', kind: 'follow', actor: { userId: 'other', username: 'newreader', avatarSeed: 'newreader', avatarUrl: null },
+		createdAt: new Date().toISOString(), read: false
+	};
+	await page.route('**/rpc/list_notifications', (route) => route.fulfill({
+		json: { items: arrived ? [notice] : [], nextCursor: null, hasMore: false }
+	}));
+	await page.goto('/notifications');
+	await expect(page.getByText('Nothing yet', { exact: true })).toBeVisible();
+	arrived = true;
+	const marked = page.waitForResponse('**/rpc/mark_notifications_read');
+	await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {
+		data: { type: 'news', news: { title: 'New follower', body: '', channel: 'people', tag: 'follow:/@newreader', path: '/@newreader', face: '' } }
+	})));
+	await expect(page.getByRole('main').getByText(/started following you/)).toBeVisible();
+	expect((await marked).ok()).toBe(true);
+});

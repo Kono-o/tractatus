@@ -192,3 +192,33 @@ test('the welcome is there at once for somebody who wants no movement', async ({
 	await expect(welcome.locator('.gathering')).not.toHaveClass(/over/);
 	await noSideways(page);
 });
+
+test('a late availability check cannot block sign-in, and recovery fields clear on exit', async ({ page }) => {
+	await page.goto('/settings');
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => { release = resolve; });
+	const check = '**/rpc/is_username_available';
+	await page.route(check, async (route) => {
+		await held;
+		await route.fulfill({ json: false, headers: { 'access-control-allow-origin': '*' } });
+	});
+	await page.getByRole('tab', { name: 'Create account' }).click();
+	const request = page.waitForRequest(check);
+	await page.getByLabel('Username').fill(newName('late'));
+	await request;
+	const response = page.waitForResponse(check);
+	try {
+		await page.getByRole('tab', { name: 'Sign in' }).click();
+	} finally {
+		release();
+	}
+	await (await response).finished();
+	await page.getByLabel('Password', { exact: true }).fill('example');
+	await expect(page.locator('main form').getByRole('button', { name: 'Sign in' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Forgot your password?' }).click();
+	await expect(page.getByLabel('New password')).toHaveValue('');
+	await page.getByLabel('Recovery code').fill('T000-1234');
+	await page.getByRole('button', { name: 'Back to signing in' }).click();
+	await page.getByRole('button', { name: 'Forgot your password?' }).click();
+	await expect(page.getByLabel('Recovery code')).toHaveValue('');
+});

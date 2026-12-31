@@ -46,6 +46,9 @@
 	 * words are on this side, and what they ask for gathers in the picture beside them. Whoever left
 	 * something out is asked for just that when they sign in again.
 	 */
+	const owner = auth.userId;
+	const welcome = dialogs.welcome;
+	const active = () => !!owner && auth.userId === owner && dialogs.welcome === welcome;
 	const back = dialogs.welcome === 'new' ? null : dialogs.welcome;
 	const year = new Date().getFullYear();
 	const STEPS: Step[] = back?.steps ?? ['you', 'books', ...(timeForGoal() ? (['goal'] as const) : []), 'people', 'recovery'];
@@ -129,7 +132,7 @@
 		scene?.stir();
 	}
 	function found(book: Favorite) {
-		favorites = [...favorites, book].slice(0, 4);
+		if (!favorites.some(item => item.bookId === book.bookId)) favorites = [...favorites, book].slice(0, 4);
 		finding = false;
 		scene?.stir();
 	}
@@ -179,6 +182,7 @@
 	const GOALS = [6, 12, 24, 52];
 
 	function done() {
+		if (!active()) return;
 		light.swell();
 		dialogs.welcome = null;
 		// Leaving early should not be how someone finds out there was no way back in.
@@ -189,6 +193,7 @@
 	async function keep() {
 		if (step === 'you' && shuffled) {
 			const result = await saveAvatarSeed(seed);
+			if (!active()) return;
 			if (!result.ok) throw new Error(result.message);
 			auth.patchProfile({ avatarSeed: result.avatarSeed });
 			shuffled = false;
@@ -197,7 +202,10 @@
 			const result = await saveProfile({ bio, link: back?.link ?? '', favorites });
 			if (!result.ok) throw new Error(result.message);
 		}
-		if (step === 'goal' && goal) await social.setGoal(year, Math.round(goal));
+		if (step === 'goal') {
+			if (!Number.isInteger(goal) || goal < 1 || goal > 1000) throw new Error('Choose a whole number from 1 to 1,000.');
+			await social.setGoal(year, goal);
+		}
 	}
 
 	async function next(save: boolean) {
@@ -205,10 +213,13 @@
 		busy = true;
 		error = '';
 		try {
+			if (!active()) return;
 			if (save) await keep();
+			if (!active()) return;
 			if (at < STEPS.length - 1) turn(at + 1);
 			else {
 				if (code) await scene?.leave();
+				if (!active()) return;
 				done();
 				if (code && !back) void goto('/');
 			}
@@ -224,7 +235,8 @@
 		busy = true;
 		error = '';
 		try {
-			auth.patchProfile({ avatarUrl: await uploadAvatar(file) });
+			const avatarUrl = await uploadAvatar(file, active);
+			if (active()) auth.patchProfile({ avatarUrl });
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {

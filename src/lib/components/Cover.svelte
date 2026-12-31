@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { furnish } from '$lib/binding';
 	import { cloth, fit } from '$lib/cloth';
-	import { far, isMissing, likeness, near, recall, remember, setMissing } from '$lib/covers';
+	import { far, isMissing, likeness, near, recall, remember, retryCover, setMissing } from '$lib/covers';
 
 	/**
 	 * A book. One without a picture gets a cloth binding with something stamped on it. It is drawn in
@@ -23,16 +23,33 @@
 	const elsewhere = $derived(direct !== null && direct.of === src ? direct.at : null);
 	const address = $derived(src ? (elsewhere ?? near(src)) : null);
 	let failed = $state<string | null>(null);
+	let retryCount = $state(0);
 	let loaded = $state<string | null>(null);
 	/** Came before there was anything to soften. */
 	let instant = $state<string | null>(null);
 	/** The picture is all there, and what was under it can go. */
 	let settled = $state<string | null>(null);
-	const pictured = $derived(address !== null && failed !== address && !isMissing(address));
+	const pictured = $derived.by(() => {
+		void retryCount;
+		return address !== null && failed !== address && !isMissing(address);
+	});
 	/** Seen before: it is simply there. */
 	const known = $derived(address !== null && recall(address) !== undefined);
 	/** Seen in another size, which will do until this one has come. */
 	const like = $derived(address !== null && !known ? likeness(address) : null);
+
+	$effect(() => {
+		if (!src || pictured) return;
+		const original = src;
+		const retry = () => {
+			retryCover(original);
+			direct = null;
+			failed = null;
+			retryCount++;
+		};
+		window.addEventListener('online', retry);
+		return () => window.removeEventListener('online', retry);
+	});
 
 	function lose() {
 		if (!src || !address) return;

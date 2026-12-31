@@ -91,7 +91,7 @@
 			<a class="btn btn--quiet" href={bookHref(log.bookId)}><MessageSquareText size={15} />All reviews</a>
 			<PersonMenu person={author} kind="log" id={log.id} what="this review" />
 		</div>
-		<div class="after" {@attach readyToShare(sharing)}>{#key log.id}<Discussion bind:this={talk} about={logRef(log, author)} onshare={shareIt} />{/key}</div>
+		<div class="after" {@attach readyToShare(sharing)}>{#key `${log.id}/${auth.userId}`}<Discussion bind:this={talk} about={logRef(log, author)} onshare={shareIt} />{/key}</div>
 	</div>
 </div>
 

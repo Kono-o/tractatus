@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
@@ -20,16 +21,20 @@
 
 	async function create() {
 		if (busy) return;
+		const reader = auth.userId;
+		const finish = social.changingPreference('hasRecoveryCode');
 		busy = true;
 		error = '';
 		try {
 			const result = await createRecoveryCode();
+			if (reader !== auth.userId) return;
 			if (!result.ok) throw new Error(result.message);
 			code = result.code;
 			social.hasRecoveryCode = true;
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {
+			finish();
 			busy = false;
 		}
 	}
@@ -37,7 +42,7 @@
 	let copied = $state(false);
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(code);
+			await copyText(code);
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {

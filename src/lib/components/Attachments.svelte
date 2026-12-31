@@ -15,7 +15,7 @@
 	/** The same thing twice is one, unless it is about two passages of it. */
 	export function add(ref: Ref): void {
 		const same = refs.findIndex((r) => keyOf(r) === keyOf(ref) && (!('quote' in r) || !('quote' in ref) || !r.quote || r.quote === ref.quote));
-		if (same >= 0) refs = refs.with(same, ref);
+		if (same >= 0) refs = refs.map((item, i) => i === same ? ref : item);
 		else if (refs.length >= MOST) toasts.error('Attach up to four things.');
 		else refs = [...refs, ref];
 	}
@@ -27,9 +27,10 @@
 	/** What is being looked up right now, for whoever sends before it is there. It no longer comes here. */
 	export function late(): Promise<Ref[]> | null {
 		if (!waiting.length) return null;
+		const room = Math.max(0, MOST - refs.length);
 		const all = Promise.all(waiting.map(([, found]) => found));
 		waiting = [];
-		return Promise.race([all, new Promise<(Ref | null)[]>((give) => setTimeout(give, 5000, []))]).then((found) => found.filter((r): r is Ref => r !== null).slice(0, MOST - refs.length));
+		return Promise.race([all, new Promise<(Ref | null)[]>((give) => setTimeout(give, 5000, []))]).then((found) => found.filter((r): r is Ref => r !== null).slice(0, room));
 	}
 	function look(link: string) {
 		known.add(link);
@@ -37,9 +38,9 @@
 		const found: Promise<Ref | null> = (own ? refFromLink(link) : refFromPage(link)).catch(() => null);
 		waiting = [...waiting, [link, found]];
 		void found.then((ref) => {
-			if (!waiting.some(([l]) => l === link)) return;
+			if (!waiting.some(([, pending]) => pending === found)) return;
 			waiting = waiting.filter(([l]) => l !== link);
-			if (!ref || refs.length >= MOST) return;
+			if (!ref || refs.length >= MOST || !linksIn(text).includes(link)) return;
 			add(ref);
 			// A page of ours is said better by its card. A link elsewhere stays in the words, too.
 			if (own) text = text.replace(link, '').replace(/ {2,}/g, ' ').trimEnd();
@@ -51,8 +52,10 @@
 		// Pasted, or typed to its end. Not while it is still being typed.
 		const whole = Math.abs(now.length - before.length) > 4;
 		before = now;
-		if (!now) known.clear();
-		for (const link of linksIn(now)) {
+		const links = new Set(linksIn(now));
+		for (const link of known) if (!links.has(link)) known.delete(link);
+		if (waiting.some(([link]) => !links.has(link))) waiting = waiting.filter(([link]) => links.has(link));
+		for (const link of links) {
 			if (known.has(link) || refs.length + waiting.length >= MOST) continue;
 			if (whole || /\s/.test(now[now.indexOf(link) + link.length] ?? '')) untrack(() => look(link));
 		}

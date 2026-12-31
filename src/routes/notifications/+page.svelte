@@ -16,6 +16,7 @@
 	import { ago } from '$lib/format';
 	import { profileHref } from '$lib/links';
 	import { company, gather, noticeHref } from '$lib/notices';
+	import { appendPage } from '$lib/pagination';
 	import { resource } from '$lib/resource.svelte';
 	import { push } from '$lib/stores/push.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -29,15 +30,35 @@
 
 	const notices = resource<Page<Notice>>(() => auth.userId, () => myNotices(), 'notices/');
 
-	// Opening the page is reading it. The rows keep their mark until the next visit.
+	// A background tab does not count as reading. Keep the dots on these rows until the next visit.
+	let visible = $state(false);
 	$effect(() => {
-		const newest = notices.data?.items[0];
-		if (!newest) return;
+		const check = () => {
+			visible = document.visibilityState === 'visible';
+			if (visible) notices.reload();
+		};
+		visible = document.visibilityState === 'visible';
+		document.addEventListener('visibilitychange', check);
+		return () => document.removeEventListener('visibilitychange', check);
+	});
+	let revision = push.noticeRevision;
+	$effect(() => {
+		if (revision === push.noticeRevision) return;
+		revision = push.noticeRevision;
+		untrack(() => notices.reload());
+	});
+	const newest = $derived(notices.data?.items[0]);
+	$effect(() => {
+		const reader = auth.userId;
+		if (!reader || !visible || !newest || notices.loading || notices.error) return;
 		untrack(() => {
-			void push.clear();
+			// Chat alerts have their own read receipts. Clear only the kinds shown here.
+			for (const kind of new Set(notices.data?.items.map((n) => n.kind))) void push.clear(`${kind}:*`);
 			if (!social.unread && newest.read) return;
 			markNoticesRead(newest.createdAt)
-				.then((result) => result.ok && (social.unread = 0))
+				.then((result) => {
+					if (result.ok && auth.userId === reader) void social.load(reader);
+				})
 				.catch(() => {});
 		});
 	});
@@ -46,7 +67,7 @@
 		const page = notices.data;
 		if (!page?.nextCursor) return;
 		const next = await myNotices({ cursor: page.nextCursor });
-		notices.data = { ...next, items: [...page.items, ...next.items] };
+		if (notices.data === page) notices.data = appendPage(page, next);
 	}
 
 	// There may be kinds one day that this version, on somebody's phone, knows nothing of.
@@ -103,7 +124,7 @@
 				{/each}
 			</ul>
 			{#if !notices.data.items.length}<Empty title="Nothing yet" body="Follows, likes, comments, mentions, and new essays from people you follow show up here." />{/if}
-			<LoadMore more={notices.data.hasMore} load={more} />
+			<LoadMore more={notices.data.hasMore && !!notices.data.nextCursor} load={more} />
 		{:else if notices.error}
 			<LoadError message={notices.error} retry={notices.reload} />
 		{:else}

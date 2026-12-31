@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fillIn } from '../src/lib/older';
 
 describe('older browsers', () => {
@@ -22,6 +22,20 @@ describe('older browsers', () => {
 		expect(list.toReversed!.call(start)).toEqual([3, 2, 1]);
 		expect(start).toEqual([1, 2, 3]);
 		expect(Object.keys(list)).toEqual([]);
+	});
+
+	it('times out stalled requests on older phones', () => {
+		vi.useFakeTimers();
+		try {
+			const signal: { timeout?: typeof AbortSignal.timeout } = {};
+			fillIn({}, {}, {}, signal);
+			const request = signal.timeout!(100);
+			expect(request.aborted).toBe(false);
+			vi.advanceTimersByTime(100);
+			expect(request.reason.name).toBe('TimeoutError');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('leaves alone what is there', () => {

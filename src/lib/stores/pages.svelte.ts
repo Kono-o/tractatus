@@ -14,7 +14,7 @@ const MOST = 1500;
 const known = new SvelteMap<string, number | null>();
 if (browser) {
 	try {
-		for (const [id, n] of Object.entries(JSON.parse(localStorage.getItem(KEY) ?? '{}'))) if (typeof n === 'number') known.set(id, n);
+		for (const [id, n] of Object.entries(JSON.parse(localStorage.getItem(KEY) ?? '{}'))) if (/^OL\d+W$/.test(id) && typeof n === 'number' && Number.isSafeInteger(n) && n > 0) known.set(id, n);
 	} catch {
 		// Then they are asked for again.
 	}
@@ -31,6 +31,28 @@ function keep(): void {
 export const pagesOf = ({ bookId, pageCount }: Counted): number | null => pageCount ?? known.get(normalizeOlid(bookId) ?? '') ?? null;
 
 const asked = new Map<string, Promise<void>>();
+/** Limit catalogue traffic across all shelves, including a freshly imported library. */
+const queue: (() => void)[] = [];
+let active = 0;
+async function batch(ids: string[]): Promise<void> {
+	if (active >= 3) await new Promise<void>((start) => queue.push(start));
+	else active++;
+	try {
+		const found = await getPages(fetch, ids);
+		for (const id of ids) {
+			const n = found[id];
+			known.set(id, Number.isSafeInteger(n) && n > 0 ? n : null);
+		}
+		keep();
+	} catch {
+		// A later visit can retry this batch.
+	} finally {
+		for (const id of ids) asked.delete(id);
+		const next = queue.shift();
+		if (next) next();
+		else active--;
+	}
+}
 /** Finds out about those nobody has counted. It is over when there is an answer for each, or none to be had. */
 export async function countPages(books: readonly Counted[]): Promise<void> {
 	if (!browser) return;
@@ -38,13 +60,7 @@ export async function countPages(books: readonly Counted[]): Promise<void> {
 	const fresh = ids.filter((id) => !asked.has(id)).sort();
 	for (let i = 0; i < fresh.length; i += MOST_AT_ONCE) {
 		const some = fresh.slice(i, i + MOST_AT_ONCE);
-		const answer = getPages(fetch, some).then(
-			(found) => {
-				for (const id of some) known.set(id, found[id] ?? null);
-				keep();
-			},
-			() => {}
-		).finally(() => some.forEach((id) => asked.delete(id)));
+		const answer = Promise.resolve().then(() => batch(some));
 		for (const id of some) asked.set(id, answer);
 	}
 	await Promise.all(new Set(ids.map((id) => asked.get(id))));

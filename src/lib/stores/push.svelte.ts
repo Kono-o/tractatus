@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { errorMessage } from '$lib/api/errors';
+import { ApiError, errorMessage } from '$lib/api/errors';
 import { dropPush, savePush } from '$lib/api/mutations';
 import { accessToken } from '$lib/api/supabase';
 import { isNativeApp } from '$lib/native';
@@ -36,11 +36,15 @@ class Push {
 	/** Null until it is known. */
 	leave = $state<Leave | null>(null);
 	busy = $state(false);
+	/** Refresh the notifications page when a new non-chat notice arrives in the foreground. */
+	noticeRevision = $state(0);
 	#wish = $state(read(WISH));
 	#reader: string | null = null;
 	/** What a device needs to know of the server. Without it there is nothing to turn on. */
 	#key = $state<string | null>(null);
 	#heard = false;
+	#onnews: ((news: News) => void) | null = null;
+	#revision = 0;
 
 	readonly on = $derived(this.leave === 'granted' && this.#wish === 'on');
 	/** Nothing was decided on this device yet, so they are still to be turned on. */
@@ -55,16 +59,24 @@ class Push {
 	async follow(reader: string | null, onnews: (news: News) => void): Promise<void> {
 		const before = this.#reader;
 		this.#reader = reader;
+		this.#onnews = reader ? onnews : null;
+		const revision = ++this.#revision;
 		if (before && before !== reader) await this.clear();
-		if (!reader) return;
+		if (!reader || revision !== this.#revision) return;
 		const here = await way();
+		if (revision !== this.#revision) return;
 		if (!this.#heard) {
 			this.#heard = true;
-			here.heard(onnews);
+			here.heard((news) => {
+				if (!this.#onnews || this.#wish === 'off') return;
+				if (news.channel !== 'messages' && !news.tag?.startsWith('liked:')) this.noticeRevision++;
+				this.#onnews(news);
+			});
 		}
 		await this.look();
+		if (revision !== this.#revision) return;
 		// Said again now and then, since the address can change and the session does.
-		if (this.on) await this.#register().catch(() => {});
+		if (this.on) await this.#register(revision).catch(() => {});
 		else if (this.leave !== 'never' && this.#wish === null) await this.#ask().catch(() => {});
 	}
 
@@ -82,19 +94,22 @@ class Push {
 	}
 
 	async turnOn(quietly = false): Promise<void> {
-		if (this.busy) return;
+		if (this.busy || !this.#reader) return;
 		this.busy = true;
+		const revision = ++this.#revision;
 		try {
 			const here = await way();
 			this.leave = await here.ask();
+			if (revision !== this.#revision) return;
 			if (this.leave !== 'granted') {
 				if (quietly || this.leave === 'prompt') this.#want('off');
 				return;
 			}
-			await this.#register(true);
+			await this.#register(revision, true);
+			if (revision !== this.#revision) return;
 			this.#want('on');
 		} catch (e) {
-			if (!quietly) toasts.error(errorMessage(e));
+			if (!quietly && revision === this.#revision) toasts.error(errorMessage(e));
 		} finally {
 			this.busy = false;
 		}
@@ -103,6 +118,7 @@ class Push {
 	async turnOff(): Promise<void> {
 		if (this.busy) return;
 		this.busy = true;
+		this.#revision++;
 		this.#want('off');
 		try {
 			const here = await way();
@@ -130,14 +146,19 @@ class Push {
 		return (this.#key = said.key);
 	}
 
-	async #register(always = false): Promise<void> {
+	async #register(revision: number, always = false): Promise<void> {
 		const token = await accessToken();
-		if (!token) return;
-		const address = await (await way()).address(await this.#ask());
+		if (!token) throw new ApiError('unauthorized');
+		const here = await way();
+		const key = await this.#ask();
+		if (revision !== this.#revision) return;
+		const address = await here.address(key);
+		if (revision !== this.#revision) return;
 		const mark = `${sessionOf(token)} ${address.endpoint}`;
 		const [at, saved] = (read(SAVED) ?? '').split('|');
 		if (!always && saved === mark && Date.now() - Number(at) < WEEK) return;
 		const result = await savePush(address);
+		if (revision !== this.#revision) return;
 		if (!result.ok) throw new Error(result.message);
 		write(SAVED, `${Date.now()}|${mark}`);
 	}

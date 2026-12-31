@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 	import type { Snippet as Part } from 'svelte';
@@ -18,7 +19,7 @@
 
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(text);
+			await copyText(text);
 		} catch {
 			// Not allowed to: the text is marked, so that the keyboard can do it.
 			if (code) getSelection()?.selectAllChildren(code);

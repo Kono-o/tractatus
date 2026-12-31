@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import type { MyProfile, Result } from '$lib/api/schema';
 import { packed, withDye } from '$lib/dye';
 import { FACE, dyeAt, dyeOf } from '$lib/server/faces';
 import { publicBase, put, remove, storageConfigured } from '$lib/server/r2';
-import { headers, identify, refuse, sniff } from '$lib/server/uploads';
+import { headers, identify, readCapped, refuse, sniff } from '$lib/server/uploads';
 import type { RequestHandler } from './$types';
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -40,33 +41,42 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 	const user = await identify(request, fetch);
 	if (!user) return refuse(401, 'Your session expired. Sign in again.');
 
-	const bytes = new Uint8Array(await request.arrayBuffer());
-	if (bytes.length > MAX_BYTES) return refuse(413, 'That picture is larger than 2 MB.');
+	const bytes = await readCapped(request, MAX_BYTES);
+	if (bytes === undefined) return refuse(400, 'The upload was interrupted. Try again.');
+	if (!bytes) return refuse(413, 'That picture is larger than 2 MB.');
 	const kind = sniff(bytes);
 	if (!kind || kind.ext === 'gif') return refuse(415, 'Use a JPEG, PNG or WebP picture.');
 
-	const before = await user.rpc<MyProfile | null>('my_profile');
-	const key = `avatars/${user.id}/${Date.now()}.${kind.ext}`;
+	const before = await user.rpc<MyProfile | null>('my_profile').catch(() => null);
+	const key = `avatars/${user.id}/${Date.now()}-${randomUUID().slice(0, 8)}.${kind.ext}`;
 	// Its colours go with its address, so that whoever has the one has the other.
-	const url = withDye(await put(key, bytes, kind.type), dyeOf(Buffer.from(bytes)));
+	let url: string;
+	try {
+		const dye = dyeOf(Buffer.from(bytes));
+		url = withDye(await put(key, bytes, kind.type), dye);
+	} catch {
+		return refuse(502, 'The picture could not be saved. Try again.');
+	}
 	const saved = await user.rpc<Result<{ avatarUrl: string }>>('save_avatar_url', { p_url: url }).catch(() => null);
 	if (!saved?.ok) {
-		await remove(key);
+		// A lost response may mean the database already points to this upload.
+		if (saved) await remove(key).catch(() => {});
 		return refuse(saved?.error === 'rate_limited' ? 429 : 502, saved?.message ?? 'The picture could not be saved. Try again.');
 	}
 	const old = ownKey(before?.avatarUrl, user.id);
-	if (old) await remove(old);
+	if (old && old !== key) await remove(old).catch(() => {});
 	return json({ ok: true, avatarUrl: url }, { headers });
 };
 
 export const DELETE: RequestHandler = async ({ request, fetch }) => {
 	const user = await identify(request, fetch);
 	if (!user) return refuse(401, 'Your session expired. Sign in again.');
-	const before = await user.rpc<MyProfile | null>('my_profile');
-	if (!before?.avatarUrl) return json({ ok: true, avatarUrl: null }, { headers });
-	const saved = await user.rpc<Result<object>>('save_avatar_url', { p_url: null });
-	if (!saved.ok) return refuse(saved.error === 'rate_limited' ? 429 : 400, saved.message);
+	const before = await user.rpc<MyProfile | null>('my_profile').catch(() => null);
+	if (!before) return refuse(502, 'Your profile could not be loaded. Try again.');
+	if (!before.avatarUrl) return json({ ok: true, avatarUrl: null }, { headers });
+	const saved = await user.rpc<Result<object>>('save_avatar_url', { p_url: null }).catch(() => null);
+	if (!saved?.ok) return refuse(saved?.error === 'rate_limited' ? 429 : saved ? 400 : 502, saved?.message ?? 'The picture could not be removed. Try again.');
 	const old = storageConfigured() && ownKey(before.avatarUrl, user.id);
-	if (old) await remove(old);
+	if (old) await remove(old).catch(() => {});
 	return json({ ok: true, avatarUrl: null }, { headers });
 };

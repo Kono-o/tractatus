@@ -42,8 +42,16 @@
 
 	const name = $derived(normalizeUsername(username));
 	const nameProblem = $derived(mode === 'up' && name ? usernameProblem(username) : null);
-	const missing = $derived(PASSWORD.min - password.length);
-	const turnTo = (next: typeof mode) => ((mode = next), (error = ''));
+	const missing = $derived(PASSWORD.min - [...password].length);
+	function turnTo(next: typeof mode) {
+		if (mode === 'reset' || next === 'reset') {
+			password = '';
+			code = '';
+		}
+		show = false;
+		mode = next;
+		error = '';
+	}
 	/** The password was right, and this account asks for a code as well. Also after a reload in between. */
 	const asking = $derived(auth.pending !== null && mode !== 'reset');
 	let digits = $state('');
@@ -56,12 +64,16 @@
 		availability = 'idle';
 		if (mode !== 'up' || !name || usernameProblem(name)) return;
 		const wanted = name;
+		let active = true;
 		const timer = setTimeout(async () => {
 			availability = 'checking';
 			const free = await auth.availability(wanted);
-			if (wanted === name) availability = free === null ? 'idle' : free ? 'free' : 'taken';
+			if (active && mode === 'up' && wanted === name) availability = free === null ? 'idle' : free ? 'free' : 'taken';
 		}, 350);
-		return () => clearTimeout(timer);
+		return () => {
+			active = false;
+			clearTimeout(timer);
+		};
 	});
 
 	async function submit(event: SubmitEvent) {
@@ -85,7 +97,10 @@
 			// The code is spent, or never existed. Either way this is the moment to keep a new one.
 			if (mode === 'up') dialogs.welcome = 'new';
 			else if (mode === 'reset') dialogs.recovery = true;
-			if (mode === 'reset') toasts.show('Password changed', { mark: 'key' });
+			if (mode === 'reset') {
+				code = '';
+				toasts.show('Password changed', { mark: 'key' });
+			}
 			password = '';
 			ondone?.();
 		} catch (e) {
@@ -144,8 +159,8 @@
 		{/if}
 		{#if mode !== 'reset' && !asking}
 			<div class="segments" role="tablist" aria-label="Account" style:--at={mode === 'in' ? 0 : 1} style:--of={2}>
-				<button type="button" role="tab" aria-selected={mode === 'in'} onclick={() => turnTo('in')}>Sign in</button>
-				<button type="button" role="tab" aria-selected={mode === 'up'} onclick={() => turnTo('up')}>Create account</button>
+				<button type="button" role="tab" disabled={busy} aria-selected={mode === 'in'} onclick={() => turnTo('in')}>Sign in</button>
+				<button type="button" role="tab" disabled={busy} aria-selected={mode === 'up'} onclick={() => turnTo('up')}>Create account</button>
 			</div>
 		{/if}
 		<form onsubmit={submit} novalidate>
@@ -157,8 +172,8 @@
 			<Note of={error} />
 			<button class="btn btn--primary btn--block" disabled={busy || digits.length < 6}>{#if busy}<Eye open={1} from={0} mood="reading" size={18} />{/if}Sign in</button>
 			<div class="ways">
-				<button type="button" class="after" onclick={() => turnTo('reset')}>Lost your authenticator?</button>
-				<button type="button" class="after" onclick={other}>Use another account</button>
+				<button type="button" class="after" disabled={busy} onclick={() => turnTo('reset')}>Lost your authenticator?</button>
+				<button type="button" class="after" disabled={busy} onclick={other}>Use another account</button>
 			</div>
 			{:else}
 			<div class="field">
@@ -170,6 +185,7 @@
 						class="input"
 						data-autofocus
 						name="username"
+						readonly={busy}
 						autocomplete="username"
 						autocapitalize="none"
 						spellcheck="false"
@@ -191,7 +207,7 @@
 			{#if mode === 'reset'}
 				<div class="field" in:swap>
 					<label class="label" for="{id}-code">Recovery code</label>
-					<input id="{id}-code" class="input code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="T000-0000-…" bind:value={code} />
+					<input readonly={busy} id="{id}-code" class="input code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="T000-0000-…" bind:value={code} />
 				</div>
 			{/if}
 			<div class="field">
@@ -201,6 +217,7 @@
 						id="{id}-password"
 						class="input"
 						name="password"
+						readonly={busy}
 						type={show ? 'text' : 'password'}
 						autocomplete={mode === 'in' ? 'current-password' : 'new-password'}
 						enterkeyhint="go"
@@ -215,6 +232,7 @@
 				</div>
 				<div id="{id}-password-help">
 					{#if capitals}<p class="help"><ArrowBigUpDash size={15} />Caps Lock is on.</p>
+					{:else if mode !== 'in' && missing <= 0 && passwordProblem(password)}<p class="help">{passwordProblem(password)}</p>
 					{:else if mode !== 'in' && missing <= 0}<p class="help help--ok"><CircleCheck size={14} />Long enough.</p>
 					{:else if mode !== 'in'}<p class="help">{password ? `${missing} more to go.` : `At least ${PASSWORD.min} characters.`}</p>{/if}
 				</div>
@@ -227,7 +245,7 @@
 			{#if mode === 'up'}
 				<p class="help after">By joining you accept the <a class="link" href="/terms" onclick={ondone}>terms</a> and <a class="link" href="/privacy" onclick={ondone}>privacy notice</a>.</p>
 			{:else}
-				<button type="button" class="after" onclick={() => (turnTo(mode === 'in' ? 'reset' : 'in'), (password = ''))}>{mode === 'in' ? 'Forgot your password?' : 'Back to signing in'}</button>
+				<button type="button" class="after" disabled={busy} onclick={() => turnTo(mode === 'in' ? 'reset' : 'in')}>{mode === 'in' ? 'Forgot your password?' : 'Back to signing in'}</button>
 			{/if}
 			{/if}
 		</form>

@@ -24,9 +24,23 @@ class Social {
 	#following = $state.raw<ReadonlySet<string>>(new Set());
 	#blocked = $state.raw<ReadonlySet<string>>(new Set());
 	#owner: string | null = null;
+	#request = 0;
 	#busy = new Set<string>();
 	/** How often something changed here. An answer that was asked for before that does not know of it. */
 	#writes = 0;
+	#preferences = new Map<string, symbol>();
+	#changed = new Map<string, number>();
+
+	/** Ignore polls started before or during a change to this particular setting. */
+	changingPreference(key: 'messagesFrom' | 'countsTime' | 'hasRecoveryCode'): () => void {
+		const token = Symbol();
+		this.#preferences.set(key, token);
+		return () => {
+			if (this.#preferences.get(key) !== token) return;
+			this.#preferences.delete(key);
+			this.#changed.set(key, this.#request);
+		};
+	}
 
 	/** Whether they follow anybody at all. */
 	get alone(): boolean {
@@ -37,11 +51,15 @@ class Social {
 	saved = (essayId: string) => this.#saved.has(essayId);
 
 	async load(owner: string | null): Promise<void> {
+		const request = ++this.#request;
 		if (owner !== this.#owner) {
 			this.#owner = owner;
 			this.#busy = new Set();
+			this.#preferences.clear();
+			this.#changed.clear();
 			this.#following = this.#blocked = this.#saved = new Set();
 			this.goals = {};
+			this.messagesFrom = 'everyone';
 			this.unread = this.chats = 0;
 			this.countsTime = false;
 			this.hasRecoveryCode = true;
@@ -51,7 +69,7 @@ class Social {
 		try {
 			const writes = this.#writes;
 			const mine = await mySocial();
-			if (this.#owner !== owner) return;
+			if (request !== this.#request) return;
 			// A write in flight knows better than an answer that left before it.
 			if (!this.#busy.size && writes === this.#writes) {
 				this.#following = new Set(mine.following);
@@ -59,11 +77,12 @@ class Social {
 				this.#saved = new Set(mine.saved);
 				this.goals = mine.goals ?? {};
 			}
+			const current = (key: string) => !this.#preferences.has(key) && (this.#changed.get(key) ?? 0) < request;
 			this.unread = mine.unread;
 			this.chats = mine.chats ?? 0;
-			this.messagesFrom = mine.messagesFrom ?? 'everyone';
-			this.countsTime = mine.countsTime ?? false;
-			this.hasRecoveryCode = mine.hasRecoveryCode;
+			if (current('messagesFrom')) this.messagesFrom = mine.messagesFrom ?? 'everyone';
+			if (current('countsTime')) this.countsTime = mine.countsTime ?? false;
+			if (current('hasRecoveryCode')) this.hasRecoveryCode = mine.hasRecoveryCode;
 			this.ready = true;
 			// Read on another device, so there is nothing left to tell of on this one.
 			if (!this.chats && net.online) void push.clear('chat:*');

@@ -28,7 +28,8 @@ export async function openPicture(file: Blob): Promise<ImageBitmap> {
 function draw(source: CanvasImageSource, crop: Crop, width: number, height: number, ground?: string): HTMLCanvasElement {
 	const canvas = document.createElement('canvas');
 	[canvas.width, canvas.height] = [width, height];
-	const context = canvas.getContext('2d')!;
+	const context = canvas.getContext('2d');
+	if (!context) throw new Error('That picture could not be prepared. Try another one.');
 	if (ground) {
 		context.fillStyle = ground;
 		context.fillRect(0, 0, width, height);
@@ -41,23 +42,29 @@ const encode = (canvas: HTMLCanvasElement, type: string, quality: number) => new
 
 function seeThrough(canvas: HTMLCanvasElement): boolean {
 	const probe = draw(canvas, { x: 0, y: 0, width: canvas.width, height: canvas.height }, 48, 48);
-	return probe.getContext('2d')!.getImageData(0, 0, 48, 48).data.some((v, i) => i % 4 === 3 && v < 250);
+	const context = probe.getContext('2d');
+	return context ? context.getImageData(0, 0, 48, 48).data.some((v, i) => i % 4 === 3 && v < 250) : false;
 }
 
 /** WebP where the browser writes it. Safari does not, and gets a JPEG, or a PNG if something shows through. */
 async function smallest(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
 	let blob = await encode(canvas, 'image/webp', quality);
 	if (blob?.type !== 'image/webp' && !seeThrough(canvas)) blob = await encode(canvas, 'image/jpeg', quality);
-	if (blob && blob.size > HEAVY && blob.type !== 'image/png') blob = (await encode(canvas, blob.type, quality - 0.14)) ?? blob;
-	if (!blob) throw new Error('That picture could not be prepared. Try another one.');
+	if (blob && blob.size > HEAVY && blob.type !== 'image/png') {
+		const tighter = await encode(canvas, blob.type, quality - 0.14);
+		if (tighter?.size && tighter.size < blob.size) blob = tighter;
+	}
+	if (!blob?.size) throw new Error('That picture could not be prepared. Try another one.');
 	return blob;
 }
 
 async function store(full: Blob, size: { width: number; height: number }, small: Blob | null): Promise<string> {
-	if (full.size + (small?.size ?? 0) > LIMIT) throw new Error('That picture is too large, even made smaller. Try another one.');
+	if (!full.size) throw new Error('That picture could not be prepared. Try another one.');
+	const keepSmall = small?.size && small.type === full.type && small.size < full.size && full.size + small.size <= LIMIT ? small : null;
+	if (full.size > LIMIT) throw new Error('That picture is too large, even made smaller. Try another one.');
 	const form = new FormData();
 	form.set('full', full);
-	if (small && small.type === full.type && small.size < full.size) form.set('small', small);
+	if (keepSmall) form.set('small', keepSmall);
 	form.set('width', String(size.width));
 	form.set('height', String(size.height));
 	return (await send<{ url: string }>('/api/image', 'POST', form)).url;
@@ -68,12 +75,13 @@ async function store(full: Blob, size: { width: number; height: number }, small:
  * KB and loses the place it was taken.
  */
 export async function uploadImage(file: File): Promise<string> {
+	if (file.type === 'image/gif' && file.size > LIMIT) throw new Error('That GIF is larger than 4 MB.');
 	const bitmap = await openPicture(file);
 	try {
 		const { width, height } = bitmap;
+		if (!width || !height) throw new Error('That picture could not be prepared. Try another one.');
 		if (file.type === 'image/gif') {
 			// Drawing it would stop it moving.
-			if (file.size > LIMIT) throw new Error('That GIF is larger than 4 MB.');
 			return await store(file, { width, height }, null);
 		}
 		const all = { x: 0, y: 0, width, height };
@@ -92,16 +100,19 @@ export async function uploadImage(file: File): Promise<string> {
 
 /** JPEG throughout, because link previews are drawn by something that reads little else. */
 export async function uploadCover(bitmap: ImageBitmap, crop: Crop): Promise<EssayCover> {
+	if (![crop.x, crop.y, crop.width, crop.height].every(Number.isFinite) || crop.width <= 0 || crop.height <= 0) {
+		throw new Error('That picture could not be prepared. Try another one.');
+	}
 	const width = Math.min(COVER.width, Math.max(SMALL, Math.round(crop.width)));
 	const height = Math.round((width * COVER.height) / COVER.width);
 	const canvas = draw(bitmap, crop, width, height, '#fbfaf7');
 	const [full, small] = await Promise.all([
 		encode(canvas, 'image/jpeg', 0.82),
-		encode(draw(canvas, { x: 0, y: 0, width, height }, SMALL, Math.round((SMALL * COVER.height) / COVER.width)), 'image/jpeg', 0.78)
+		width > SMALL ? encode(draw(canvas, { x: 0, y: 0, width, height }, SMALL, Math.round((SMALL * COVER.height) / COVER.width)), 'image/jpeg', 0.78) : Promise.resolve(null)
 	]);
-	if (!full) throw new Error('That picture could not be prepared. Try another one.');
-	const swatch = draw(canvas, { x: 0, y: 0, width, height }, 32, 18).getContext('2d')!.getImageData(0, 0, 32, 18).data;
-	const colors = fromPixels(swatch);
-	const url = await store(full, { width, height }, width > SMALL ? small : null);
+	if (!full?.size) throw new Error('That picture could not be prepared. Try another one.');
+	const swatch = draw(canvas, { x: 0, y: 0, width, height }, 32, 18).getContext('2d')?.getImageData(0, 0, 32, 18).data;
+	const colors = swatch ? fromPixels(swatch) : null;
+	const url = await store(full, { width, height }, small);
 	return { url, x: 50, y: 50, ...(colors ? { colors: [...colors] } : {}) };
 }

@@ -69,8 +69,8 @@
 		return () => clearTimeout(timer);
 	});
 	// Back, Forward and links into this page change the query from outside the box.
-	afterNavigate(() => {
-		if (document.activeElement !== input) text = data.query;
+	afterNavigate(({ type }) => {
+		if (type === 'popstate' || document.activeElement !== input) text = data.query;
 	});
 
 	function submit(replace: boolean) {
@@ -92,7 +92,8 @@
 		submit(false);
 	}
 	// A search that led somewhere is worth keeping, however it was typed.
-	beforeNavigate(({ to }) => {
+	beforeNavigate(({ to, type }) => {
+		if (type === 'popstate' || to?.route.id !== '/search') clearTimeout(timer);
 		if (to && to.route.id !== '/search' && data.query) recent.add(data.query);
 	});
 
@@ -112,7 +113,7 @@
 		const of = results;
 		if (of?.scope !== 'books') return;
 		const next = await searchBooks(fetch, data.query, (live?.page ?? 1) + 1, data.sort);
-		if (results === of) extra = { of, items: [...(live?.items ?? []), ...next.items], page: next.page, more: next.hasMore };
+		if (results === of) extra = { of, items: [...(live?.items ?? []), ...next.items], page: next.page, more: next.hasMore && next.items.length > 0 && next.page > (live?.page ?? 1) };
 	}
 </script>
 

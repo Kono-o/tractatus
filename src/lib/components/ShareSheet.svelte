@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import type { Component } from 'svelte';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
@@ -60,15 +61,17 @@
 		}
 	}
 
-	const copyLink = () => run(() => navigator.clipboard.writeText(url), () => toasts.copied('Link copied', 'link'));
+	const copyLink = () => run(() => copyText(url), () => toasts.copied('Link copied', 'link'));
 
 	/** A place for pictures gets the picture, and the link is at hand to put on it. */
 	const send = (app: App) =>
 		able?.pictures.includes(app.id) && app.id === 'com.instagram.android' && picture
 			? run(async () => {
-					await navigator.clipboard.writeText(url).catch(() => {});
+					const copied = await copyText(url).then(() => true, () => false);
 					await (await sharing()).it.send({ app: app.id, picture: await bytes(picture!) });
-				}, () => toasts.show('The link is copied, to go with it', { mark: 'link' }))
+					if (copied) toasts.copied('Link copied', 'link');
+					else toasts.error('The picture was shared, but the link could not be copied.');
+				})
 			: run(async () => (await sharing()).it.send({ app: app.id, title, text: `${title}\n${url}` }));
 
 	const via = () => run(async () => (native ? (await sharing()).it.send({ title, text: `${title}\n${url}` }) : navigator.share({ title, url })));

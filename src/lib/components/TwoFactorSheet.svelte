@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import { untrack } from 'svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
@@ -74,7 +75,7 @@
 	let copied = $state(false);
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(made!.secret);
+			await copyText(made!.secret);
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {

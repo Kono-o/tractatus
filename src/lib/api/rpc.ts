@@ -18,6 +18,7 @@ export function createRpc(fetcher: typeof fetch, token?: () => Promise<string | 
 
 		const bearer = await token?.();
 		let response: Response;
+		let text: string;
 		try {
 			response = await fetcher(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
 				method: 'POST',
@@ -29,17 +30,18 @@ export function createRpc(fetcher: typeof fetch, token?: () => Promise<string | 
 				body: JSON.stringify(args),
 				signal: AbortSignal.timeout(TIMEOUT_MS)
 			});
+			// The connection may break after headers arrive, while the body is still streaming.
+			text = await response.text();
 		} catch (error) {
 			const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
 			throw new ApiError(timedOut ? 'server' : 'offline', String(error));
 		}
 
-		const text = await response.text();
 		let body: any = null;
 		try {
 			body = text ? JSON.parse(text) : null;
 		} catch {
-			throw new ApiError('server', `${fn}: unreadable response`, response.status);
+			throw new ApiError(classify(response.status), `${fn}: unreadable response`, response.status);
 		}
 		if (!response.ok) {
 			throw new ApiError(classify(response.status, body?.code), String(body?.message ?? response.statusText), response.status);

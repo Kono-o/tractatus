@@ -1,5 +1,10 @@
 /** Calls the app uses that browsers from before 2024 lack. A phone that never updates its WebView is one of those. */
-export function fillIn(url: { canParse?: unknown } = URL, map: { groupBy?: unknown } = Map, list: { toReversed?: unknown } = Array.prototype): void {
+export function fillIn(url: { canParse?: unknown } = URL, map: { groupBy?: unknown } = Map, list: { toReversed?: unknown } = Array.prototype, signal: { timeout?: unknown } = AbortSignal): void {
+	signal.timeout ??= (ms: number) => {
+		const controller = new AbortController();
+		setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), ms);
+		return controller.signal;
+	};
 	url.canParse ??= (address: string | URL, base?: string | URL) => {
 		try {
 			return !!new URL(address, base);

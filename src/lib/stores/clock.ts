@@ -18,6 +18,7 @@ const PATIENCE: Record<TimeKind, number> = { reading: 120_000, writing: 60_000 }
 const counted = new Map<string, TimeEntry>();
 let owner: string | null = null;
 let sent = 0;
+let generation = 0;
 
 const nameOf = ({ day, kind, essay = '' }: TimeEntry) => `${day} ${kind} ${essay}`;
 function add(entry: TimeEntry): void {
@@ -29,39 +30,74 @@ function add(entry: TimeEntry): void {
 
 /** What could not be sent, kept for the next time. */
 function takeKept(): void {
-	try {
-		const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { owner: string; entries: TimeEntry[] } | null;
-		if (kept?.owner !== owner) return;
-		localStorage.removeItem(KEY);
-		kept.entries.forEach(add);
-	} catch {
-		/* it was only a few minutes */
+	for (const key of [KEY, `${KEY}:${owner}`]) {
+		try {
+			const kept = JSON.parse(localStorage.getItem(key) ?? 'null') as { owner: string; entries: TimeEntry[] } | null;
+			if (kept?.owner !== owner) continue;
+			localStorage.removeItem(key);
+			if (!Array.isArray(kept.entries)) continue;
+			for (const entry of kept.entries) {
+				if (!entry || (entry.kind !== 'reading' && entry.kind !== 'writing')) continue;
+				if (!Number.isFinite(entry.seconds) || entry.seconds < 0 || typeof entry.day !== 'string') continue;
+				const date = new Date(entry.day + 'T00:00:00Z');
+				if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== entry.day) continue;
+				if (entry.essay !== undefined && typeof entry.essay !== 'string') continue;
+				add({ ...entry, finished: entry.finished === true || undefined });
+			}
+		} catch {
+			// A damaged legacy entry must not hide the current reader's queue.
+		}
 	}
 }
 function keep(entries: TimeEntry[], whose: string): void {
+	if (whose !== owner || whose !== auth.userId || !social.countsTime) return;
 	entries.forEach(add);
-	if (whose === owner) takeKept();
+	takeKept();
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ owner: whose, entries: [...counted.values()].slice(-200) }));
+		localStorage.setItem(`${KEY}:${whose}`, JSON.stringify({ owner: whose, entries: [...counted.values()] }));
 		counted.clear();
 	} catch {
 		/* it stays here for as long as the page does */
 	}
 }
 
+/** An old retry must never undo a request to erase time. */
+export function forgetTime(): void {
+	generation++;
+	if (!auth.userId) return;
+	if (owner === auth.userId) counted.clear();
+	try {
+		localStorage.removeItem(`${KEY}:${auth.userId}`);
+		if (JSON.parse(localStorage.getItem(KEY) ?? 'null')?.owner === auth.userId) localStorage.removeItem(KEY);
+	} catch {
+		// Storage may be disabled.
+	}
+}
+
 export async function sendTime(): Promise<void> {
 	if (!owner || owner !== auth.userId) return counted.clear();
+	if (!social.countsTime) return;
 	takeKept();
 	const entries = [...counted.values()].filter(({ seconds, finished }) => seconds >= 1 || finished).slice(0, 200).map((entry) => ({ ...entry, seconds: Math.round(entry.seconds) }));
 	if (!entries.length) return;
-	counted.clear();
+	for (const entry of entries) counted.delete(nameOf(entry));
 	sent = Date.now();
 	const whose = owner;
-	await noteTime(entries).catch(() => keep(entries, whose));
+	const started = generation;
+	// Only the submitted batch leaves storage. The tail must survive an app restart.
+	if (counted.size) keep([], whose);
+	try {
+		const result = await noteTime(entries);
+		if (result.ok) return;
+	} catch {
+		// Retry when the device can reach the server again.
+	}
+	if (generation === started) keep(entries, whose);
 }
 
 /** What was left over when the page was last closed. */
 export function sendLeft(): void {
+	if (owner !== auth.userId) counted.clear();
 	owner = auth.userId;
 	void sendTime();
 }
@@ -78,7 +114,7 @@ export function count(kind: TimeKind, what: () => { essay?: string } | null): ()
 	const tick = (leaving = false) => {
 		const now = Date.now();
 		// A phone that slept through some of them has not been read on.
-		const passed = Math.min(now - last, TICK * 2) / 1000;
+		const passed = Math.max(0, Math.min(now - last, TICK * 2)) / 1000;
 		last = now;
 		if ((document.hidden && !leaving) || now - moved > PATIENCE[kind] || !auth.userId || !social.countsTime) return;
 		const of = what();

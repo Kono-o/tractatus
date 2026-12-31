@@ -93,3 +93,32 @@ test('report and block', async ({ page }) => {
 	await page.getByRole('button', { name: 'Unblock' }).click();
 	await expect(page.getByRole('button', { name: 'Unblock' })).toHaveCount(0);
 });
+
+test('a slow reply leaves the next draft in the box', async ({ page }) => {
+	const name = newName('reply');
+	await signUp(page, name);
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await page.goto(ESSAY);
+	const talk = page.getByRole('region', { name: 'Likes and comments' });
+	const parent = 'Question from ' + name;
+	await talk.getByLabel('What did you think?').fill(parent);
+	await talk.getByRole('button', { name: 'Comment', exact: true }).click();
+	const reply = talk.locator('.comment', { hasText: parent }).getByRole('button', { name: 'Reply' });
+	await reply.click();
+	const box = page.getByLabel('Reply to @' + name);
+	await box.fill('First response');
+	let release!: () => void;
+	const held = new Promise<void>(resolve => { release = resolve; });
+	await page.route('**/rpc/add_comment', async route => {
+		await held;
+		await route.continue();
+	});
+	try {
+		await talk.locator('form', { has: box }).getByRole('button', { name: 'Reply' }).click();
+		await box.fill('Second response');
+	} finally { release(); }
+	await expect(talk.getByText('First response', { exact: true })).toBeVisible();
+	await expect(box).toHaveValue('Second response');
+	await reply.click();
+	await expect(box).toHaveValue('Second response');
+});

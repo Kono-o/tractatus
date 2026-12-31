@@ -27,35 +27,78 @@ const MOST = 600;
 let opening: Promise<IDBDatabase | null> | undefined;
 
 function open(): Promise<IDBDatabase | null> {
-	return (opening ??= new Promise<IDBDatabase | null>((done) => {
-		try {
-			const asked = indexedDB.open('tractatus', 1);
-			asked.onupgradeneeded = () => {
-				asked.result.createObjectStore('answers', { keyPath: ['reader', 'fn', 'args'] }).createIndex('at', 'at');
-				asked.result.createObjectStore('waiting', { keyPath: ['reader', 'key'] });
-			};
-			asked.onsuccess = () => {
-				asked.result.onclose = () => (opening = undefined);
-				done(asked.result);
-			};
-			asked.onerror = asked.onblocked = () => done(null);
-		} catch {
+	if (opening) return opening;
+	let request: IDBOpenDBRequest;
+	try {
+		request = indexedDB.open('tractatus', 1);
+	} catch {
+		// Storage can become available later, for example after permission changes.
+		return Promise.resolve(null);
+	}
+	const attempt = new Promise<IDBDatabase | null>((done) => {
+		let abandoned = false;
+		const fail = () => {
+			clearTimeout(timer);
+			abandoned = true;
+			if (opening === attempt) opening = undefined;
 			done(null);
-		}
-	}));
+		};
+		// Some browsers leave open requests pending when a tab is suspended during an upgrade.
+		const timer = setTimeout(fail, 8000);
+		request.onupgradeneeded = () => {
+			request.result.createObjectStore('answers', { keyPath: ['reader', 'fn', 'args'] }).createIndex('at', 'at');
+			request.result.createObjectStore('waiting', { keyPath: ['reader', 'key'] });
+		};
+		request.onsuccess = () => {
+			clearTimeout(timer);
+			const db = request.result;
+			if (abandoned) return db.close();
+			const release = () => {
+				if (opening === attempt) opening = undefined;
+			};
+			db.onclose = release;
+			db.onversionchange = () => {
+				release();
+				db.close();
+			};
+			done(db);
+		};
+		request.onerror = request.onblocked = fail;
+	});
+	opening = attempt;
+	return attempt;
 }
 
 /** One transaction. Null when it could not be made, since none of this is worth failing over. */
 async function use<T>(name: 'answers' | 'waiting', mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
-	const db = await open();
+	const connection = open();
+	const db = await connection;
 	if (!db) return null;
 	return new Promise((done) => {
+		const release = () => {
+			if (opening === connection) opening = undefined;
+			db.close();
+		};
 		try {
 			const deal = db.transaction(name, mode);
 			const asked = run(deal.objectStore(name));
-			deal.oncomplete = () => done(asked.result ?? null);
-			deal.onerror = deal.onabort = () => done(null);
-		} catch {
+			// A suspended browser can strand a transaction without an error event.
+			// Don't leave every later queued edit waiting for it.
+			const timer = setTimeout(() => {
+				try { deal.abort(); } catch { /* already finished */ }
+				release();
+				done(null);
+			}, 10_000);
+			deal.oncomplete = () => {
+				clearTimeout(timer);
+				done(asked.result ?? null);
+			};
+			deal.onerror = deal.onabort = () => {
+				clearTimeout(timer);
+				done(null);
+			};
+		} catch (error) {
+			if (error instanceof DOMException && error.name === 'InvalidStateError') release();
 			done(null);
 		}
 	});
@@ -92,6 +135,19 @@ export const waiting = {
 	put: async (one: Waiting): Promise<boolean> => (await use('waiting', 'readwrite', (s) => s.put(one))) !== null,
 	/** Whether this is still what is to be sent, and nothing newer has taken its place. */
 	still: async ({ reader, key, at }: Waiting): Promise<boolean> => (await use<Waiting | undefined>('waiting', 'readonly', (s) => s.get([reader, key])))?.at === at,
-	drop: (reader: string, key: string) => use('waiting', 'readwrite', (s) => s.delete([reader, key])),
+	/** Check and update in one transaction so a newer edit cannot be removed by an old response. */
+	async settle(one: Waiting, tries?: number): Promise<boolean> {
+		const saved = await use<Waiting | undefined>('waiting', 'readwrite', (store) => {
+			const key = [one.reader, one.key];
+			const request = store.get(key);
+			request.onsuccess = () => {
+				if (request.result?.at !== one.at) return;
+				if (tries === undefined) store.delete(key);
+				else store.put({ ...request.result, tries });
+			};
+			return request;
+		});
+		return saved?.at === one.at;
+	},
 	forget: (reader: string) => use('waiting', 'readwrite', (s) => s.delete(ofReader(reader)))
 };

@@ -81,10 +81,12 @@
 		else if (form.kind === 'math' && form.pos !== null) editor.chain().focus().deleteRange({ from: form.pos, to: form.pos + 1 }).run();
 		onclose();
 	}
+
+	const formId = $props.id();
 </script>
 
 <Sheet title={TITLES[form.kind]} {onclose}>
-	<form id="editor-dialog" onsubmit={apply} oninput={() => (problem = '')} novalidate>
+	<form id={formId} onsubmit={apply} oninput={() => (problem = '')} novalidate>
 		{#if form.kind === 'link'}
 			<label class="field"><span>Address</span><input class="input" type="url" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" data-autofocus bind:value={form.href} /></label>
 			{#if form.bare}<label class="field"><span>Text</span><input class="input" bind:value={form.text} /></label>{/if}
@@ -124,7 +126,7 @@
 	{#snippet footer()}
 		{#if !isNew && (form.kind === 'link' || form.kind === 'math')}<button type="button" class="btn btn--danger first" onclick={remove}>{form.kind === 'link' ? 'Remove link' : 'Remove'}</button>{/if}
 		<button type="button" class="btn" onclick={onclose}>Cancel</button>
-		<button type="submit" form="editor-dialog" class="btn btn--primary">{isNew ? 'Insert' : 'Save'}</button>
+		<button type="submit" form={formId} class="btn btn--primary">{isNew ? 'Insert' : 'Save'}</button>
 	{/snippet}
 </Sheet>
 <input

@@ -5,7 +5,7 @@ import { ACROSS, DOWN, skinFrom, type Skin } from '$lib/spine';
 
 /**
  * What the browser remembers of covers. One that has been shown is there at once the next time, in
- * whatever size, and one that does not exist is not asked for twice.
+ * whatever size, and a failed request is given a short rest before trying again.
  */
 const OPEN_LIBRARY = /^https:\/\/covers\.openlibrary\.org\/b\/id\/(\d+-[SML]\.jpg)/;
 const OURS = /\/api\/cover\/(\d+)-([SML])\.jpg$/;
@@ -21,12 +21,22 @@ export const far = (src: string): string | null => {
 /** Held on to, since a browser forgets a picture nobody shows. */
 const seen = new Map<string, HTMLImageElement>();
 const MOST = 240;
-const missing = new Set<string>();
+const missing = new Map<string, number>();
 
-export const isMissing = (src: string): boolean => missing.has(src);
-export const setMissing = (src: string): void => void missing.add(src);
+export const isMissing = (src: string): boolean => (missing.get(src) ?? 0) > Date.now();
+export function setMissing(src: string): void {
+	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+	missing.set(src, Date.now() + 60_000);
+	if (missing.size > MOST) missing.delete(missing.keys().next().value!);
+}
+export function retryCover(src: string): void {
+	missing.delete(src);
+	missing.delete(near(src));
+}
 
 export function remember(src: string, image: HTMLImageElement): void {
+	missing.delete(src);
+	if (colours.get(src)?.mood === null) colours.delete(src);
 	seen.delete(src);
 	seen.set(src, image);
 	if (seen.size > MOST) seen.delete(seen.keys().next().value!);
@@ -93,15 +103,22 @@ export function readCover(src: string): Promise<Colours> {
 	const answer = new Promise<Colours>((resolve) => {
 		const image = new Image();
 		image.crossOrigin = 'anonymous';
-		image.onerror = () => {
-			const none = { mood: null, skin: null };
-			colours.set(at, none);
-			resolve(none);
-		};
-		image.onload = () => {
-			if (image.naturalWidth >= 5) remember(at, image);
+		const timer = setTimeout(() => {
+			finish(false);
+			image.removeAttribute('src');
+		}, 12_000);
+		function finish(loaded: boolean) {
+			clearTimeout(timer);
+			image.onload = image.onerror = null;
+			if (!loaded || image.naturalWidth < 5) {
+				resolve({ mood: null, skin: null });
+				return;
+			}
+			remember(at, image);
 			resolve(read(at, image));
-		};
+		}
+		image.onerror = () => finish(false);
+		image.onload = () => finish(true);
 		image.src = at;
 	});
 	asked.set(at, answer);

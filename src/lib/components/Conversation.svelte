@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import { onDestroy, tick } from 'svelte';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -167,7 +168,7 @@
 	}
 	async function copy(m: Message) {
 		acting = null;
-		await navigator.clipboard.writeText(m.body).then(() => toasts.copied('Copied'), () => toasts.error('Could not copy.'));
+		await copyText(m.body).then(() => toasts.copied('Copied'), () => toasts.error('Could not copy.'));
 	}
 	const popped = (node: HTMLElement) => node.showPopover?.();
 

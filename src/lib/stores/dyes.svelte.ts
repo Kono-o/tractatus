@@ -9,8 +9,18 @@ const asked = new Set<string>();
 
 async function ask(key: string): Promise<void> {
 	asked.add(key);
-	const answer = await fetch(`${siteOrigin()}/api/avatar?of=${key}`).then((r) => r.json() as Promise<{ c?: unknown }>).catch(() => null);
-	answers.set(key, unpacked(answer?.c));
+	try {
+		const response = await fetch(`${siteOrigin()}/api/avatar?of=${key}`, { signal: AbortSignal.timeout(10_000) });
+		if (!response.ok && response.status !== 404) throw new Error('Avatar unavailable');
+		const answer = await response.json();
+		const dye = unpacked(answer?.c);
+		if (!dye && answer?.c !== null) throw new Error('Invalid colours');
+		answers.set(key, dye);
+	} catch {
+		// Give the current view a fallback. Allow a later visit to try again without a reactive retry loop.
+		answers.set(key, null);
+		setTimeout(() => asked.delete(key), 30_000);
+	}
 }
 
 /**

@@ -5,35 +5,52 @@
  */
 export const LONGEST = 600;
 
-export const quoteHash = (quote: string | null | undefined): string => (quote ? `#q=${encodeURIComponent(quote).replace(/%20/g, '+').replace(/'/g, '%27')}` : '');
+export const quoteHash = (quote: string | null | undefined): string => (quote ? `#q=${encodeURIComponent(quote.replace(/[\uD800-\uDFFF]/gu, '\uFFFD')).replace(/%20/g, '+').replace(/'/g, '%27')}` : '');
 export function quoteIn(hash: string): string | null {
 	if (!hash.startsWith('#q=')) return null;
 	try {
-		return decodeURIComponent(hash.slice(3).replace(/\+/g, ' ')).trim().slice(0, LONGEST) || null;
+		return decodeURIComponent(hash.slice(3).replace(/\+/g, ' ')).trim().slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, '') || null;
 	} catch {
 		return null;
 	}
 }
 
 const counts = /[\p{L}\p{N}]/u;
-/** The letters of a text, and where each of them stands. */
-function letters(text: string): { plain: string; at: number[] } {
+const mark = /\p{M}/u;
+/** The letters of a text, and the UTF-16 span of each in the original string. */
+function letters(text: string): { plain: string; from: number[]; to: number[] } {
 	let plain = '';
-	const at: number[] = [];
+	const from: number[] = [];
+	const to: number[] = [];
 	for (let i = 0; i < text.length; ) {
 		const char = String.fromCodePoint(text.codePointAt(i)!);
-		if (counts.test(char)) for (const small of char.toLowerCase()) (plain += small), at.push(...Array(small.length).fill(i));
-		i += char.length;
+		let end = i + char.length;
+		if (counts.test(char)) {
+			// A selection must include the vowel signs or accents belonging to its last letter.
+			while (end < text.length) {
+				const next = String.fromCodePoint(text.codePointAt(end)!);
+				if (!mark.test(next)) break;
+				end += next.length;
+			}
+			for (const small of text.slice(i, end).normalize('NFC').toLowerCase()) {
+				plain += small;
+				for (let k = 0; k < small.length; k++) {
+					from.push(i);
+					to.push(end);
+				}
+			}
+		}
+		i = end;
 	}
-	return { plain, at };
+	return { plain, from, to };
 }
 
 /** Where the passage is in a text: from and up to. */
 export function placeOf(text: string, quote: string): [number, number] | null {
-	const { plain, at } = letters(text);
+	const { plain, from, to } = letters(text);
 	const wanted = letters(quote).plain;
 	const start = wanted ? plain.indexOf(wanted) : -1;
-	return start < 0 ? null : [at[start], at[start + wanted.length - 1] + 1];
+	return start < 0 ? null : [from[start], to[start + wanted.length - 1]];
 }
 
 /** What is not part of the words: the numbers of footnotes, formulas, the names of code. */
@@ -57,8 +74,9 @@ export function rangeOf(root: Element, quote: string): Range | null {
 		return [nodes[i], offset - starts[i]];
 	};
 	const range = document.createRange();
-	const [first, from] = [nodes.findLast((_, i) => starts[i] <= place[0])!, place[0]];
-	range.setStart(first, from - starts[nodes.indexOf(first)]);
+	let first = nodes.length - 1;
+	while (first > 0 && starts[first] > place[0]) first--;
+	range.setStart(nodes[first], place[0] - starts[first]);
 	range.setEnd(...spot(place[1]));
 	return range;
 }
@@ -67,11 +85,14 @@ export function rangeOf(root: Element, quote: string): Range | null {
 export function show(root: Element, quote: string): boolean {
 	const range = rangeOf(root, quote);
 	if (!range) return false;
-	const box = range.getBoundingClientRect();
-	const around = (range.startContainer.parentElement?.closest('details:not([open])') as HTMLDetailsElement | null) ?? null;
-	if (around) around.open = true;
-	scrollTo({ top: Math.max(0, scrollY + (around ? range.getBoundingClientRect() : box).top - innerHeight * 0.3), behavior: 'smooth' });
-	if ('highlights' in CSS) {
+	for (const node of [range.startContainer, range.endContainer]) {
+		for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+			if (parent instanceof HTMLDetailsElement) parent.open = true;
+		}
+	}
+	const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	scrollTo({ top: Math.max(0, scrollY + range.getBoundingClientRect().top - innerHeight * 0.3), behavior: reduced ? 'instant' : 'smooth' });
+	if (typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function') {
 		CSS.highlights.set('passage', new Highlight(range));
 	} else {
 		getSelection()?.removeAllRanges();
@@ -79,7 +100,7 @@ export function show(root: Element, quote: string): boolean {
 	}
 	return true;
 }
-export const forget = (): void => void ('highlights' in CSS && CSS.highlights.delete('passage'));
+export const forget = (): void => void (typeof CSS !== 'undefined' && CSS.highlights?.delete('passage'));
 
 /** What is selected inside `root`, as it would be quoted. Null when nothing is, or something outside of it. */
 export function selected(root: Element | undefined): { quote: string; range: Range } | null {
@@ -87,13 +108,16 @@ export function selected(root: Element | undefined): { quote: string; range: Ran
 	if (!root || !selection || selection.isCollapsed || !selection.rangeCount) return null;
 	const range = selection.getRangeAt(0);
 	if (!root.contains(range.commonAncestorContainer)) return null;
+	const ancestor = range.commonAncestorContainer;
+	if ((ancestor instanceof Element ? ancestor : ancestor.parentElement)?.closest(LEFT_OUT)) return null;
 	const copy = range.cloneContents();
 	for (const part of copy.querySelectorAll(LEFT_OUT)) part.remove();
-	for (const block of copy.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, br, td')) block.append('\n');
+	for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
+	for (const block of copy.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, td')) block.append('\n');
 	const quote = tidy(copy.textContent ?? '');
 	return counts.test(quote) ? { quote, range } : null;
 }
-export const tidy = (text: string): string => text.replace(/[ \t ]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim();
+export const tidy = (text: string): string => text.replace(/[ \t\r]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim();
 
 /** The sentences of a rendered text, by paragraph, for choosing one with a finger. */
 export function sentences(root: ParentNode): string[][] {
@@ -103,6 +127,7 @@ export function sentences(root: ParentNode): string[][] {
 		if (block.closest('.footnotes, pre, table') || block.querySelector(':scope p, .katex')) continue;
 		const copy = block.cloneNode(true) as Element;
 		for (const part of copy.querySelectorAll(`${LEFT_OUT}, ul, ol`)) part.remove();
+		for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
 		const text = tidy(copy.textContent ?? '');
 		if (!counts.test(text)) continue;
 		out.push(split ? [...split.segment(text)].map((s) => s.segment.trim()).filter(Boolean) : text.split(/(?<=[.!?…]["”’)]?)\s+/));

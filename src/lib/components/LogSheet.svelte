@@ -16,7 +16,7 @@
 	import { today } from '$lib/format';
 	import { fromTitle } from '$lib/light';
 	import { reviewHref } from '$lib/links';
-	import { keepReviewDraft, readReviewDraft } from '$lib/review-draft';
+	import { discardReviewDraft, keepReviewDraft, readReviewDraft } from '$lib/review-draft';
 	import { drawAhead, share, type Sharing } from '$lib/share';
 	import { diary } from '$lib/stores/diary.svelte';
 	import { dialogs, type LogTarget } from '$lib/stores/dialogs.svelte';
@@ -85,29 +85,36 @@
 	// Phones close tabs without asking, so words are kept as they are typed.
 	$effect(() => {
 		const { rating, liked, reread, review, spoilers } = form;
-		keepReviewDraft(auth.userId, book.bookId, reviewed && review.trim() ? { rating, liked, reread, review, spoilers } : null);
+		if (owner === auth.userId) keepReviewDraft(owner, book.bookId, reviewed && review.trim() ? { rating, liked, reread, review, spoilers } : null);
 	});
 
 	// "Page 40 of …": the catalogue usually knows.
 	let asked = false;
+	let manualCount = false;
 	$effect(() => {
 		if (!form.reading || form.pageCount || asked) return;
 		asked = true;
 		getBook(fetch, book.bookId)
-			.then(({ pages }) => (form.pageCount ??= pages))
+			.then(({ pages }) => {
+				if (dialogs.log === mine && !manualCount && !busy && form.reading && pages && pages <= 50000 && pages >= (form.page ?? 0)) form.pageCount ??= pages;
+			})
 			.catch(() => {});
 	});
 
 	const mine = dialogs.log;
+	const owner = auth.userId;
 	/** An answer may come after this was closed, and another book opened. */
 	const close = () => dialogs.log === mine && (dialogs.log = null);
 
 	function dismiss() {
 		const { bookId } = book;
-		const user = auth.userId;
+		const user = owner;
 		const kept = reviewed && form.review.trim();
+		const draft = readReviewDraft(user, bookId);
 		close();
-		if (kept) toasts.show('Your review is kept on this device', { mark: 'kept', action: { label: 'Discard', run: () => keepReviewDraft(user, bookId, null) } });
+		if (owner === auth.userId && kept && draft?.review === form.review) {
+			toasts.show('Your review is kept on this device', { mark: 'kept', action: { label: 'Discard', run: () => discardReviewDraft(user, bookId, draft) } });
+		}
 	}
 
 	function startOver() {
@@ -117,11 +124,13 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || deleting || !owner || owner !== auth.userId) return;
 		busy = true;
 		error = field = notice = '';
 		// Closing the sheet takes the prop away with it.
 		const { bookId, title } = book;
+		const submitted = JSON.stringify(form);
+		const draft = readReviewDraft(owner, bookId);
 		const user = auth.userId;
 		try {
 			const page = form.reading && Number.isFinite(form.page) ? form.page : null;
@@ -146,8 +155,17 @@
 				dialogs.logsRevision++;
 				light.swell();
 				void auth.refreshProfile();
+				// Edits made during a slow save belong to the next revision.
+				if (dialogs.log === mine && JSON.stringify(form) !== submitted) {
+					form.id = log.id;
+					pristine = JSON.stringify(blank(log));
+					restored = false;
+					notice = 'Saved. You have newer changes to save.';
+					if (offShelf) shelf.took(bookId);
+					return;
+				}
 				close();
-				keepReviewDraft(user, bookId, null);
+				discardReviewDraft(user, bookId, draft);
 				if (offShelf) shelf.took(bookId);
 				const path = auth.username && reviewHref(auth.username, bookId);
 				const finished = Boolean(log.endDate && !before?.endDate);
@@ -182,9 +200,11 @@
 	}
 
 	async function remove() {
-		const id = form.id!;
+		if (busy || !form.id || !owner || owner !== auth.userId) return;
+		const id = form.id;
 		const { bookId } = book;
 		const user = auth.userId;
+		const draft = readReviewDraft(user, bookId);
 		const result = await deleteLog(id);
 		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
 		if (auth.userId !== user) return;
@@ -192,18 +212,20 @@
 		dialogs.logsRevision++;
 		void auth.refreshProfile();
 		close();
-		keepReviewDraft(user, bookId, null);
+		discardReviewDraft(user, bookId, draft);
 	}
+
+	const formId = $props.id();
 </script>
 
 <Sheet title={form.id ? 'Edit your log' : form.reading ? 'Start reading' : 'Log a book'} onclose={dismiss} wide {lit}>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<form
-		id="log-form"
+		id={formId} data-form="log-form"
 		bind:this={formEl}
 		onsubmit={submit}
 		onkeydown={(e) => {
-			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+			if (!e.isComposing && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
 				e.preventDefault();
 				formEl?.requestSubmit();
 			}
@@ -233,7 +255,7 @@
 					<div class="pages">
 						<input type="number" inputmode="numeric" min="0" max={form.pageCount ?? 50000} aria-label="On page" aria-invalid={field === 'page'} placeholder="0" bind:value={form.page} />
 						<span>of</span>
-						<input type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" placeholder="–" bind:value={form.pageCount} />
+						<input type="number" inputmode="numeric" min="1" max="50000" aria-label="Pages in the book" oninput={() => (manualCount = true)} placeholder="–" bind:value={form.pageCount} />
 					</div>
 					<div class="track" aria-hidden="true"><i class="flow" style:scale="{along} 1"></i></div>
 				</div>
@@ -276,9 +298,9 @@
 	</form>
 	{#snippet footer()}
 		{#if form.id}
-			<button type="button" class="iconbtn remove" aria-label="Delete" title="Delete" onclick={() => (deleting = true)}><Trash2 size={17} /></button>
+			<button type="button" class="iconbtn remove" aria-label="Delete" title="Delete" disabled={busy} onclick={() => (deleting = true)}><Trash2 size={17} /></button>
 		{/if}
-		<button type="submit" form="log-form" class="btn btn--primary save" title="Ctrl+Enter" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Check size={16} strokeWidth={2.4} />{/if}{busy ? 'Saving…' : 'Save'}</button>
+		<button type="submit" form={formId} class="btn btn--primary save" title="Ctrl+Enter" disabled={busy}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />{:else}<Check size={16} strokeWidth={2.4} />{/if}{busy ? 'Saving…' : 'Save'}</button>
 	{/snippet}
 </Sheet>
 

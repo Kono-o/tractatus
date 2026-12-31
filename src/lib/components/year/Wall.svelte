@@ -7,7 +7,7 @@
 	let { y, inks }: { y: Year; inks: readonly string[] } = $props();
 	let [w, h] = $state([0, 0]);
 	const ways = $derived([2, 3, 4, 6].map((across) => calendar(y, inks, across)));
-	const thing = $derived(w && h ? ways.toSorted((a, b) => Math.min(w / b.w, h / b.h) - Math.min(w / a.w, h / a.h))[0] : null);
+	const thing = $derived(w && h ? [...ways].sort((a, b) => Math.min(w / b.w, h / b.h) - Math.min(w / a.w, h / a.h))[0] : null);
 </script>
 
 <div class="wall" bind:clientWidth={w} bind:clientHeight={h}>{#if thing}<div class="sheet" style:width="{Math.min(w, ((h - 12) * thing.w) / thing.h)}px"><Drawn {thing} /></div>{/if}</div>

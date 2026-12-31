@@ -46,6 +46,12 @@ async function ended(page: Page): Promise<string[]> {
 test('signing out is asked about first, and can be called off', async ({ page }) => {
 	const scopes = await ended(page);
 	await signIn(page, 'ada');
+	const unsent = await page.evaluate((pattern) => {
+		const session = Object.keys(localStorage).find((key) => new RegExp(pattern).test(key))!;
+		const key = `tractatus:unsent:${JSON.parse(localStorage.getItem(session)!).user.id}:pending`;
+		localStorage.setItem(key, '[]');
+		return key;
+	}, SESSION.source);
 	await page.getByRole('button', { name: 'Your account' }).click();
 	await page.locator(':popover-open').getByRole('button', { name: 'Sign out' }).click();
 	await expect(sheet(page).getByText('@ada')).toBeVisible();
@@ -53,12 +59,14 @@ test('signing out is asked about first, and can be called off', async ({ page })
 	await sheet(page).getByRole('button', { name: 'Cancel' }).click();
 	await expect(sheet(page)).toHaveCount(0);
 	expect(await sessions(page)).toBe(1);
+	expect(await page.evaluate((key) => localStorage.getItem(key), unsent)).toBe('[]');
 
 	await out(page).click();
 	await sheet(page).getByRole('button', { name: 'Sign out', exact: true }).click();
 	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 	await expect(page).toHaveURL('/');
 	expect(await sessions(page)).toBe(0);
+	expect(await page.evaluate((key) => localStorage.getItem(key), unsent)).toBeNull();
 	expect(scopes).toEqual(['local']);
 	// It was a mistake.
 	await page.getByRole('button', { name: 'Sign in', exact: true }).filter({ hasText: 'Sign in' }).click();

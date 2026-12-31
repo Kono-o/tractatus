@@ -17,6 +17,7 @@ class Shelf {
 	#busy = new Set<string>();
 	#flying = new Set<Promise<void>>();
 	#owner: string | null = null;
+	#asking: Promise<void> | null = null;
 	/** How often something changed here. A list that was asked for before that does not know of it. */
 	#writes = 0;
 
@@ -29,24 +30,39 @@ class Shelf {
 		if (owner !== this.#owner) {
 			this.#owner = owner;
 			this.#busy = new Set();
+			this.#flying = new Set();
+			this.#asking = null;
 			this.items = [];
 			this.status = 'idle';
 		}
-		if (!owner || this.status === 'loading' || (this.status === 'ready' && !force)) return;
+		if (!owner) return;
+		if (this.#asking) {
+			if (force) this.#writes++;
+			return this.#asking;
+		}
+		if (this.status === 'ready' && !force) return;
+		const task = this.#load(this.#flying).finally(() => {
+			if (this.#asking === task) this.#asking = null;
+		});
+		this.#asking = task;
+		return task;
+	}
+
+	async #load(flying: Set<Promise<void>>): Promise<void> {
 		if (this.status !== 'ready') this.status = 'loading';
 		try {
 			for (let writes = -1; writes !== this.#writes; ) {
 				writes = this.#writes;
 				const items = await myShelf();
-				if (this.#owner !== owner) return;
+				if (this.#flying !== flying) return;
 				// A write in flight knows better than an answer that left before it.
-				await Promise.all(this.#flying);
-				if (this.#owner !== owner) return;
+				await Promise.all(flying);
+				if (this.#flying !== flying) return;
 				if (writes === this.#writes) this.items = items;
 			}
 			this.status = 'ready';
 		} catch {
-			if (this.#owner === owner && this.status !== 'ready') this.status = 'failed';
+			if (this.#flying === flying && this.status !== 'ready') this.status = 'failed';
 		}
 	}
 
@@ -87,14 +103,15 @@ class Shelf {
 	}
 
 	#write(key: string, optimistic: ShelfItem[], commit: (mine: () => boolean) => Promise<void>): Promise<void> {
-		const writing = this.#commit(key, optimistic, commit).finally(() => this.#flying.delete(writing));
-		this.#flying.add(writing);
+		const flying = this.#flying;
+		const writing = this.#commit(key, optimistic, commit).finally(() => flying.delete(writing));
+		flying.add(writing);
 		return writing;
 	}
 	async #commit(key: string, optimistic: ShelfItem[], commit: (mine: () => boolean) => Promise<void>): Promise<void> {
-		const [before, owner, busy] = [this.items, this.#owner, this.#busy];
+		const [before, busy] = [this.items, this.#busy];
 		// Somebody else may be here by the time there is an answer.
-		const mine = () => this.#owner === owner;
+		const mine = () => this.#busy === busy;
 		this.#writes++;
 		this.items = optimistic;
 		busy.add(key);
@@ -108,7 +125,7 @@ class Shelf {
 			this.items = old ? [old, ...rest].sort((a, b) => b.addedAt.localeCompare(a.addedAt)) : rest;
 			toasts.error(errorMessage(error));
 		} finally {
-			this.#writes++;
+			if (mine()) this.#writes++;
 			busy.delete(key);
 		}
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '$lib/clipboard';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Images from '@lucide/svelte/icons/images';
 	import Download from '@lucide/svelte/icons/download';
@@ -145,7 +146,7 @@
 
 	let open = $state(untrack(() => y.shared || !own));
 	let busy = $state(false);
-	const link = () => run(() => navigator.clipboard.writeText(new URL(path, siteOrigin()).href), () => toasts.copied('Link copied', 'link'));
+	const link = () => run(() => copyText(new URL(path, siteOrigin()).href), () => toasts.copied('Link copied', 'link'));
 	async function change(on: boolean) {
 		open = on;
 		busy = true;

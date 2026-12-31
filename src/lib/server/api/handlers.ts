@@ -2,7 +2,7 @@ import { BookError, coverUrl, fold, normalizeOlid, openLibraryBook, openLibraryS
 import type { BookList, BookListDetail, DataExport, Discussion, Favorite, ListBook, Notice, OwnEssay, OwnEssayCard, OwnLog, Page, Profile, ShelfItem, Year } from '$lib/api/schema';
 import type { EndpointId } from '$lib/api/v1';
 import { thinkerOf } from '$lib/year';
-import { Fail, day, isId } from './request';
+import { Fail, compareTime, day, isId } from './request';
 
 export interface Context {
 	/** Everything that was sent, from the path, the address and the body, checked against the table. */
@@ -310,8 +310,8 @@ export const handlers: Record<EndpointId, Handler> = {
 			shelfOf(context), db<BookList[]>('list_lists', { p_username: ME }), db<Page<Notice>>('list_notifications', { p_limit: 60, p_named: true })
 		]);
 		const more = [diary, essays].filter((p) => p.total > p.items.length).map((p) => p.items[p.items.length - 1].updatedAt);
-		if (more.length) next = more.reduce((a, b) => (Date.parse(a) < Date.parse(b) ? a : b));
-		const after = (at: string) => Date.parse(at) > Date.parse(since);
+		if (more.length) next = more.reduce((a, b) => (compareTime(a, b) < 0 ? a : b));
+		const after = (at: string) => compareTime(at, since) > 0;
 		return {
 			since, next, hasMore: more.length > 0,
 			diary: diary.items, essays: essays.items, shelf: shelf.filter((b) => after(b.addedAt)),

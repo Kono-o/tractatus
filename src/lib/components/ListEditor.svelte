@@ -33,11 +33,14 @@
 
 	let { list = null }: { list?: BookListDetail | null } = $props();
 	const MAX = 200;
+	const owner = auth.userId;
+	let mounted = false;
+	const active = () => mounted && !!owner && auth.userId === owner;
 
 	// The page keys this by list, so the prop is only a starting value.
 	// svelte-ignore state_referenced_locally
 	const start = { title: list?.title ?? '', description: list?.description ?? '', ranked: list?.ranked ?? false, isPublic: list?.isPublic ?? true, books: list?.books ?? [] };
-	let form = $state<{ title: string; description: string; ranked: boolean; isPublic: boolean; books: ListBook[] }>(structuredClone(start));
+	let form = $state<{ title: string; description: string; ranked: boolean; isPublic: boolean; books: ListBook[] }>({ ...start, books: start.books.map(book => ({ ...book })) });
 	const dirty = $derived(JSON.stringify(form) !== JSON.stringify(start));
 	/** Books whose note is open for writing, besides those that have one. */
 	let noting = $state<string[]>([]);
@@ -52,7 +55,9 @@
 	let rows = $state<HTMLElement>();
 
 	onMount(() => {
+		mounted = true;
 		if (!list) titleBox?.focus();
+		return () => { mounted = false; };
 	});
 
 	function add(book: Favorite) {
@@ -62,7 +67,7 @@
 		}
 	}
 	function move(from: number, to: number) {
-		if (to < 0 || to >= form.books.length || from === to) return;
+		if (busy || from < 0 || from >= form.books.length || to < 0 || to >= form.books.length || from === to) return;
 		const [book] = form.books.splice(from, 1);
 		form.books.splice(to, 0, book);
 		buzz('tick');
@@ -70,7 +75,7 @@
 
 	/** Dragging by the cover: wherever the pointer is, that is where the book goes. */
 	function dragOver(event: PointerEvent) {
-		if (!dragged || !rows) return;
+		if (busy || !dragged || !rows) return;
 		event.preventDefault();
 		const items = [...rows.children] as HTMLElement[];
 		const from = form.books.findIndex((b) => b.bookId === dragged);
@@ -78,7 +83,7 @@
 			const { top, bottom } = el.getBoundingClientRect();
 			return event.clientY >= top && event.clientY < bottom;
 		});
-		if (to < 0 || to === from) return;
+		if (from < 0 || to < 0 || to === from) return;
 		// Only once past the middle, or two rows of different height would trade places forever.
 		const { top, height } = items[to].getBoundingClientRect();
 		if (to > from ? event.clientY > top + height / 2 : event.clientY < top + height / 2) move(from, to);
@@ -86,20 +91,23 @@
 
 	async function save(event?: SubmitEvent) {
 		event?.preventDefault();
-		if (busy) return;
+		if (busy || !active() || deleting || leaving) return;
 		if (!form.title.trim()) {
 			error = 'Give it a title first.';
 			titleBox?.focus();
 			return;
 		}
 		busy = true;
+		dragged = null;
 		error = '';
 		try {
 			const result = await saveList({ id: list?.id ?? null, ...$state.snapshot(form) });
+			if (!active()) return;
 			if (!result.ok) throw new Error(result.message);
 			done = true;
 			await goto(result.isPublic ? listHref(auth.username!, result.slug) : '/lists', { replaceState: true });
 		} catch (e) {
+			done = false;
 			error = errorMessage(e);
 		} finally {
 			busy = false;
@@ -107,27 +115,39 @@
 	}
 
 	async function remove() {
-		const result = await deleteList(list!.id);
-		if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
-		done = true;
-		await goto('/lists', { replaceState: true });
+		if (!list || busy || !active()) return;
+		busy = true;
+		try {
+			const result = await deleteList(list.id);
+			if (!active()) return;
+			if (!result.ok && result.error !== 'not_found') throw new Error(result.message);
+			done = true;
+			await goto('/lists', { replaceState: true });
+		} catch (e) {
+			done = false;
+			throw e;
+		} finally {
+			busy = false;
+		}
 	}
 
 	beforeNavigate(({ to, cancel, willUnload }) => {
-		if (done || !dirty || busy) return;
+		if (done || !active() || (!dirty && !busy)) return;
 		cancel();
-		if (!willUnload && to?.url) leaving = to.url;
+		if (!busy && !willUnload && to?.url) leaving = to.url;
 	});
+
+	const formId = $props.id();
 </script>
 
-<div class="shell shell--narrow">
+<div class="shell shell--narrow" aria-busy={busy}>
 	<header>
-		<a class="iconbtn" href="/lists" aria-label="Back to your lists"><ArrowLeft size={19} /></a>
+		<a class="iconbtn" inert={busy} href="/lists" aria-label="Back to your lists"><ArrowLeft size={19} /></a>
 		<h1>{list ? 'Edit list' : 'New list'}</h1>
-		<button type="submit" form="list-form" class="btn btn--primary" disabled={busy || (Boolean(list) && !dirty)}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />Save{/if}</button>
+		<button type="submit" form={formId} class="btn btn--primary" disabled={busy || (Boolean(list) && !dirty)}>{#if busy}<Eye open={1} from={0} mood="reading" size={16} />Saving…{:else}<Check size={15} />Save{/if}</button>
 	</header>
 
-	<form id="list-form" onsubmit={save}>
+	<form inert={busy} id={formId} data-form="list-form" onsubmit={save}>
 		<label class="field"><span>Title</span><input class="input" bind:this={titleBox} maxlength="120" placeholder="Philosophy with a hammer" bind:value={form.title} /></label>
 		<label class="field"><span>Description</span><textarea class="input" rows="2" maxlength="1000" placeholder="What holds them together" bind:value={form.description}></textarea></label>
 		<div class="checks">
@@ -139,7 +159,7 @@
 
 	<h2 class="section-title">{form.books.length ? count(form.books.length, 'book') : 'Books'}</h2>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<ol bind:this={rows} onpointermove={dragOver} onpointerup={() => (dragged = null)} onpointercancel={() => (dragged = null)}>
+	<ol inert={busy} bind:this={rows} onlostpointercapture={() => (dragged = null)} onpointermove={dragOver} onpointerup={() => (dragged = null)} onpointercancel={() => (dragged = null)}>
 		{#each form.books as book, i (book.bookId)}
 			<li class={{ dragged: dragged === book.bookId }} animate:flip={{ duration: 280 }} in:unfold|local>
 				{#if form.ranked}<span class="n">{i + 1}</span>{/if}
@@ -148,6 +168,7 @@
 					class="cover"
 					title="Drag to move"
 					onpointerdown={(e) => {
+						if (!e.isPrimary || e.button !== 0 || busy) return;
 						e.preventDefault();
 						// The list hears the moves, so the row may travel under the pointer.
 						rows?.setPointerCapture(e.pointerId);
@@ -171,7 +192,7 @@
 			</li>
 		{/each}
 	</ol>
-	<div class="foot">
+	<div class="foot" inert={busy}>
 		<button type="button" class="btn" disabled={form.books.length >= MAX} onclick={() => (picking = true)}><Plus size={15} />Add books</button>
 		{#if list}<button type="button" class="btn btn--quiet danger" onclick={() => (deleting = true)}><Trash2 size={15} />Delete list</button>{/if}
 	</div>
@@ -188,7 +209,7 @@
 {/if}
 {#if leaving}
 	{const to = $derived(leaving)}
-	<Confirm title="Leave without saving?" body="Your changes to this list will be lost." action="Leave" icon={LogOut} onconfirm={async () => { done = true; await goto(to); }} onclose={() => (leaving = null)} />
+	<Confirm title="Leave without saving?" body="Your changes to this list will be lost." action="Leave" icon={LogOut} onconfirm={async () => { done = true; try { await goto(to); } finally { done = false; } }} onclose={() => (leaving = null)} />
 {/if}
 
 <style>

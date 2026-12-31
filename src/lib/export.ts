@@ -7,12 +7,12 @@ import { fileName } from '$lib/editor/files';
 function cell(value: unknown): string {
 	if (value === null || value === undefined) return '';
 	let text = String(value);
-	if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+	if (typeof value === 'string' && /^(?:[\t\r\n]|['\s]*[=+\-@])/.test(text)) text = `'${text}`;
 	return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 export function csv<T extends object>(rows: T[], columns: [string, (row: T) => unknown][]): string {
-	const lines = [columns.map(([name]) => name), ...rows.map((row) => columns.map(([, read]) => cell(read(row))))];
+	const lines = [columns.map(([name]) => cell(name)), ...rows.map((row) => columns.map(([, read]) => cell(read(row))))];
 	// The BOM is what makes Excel read it as UTF-8.
 	return `\uFEFF${lines.map((line) => line.join(',')).join('\r\n')}\r\n`;
 }
@@ -21,8 +21,8 @@ export function essayFile(e: Omit<DataExport['essays'][number], 'slug'>): string
 	const front = [
 		`title: ${JSON.stringify(e.title)}`,
 		...(e.summary ? [`description: ${JSON.stringify(e.summary)}`] : []),
-		...(e.cover ? [`cover: ${e.cover.url}`] : []),
-		...(e.tags?.length ? [`tags: [${e.tags.join(', ')}]`] : []),
+		...(e.cover ? [`cover: ${JSON.stringify(e.cover.url)}`] : []),
+		...(e.tags?.length ? [`tags: ${JSON.stringify(e.tags)}`] : []),
 		`published: ${e.isPublic}`,
 		...(e.publishedAt ? [`date: ${e.publishedAt}`] : []),
 		`created: ${e.createdAt}`,
@@ -62,11 +62,16 @@ export function archive(data: DataExport): Uint8Array<ArrayBuffer> {
 	if (data.read?.length)
 		files['essays-read.csv'] = strToU8(csv(data.read, [['Title', (e) => e.title], ['Author', (e) => `@${e.author}`], ['Year', (e) => e.year], ['Seconds', (e) => e.seconds], ['Finished', (e) => (e.finished ? 'yes' : '')]]));
 	const used = new Set<string>();
+	const next = new Map<string, number>();
 	for (const essay of data.essays) {
 		const folder = essay.isPublic ? 'essays' : 'drafts';
-		const base = isAddress(essay.slug) ? essay.slug : fileName(essay.title).slice(0, -3);
+		const safeSlug = isAddress(essay.slug) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(essay.slug);
+		const base = fileName(safeSlug ? essay.slug : essay.title).slice(0, -3);
 		let path = `${folder}/${base}.md`;
-		for (let n = 2; used.has(path); n++) path = `${folder}/${base}-${n}.md`;
+		const key = path;
+		let n = next.get(key) ?? 2;
+		while (used.has(path)) path = `${folder}/${base}-${n++}.md`;
+		next.set(key, n);
 		used.add(path);
 		files[path] = strToU8(essayFile(essay));
 	}

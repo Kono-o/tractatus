@@ -47,13 +47,13 @@ test('log a book', async ({ page }) => {
 	await page.getByRole('button', { name: 'Not now' }).click();
 	await page.goto('/book/OL608737W');
 	await page.getByRole('button', { name: 'Log this book' }).click();
-	await page.locator('#log-form textarea').fill('All that jazz.');
+	await page.locator('dialog[open] [data-form="log-form"] textarea').fill('All that jazz.');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Saved to your diary')).toBeVisible();
 	await page.goto('/diary');
 	await noSideways(page);
 	await page.getByRole('main').getByRole('button', { name: /Foundations of Arithmetic/ }).click();
-	await expect(page.locator('#log-form textarea')).toHaveValue('All that jazz.');
+	await expect(page.locator('dialog[open] [data-form="log-form"] textarea')).toHaveValue('All that jazz.');
 });
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');

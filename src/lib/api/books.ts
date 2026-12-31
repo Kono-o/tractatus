@@ -64,15 +64,15 @@ export class BookError extends Error {
 }
 
 export const normalizeAuthorId = (raw: string | null | undefined): string | null =>
-	/(?:^|\/)(OL\d{1,10}A)(?!\w)/i.exec((raw ?? '').trim())?.[1].toUpperCase() ?? null;
+	/(?:^|\/)(OL\d{1,10}A)(?!\w)/i.exec((typeof raw === 'string' ? raw : '').trim())?.[1].toUpperCase() ?? null;
 
 /** `/works/OL1867039W`, `OL1867039W` or a pasted URL, reduced to the bare id. */
 export function normalizeOlid(raw: string | null | undefined): string | null {
-	return /(?:^|\/)(OL\d{1,10}[A-Z])(?![\w])/i.exec((raw ?? '').trim())?.[1].toUpperCase() ?? null;
+	return /(?:^|\/)(OL\d{1,10}[A-Z])(?![\w])/i.exec((typeof raw === 'string' ? raw : '').trim())?.[1].toUpperCase() ?? null;
 }
 
 export function coverUrl(coverI: number | null | undefined, size: 'S' | 'M' | 'L' = 'M'): string | null {
-	return coverI && coverI > 0 ? `https://covers.openlibrary.org/b/id/${coverI}-${size}.jpg` : null;
+	return coverI && Number.isSafeInteger(coverI) && coverI > 0 ? `https://covers.openlibrary.org/b/id/${coverI}-${size}.jpg` : null;
 }
 
 /** The same stored cover at another size. Logs keep a URL, not a cover id. */
@@ -82,7 +82,8 @@ export function resizeCover(url: string | null | undefined, size: 'S' | 'M' | 'L
 
 export function coverIndex(url: string | null | undefined): number | null {
 	const match = /\/b\/id\/(\d+)/.exec(url ?? '');
-	return match ? Number(match[1]) : null;
+	const id = Number(match?.[1]);
+	return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 /** The cover most readers here know a book by. The catalogue may well put that of another edition first. */
@@ -153,7 +154,8 @@ function englishTitle(doc: Doc): { title: string; coverI: number | null } | null
 	const [name, coverI = null] = known(doc) ?? [];
 	if (name) return fold(name) === fold(doc.title ?? '') ? null : { title: name, coverI };
 	const edition = doc.editions.docs?.[0];
-	const title = edition?.title?.replace(/[\s.,;:/]+$/, '');
+	if (typeof edition?.title !== 'string' || !Array.isArray(edition.language)) return null;
+	const title = edition.title.replace(/[\s.,;:/]+$/, '');
 	if (!title || !doc.title || !edition?.language?.includes('eng') || (doc.edition_count ?? 0) < TRANSLATED) return null;
 	const words = new Set(fold(doc.title).split(' '));
 	if (latin(doc.title) && fold(title).split(' ').some((w) => w.length > 2 && words.has(w))) return null;
@@ -184,7 +186,7 @@ export function latinName(name: string, aliases: string[] = []): string {
 
 function toSummary(doc: Doc): (BookSummary & { originalTitle: string | null }) | null {
 	const olid = normalizeOlid(doc.key);
-	if (!olid || !doc.title) return null;
+	if (!olid?.endsWith('W') || !doc.title?.trim()) return null;
 	const english = englishTitle(doc);
 	const authors = [...new Set(doc.author_name)].slice(0, 2);
 	// The aliases of all authors come in one heap, so they can only be trusted when there is one.
@@ -217,7 +219,7 @@ function exactQuery(raw: string): string | null {
 	const olid = normalizeOlid(text);
 	if (olid?.endsWith('W')) return `key:/works/${olid}`;
 	const digits = text.replace(/[\s-]/g, '');
-	return /^(97[89])?\d{9}[\dX]$/i.test(digits) ? `isbn:${digits.toUpperCase()}` : null;
+	return /^(?:97[89]\d{10}|\d{9}[\dX])$/i.test(digits) ? `isbn:${digits.toUpperCase()}` : null;
 }
 
 /**
@@ -236,15 +238,23 @@ export function toSolrQuery(raw: string): string {
 
 /** How alike two words are, 0 to 1, by the slips it takes to turn one into the other. */
 export function likeness(a: string, b: string): number {
-	const [n, m] = [a.length, b.length];
-	if (!n || !m) return 0;
-	const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i && j ? 0 : i + j)));
-	for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
-		const same = a[i - 1] === b[j - 1];
-		d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (same ? 0 : 1));
-		if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+	if (!a || !b) return 0;
+	if (a === b) return 1;
+	if (a.length < b.length) [a, b] = [b, a];
+	// Only a transposition reaches two rows back. Memory is linear in the shorter title.
+	const width = b.length + 1;
+	let older = new Uint32Array(width);
+	let previous = Uint32Array.from({ length: width }, (_, i) => i);
+	let row = new Uint32Array(width);
+	for (let i = 1; i <= a.length; i++) {
+		row[0] = i;
+		for (let j = 1; j < width; j++) {
+			row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + Number(a[i - 1] !== b[j - 1]));
+			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], older[j - 2] + 1);
+		}
+		[older, previous, row] = [previous, row, older];
 	}
-	return 1 - d[n][m] / Math.max(n, m);
+	return 1 - previous[b.length] / a.length;
 }
 
 async function getJson<T>(fetcher: typeof fetch, url: string, timeout = 12_000): Promise<T> {
@@ -256,7 +266,34 @@ async function getJson<T>(fetcher: typeof fetch, url: string, timeout = 12_000):
 	}
 	if (response.status === 404) throw new BookError('notFound', 'That is not in the catalogue.');
 	if (!response.ok) throw new BookError('unavailable', 'The book catalogue is having trouble. Try again in a moment.');
-	return (await response.json()) as T;
+	try {
+		const data: unknown = await response.json();
+		if (data && typeof data === 'object' && !Array.isArray(data)) return data as T;
+	} catch {
+		// A connection can fail after the headers arrive.
+	}
+	throw new BookError('unavailable', 'The book catalogue returned an incomplete answer. Try again.');
+}
+
+const wordsOf = (raw: unknown): string[] => Array.isArray(raw)
+	? raw.filter((s): s is string => typeof s === 'string' && !!s.trim()).map(s => s.trim()) : [];
+const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+/** A bad row in the public index must not take the rest of a search down with it. */
+function cleanDoc(doc: Doc): Doc {
+	return {
+		...doc,
+		title: typeof doc.title === 'string' ? doc.title.trim() : undefined,
+		author_name: wordsOf(doc.author_name),
+		author_alternative_name: wordsOf(doc.author_alternative_name),
+		author_key: wordsOf(doc.author_key),
+		cover_i: positive(doc.cover_i) ? doc.cover_i : undefined,
+		first_publish_year: Number.isSafeInteger(doc.first_publish_year) ? doc.first_publish_year : undefined,
+		edition_count: positive(doc.edition_count) ? doc.edition_count : undefined,
+		readinglog_count: positive(doc.readinglog_count) ? doc.readinglog_count : undefined,
+		number_of_pages_median: positive(doc.number_of_pages_median) ? doc.number_of_pages_median : undefined,
+		subject: Array.isArray(doc.subject) ? wordsOf(doc.subject) : undefined
+	};
 }
 
 const solr = (fetcher: typeof fetch, q: string, { page = 1, limit = 24, sort = '', fields = FIELDS, timeout = 12_000 } = {}) =>
@@ -264,7 +301,11 @@ const solr = (fetcher: typeof fetch, q: string, { page = 1, limit = 24, sort = '
 		fetcher,
 		`${OPEN_LIBRARY}/search.json?${new URLSearchParams({ q, page: String(page), limit: String(limit), lang: 'en', ...(sort ? { sort } : {}), fields })}`,
 		timeout
-	);
+	).then(({ docs, numFound }) => {
+		if (!Array.isArray(docs)) throw new BookError('unavailable', 'The book catalogue returned an incomplete answer. Try again.');
+		const valid = docs.filter(doc => doc && normalizeOlid(doc.key)?.endsWith('W')).map(cleanDoc);
+		return { docs: valid, numFound: positive(numFound) ? numFound : valid.length, received: docs.length };
+	});
 
 /** Adds English editions to works that may be filed under another language. Best effort: the original titles will do. */
 async function translated(fetcher: typeof fetch, docs: Doc[], query = ''): Promise<BookSummary[]> {
@@ -280,7 +321,8 @@ async function translated(fetcher: typeof fetch, docs: Doc[], query = ''): Promi
 		const editions = new Map(found?.docs?.map((d) => [d.key, d.editions]));
 		for (const doc of foreign) doc.editions = editions.get(doc.key);
 	}
-	return docs.map(toSummary).filter((b) => b !== null);
+	const seen = new Set<string>();
+	return docs.map(toSummary).filter((b): b is BookSummary & { originalTitle: string | null } => !!b && !seen.has(b.olid) && !!seen.add(b.olid));
 }
 
 /** Straight to Open Library. */
@@ -288,16 +330,17 @@ export async function openLibrarySearch(fetcher: typeof fetch, raw: string, page
 	const q = toSolrQuery(raw);
 	if (!q) return { total: 0, page, hasMore: false, items: [] };
 	const data = await solr(fetcher, q, { page, limit, sort: SOLR_SORT[sort] });
-	const docs = data.docs ?? [];
-	const total = data.numFound ?? docs.length;
+	const docs = data.docs;
+	const total = data.numFound;
+	const hasMore = data.received === limit && page * limit < total;
 	if (page === 1 && !exactQuery(raw) && total < 40) {
 		const near = await nearby(fetcher, raw, docs).catch(() => []);
 		// "tolki" does match something: a Swedish sports club. What the reader means belongs above it.
 		if (near.length) {
-			return { total: total + near.length, page, hasMore: false, items: await translated(fetcher, [...near, ...docs], raw), near: !docs.length };
+			return { total: total + near.length, page, hasMore, items: await translated(fetcher, [...near, ...docs], raw), near: !docs.length };
 		}
 	}
-	return { total, page, hasMore: docs.length === limit && page * limit < total, items: await translated(fetcher, docs, raw) };
+	return { total, page, hasMore, items: await translated(fetcher, docs, raw) };
 }
 
 /**
@@ -339,18 +382,18 @@ export async function openLibraryAuthor(fetcher: typeof fetch, id: string, page 
 		),
 		solr(fetcher, `author_key:${id}`, { page, limit, sort: SOLR_SORT[sort] || 'readinglog' })
 	]);
-	const name = person.name ?? person.personal_name;
+	const [name] = wordsOf([person.name, person.personal_name]);
 	if (!name) throw new BookError('notFound', 'There is no such author in the catalogue.');
-	const photo = person.photos?.find((p) => p > 0);
+	const photo = Array.isArray(person.photos) ? person.photos.find(positive) : null;
 	const total = works.numFound ?? 0;
 	return {
 		id,
-		name: latinName(name, person.alternate_names),
+		name: latinName(name, wordsOf(person.alternate_names)),
 		bio: cleanDescription(typeof person.bio === 'string' ? person.bio : person.bio?.value),
 		born: person.birth_date ?? null,
 		died: person.death_date ?? null,
 		photo: photo ? `https://covers.openlibrary.org/a/id/${photo}-M.jpg` : null,
-		books: { total, page, hasMore: page * limit < total, items: await translated(fetcher, works.docs ?? []) }
+		books: { total, page, hasMore: works.received > 0 && page * limit < total, items: await translated(fetcher, works.docs ?? []) }
 	};
 }
 
@@ -358,7 +401,7 @@ export async function openLibraryBook(fetcher: typeof fetch, olid: string): Prom
 	if (olid.endsWith('M')) {
 		// An edition. Reviews belong to the work it is an edition of.
 		const edition = await getJson<{ works?: { key: string }[] }>(fetcher, `${OPEN_LIBRARY}/books/${olid}.json`);
-		const work = normalizeOlid(edition.works?.[0]?.key);
+		const work = Array.isArray(edition.works) ? edition.works.map(item => normalizeOlid(item?.key)).find(id => id?.endsWith('W')) : null;
 		if (!work?.endsWith('W')) throw new BookError('notFound', 'There is no such book in the catalogue.');
 		return openLibraryBook(fetcher, work);
 	}
@@ -372,25 +415,27 @@ export async function openLibraryBook(fetcher: typeof fetch, olid: string): Prom
 			`${OPEN_LIBRARY}/works/${olid}.json`
 		)
 	]);
-	const doc = index.status === 'fulfilled' ? index.value.docs?.[0] : undefined;
+	const doc = index.status === 'fulfilled' ? index.value.docs.find(item => normalizeOlid(item.key) === olid) : undefined;
 	const record = work.status === 'fulfilled' ? work.value : undefined;
 	const summary = doc && toSummary(doc);
-	if (!summary && !record?.title) {
+	const [title] = wordsOf([record?.title]);
+	if (!summary && !title) {
 		const cause = work.status === 'rejected' ? work.reason : index.status === 'rejected' ? index.reason : null;
 		throw cause instanceof BookError ? cause : new BookError('notFound', 'There is no such book in the catalogue.');
 	}
 
+	const cover = Array.isArray(record?.covers) ? record.covers.find(positive) : null;
 	const description = typeof record?.description === 'string' ? record.description : record?.description?.value;
 	return {
 		...(summary ?? {
 			olid,
-			title: record!.title!,
+			title,
 			author: null,
-			coverI: record?.covers?.find((c) => c > 0) ?? null,
 			year: null,
 			editions: null
 		}),
-		subjects: (doc?.subject ?? record?.subjects ?? [])
+		coverI: summary?.coverI ?? cover ?? null,
+		subjects: [...new Set(doc?.subject?.length ? doc.subject : wordsOf(record?.subjects))]
 			.filter((s) => s.length <= 32 && !/[:=_]/.test(s))
 			.slice(0, 8),
 		pages: doc?.number_of_pages_median ?? null,
@@ -402,18 +447,18 @@ export async function openLibraryBook(fetcher: typeof fetch, olid: string): Prom
 export const MOST_AT_ONCE = 50;
 /** How many pages each has, by id: the middle one of its editions. Left out where nobody has counted. */
 export async function openLibraryPages(fetcher: typeof fetch, olids: readonly string[], timeout = 12_000): Promise<Record<string, number>> {
-	const works = olids.filter((id) => /^OL\d+W$/.test(id)).slice(0, MOST_AT_ONCE);
+	const works = [...new Set(olids.filter((id) => /^OL\d+W$/.test(id)))].slice(0, MOST_AT_ONCE);
 	if (!works.length) return {};
 	const { docs = [] } = await solr(fetcher, works.map((id) => `key:/works/${id}`).join(' OR '), { limit: works.length, fields: 'key,number_of_pages_median', timeout });
 	return Object.fromEntries(docs.flatMap((doc) => {
 		const id = normalizeOlid(doc.key);
-		return id && doc.number_of_pages_median ? [[id, doc.number_of_pages_median]] : [];
+		return id && works.includes(id) && doc.number_of_pages_median ? [[id, doc.number_of_pages_median]] : [];
 	}));
 }
 
 /** Descriptions are wiki text: source notes, bare links and markdown leak into them. */
 function cleanDescription(raw: string | undefined): string | null {
-	if (!raw) return null;
+	if (typeof raw !== 'string' || !raw) return null;
 	const text = raw
 		.replace(/\r/g, '')
 		.replace(/<br\s*\/?>|<\/p>/gi, '\n')

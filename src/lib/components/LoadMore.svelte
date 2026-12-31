@@ -24,8 +24,8 @@
 
 	function watch(node: HTMLElement) {
 		// Re-created after each page (it depends on `busy`), so a short page keeps loading.
-		if (busy || error) return;
-		const observer = new IntersectionObserver((entries) => entries[0].isIntersecting && void run(), {
+		if (busy || error || typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && void run(), {
 			rootMargin: '600px'
 		});
 		observer.observe(node);

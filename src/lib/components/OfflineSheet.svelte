@@ -12,6 +12,7 @@
 	import { unfold } from '$lib/motion';
 	import { net } from '$lib/offline/net.svelte';
 	import { unsentChats } from '$lib/offline/unsent';
+	import { toasts } from '$lib/stores/toasts.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import Eye from './Eye.svelte';
 	import Note from './Note.svelte';
@@ -29,6 +30,12 @@
 			[BookPlus, 'aqua', 'Log books', 'Reviews, ratings, pages, likes and messages are sent later.']
 		] as const : [])
 	] as const;
+
+	async function discard(key: string) {
+		if (!(await net.discard(key)) && net.waiting.some((one) => one.key === key)) {
+			toasts.error('The change is still waiting. Try removing it again.');
+		}
+	}
 
 	async function again() {
 		busy = true;
@@ -51,7 +58,7 @@
 			<h3>Waiting to be sent</h3>
 			<ul class="waiting">
 				{#each net.waiting as one (one.key)}
-					<li animate:flip={{ duration: 240 }} out:unfold><CloudUpload size={16} /><span>{one.says}<small>{since(new Date(one.at).toISOString())}</small></span><button type="button" class="iconbtn" aria-label="Do not send: {one.says}" title="Do not send" onclick={() => net.discard(one.key)}><X size={16} /></button></li>
+					<li animate:flip={{ duration: 240 }} out:unfold><CloudUpload size={16} /><span>{one.says}<small>{since(new Date(one.at).toISOString())}</small></span><button type="button" class="iconbtn" aria-label="Do not send: {one.says}" title="Do not send" onclick={() => discard(one.key)}><X size={16} /></button></li>
 				{/each}
 				{#if chats}<li><MessagesSquare size={16} /><span>Messages in {chats === 1 ? 'one conversation' : `${chats} conversations`}</span></li>{/if}
 			</ul>
