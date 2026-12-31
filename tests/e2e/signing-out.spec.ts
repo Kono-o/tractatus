@@ -186,6 +186,8 @@ test('a page with something unsaved on it asks before it goes', async ({ page })
 	await question.getByRole('button', { name: 'Leave' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(question).toHaveCount(0);
+	await expect(go).toBeEnabled();
+	expect(await sessions(page)).toBe(1);
 	await go.click();
 	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 });
