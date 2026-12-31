@@ -100,3 +100,80 @@ test('the website offers none of this', async ({ page }) => {
 	await expect(page.getByRole('link', { name: /Source code/ })).toBeVisible();
 	await expect(page.getByText('Look for a new version')).toHaveCount(0);
 });
+
+test('leaving before the release notes arrive does not acknowledge them', async ({ page }) => {
+	await phone(page, { seen: '1.0.0', latest: '0.1.0' });
+	await page.route('**/releases/tags/**', route => route.abort(), { times: 1 });
+	const missed = page.waitForEvent('requestfailed', request => request.url().includes('/releases/tags/'));
+	await page.goto('/');
+	await missed;
+	await page.reload();
+	await expect(popup(page, /What’s new in/)).toContainText('Better covers');
+	await page.reload();
+	await expect(popup(page, /What’s new in/)).toBeVisible();
+	await page.getByRole('button', { name: 'Start reading' }).click();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('tractatus:version'))).not.toBe('1.0.0');
+});
+
+test('closing an offer does not snooze the next launch, and manual checks bypass Later', async ({ page }) => {
+	await phone(page);
+	await page.goto('/about');
+	const offer = popup(page, 'Version 9.1.0 is out');
+	await offer.getByRole('button', { name: 'Close' }).click();
+	await expect(offer).toBeHidden();
+	await page.reload();
+	await offer.getByRole('button', { name: 'Later' }).click();
+	await page.getByRole('button', { name: 'Look for a new version' }).click();
+	await expect(offer).toBeVisible();
+});
+
+test('an interrupted check retries online and waits until the app is back', async ({ page }) => {
+	await phone(page);
+	await page.route('**/releases/latest', route => route.abort(), { times: 1 });
+	const missed = page.waitForEvent('requestfailed', request => request.url().endsWith('/releases/latest'));
+	await page.goto('/');
+	await missed;
+	await native(page, p => p.emit('pause'));
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await native(page, p => p.emit('resume'));
+	await expect(popup(page, 'Version 9.1.0 is out')).toBeVisible();
+});
+
+test('Later expires in the same session even if the APK was already ready', async ({ page }) => {
+	await phone(page, { here: true });
+	await page.clock.install();
+	await page.goto('/');
+	const ready = popup(page, 'Version 9.1.0 is ready');
+	await ready.getByRole('button', { name: 'Later' }).click();
+	await expect(ready).toBeHidden();
+	await page.clock.fastForward(24 * 60 * 60 * 1000 + 100);
+	await expect(ready).toBeVisible();
+});
+
+test('release notes can be reopened from About without a second network request', async ({ page }) => {
+	await phone(page, { latest: '0.1.0' });
+	await page.goto('/about');
+	const notes = page.getByRole('button', { name: 'What’s new' });
+	await notes.click();
+	await expect(popup(page, /What’s new in/)).toContainText('Better covers');
+	await page.getByRole('button', { name: 'Start reading' }).click();
+	await page.route('**/releases/tags/**', route => route.abort());
+	await page.reload();
+	await notes.click();
+	await expect(popup(page, /What’s new in/)).toContainText('Better covers');
+});
+
+test('a newer release supersedes a snoozed APK on resume', async ({ page }) => {
+	await phone(page, { here: true });
+	await page.clock.install();
+	await page.goto('/');
+	await popup(page, 'Version 9.1.0 is ready').getByRole('button', { name: 'Later' }).click();
+	await page.route('**/releases/latest', route => route.fulfill({ json: {
+		tag_name: 'v9.2.0', body: 'An even newer release.',
+		assets: [{ name: 'tractatus.apk', browser_download_url: 'https://github.com/b.apk', size: 9400000 }]
+	} }));
+	await page.clock.fastForward(7 * 60 * 60 * 1000);
+	await native(page, p => p.emit('resume'));
+	await expect(popup(page, 'Version 9.2.0 is out')).toContainText('An even newer release.');
+});

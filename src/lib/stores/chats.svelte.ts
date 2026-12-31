@@ -222,6 +222,7 @@ export class Talk {
 	#asking: Promise<void> | null = null;
 	#again = false;
 	#read = '';
+	#clearedLikes = '';
 
 	/** Whose side of it this is. An answer that comes after they have left is nobody's. */
 	readonly #mine = auth.userId;
@@ -261,8 +262,8 @@ export class Talk {
 	/** Loads it and keeps it current while it is on the screen. Call from an effect. */
 	watch(): () => void {
 		this.#stirred = Date.now();
-		void push.clear(`liked:${this.id}`);
 		void this.refresh();
+		this.#clearedLikes = '';
 		this.#watchers++;
 		const stop = keepAsking(() => this.refresh(), () => (Date.now() - this.#stirred > QUIET_AFTER ? SLOW : BRISK));
 		return () => {
@@ -306,7 +307,6 @@ export class Talk {
 			this.seen = page.seen;
 			this.ready = true;
 			chats.put(page.chat);
-			this.#mark();
 		} catch (e) {
 			this.error = errorMessage(e);
 		}
@@ -350,16 +350,21 @@ export class Talk {
 		this.hasMore = page.hasMore && !!page.nextCursor && page.nextCursor !== cursor && page.items.length > 0;
 	}
 
-	/** Having it on the screen is reading it. */
-	#mark(): void {
+	/** A view can report an older row after another page of messages has arrived. */
+	viewed(message: string): void {
 		const last = this.messages.at(-1);
-		if (!this.#watchers || !last || !this.chat?.unread || this.chat.asked || last.id === this.#read || document.visibilityState !== 'visible') return;
+		if (this.#over || !this.#watchers || last?.id !== message || document.visibilityState !== 'visible') return;
+		if (this.#clearedLikes !== message) {
+			this.#clearedLikes = message;
+			void push.clear(`liked:${this.id}`);
+		}
+		if (!this.chat?.unread || this.chat.asked || last.id === this.#read) return;
 		this.#read = last.id;
-		void push.clear(`chat:${this.id}`);
 		readChat(this.id, last.id)
 			.then((result) => {
 				if (this.#over || !this.chat || this.#read !== last.id) return;
-				if (!result.ok) return void (this.#read = '');
+				if (!result.ok || this.messages.at(-1)?.id !== last.id) return void (this.#read = '');
+				void push.clear(`chat:${this.id}`);
 				this.chat = { ...this.chat, unread: 0 };
 				chats.put(this.chat);
 				if (chats.next || chats.status !== 'ready') void social.load(auth.userId);

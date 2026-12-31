@@ -36,13 +36,6 @@ const kept = {
 
 const editing = () => location.pathname.startsWith('/write/');
 
-/** Nobody is in the middle of something that a popup would get in the way of. */
-async function quiet(): Promise<void> {
-	while (dialogs.busy || editing() || document.activeElement?.matches('input, textarea, [contenteditable]')) {
-		await new Promise((done) => setTimeout(done, 1000));
-	}
-}
-
 /**
  * The Android app keeping itself up to date. On free Wi-Fi a new version is fetched before anyone is
  * told; then it is offered, and where Android allows it, installed by itself once the app is left alone.
@@ -70,34 +63,122 @@ class Updates {
 	/** Worth a small reminder while the popup is out of the way. */
 	readonly working = $derived(this.#wanted && !this.open && (this.stage === 'fetching' || this.stage === 'ready'));
 
+	#paused = false;
+	#notesDue = false;
+	loadingNotes = $state(false);
+	#pendingNotes = '';
+	#reminder?: ReturnType<typeof setTimeout>;
+	#retry?: ReturnType<typeof setTimeout>;
+	#later = '';
+	#updating = false;
+
 	async start(): Promise<void> {
 		if (!isNativeApp() || this.#started) return;
 		this.#started = true;
 		this.auto = kept.get(AUTO) !== 'off';
-		const { App } = await import('@capacitor/app');
-		await App.addListener('resume', () => void this.#back().catch(() => {}));
-		await App.addListener('pause', () => void this.#away().catch(() => {}));
-
+		this.#later = kept.get(LATER) ?? '';
 		const before = kept.get(SEEN);
+		this.#notesDue = !!before && isNewer(APP_VERSION, before);
+		if (!this.#notesDue) kept.set(SEEN, APP_VERSION);
+		// Cleanup is separate from acknowledgement. Reopening unread notes must not erase a newer APK.
+		if (this.#notesDue && kept.get('tractatus:update-cleaned') !== APP_VERSION) {
+			kept.set('tractatus:update-cleaned', APP_VERSION);
+			void tidy().catch(() => {});
+		}
+
+		const { App } = await import('@capacitor/app');
+		await App.addListener('resume', () => {
+			this.#paused = false;
+			void this.#back().catch(() => {});
+		});
+		await App.addListener('pause', () => {
+			this.#paused = true;
+			void this.#away().catch(() => {});
+		});
+		window.addEventListener('online', () => this.#refresh());
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) this.#refresh();
+		});
+		await new Promise((done) => setTimeout(done, 1500));
+		this.#refresh();
+	}
+
+	#refresh(): void {
+		if (this.#paused || document.hidden) return;
+		if (this.#notesDue && !this.loadingNotes && !this.#pendingNotes && !this.news) {
+			void this.readNews().catch(() => this.#retryLater());
+		}
+		const elapsed = Date.now() - this.#checked;
+		if (!this.open && !this.#wanted && (!this.#checked || elapsed < 0 || elapsed >= 6 * HOUR)) {
+			void this.check().catch(() => this.#retryLater());
+		}
+		this.#present();
+	}
+
+	#retryLater(): void {
+		if (this.#retry) return;
+		this.#retry = setTimeout(() => {
+			this.#retry = undefined;
+			this.#refresh();
+		}, 5 * 60_000);
+	}
+
+	/** A single cached release lets the reader revisit the notes offline. */
+	async readNews(manual = false): Promise<void> {
+		if (this.loadingNotes || this.news) return;
+		this.loadingNotes = true;
+		const key = 'tractatus:update-notes';
+		const prefix = APP_VERSION + '\n';
+		const cached = kept.get(key);
+		try {
+			const text = cached?.startsWith(prefix) ? cached.slice(prefix.length) : (await notesFor(APP_VERSION)).trim();
+			if (!text) {
+				this.finishNews();
+				if (manual) throw new Error('There are no notes for this version.');
+				return;
+			}
+			if (!cached?.startsWith(prefix)) kept.set(key, prefix + text);
+			if (!manual || (!this.open && !this.#paused && !document.hidden)) this.#pendingNotes = text;
+		} finally {
+			this.loadingNotes = false;
+			this.#present();
+		}
+	}
+
+	finishNews(): void {
 		kept.set(SEEN, APP_VERSION);
-		if (before && isNewer(APP_VERSION, before)) {
-			void tidy();
-			const notes = await notesFor(APP_VERSION).catch(() => '');
-			await quiet();
-			if (notes) this.news = { version: APP_VERSION, notes };
-			this.#checked = Date.now();
+		this.#notesDue = false;
+		this.#pendingNotes = '';
+		this.news = null;
+		this.#present(1500);
+	}
+
+	/** One pending wake-up, even after several resumes. Recheck visibility and focus at display time. */
+	#present(delay = 0): void {
+		clearTimeout(this.#reminder);
+		if (this.#paused || document.hidden || this.news || this.open || this.#wanted) return;
+		if (this.loadingNotes || (!this.#pendingNotes && (!this.found || this.checking || this.stage === 'fetching'))) return;
+		if (delay || dialogs.busy || editing() || document.activeElement?.matches('input, textarea, [contenteditable]')) {
+			this.#reminder = setTimeout(() => this.#present(), delay || 1000);
 			return;
 		}
-		// Let the first page settle: nobody opened the app for this.
-		await new Promise((done) => setTimeout(done, 1500));
-		await this.check().catch(() => {});
+		if (this.#pendingNotes) {
+			this.news = { version: APP_VERSION, notes: this.#pendingNotes };
+			return;
+		}
+		const [version, until] = this.#later.split(' ');
+		const remaining = Number(until) - Date.now();
+		if (version === this.found?.version && remaining > 0 && remaining <= 24 * HOUR) {
+			this.#reminder = setTimeout(() => this.#refresh(), remaining);
+			return;
+		}
+		this.open = true;
 	}
 
 	/** Returns whether there is a newer one. `asked` is someone pressing a button, who is always answered. */
 	async check(asked = false): Promise<boolean> {
-		if (this.checking || (this.found && this.stage !== 'offered' && this.stage !== 'failed')) {
+		if (this.checking || this.#wanted || this.open || this.stage === 'fetching' || this.#updating) {
 			if (asked && this.found) this.open = true;
-			else if (this.stage === 'ready') await this.#offer();
 			return Boolean(this.found);
 		}
 		this.checking = true;
@@ -106,35 +187,51 @@ class Updates {
 		try {
 			let it;
 			[found, { it }] = await Promise.all([findUpdate(), updater()]);
-			this.#checked = Date.now();
-			this.found = found;
-			if (!found) return false;
+			if (!found) {
+				this.found = null;
+				this.stage = 'offered';
+				this.#checked = Date.now();
+				return false;
+			}
 			const { silent, canInstall, metered } = await it.state();
 			this.silent = silent && canInstall;
 			this.stage = (await isHere(found)) ? 'ready' : 'offered';
+			this.found = found;
+			this.error = '';
+			this.#checked = Date.now();
 			free = !metered;
+		} catch (error) {
+			this.#checked = 0;
+			this.#retryLater();
+			if (!this.found) throw error;
+			if (asked) this.open = true;
+			else queueMicrotask(() => this.#present(1000));
+			return true;
 		} finally {
 			this.checking = false;
 		}
 		// By itself it is fetched first and offered after, so that there is nothing left to wait for.
 		if (!asked && free && this.auto && this.stage === 'offered') await this.#fetch().catch(() => (this.stage = 'offered'));
 		if (asked) this.open = true;
-		else await this.#offer();
+		else this.#present();
 		return true;
 	}
 
 	/** The one button: whatever is left to do, up to the new version starting. */
 	async update(): Promise<void> {
 		const found = this.found;
-		if (!found || (this.#wanted && this.stage !== 'ready' && this.stage !== 'permission')) return;
+		if (!found || this.#updating || (this.#wanted && this.stage !== 'ready' && this.stage !== 'permission')) return;
+		this.#updating = true;
 		this.#wanted = true;
 		this.error = '';
 		try {
 			if (this.stage === 'fetching' || !(await isHere(found))) await this.#fetch();
+			else this.stage = 'ready';
 			// Put away in the meantime: it waits, and says so, instead of closing the app on someone.
-			if (!this.open) return;
+			if (!this.open || this.#paused || document.hidden) return;
 			const { it } = await updater();
 			const { silent, canInstall } = await it.state();
+			if (!this.open || this.#paused || document.hidden) return;
 			this.silent = silent && canInstall;
 			if (!canInstall) {
 				this.stage = 'permission';
@@ -143,29 +240,41 @@ class Updates {
 			this.stage = 'installing';
 			await it.install({ path: pathOf(found), sha256: found.sha256 });
 		} catch (e) {
-			const code = (e as { code?: string }).code ?? '';
+			const code = (e as { code?: string })?.code ?? '';
 			this.#wanted = false;
 			if (code === 'cancelled') this.stage = 'ready';
 			else {
 				this.stage = 'failed';
 				this.error = REASONS[code] ?? errorMessage(e);
-				this.open = true;
+				if (!this.open) this.#present(1000);
 			}
+		} finally {
+			this.#updating = false;
 		}
 	}
 
 	async allow(): Promise<void> {
-		await (await updater()).it.openSettings();
+		try {
+			await (await updater()).it.openSettings();
+		} catch {
+			this.#wanted = false;
+			this.stage = 'failed';
+			this.error = 'Android settings could not be opened. Try again.';
+		}
 	}
 
 	/** Out of the way. What is being downloaded goes on; what was only offered waits a day. */
-	hide(): void {
+	hide(later = false): void {
 		if (this.stage === 'installing') return;
 		this.open = false;
 		if (this.stage === 'fetching' && this.#wanted) return;
 		this.#wanted = false;
 		if (this.stage === 'permission') this.stage = 'ready';
-		if (this.found) kept.set(LATER, `${this.found.version} ${Date.now() + 24 * HOUR}`);
+		if (!this.found) return;
+		// Back, swipe and Close only pause this session. Only Later survives a restart.
+		this.#later = `${this.found.version} ${Date.now() + (later ? 24 * HOUR : HOUR)}`;
+		if (later) kept.set(LATER, this.#later);
+		this.#present();
 	}
 
 	setAuto(on: boolean): void {
@@ -179,7 +288,7 @@ class Updates {
 		const { found } = this;
 		const words = dialogs.busy || editing() || [...document.querySelectorAll('textarea')].some((box) => box.value);
 		const { it } = await updater();
-		await it.installWhenAway(this.auto && this.stage === 'ready' && !words ? { path: pathOf(found), sha256: found.sha256 } : {});
+		await it.installWhenAway(this.#paused && this.auto && this.stage === 'ready' && !words ? { path: pathOf(found), sha256: found.sha256 } : {});
 	}
 
 	#coming: Promise<void> | null = null;
@@ -198,14 +307,7 @@ class Updates {
 	async #back(): Promise<void> {
 		if (this.stage === 'permission' && this.open) {
 			if ((await (await updater()).it.state()).canInstall) await this.update();
-		} else if (Date.now() - this.#checked > 6 * HOUR) await this.check().catch(() => {});
-	}
-
-	/** Opens the popup, at a moment that suits, unless it was put off. */
-	async #offer(): Promise<void> {
-		await quiet();
-		const [version, until] = (kept.get(LATER) ?? '').split(' ');
-		if (version !== this.found?.version || Date.now() > Number(until)) this.open = true;
+		} else this.#refresh();
 	}
 }
 

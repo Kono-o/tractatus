@@ -36,9 +36,11 @@ export function isNewer(a: string, b: string): boolean {
 /** A release as GitHub describes it, if there is an app in it that is newer than `than`. */
 export function readRelease(release: any, than: string): Update | null {
 	const version = String(release?.tag_name ?? '').replace(/^v/i, '');
-	const asset = release?.assets?.find((a: { name: string }) => a.name.toLowerCase().endsWith('.apk'));
+	if (!/^\d+(?:\.\d+){1,2}$/.test(version) || !Array.isArray(release?.assets)) return null;
+	const asset = release.assets.find((a: any) => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.apk') &&
+		typeof a.browser_download_url === 'string' && a.browser_download_url.trim() && Number.isSafeInteger(a.size) && a.size > 0);
 	if (!asset || release.draft || release.prerelease || !isNewer(version, than)) return null;
-	return { version, notes: release.body ?? '', url: asset.browser_download_url, size: asset.size, sha256: /^sha256:([0-9a-f]{64})$/i.exec(asset.digest ?? '')?.[1] ?? null };
+	return { version, notes: typeof release.body === 'string' ? release.body : '', url: asset.browser_download_url, size: asset.size, sha256: /^sha256:([0-9a-f]{64})$/i.exec(asset.digest ?? '')?.[1] ?? null };
 }
 
 async function ask(path: string, get = fetch): Promise<any> {
@@ -49,8 +51,16 @@ async function ask(path: string, get = fetch): Promise<any> {
 
 /** Whatever is newest, for someone who has none yet. */
 export const findRelease = async (get: typeof fetch): Promise<Update | null> => readRelease(await ask('latest', get), '0');
-export const findUpdate = async (): Promise<Update | null> => readRelease(await ask('latest'), APP_VERSION);
-export const notesFor = async (version: string): Promise<string> => String((await ask(`tags/v${version}`)).body ?? '');
+export async function findUpdate(): Promise<Update | null> {
+	const release = readRelease(await ask('latest'), '0');
+	if (!release) throw new Error('The release is not ready yet. Try again in a while.');
+	return isNewer(release.version, APP_VERSION) ? release : null;
+}
+export async function notesFor(version: string): Promise<string> {
+	const release = await ask(`tags/v${version}`);
+	if (!release || (release.body !== null && typeof release.body !== 'string')) throw new Error('Release notes are unavailable. Try again later.');
+	return release.body ?? '';
+}
 
 export const pathOf = (update: Update) => `${FOLDER}/tractatus-${update.version.replace(/[^\w.-]/g, '')}.apk`;
 

@@ -45,7 +45,7 @@
 			<button type="button" class="btn" disabled={updates.checking} onclick={look}>{#if updates.checking}<Eye open={1} from={0} mood="searching" size={16} />Looking…{:else}<RefreshCw size={15} />Look for a new version{/if}</button>
 		</div>
 	{/if}
-	<p><b>Tractatus {APP_VERSION}</b>Books and covers come from Open Library. The words are set in Newsreader and Instrument Sans.</p>
+	<p><b>Tractatus {APP_VERSION}{#if native} · <button type="button" class="link" disabled={updates.loadingNotes} onclick={() => updates.readNews(true).catch((e) => toasts.error(errorMessage(e)))}>What’s new</button>{/if}</b>Books and covers come from Open Library. The words are set in Newsreader and Instrument Sans.</p>
 </div>
 
 <style>
