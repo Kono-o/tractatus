@@ -18,6 +18,7 @@
 	import { auth } from '$lib/api/auth.svelte';
 	import { errorMessage } from '$lib/api/errors';
 	import type { Message, Ref } from '$lib/api/schema';
+	import { whenViewed } from '$lib/viewed';
 	import { anchored } from '$lib/anchored';
 	import { count, today } from '$lib/format';
 	import { profileHref } from '$lib/links';
@@ -98,8 +99,14 @@
 	let scroller = $state<HTMLElement>();
 	/** Scrolled up, with the newest out of sight. It counts backwards from the bottom. */
 	let away = $state(false);
-	let seenLast = '';
+	let seenLast = $state('');
 	const newest = $derived(talk.messages.at(-1)?.id ?? '');
+	$effect(() => {
+		const id = newest;
+		if (!scroller || !id || !talk.chat || talk.missing || talk.error) return;
+		const row = document.getElementById(`m-${id}`);
+		if (row && scroller.contains(row)) return whenViewed(row, () => talk.viewed(id));
+	});
 	const below = $derived(away && newest !== seenLast);
 	function onscroll() {
 		away = (scroller?.scrollTop ?? 0) < -160;
@@ -266,7 +273,7 @@
 						{const loved = $derived(likers(m))}
 						{const seen = $derived(readers.get(m.id) ?? [])}
 						{#if pause}<li class="pause"><time datetime={m.createdAt}>{pause}</time></li>{/if}
-						{#if m.kind === 'event'}<li class="event"><Said text={m.body} /></li>
+						{#if m.kind === 'event'}<li id="m-{m.id}" class="event"><Said text={m.body} /></li>
 						{:else}
 							{const pushed = $derived(push?.id === m.id ? push.by : 0)}
 							<li id="m-{m.id}" class={['message', { mine, first, last, loved: loved.length, lit: lit === m.id, away: m.failed, moving: pushed }]} title={clock(m.createdAt)}>

@@ -61,10 +61,10 @@
 {/snippet}
 
 {#if updates.news && !writing}
-	<Sheet title="What’s new in {updates.news.version}" onclose={() => (updates.news = null)}>
+	<Sheet title="What’s new in {updates.news.version}" onclose={() => updates.finishNews()}>
 		<div class="top" tabindex="-1" data-autofocus><Waking open={1} pieces={1} /></div>
 		{@render notes(updates.news.notes)}
-		{#snippet footer()}<button type="button" class="btn btn--primary btn--block" onclick={() => (updates.news = null)}>Start reading</button>{/snippet}
+		{#snippet footer()}<button type="button" class="btn btn--primary btn--block" onclick={() => updates.finishNews()}>Start reading</button>{/snippet}
 	</Sheet>
 {:else if found && updates.open && !writing}
 	<Sheet {title} onclose={() => updates.hide()}>
@@ -95,7 +95,7 @@
 		{/key}
 		{#snippet footer()}
 			{#if stage === 'offered'}<small>{bytes(found.size)}</small>{/if}
-			{#if stage !== 'installing'}<button type="button" class="btn btn--quiet" onclick={() => updates.hide()}>{stage === 'fetching' ? 'Hide' : 'Later'}</button>{/if}
+			{#if stage !== 'installing'}<button type="button" class="btn btn--quiet" onclick={() => updates.hide(stage !== 'fetching')}>{stage === 'fetching' ? 'Hide' : 'Later'}</button>{/if}
 			{#if stage === 'permission'}
 				<button type="button" class="btn btn--primary" onclick={() => updates.allow()}><Settings size={15} />Open settings</button>
 			{:else}

@@ -68,15 +68,20 @@
 		event.preventDefault();
 		if (busy) return;
 		const from = where;
+		const reader = auth.userId;
 		busy = true;
 		error = '';
 		try {
 			if (leaving) {
-				// The eye has time to close.
-				await Promise.all([goto('/'), new Promise((done) => setTimeout(done, prefersReducedMotion.current ? 0 : 420))]);
-				// A page with something unsaved on it stays, and asks. This is still here after the answer.
+				// A dirty editor cancels this navigation. Its Leave button starts a separate
+				// navigation, which must never authorize the cancelled sign-out.
+				const animation = new Promise((done) => setTimeout(done, prefersReducedMotion.current ? 0 : 420));
+				await goto('/');
+				if (page.url.pathname !== '/') return;
+				await animation;
 				if (page.url.pathname !== '/') return;
 			}
+			if (!dialogs.signOut || !reader || reader !== auth.userId) return;
 			await auth.signOut(from);
 			if (from === 'others') void sessions.load(auth.userId);
 			close();

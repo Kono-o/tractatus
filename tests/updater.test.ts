@@ -37,6 +37,15 @@ describe('finding a newer version', () => {
 		expect(readRelease(release({ assets }), '2.0.0')?.sha256).toBeNull();
 	});
 
+	it('skips unusable downloads and rejects invalid tags', () => {
+		const apk = release().assets[1];
+		for (const tag_name of ['v9.x', 'v9.0.0-beta', 'v9/../../2']) expect(readRelease(release({ tag_name }), '1')).toBeNull();
+		for (const assets of [{}, [null], [{ ...apk, size: 0 }], [{ ...apk, browser_download_url: '' }]]) {
+			expect(readRelease(release({ assets }), '1')).toBeNull();
+		}
+		expect(readRelease(release({ assets: [null, {}, apk] }), '1')?.size).toBe(1234);
+	});
+
 	it('cannot be talked into another folder', () => {
 		expect(pathOf({ version: '../../9', notes: '', url: '', size: 1, sha256: null })).toBe('updates/tractatus-....9.apk');
 	});

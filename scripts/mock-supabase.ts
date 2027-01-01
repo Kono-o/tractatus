@@ -281,6 +281,7 @@ async function handle(request: IncomingMessage, body: Record<string, any>): Prom
 		case 'GET /auth/v1/user':
 		case 'PUT /auth/v1/user': {
 			const user = me && (await userBy('id', me));
+			if (me && !user) return [403, { code: 'user_not_found', msg: 'User not found' }];
 			if (!user) return [401, { msg: 'invalid token' }];
 			if (!(await db.pg.query('select 1 from auth.sessions where id = $1', [session])).rows.length) return [403, { code: 'session_not_found', msg: 'Session from session_id claim in JWT does not exist' }];
 			if (body.password && aal !== 'aal2' && user.factors?.some((f: any) => f.status === 'verified')) return [401, { code: 'insufficient_aal', msg: 'AAL2 session is required to update email or password when MFA is enabled.' }];

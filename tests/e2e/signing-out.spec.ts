@@ -186,6 +186,8 @@ test('a page with something unsaved on it asks before it goes', async ({ page })
 	await question.getByRole('button', { name: 'Leave' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(question).toHaveCount(0);
+	await expect(go).toBeEnabled();
+	expect(await sessions(page)).toBe(1);
 	await go.click();
 	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 });
@@ -209,4 +211,43 @@ test('writing that has not been sent stays, and searches do not', async ({ page 
 	await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
 	const left = await page.evaluate(() => ({ searches: localStorage.getItem('tractatus:searches'), drafts: Object.keys(localStorage).filter((key) => key.startsWith('tractatus:draft:')).length }));
 	expect(left).toEqual({ searches: '[]', drafts: 1 });
+});
+
+test('deleting an account on another device signs out the open app before token expiry', async ({ page, browser }) => {
+	const name = await someone(page);
+	const other = await elsewhere(browser, name, FIREFOX);
+	try {
+		await page.getByRole('button', { name: 'Delete account' }).click();
+		const confirm = page.getByRole('dialog', { name: 'Delete your account?' });
+		await confirm.getByRole('textbox').fill(name);
+		await confirm.getByRole('button', { name: 'Delete everything' }).click();
+		await expect(page).toHaveURL('/');
+		await other.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect(other.getByText('You were signed out')).toBeVisible();
+		expect(await sessions(other)).toBe(0);
+		expect(await other.evaluate(() => localStorage.getItem('tractatus:me'))).toBeNull();
+		await other.reload();
+		await expect(other.getByRole('button', { name: 'Your account' })).toHaveCount(0);
+		expect(await sessions(other)).toBe(0);
+	} finally {
+		await other.context().close();
+	}
+});
+
+test('active sessions survive an outage and detect admin deletion on the next check', async ({ page }) => {
+	await page.clock.install();
+	await someone(page);
+	let deleted = false;
+	await page.route('**/auth/v1/user', route => route.fulfill({
+		status: deleted ? 403 : 503,
+		json: deleted ? { code: 'user_not_found', msg: 'User not found' } : { msg: 'Unavailable' }
+	}));
+	const failed = page.waitForResponse(r => r.url().endsWith('/auth/v1/user') && r.status() === 503);
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await failed;
+	expect(await sessions(page)).toBe(1);
+	deleted = true;
+	await page.clock.fastForward(61_000);
+	await expect(page.getByText('You were signed out')).toBeVisible();
+	expect(await sessions(page)).toBe(0);
 });

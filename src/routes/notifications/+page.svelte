@@ -17,6 +17,7 @@
 	import { profileHref } from '$lib/links';
 	import { company, gather, noticeHref } from '$lib/notices';
 	import { appendPage } from '$lib/pagination';
+	import { whenViewed } from '$lib/viewed';
 	import { resource } from '$lib/resource.svelte';
 	import { push } from '$lib/stores/push.svelte';
 	import { social } from '$lib/stores/social.svelte';
@@ -48,19 +49,40 @@
 		untrack(() => notices.reload());
 	});
 	const newest = $derived(notices.data?.items[0]);
+	let list = $state<HTMLUListElement>();
 	$effect(() => {
 		const reader = auth.userId;
-		if (!reader || !visible || !newest || notices.loading || notices.error) return;
-		untrack(() => {
-			// Chat alerts have their own read receipts. Clear only the kinds shown here.
+		const row = list?.firstElementChild;
+		const notice = newest;
+		const snapshot = push.noticeRevision;
+		if (!reader || !row || !visible || !notice || notices.loading || notices.error) return;
+		let active = true;
+		let retry: ReturnType<typeof setTimeout>;
+		const current = () => active && auth.userId === reader && push.noticeRevision === snapshot && newest === notice;
+		let stop: () => void;
+		const acknowledge = async () => {
+			if (!current()) return;
+			const unread = social.unread || !notice.read;
+			if (unread) {
+				const result = await markNoticesRead(notice.createdAt).catch(() => null);
+				if (!current()) return;
+				if (!result?.ok) {
+					retry = setTimeout(() => {
+						stop();
+						if (current()) stop = whenViewed(row, acknowledge);
+					}, 15_000);
+					return;
+				}
+				void social.load(reader);
+			}
 			for (const kind of new Set(notices.data?.items.map((n) => n.kind))) void push.clear(`${kind}:*`);
-			if (!social.unread && newest.read) return;
-			markNoticesRead(newest.createdAt)
-				.then((result) => {
-					if (result.ok && auth.userId === reader) void social.load(reader);
-				})
-				.catch(() => {});
-		});
+		};
+		stop = whenViewed(row, acknowledge);
+		return () => {
+			active = false;
+			stop();
+			clearTimeout(retry);
+		};
 	});
 
 	async function more() {
@@ -106,7 +128,7 @@
 	<div class="shell shell--narrow">
 		<header class="pagehead"><h1>Notifications</h1></header>
 		{#if notices.data}
-			<ul class="rows">
+			<ul class="rows" bind:this={list}>
 				{#each news as n, i (n.id)}
 					{const { icon: Icon, hue } = $derived(SIGNS[n.kind])}
 					<li class={['arrive', { fresh: !n.read }]} style:--i={i} data-hue={hue}>

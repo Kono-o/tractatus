@@ -12,6 +12,7 @@
 	import type { Year } from '$lib/api/schema';
 	import { faceDye, quiet } from '$lib/marble';
 	import { dyeOf } from '$lib/stores/dyes.svelte';
+	import { yearly } from '$lib/stores/yearly.svelte';
 	import { dialogs } from '$lib/stores/dialogs.svelte';
 	import { yearHref } from '$lib/links';
 	import { buzz } from '$lib/touch';
@@ -82,6 +83,16 @@
 	const long = $derived(asking ? 12000 : (LONG[id] ?? 6800));
 
 	/** Stopped by a button, or for as long as a finger is down. */
+	let hidden = $state(true);
+	onMount(() => {
+		const sync = () => { hidden = document.hidden; };
+		sync();
+		document.addEventListener('visibilitychange', sync);
+		return () => document.removeEventListener('visibilitychange', sync);
+	});
+	$effect(() => {
+		if (own && !hidden && at > 0 && y.year) yearly.watched(y.year);
+	});
 	let paused = $state(false);
 	let held = $state(false);
 	let sharing = $state(false);
@@ -198,7 +209,7 @@
 	<header>
 		<div class="bars" aria-hidden="true">
 			{#each scenes as scene, i (scene)}
-				<i class={{ gone: i < at, now: i === at }}>{#if i === at}{#key `${round} ${told}`}<b class={{ wait: paused || held || sharing || last }} onanimationend={() => !calm() && go(1)}></b>{/key}{/if}</i>
+				<i class={{ gone: i < at, now: i === at }}>{#if i === at}{#key `${round} ${told}`}<b class={{ wait: hidden || paused || held || sharing || last }} onanimationend={() => !calm() && go(1)}></b>{/key}{/if}</i>
 			{/each}
 		</div>
 		<div class="top">

@@ -137,3 +137,28 @@ it('keeps newer reactions and removes unsent quotes when history arrives late', 
 	expect(talk.messages[1].likes).toEqual(['b']);
 	expect(talk.hasMore).toBe(false);
 });
+
+it('requires the current message to be viewed and ignores a stale receipt after new mail', async () => {
+	chats.follow('a');
+	const talk = chats.talk('chat');
+	const page = { chat: { id: 'chat', unread: 1 }, at: 'now' };
+	api.getChat.mockResolvedValueOnce({ ...page, items: [message('1')] })
+		.mockResolvedValueOnce({ ...page, items: [message('2')] });
+	let finish!: (result: { ok: boolean }) => void;
+	api.readChat.mockReturnValueOnce(new Promise(resolve => { finish = resolve; })).mockResolvedValue({ ok: true });
+	const stop = talk.watch();
+	try {
+		await talk.refresh();
+		expect(api.readChat).not.toHaveBeenCalled();
+		talk.viewed('1');
+		await talk.refresh();
+		finish({ ok: true });
+		await Promise.resolve();
+		expect(talk.chat?.unread).toBe(1);
+		talk.viewed('1');
+		expect(api.readChat).toHaveBeenCalledTimes(1);
+		talk.viewed('2');
+		await vi.waitFor(() => expect(talk.chat?.unread).toBe(0));
+		expect(api.readChat).toHaveBeenLastCalledWith('chat', '2');
+	} finally { stop(); }
+});
