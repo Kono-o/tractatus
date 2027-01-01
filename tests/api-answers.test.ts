@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { THINGS, type Kind, type ThingId } from '../src/lib/api/things';
 import { ENDPOINTS, exampleUrl, type Endpoint, type EndpointId } from '../src/lib/api/v1';
 import { handle } from '../src/lib/server/api';
@@ -20,6 +20,11 @@ const FILE = fileURLToPath(new URL('../src/lib/api/answers.json', import.meta.ur
 const ORIGIN = 'https://tractatus-opal.vercel.app';
 /** The id that stands in the examples of the table. */
 const SHOWN = ENDPOINTS.save.params!.id.example!;
+// Generate activity on the same date as the published examples.
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2026-04-23T12:00:00Z'));
+afterAll(() => vi.useRealTimers());
+
 const TODAY = new Date().toISOString().slice(0, 10);
 /** Late in the day it is that already for a year that is shared from further east. */
 const TOMORROW = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
@@ -46,6 +51,8 @@ beforeAll(async () => {
 		await Promise.all(Object.entries(people).map(async ([name, id]) => [name, (await db.rpc(id, 'create_api_key', { p_name: 'docs', p_write: true })).key]))
 	) as Record<keyof typeof people, string>;
 	const ask = async (method: string, url: string, body?: unknown, by: keyof typeof people | null = 'ada'): Promise<Answer> => {
+		// Preserve insertion order in lists sorted by the time of each call.
+		vi.setSystemTime(Date.now() + 1000);
 		const request = new Request(url.startsWith('http') ? url : `${ORIGIN}/api/v1${url}`, {
 			method, headers: by ? { authorization: `Bearer ${keys[by]}` } : {}, body: body === undefined ? undefined : JSON.stringify(body)
 		});

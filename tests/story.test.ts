@@ -4,6 +4,7 @@ import type { Year, YearBook } from '../src/lib/api/schema';
 import { sceneOf, shapeOf, yearPicture } from '../src/lib/server/year';
 import { factsOf, legible, marksOf, perforated, restOf, stampsOf, thanksFor } from '../src/lib/poster';
 import { creditOf } from '../src/lib/server/portraits';
+import { shortDate } from '../src/lib/format';
 import { calendar, label, likeness, stamp } from '../src/lib/slides';
 import { keepsakes, lengthOf, openBook } from '../src/lib/spread';
 import { figures, inksOf, paperAsked, shelfOf, spread, standing, weeksOf } from '../src/lib/sum';
@@ -193,7 +194,7 @@ describe('the last slide', () => {
 		for (const across of [2, 3, 4, 6]) {
 			const { art, words, w } = calendar(year((y) => { y.days.calendar = { '2026-01-01': 1, '2026-02-28': 4, '2026-12-31': 2 }; y.days.busiest = { day: '2026-02-28', things: 4 }; }), inks, across);
 			expect(art.match(/class="day"/g)).toHaveLength(3);
-			expect(words.map(({ text }) => text)).toEqual(expect.arrayContaining(['2026', 'Jan', 'Dec', 'Busiest on 28 Feb']));
+			expect(words.map(({ text }) => text)).toEqual(expect.arrayContaining(['2026', 'Jan', 'Dec', `Busiest on ${shortDate('2026-02-28')}`]));
 			expect(words.every(({ x }) => x < w)).toBe(true);
 		}
 		expect(calendar(year((y) => (y.days.calendar = null)), inks, 3).art).not.toContain('class="day"');
