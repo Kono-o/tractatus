@@ -2,7 +2,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { net } from '$lib/offline/net.svelte';
 import { forgetUnsent } from '$lib/offline/unsent';
 import { getSupabase, rpc, storedSession } from './supabase';
-import { isConfigured } from './rpc';
+import { isConfigured, supabaseKey, supabaseUrl } from './rpc';
 import { myProfile } from './queries';
 import { resetPassword } from './mutations';
 import type { MyProfile } from './schema';
@@ -50,16 +50,55 @@ class Auth {
 		// Fires INITIAL_SESSION straight away, then on every change in any tab. It must stay
 		// synchronous: awaiting a Supabase call inside it deadlocks on the auth lock.
 		let heard = false;
+		let token: string | undefined;
+		let checking: string | undefined;
+		let removed: string | undefined;
+		// A still-valid access token can outlive its user or its server-side session.
+		// Read the verdict before letting the SDK clear anything: the account may have
+		// changed in this tab or another one while the request was in flight.
+		const verify = async () => {
+			const reader = this.userId ?? this.pending?.id;
+			const current = token;
+			if (!reader || !current || checking === current || this.#leaving || document.hidden || !navigator.onLine) return;
+			checking = current;
+			try {
+				const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+					headers: { apikey: supabaseKey, authorization: `Bearer ${current}`, 'X-Supabase-Api-Version': '2024-01-01' },
+					cache: 'no-store', signal: AbortSignal.timeout(10_000)
+				});
+				if (![401, 403, 404].includes(response.status)) return;
+				const body = await response.json();
+				const reason = body?.code ?? body?.error_code;
+				if (reason !== 'user_not_found' && reason !== 'session_not_found') return;
+				const { data, error } = await auth.getSession();
+				if (error || token !== current || this.#leaving || data.session?.access_token !== current || data.session.user.id !== reader) return;
+				if (reason === 'user_not_found') removed = reader;
+				await auth.signOut({ scope: 'local' });
+			} catch {
+				// A timeout, outage or unreadable response says nothing about the account.
+			} finally {
+				if (checking === current) checking = undefined;
+				if (removed === reader) removed = undefined;
+			}
+		};
+		const ask = () => void verify();
 		const take = (event: string, session: Session | null) => {
 			// At the start this means that there is none, or that it could not be renewed for want of a connection.
 			if (event === 'INITIAL_SESSION') session ??= storedSession();
 			heard = true;
+			const previous = token;
+			token = session?.access_token;
+			if (token && !previous) setTimeout(ask, 0);
 			this.pending = halfway(session) ? session!.user : null;
 			const next = this.pending ? null : (session?.user ?? null);
 			const changed = next?.id !== this.user?.id;
 			// At the start nobody is known yet, but whoever was here last has left their card.
 			const lost = event === 'SIGNED_OUT' && !this.#leaving && (this.user !== null || this.#cached() !== null);
-			if (!next && this.user) void net.forget(this.user.id, this.#leaving);
+			if (!next && this.user) {
+				const deleted = removed === this.user.id;
+				if (deleted) forgetUnsent(this.user.id);
+				void net.forget(this.user.id, this.#leaving || deleted);
+			}
 			this.user = next;
 			void net.follow(next?.id ?? null);
 			if (!next) this.#setProfile(null);
@@ -74,15 +113,10 @@ class Auth {
 		// Renewing one is tried for half a minute. Whoever was here last need not wait for that.
 		setTimeout(() => !heard && storedSession() && take('INITIAL_SESSION', null), navigator.onLine ? 2500 : 0);
 
-		// A session that was ended elsewhere would go on here until its token runs out, for up to an hour.
-		let asked = 0;
-		const ask = () => {
-			if (document.hidden || !this.user || Date.now() - asked < 5 * 60_000) return;
-			asked = Date.now();
-			void auth.getUser().catch(() => {});
-		};
 		document.addEventListener('visibilitychange', ask);
-		setTimeout(ask, 3000);
+		window.addEventListener('online', ask);
+		window.addEventListener('pageshow', ask);
+		setInterval(ask, 60_000);
 	}
 
 	async refreshProfile(): Promise<void> {
